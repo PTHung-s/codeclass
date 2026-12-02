@@ -44,7 +44,7 @@ function getAuraForText(text?: string | null): "" | "msg-aura-mythic" | "msg-aur
   return "";
 }
 
-export default function PeerChatWidget() {
+export default function PeerChatWidget({ compactLauncher = false }: { compactLauncher?: boolean }) {
   const { user } = useAuthContext();
   const location = useLocation();
   const isIdeRoute = location.pathname.startsWith("/code-lab");
@@ -312,7 +312,7 @@ export default function PeerChatWidget() {
             transition={{ type: "spring", stiffness: 420, damping: 30 }}
             className={`fixed right-3 z-[9998] flex items-center gap-2 transition-opacity duration-300 ${
               isIdeRoute ? "bottom-9" : "bottom-3.5"
-            } ${idleDimmed ? "opacity-45 hover:opacity-100" : "opacity-100"}`}
+            } ${compactLauncher ? "lg:left-3 lg:right-auto" : ""} ${idleDimmed ? "opacity-45 hover:opacity-100" : "opacity-100"}`}
           >
             {/* Preview tin nhắn mới */}
             <AnimatePresence>
@@ -324,7 +324,7 @@ export default function PeerChatWidget() {
                   exit={{ opacity: 0, x: 10, scale: 0.96 }}
                   transition={{ type: "spring", stiffness: 420, damping: 30 }}
                   onClick={handleOpen}
-                  className="flex max-w-[205px] items-center gap-2 rounded-full border border-border bg-card/95 px-2.5 py-1 shadow-lg backdrop-blur-md transition-colors hover:border-primary/40 dark:bg-[#161922]/95"
+                  className={`flex max-w-[205px] items-center gap-2 rounded-full border border-border bg-card/95 px-2.5 py-1 shadow-lg backdrop-blur-md transition-colors hover:border-primary/40 dark:bg-[#161922]/95 ${compactLauncher ? "lg:order-2" : ""}`}
                   title="Mở hộp thoại chat"
                 >
                   <div
@@ -356,15 +356,15 @@ export default function PeerChatWidget() {
             <button
               type="button"
               onClick={handleOpen}
-              className="relative inline-flex h-8 w-8 items-center justify-center gap-1.5 rounded-full border border-border bg-card/95 text-xs font-medium text-foreground shadow-md backdrop-blur-md transition-all hover:border-primary/40 hover:shadow-lg sm:w-auto sm:px-2.5 dark:bg-[#161922]/95"
+              className={`relative inline-flex h-8 w-8 items-center justify-center gap-1.5 rounded-full border border-border bg-card/95 text-xs font-medium text-foreground shadow-md backdrop-blur-md transition-all hover:border-primary/40 hover:shadow-lg dark:bg-[#161922]/95 ${compactLauncher ? "" : "sm:w-auto sm:px-2.5"}`}
               title="Mở Live Chat"
               aria-label="Mở Live Chat"
             >
-              <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              {!compactLauncher && <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />}
               <MessageCircle className="size-3.5 text-primary" />
-              <span className="hidden sm:inline">Chat</span>
+              {!compactLauncher && <span className="hidden sm:inline">Chat</span>}
               {unread > 0 && (
-                <span className="flex h-4 min-w-[16px] items-center justify-center rounded-full bg-destructive px-1 font-mono text-[9px] font-bold text-destructive-foreground">
+                <span className={`flex h-4 min-w-[16px] items-center justify-center rounded-full bg-destructive px-1 font-mono text-[9px] font-bold text-destructive-foreground ${compactLauncher ? "absolute -right-1 -top-1" : ""}`}>
                   {unread > 99 ? "99+" : unread}
                 </span>
               )}
@@ -384,7 +384,7 @@ export default function PeerChatWidget() {
             style={{ transformOrigin: "bottom right" }}
             className={`fixed right-3 z-[9998] flex h-[350px] max-h-[calc(100vh-48px)] w-[295px] flex-col overflow-hidden rounded-xl border border-white/10 bg-[#121216]/95 text-[#f5f5f7] shadow-2xl backdrop-blur-2xl transition-opacity duration-300 ${
               isIdeRoute ? "bottom-9" : "bottom-3.5"
-            } ${idleDimmed ? "opacity-45 hover:opacity-100" : "opacity-100"}`}
+            } ${compactLauncher ? "lg:left-3 lg:right-auto" : ""} ${idleDimmed ? "opacity-45 hover:opacity-100" : "opacity-100"}`}
           >
         {/* Header */}
         <div className="flex h-9 shrink-0 items-center justify-between border-b border-white/10 px-3 select-none">

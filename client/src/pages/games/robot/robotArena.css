@@ -1,12 +1,57 @@
+.robot-room { container: robot-room / inline-size; }
+.robot-view-switch { display: flex; }
+.robot-workspace { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+.robot-workspace[data-view="code"] > .robot-map-panel,
+.robot-workspace[data-view="map"] > .robot-editor,
+.robot-divider { display: none; }
+
+@container robot-room (min-width: 820px) {
+  .robot-view-switch { display: none; }
+  .robot-workspace {
+    grid-template-columns: var(--robot-map-share) 8px minmax(0, 1fr);
+  }
+  .robot-workspace[data-view] > .robot-map-panel,
+  .robot-workspace[data-view] > .robot-editor { display: flex; }
+  .robot-divider {
+    display: grid;
+    place-items: center;
+    border-inline: 1px solid hsl(var(--border));
+    cursor: col-resize;
+    touch-action: none;
+    user-select: none;
+  }
+  .robot-divider::after {
+    content: "";
+    width: 2px;
+    height: 24px;
+    border-radius: 2px;
+    background: currentColor;
+    opacity: .35;
+  }
+  .robot-divider:is(:hover, :focus-visible, :active) { background: hsl(var(--accent)); outline: none; }
+  .robot-divider:is(:hover, :focus-visible, :active)::after { opacity: 1; }
+}
+
+.robot-map-area {
+  container-type: size;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  padding: 6px;
+}
+
 .robot-board {
   position: relative;
   display: grid;
+  width: min(100%, calc(var(--board-ratio) * 100cqh));
   overflow: hidden;
   isolation: isolate;
   border-top: 1px solid #dbe2e8;
   border-left: 1px solid #dbe2e8;
   background: #fff;
 }
+
+.robot-run-output { max-height: clamp(3rem, 18dvh, 9rem); }
 .robot-tile { border-right: 1px solid #e3e8ec; border-bottom: 1px solid #e3e8ec; }
 .robot-fog { background: radial-gradient(circle at center, #cbd5df 1px, #f8fafb 1.5px); }
 .robot-wall { outline: 1px solid #677684; outline-offset: -2px; background: #eef2f4; }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createRobotRoom, joinRobotRoom, robotCommand, roomView, startRobotRoom, UNKNOWN, type RobotExecution } from "../robotArena";
+import { createRobotRoom, getRobotRoom, joinRobotRoom, listRobotRooms, openRobotPractice, resetRobotPractice, robotCommand, roomView, startRobotRoom, UNKNOWN, type RobotExecution } from "../robotArena";
 
 function roomWithPlayers() {
   const room = createRobotRoom("teacher", "Robot C++")!;
@@ -51,4 +51,21 @@ test("requires completed contact and rechecks whether the same opponent remains 
   assert.equal(await robotCommand(first, "write", 1, 3, 0), 1);
   assert.equal(room.status, "finished");
   assert.equal(room.winner, 1);
+});
+
+test("reopens a private practice board and replaces the old round on reset", async () => {
+  const room = openRobotPractice("practice-student", "An")!;
+  assert.equal(openRobotPractice("practice-student", "An"), room);
+  assert.equal(listRobotRooms().some(({ id }) => id === room.id), false);
+  assert.equal(room.status, "playing");
+  const run = { room, robot: room.players.get("practice-student")!, signal: new AbortController().signal };
+  assert.equal(await robotCommand(run, "read", 1, 4, 0), 2);
+  const step = robotCommand(run, "move", 0, 1, 0);
+  const next = resetRobotPractice(room)!;
+  assert.equal(await step, UNKNOWN);
+  assert.equal(resetRobotPractice(room), null);
+  assert.equal(getRobotRoom(room.id), undefined);
+  assert.notEqual(next.id, room.id);
+  assert.equal(openRobotPractice("practice-student", "An"), next);
+  assert.deepEqual(next.board[1].slice(1, 5), [1, 0, 0, 2]);
 });

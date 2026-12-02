@@ -3,9 +3,9 @@ import { z } from "zod";
 import { authenticate } from "../middleware/auth";
 import { requireRole } from "../middleware/rbac";
 import prisma from "../utils/prisma";
-import { createRobotRoom, getRobotRoom, joinRobotRoom, listRobotRooms, roomView, startRobotRoom } from "../services/robotArena";
-import { resetRobotConsole, robotConsoleLines, robotRuns, startRobotRun, stopRobotRun } from "../services/robotBlocks";
-import { robotCompilerAvailable } from "../services/robotCpp";
+import { createRobotRoom, getRobotRoom, joinRobotRoom, listRobotRooms, openRobotPractice, resetRobotPractice, roomView, startRobotRoom } from "../services/robotArena";
+import { resetRobotConsole, robotConsoleLines, robotRuns, startRobotRun, stopRobotRun, stopRobotRuns } from "../services/robotBlocks";
+import { robotArenaReadiness } from "../services/robotCpp";
 
 const router = Router();
 const staffRoles = ["teacher", "admin", "teaching_assistant"];
@@ -18,9 +18,14 @@ const runSchema = z.object({
 
 router.use(authenticate);
 
+async function activeStudentName(id: string) {
+  const user = await prisma.user.findUnique({ where: { id }, select: { fullName: true, nickname: true, status: true } });
+  return user?.status === "active" ? user.nickname || user.fullName : null;
+}
+
 router.get("/", async (_req, res) => {
   res.json({
-    compiler: await robotCompilerAvailable(),
+    compiler: (await robotArenaReadiness()).ready,
     rooms: listRobotRooms().map(({ id, title, status, players }) => ({ id, title, status, count: players.size })),
   });
 });
@@ -33,9 +38,33 @@ router.post("/", requireRole(...staffRoles), (req, res) => {
   res.status(201).json({ id: room.id });
 });
 
+router.get("/readiness", requireRole(...staffRoles), async (_req, res) => {
+  res.set("Cache-Control", "no-store").json(await robotArenaReadiness());
+});
+
+router.post("/practice", requireRole("student"), async (req, res) => {
+  const userId = req.user!.userId;
+  try {
+    const name = await activeStudentName(userId);
+    if (name === null) { res.status(403).json({ error: "Tài khoản không thể tham gia." }); return; }
+    const readiness = await robotArenaReadiness();
+    if (!readiness.ready) { res.status(503).json({ error: readiness.error }); return; }
+    const room = openRobotPractice(userId, name);
+    if (!room) { res.status(429).json({ error: "Đã đạt giới hạn phòng luyện tập. Thử lại sau." }); return; }
+    res.json({ id: room.id });
+  } catch (error) {
+    console.error("robot arena practice:", error);
+    res.status(500).json({ error: "Chưa thể mở phòng luyện tập. Thử lại." });
+  }
+});
+
 router.use("/:id", (req, res, next) => {
   const room = getRobotRoom(req.params.id);
-  if (!room) { res.status(404).json({ error: "Phòng đã đóng hoặc không tồn tại." }); return; }
+  const user = req.user!;
+  if (!room || (room.practice && (room.ownerId !== user.userId || user.role !== "student"))) {
+    res.status(404).json({ error: "Phòng đã đóng hoặc không tồn tại." });
+    return;
+  }
   res.locals.robotRoom = room;
   next();
 });
@@ -54,9 +83,9 @@ router.get("/:id", (req, res) => {
 router.post("/:id/join", requireRole("student"), async (req, res) => {
   const room = res.locals.robotRoom;
   try {
-    const user = await prisma.user.findUnique({ where: { id: req.user!.userId }, select: { fullName: true, nickname: true, status: true } });
-    if (!user || user.status !== "active") { res.status(403).json({ error: "Tài khoản không thể tham gia." }); return; }
-    if (!joinRobotRoom(room, req.user!.userId, user.nickname || user.fullName)) {
+    const name = await activeStudentName(req.user!.userId);
+    if (name === null) { res.status(403).json({ error: "Tài khoản không thể tham gia." }); return; }
+    if (!joinRobotRoom(room, req.user!.userId, name)) {
       res.status(409).json({ error: "Phòng đã đầy hoặc trận đấu đã bắt đầu." });
       return;
     }
@@ -67,11 +96,21 @@ router.post("/:id/join", requireRole("student"), async (req, res) => {
   }
 });
 
-router.post("/:id/start", requireRole(...staffRoles), (req, res) => {
+router.post("/:id/start", requireRole(...staffRoles), async (req, res) => {
   const room = res.locals.robotRoom;
   if (room.ownerId !== req.user!.userId) { res.status(403).json({ error: "Chỉ người tạo phòng có thể bắt đầu." }); return; }
+  const readiness = await robotArenaReadiness();
+  if (!readiness.ready) { res.status(503).json({ error: readiness.error }); return; }
   if (!startRobotRoom(room)) { res.status(409).json({ error: "Cần ít nhất hai học sinh trong phòng chờ." }); return; }
   res.json({ ok: true });
+});
+
+router.post("/:id/reset", requireRole("student"), (req, res) => {
+  const room = res.locals.robotRoom;
+  const next = resetRobotPractice(room);
+  if (!next) { res.status(409).json({ error: "Chỉ có thể đặt lại phòng luyện tập đang mở." }); return; }
+  stopRobotRuns(room, req.user!.userId);
+  res.json({ id: next.id });
 });
 
 router.post("/:id/runs", requireRole("student"), (req, res) => {

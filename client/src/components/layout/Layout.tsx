@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { Outlet, useLocation } from "react-router-dom";
+import { matchPath, Outlet, useLocation } from "react-router-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
@@ -25,6 +25,7 @@ export default function Layout() {
   useBalanceRewards(); // float "+N EXP"/"+N vàng" on any balance change (universal backbone)
   const isRecording = useSessionRecorder();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [robotSidebarExpanded, setRobotSidebarExpanded] = useState(false);
   // Persist desktop sidebar rail preference across reloads.
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     try {
@@ -35,7 +36,8 @@ export default function Layout() {
   });
   const location = useLocation();
   const reduceMotion = useReducedMotion();
-  const isFullBleedIde = location.pathname.startsWith("/code-lab");
+  const isRobotRoom = Boolean(matchPath("/robot-arena/:roomId", location.pathname));
+  const isFullBleedIde = isRobotRoom || location.pathname.startsWith("/code-lab");
   useKeyboardShortcuts(); // Enable keyboard shortcuts
 
   const toggleMobileSidebar = useCallback(() => {
@@ -74,12 +76,14 @@ export default function Layout() {
         <Sidebar
           mobileOpen={mobileSidebarOpen}
           onCloseMobile={closeMobileSidebar}
-          onToggleDesktop={toggleSidebarCollapse}
-          collapsed={sidebarCollapsed}
+          onToggleDesktop={isRobotRoom ? () => setRobotSidebarExpanded((expanded) => !expanded) : toggleSidebarCollapse}
+          collapsed={isRobotRoom ? !robotSidebarExpanded : sidebarCollapsed}
         />
 
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-          <Topbar onToggleMobileSidebar={toggleMobileSidebar} />
+          <div className={isRobotRoom ? "shrink-0 lg:hidden" : "contents"}>
+            <Topbar onToggleMobileSidebar={toggleMobileSidebar} />
+          </div>
           <main
             {...(isFullBleedIde ? {} : { "data-app-scroll-main": true })}
             className={
@@ -106,7 +110,7 @@ export default function Layout() {
         </div>
 
         {/* AIChatWidget đã ẩn — học sinh exploit */}
-        <PeerChatWidget />
+        <PeerChatWidget compactLauncher={isRobotRoom} />
         <ToastContainer />
         <FloatingRewardContainer />
         <PerfOverlay />

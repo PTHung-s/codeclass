@@ -1,6 +1,6 @@
-import { useState, type CSSProperties } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Bot, Eye, Plus, Users } from "lucide-react";
+import { ArrowLeft, Bot, CircleAlert, CircleCheck, Code2, Eye, Link2, Map, Plus, RotateCcw, Target, Users } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useAuthContext } from "../../../contexts/AuthContext";
 import { isStaff } from "../../../lib/roles";
@@ -20,8 +20,10 @@ interface Player {
   motion: (Position & { startedAt: number; endsAt: number; blocked: boolean }) | null;
 }
 interface RoomSummary { id: string; title: string; status: "lobby" | "playing" | "finished"; count: number }
+type Readiness = { ready: true } | { ready: false; error: string };
 export interface Room extends Omit<RoomSummary, "count"> {
   winner: number | null;
+  practice: boolean;
   owner: boolean;
   observer: boolean;
   self: number | null;
@@ -41,19 +43,49 @@ export function robotError(error: unknown) {
 export default function RobotArena() {
   const { roomId } = useParams();
   const { user } = useAuthContext();
-  if (!roomId) return <RoomList staff={isStaff(user?.role)} />;
+  if (!roomId) return <RoomList staff={isStaff(user?.role)} student={user?.role === "student"} />;
   return <RoomScreen key={roomId} roomId={roomId} userId={user?.id ?? ""} student={user?.role === "student"} />;
 }
 
-function RoomList({ staff }: { staff: boolean }) {
+function useReadiness(enabled: boolean) {
+  return useQuery({
+    queryKey: ["robot-readiness"],
+    queryFn: () => api.get<Readiness>("/robot-arena/readiness").then(({ data }) => data),
+    enabled,
+    refetchInterval: enabled ? 30_000 : false,
+    retry: false,
+  });
+}
+
+function ReadinessStatus({ check }: { check: ReturnType<typeof useReadiness> }) {
+  const ready = !check.isError && check.data?.ready === true;
+  const message = check.isFetching && !ready ? "Đang kiểm tra C++…" : check.isError ? robotError(check.error)
+    : check.data?.ready === false ? check.data.error : ready ? "C++ sẵn sàng" : "Chưa kiểm tra C++.";
+  return <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border bg-card px-2.5 py-1.5 text-sm">
+    <span role="status" className="flex items-center gap-2">
+      {check.isFetching && !ready ? <span className="size-4 animate-spin rounded-full border-2 border-muted-foreground border-r-transparent" />
+        : ready ? <CircleCheck className="size-4 shrink-0 text-teal-600 dark:text-teal-400" />
+          : <CircleAlert className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />}
+      {message}
+    </span>
+    {!ready && !check.isFetching && <Button size="sm" variant="outline" onClick={() => void check.refetch()}>Kiểm tra lại</Button>}
+  </div>;
+}
+
+function RoomList({ staff, student }: { staff: boolean; student: boolean }) {
   const [title, setTitle] = useState("");
   const navigate = useNavigate();
   const rooms = useQuery({
     queryKey: ["robot-rooms"], queryFn: () => api.get<{ compiler: boolean; rooms: RoomSummary[] }>("/robot-arena").then(({ data }) => data),
     refetchInterval: 4000,
   });
+  const readiness = useReadiness(staff);
   const create = useMutation({
     mutationFn: () => api.post<{ id: string }>("/robot-arena", { title: title.trim() }),
+    onSuccess: ({ data }) => navigate(`/robot-arena/${data.id}`),
+  });
+  const practice = useMutation({
+    mutationFn: () => api.post<{ id: string }>("/robot-arena/practice"),
     onSuccess: ({ data }) => navigate(`/robot-arena/${data.id}`),
   });
   return (
@@ -65,9 +97,11 @@ function RoomList({ staff }: { staff: boolean }) {
           <Input className="w-48" placeholder="Tên phòng" aria-label="Tên phòng" maxLength={80} value={title} onChange={(event) => setTitle(event.target.value)} />
           <Button type="submit" disabled={create.isPending || !title.trim()}><Plus /> Tạo phòng</Button>
         </form>}
+        {student && <Button disabled={practice.isPending} onClick={() => practice.mutate()}><Target /> Luyện tập</Button>}
       </header>
       {create.isError && <p role="alert" className="text-sm text-destructive">{robotError(create.error)}</p>}
-      {rooms.data?.compiler === false && <p role="status" className="text-sm text-muted-foreground">Máy chủ chưa sẵn sàng chạy C++.</p>}
+      {practice.isError && <p role="alert" className="text-sm text-destructive">{robotError(practice.error)}</p>}
+      {staff && <ReadinessStatus check={readiness} />}
       {rooms.isPending ? <p>Đang tải phòng…</p> : rooms.isError ? <Button variant="outline" onClick={() => void rooms.refetch()}>Tải lại phòng</Button> :
         <div className="divide-y overflow-hidden rounded-xl border bg-card">
           {rooms.data.rooms.length === 0 && <p className="p-6 text-sm text-muted-foreground">Chưa có phòng.</p>}
@@ -85,64 +119,121 @@ function RoomList({ staff }: { staff: boolean }) {
 
 function RoomScreen({ roomId, userId, student }: { roomId: string; userId: string; student: boolean }) {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const roomQuery = useQuery({
     queryKey: ["robot-room", roomId],
     queryFn: () => api.get<Room>(`/robot-arena/${roomId}`).then(({ data }) => data),
     refetchInterval: (query) => query.state.error ? false : query.state.data?.status === "playing" ? 250 : 1200,
     retry: false,
   });
+  const room = roomQuery.data;
+  const hostLobby = room?.status === "lobby" && room.owner && room.observer;
+  const readiness = useReadiness(Boolean(hostLobby));
   const action = useMutation({
     mutationFn: (name: "join" | "start") => api.post(`/robot-arena/${roomId}/${name}`),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["robot-room", roomId] }),
+    onError: (_error, name) => { if (name === "start") void readiness.refetch(); },
   });
-  const room = roomQuery.data;
-  if (!room) return <div className="space-y-3">
+  const reset = useMutation({
+    mutationFn: () => api.post<{ id: string }>(`/robot-arena/${roomId}/reset`),
+    onSuccess: ({ data }) => navigate(`/robot-arena/${data.id}`, { replace: true }),
+  });
+  if (!room) return <div className="space-y-2 p-3">
     <Link className="text-sm text-primary" to="/robot-arena">Về sảnh robot</Link>
     <p role="status">{roomQuery.isError ? robotError(roomQuery.error) : "Đang tải phòng…"}</p>
   </div>;
   const robot = room.players.find(({ id }) => id === room.self);
   const winner = room.players.find(({ id }) => id === room.winner);
+  const status = room.status === "finished"
+    ? room.practice ? "Hoàn thành bài luyện tập" : winner ? `${winner.name} thắng trận` : "Đã kết thúc"
+    : room.status === "lobby" ? "Phòng chờ" : room.practice ? null : "Đang đấu";
   const share = async () => { try { await navigator.clipboard.writeText(location.href); } catch { /* URL remains available */ } };
   return (
-    <div className="mx-auto max-w-[1560px] space-y-4">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2">
-          <Link to="/robot-arena" aria-label="Về sảnh robot" className="rounded-lg p-2 hover:bg-muted"><ArrowLeft className="size-4" /></Link>
-          <h1 className="break-words text-xl font-semibold">{room.title}</h1>
-          {room.observer && <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><Eye className="size-4" /> Quan sát</span>}
+    <div className="robot-room flex h-full min-h-0 flex-col bg-muted/30">
+      <header className="flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-0.5 border-b bg-card px-2 py-1">
+        <div className="flex min-w-0 flex-1 items-center gap-1.5">
+          <Link to="/robot-arena" aria-label="Về sảnh robot" title="Về sảnh robot" className="grid size-8 shrink-0 place-items-center rounded-md hover:bg-muted"><ArrowLeft className="size-4" /></Link>
+          <h1 className="truncate text-base font-semibold" title={room.title}>{room.title}</h1>
+          {status && <span role="status" className="min-w-0 truncate border-l pl-1.5 text-xs text-muted-foreground" title={status}>{status}</span>}
+          {room.observer && <span className="shrink-0 text-muted-foreground" title="Quan sát"><Eye className="size-3.5" aria-label="Quan sát" /></span>}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => void share()}>Chép liên kết</Button>
+        <div className="flex shrink-0 items-center gap-1">
+          {room.practice ? <Button variant="outline" size="sm" disabled={reset.isPending || roomQuery.isError} onClick={() => reset.mutate()}><RotateCcw /> Đặt lại</Button>
+            : <Button variant="ghost" size="icon-sm" aria-label="Chép liên kết" title="Chép liên kết" onClick={() => void share()}><Link2 /></Button>}
           {room.status === "lobby" && student && !robot && <Button size="sm" disabled={action.isPending} onClick={() => action.mutate("join")}>Tham gia</Button>}
-          {room.status === "lobby" && room.owner && <Button size="sm" disabled={action.isPending || room.players.length < 2} onClick={() => action.mutate("start")}>Bắt đầu</Button>}
+          {hostLobby && <Button size="sm" disabled={action.isPending || room.players.length < 2 || readiness.isError || readiness.data?.ready !== true} onClick={() => action.mutate("start")}>Bắt đầu</Button>}
         </div>
       </header>
-      {action.isError && <p role="alert" className="text-sm text-destructive">{robotError(action.error)}</p>}
-      {roomQuery.isError && <Button variant="outline" onClick={() => void roomQuery.refetch()}>Kết nối lại</Button>}
-      {room.status === "finished" && <p role="status" className="rounded-lg border bg-card p-3 font-medium">{winner ? `${winner.name} thắng trận` : "Trận đấu đã kết thúc"}</p>}
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)]">
-        <section className="min-w-0 rounded-xl border bg-white p-3 text-slate-900 sm:p-4">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm">
-            <span className="font-medium">Chiến trường</span>
-            {robot?.position && <span className="font-mono text-xs">[{robot.position.row}][{robot.position.col}]</span>}
-            <span className="text-xs text-slate-600">{room.players.filter(({ alive }) => alive).length} robot</span>
-          </div>
-          <RobotBoard room={room} />
-          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs">
-            {room.players.map((player) => <span key={player.id} className={cn("inline-flex items-center gap-1.5", !player.alive && "text-slate-500 line-through")}>
-              <span className={cn("size-1.5 rounded-full", player.id === room.self ? "bg-teal-600" : "bg-slate-400")} />
-              {player.id} · {player.name}
-            </span>)}
-          </div>
-        </section>
-        {robot ? <RobotEditor room={room} userId={userId} canRun={room.status === "playing" && robot.alive} /> : (
-          <aside className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">
-            {room.status === "lobby" ? "Đang chờ học sinh tham gia." : "Đang xem trận đấu."}
-          </aside>
-        )}
-      </div>
+      {(action.isError || reset.isError) && <p role="alert" className="border-b px-3 py-1 text-sm text-destructive">{robotError(action.error || reset.error)}</p>}
+      {roomQuery.isError && <div className="border-b px-2 py-1"><Button variant="outline" size="sm" onClick={() => void roomQuery.refetch()}>Kết nối lại</Button></div>}
+      {hostLobby && <div className="border-b px-2 py-1"><ReadinessStatus check={readiness} /></div>}
+      {robot ? <RobotWorkspace room={room} robot={robot} userId={userId} /> : <RobotMapPanel room={room} />}
     </div>
   );
+}
+
+const mapShareKey = "codeclass.robot.mapShare";
+const minMapShare = 32;
+const maxMapShare = 63;
+const limitMapShare = (value: number) => Math.max(minMapShare, Math.min(maxMapShare, Math.round(value)));
+
+function RobotWorkspace({ room, robot, userId }: { room: Room; robot: Player; userId: string }) {
+  const [view, setView] = useState<"map" | "code">("code");
+  const [mapShare, setMapShare] = useState(() => {
+    try { return limitMapShare(Number(localStorage.getItem(mapShareKey)) || 45); }
+    catch { return 45; }
+  });
+  const panes = useRef<HTMLDivElement>(null);
+  function resize(value: number, save: boolean) {
+    const share = limitMapShare(value);
+    setMapShare(share);
+    if (save) {
+      try { localStorage.setItem(mapShareKey, String(share)); } catch { /* current width still applies */ }
+    }
+  }
+  function resizeAt(clientX: number, save: boolean) {
+    const bounds = panes.current?.getBoundingClientRect();
+    if (bounds?.width) resize((clientX - bounds.left - 4) / bounds.width * 100, save);
+  }
+  return <>
+    <div className="robot-view-switch shrink-0 gap-1 border-b bg-card px-2 py-1" role="group" aria-label="Khu vực làm việc">
+      <Button size="sm" variant={view === "map" ? "secondary" : "ghost"} aria-pressed={view === "map"} aria-controls="robot-map" onClick={() => setView("map")}><Map /> Bản đồ</Button>
+      <Button size="sm" variant={view === "code" ? "secondary" : "ghost"} aria-pressed={view === "code"} aria-controls="robot-code" onClick={() => setView("code")}><Code2 /> Code</Button>
+    </div>
+    <div ref={panes} className="robot-workspace min-h-0 flex-1" data-view={view} style={{ "--robot-map-share": `${mapShare}%` } as CSSProperties}>
+      <RobotMapPanel room={room} robot={robot} />
+      <div className="robot-divider" role="separator" tabIndex={0} aria-label="Độ rộng bản đồ" aria-controls="robot-map" aria-orientation="vertical"
+        aria-valuemin={minMapShare} aria-valuemax={maxMapShare} aria-valuenow={mapShare} aria-valuetext={`${mapShare}%`}
+        onPointerDown={(event) => { if (event.button === 0) event.currentTarget.setPointerCapture(event.pointerId); }}
+        onPointerMove={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) resizeAt(event.clientX, false); }}
+        onPointerUp={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) resizeAt(event.clientX, true); }}
+        onKeyDown={(event) => {
+          const value = { ArrowLeft: mapShare - 3, ArrowRight: mapShare + 3, Home: minMapShare, End: maxMapShare }[event.key];
+          if (value === undefined) return;
+          event.preventDefault();
+          resize(value, true);
+        }} />
+      <RobotEditor room={room} userId={userId} canRun={room.status === "playing" && robot.alive} />
+    </div>
+  </>;
+}
+
+function RobotMapPanel({ room, robot }: { room: Room; robot?: Player }) {
+  return <section id="robot-map" aria-label="Bản đồ" className="robot-map-panel flex min-h-0 min-w-0 flex-1 flex-col">
+    <div className="flex min-h-9 shrink-0 items-center gap-2 border-b bg-card px-2.5 text-xs">
+      <span className="shrink-0 font-medium">Bản đồ</span>
+      {robot?.position && <code className="shrink-0 text-muted-foreground">[{robot.position.row}][{robot.position.col}]</code>}
+      <div className="flex min-w-0 flex-1 items-center gap-2.5 overflow-x-auto whitespace-nowrap py-1.5" aria-label="Robot trong phòng" tabIndex={room.players.length > 0 ? 0 : undefined}>
+        {room.players.map((player) => <span key={player.id} className={cn("inline-flex shrink-0 items-center gap-1", !player.alive && "text-muted-foreground line-through")}>
+          <span className={cn("size-1.5 rounded-full", player.id === room.self ? "bg-teal-600 dark:bg-teal-400" : "bg-slate-400")} />
+          {player.id} · {player.name}
+        </span>)}
+        {room.players.length === 0 && <span className="text-muted-foreground">Chưa có học sinh</span>}
+      </div>
+    </div>
+    {room.practice && room.status === "playing" && <p className="shrink-0 px-2.5 py-1.5 text-xs text-muted-foreground">Chạm Robot tập, rồi gán <code className="text-foreground">map[1][4] = 0</code>.</p>}
+    {(room.status !== "lobby" || room.observer) && <div className="robot-map-area min-h-0 flex-1"><RobotBoard room={room} /></div>}
+  </section>;
 }
 
 function RobotBoard({ room }: { room: Room }) {
@@ -151,6 +242,7 @@ function RobotBoard({ room }: { room: Room }) {
   const tileStyle = (position: Position): CSSProperties => ({ top: `${position.row * 100 / rows}%`, left: `${position.col * 100 / cols}%` });
   return <div className="robot-board" aria-label="Bản đồ robot" style={{
     aspectRatio: `${cols} / ${rows}`, gridTemplateColumns: `repeat(${cols}, minmax(0,1fr))`,
+    gridTemplateRows: `repeat(${rows}, minmax(0,1fr))`, "--board-ratio": cols / rows,
     "--tile-w": `${100 / cols}%`, "--tile-h": `${100 / rows}%`,
   } as CSSProperties}>
     {room.board.flatMap((row, r) => row.map((cell, c) => <span key={r * cols + c}

@@ -86,19 +86,43 @@ ${console ? consoleLine(code) : code}
 `;
 }
 
-let availability: Promise<boolean> | undefined;
+type Readiness = { ready: true } | { ready: false; error: string };
+let readiness: Promise<Readiness> | undefined;
+let nextReadinessCheck = 0;
 
-export function robotCompilerAvailable() {
-  return availability ??= checkCompiler();
+export function robotArenaReadiness() {
+  if (!readiness || Date.now() >= nextReadinessCheck) {
+    nextReadinessCheck = Infinity;
+    readiness = checkReadiness().then((result) => {
+      nextReadinessCheck = Date.now() + (result.ready ? 60_000 : 5_000);
+      return result;
+    });
+  }
+  return readiness;
 }
 
-async function checkCompiler() {
-  if (process.platform !== "linux") return false;
-  const cap = await detectSandboxCapabilities();
-  if (!cap.bwrapUsable || !cap.hasPrlimit) return false;
-  return new Promise<boolean>((resolve) => {
-    execFile("g++", ["--version"], { timeout: 2500 }, (error) => resolve(!error));
-  });
+async function checkReadiness(): Promise<Readiness> {
+  if (process.platform !== "linux") return { ready: false, error: "Đấu trường cần máy chủ Linux." };
+  let workDir: string | undefined;
+  try {
+    const cap = await detectSandboxCapabilities();
+    if (!cap.bwrapUsable || !cap.hasPrlimit) return { ready: false, error: "Không chạy được Bubblewrap hoặc prlimit trên máy chủ." };
+    const hasCompiler = await new Promise<boolean>((resolve) => {
+      execFile("g++", ["--version"], { timeout: 2500 }, (error) => resolve(!error));
+    });
+    if (!hasCompiler) return { ready: false, error: "Máy chủ chưa có trình biên dịch g++." };
+
+    workDir = await mkdtemp(path.join(tmpdir(), "codeclass-robot-check-"));
+    const binary = await compileBinary(workDir, "int main() { return 0; }", new AbortController().signal);
+    const { child, completed } = await launch(binary, [], workDir, runtimeTimeout, 128, AbortSignal.timeout(2500));
+    child.stdout.resume();
+    if ((await completed).exit === 0) return { ready: true };
+  } catch (error) {
+    console.error("robot arena readiness:", error);
+  } finally {
+    if (workDir) await rm(workDir, { recursive: true, force: true }).catch((error) => console.error("robot arena readiness cleanup:", error));
+  }
+  return { ready: false, error: "Máy chủ chưa biên dịch và chạy được C++ trong sandbox." };
 }
 
 async function launch(command: string, args: string[], dir: string, duration: number, memory: number, signal: AbortSignal) {
@@ -138,33 +162,40 @@ export interface RobotProgram {
   dispose: () => Promise<void>;
 }
 
-export async function compileRobotProgram(
-  code: string, library: string, input: number, console: ConsoleState | null, signal: AbortSignal,
-): Promise<RobotProgram> {
-  if (!(await robotCompilerAvailable())) throw new Error("Chạy C++ cần máy chủ Linux có Bubblewrap và prlimit.");
+async function compileBinary(workDir: string, code: string, signal: AbortSignal) {
   await acquireSandboxSlot();
-  let dir: string | undefined;
   try {
     if (signal.aborted) throw new Error("Đã dừng");
-    dir = await mkdtemp(path.join(tmpdir(), "codeclass-robot-"));
-    const workDir = dir;
     const source = path.join(workDir, "main.cpp");
     const binary = path.join(workDir, "robot");
-    await writeFile(source, buildSource(code, library, input, console));
+    await writeFile(source, code);
     const { child, completed } = await launch("g++", ["-std=c++17", "-O0", "-fmax-errors=4", source, "-o", binary],
       workDir, compileTimeout, 384, signal);
     child.stdout.resume();
     const { exit, stderr } = await completed;
     if (exit !== 0) throw new Error(stderr.trim() || "Biên dịch quá thời gian.");
+    return binary;
+  } finally {
+    releaseSandboxSlot();
+  }
+}
+
+export async function compileRobotProgram(
+  code: string, library: string, input: number, console: ConsoleState | null, signal: AbortSignal,
+): Promise<RobotProgram> {
+  const status = await robotArenaReadiness();
+  if (!status.ready) throw new Error(status.error);
+  if (signal.aborted) throw new Error("Đã dừng");
+  const workDir = await mkdtemp(path.join(tmpdir(), "codeclass-robot-"));
+  try {
+    const binary = await compileBinary(workDir, buildSource(code, library, input, console), signal);
     return {
       play: (execution, append) => runProgram(binary, workDir, execution, console, append),
       dispose: () => rm(workDir, { recursive: true, force: true }),
     };
   } catch (error) {
-    if (dir) await rm(dir, { recursive: true, force: true });
+    await rm(workDir, { recursive: true, force: true });
     throw error;
-  } finally {
-    releaseSandboxSlot();
   }
 }
 

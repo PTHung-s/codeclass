@@ -29,6 +29,7 @@ export interface RobotRoom {
   id: string;
   title: string;
   ownerId: string;
+  practice: boolean;
   createdAt: number;
   status: "lobby" | "playing" | "finished";
   winner: number | null;
@@ -48,25 +49,66 @@ export interface RobotExecution {
 
 const rooms = new Map<string, RobotRoom>();
 
-export function listRobotRooms() {
+function pruneRooms() {
   for (const [id, room] of rooms) {
     if (Date.now() - room.createdAt >= ROOM_TTL) rooms.delete(id);
   }
-  return [...rooms.values()].reverse();
 }
 
-export function getRobotRoom(id: string) { return rooms.get(id); }
+export function listRobotRooms() {
+  pruneRooms();
+  return [...rooms.values()].filter((room) => !room.practice).reverse();
+}
 
-export function createRobotRoom(ownerId: string, title: string) {
-  if (listRobotRooms().length >= 32) return null;
-  const board = Array.from({ length: ROWS }, () => Array<number>(COLS).fill(0));
-  for (const [row, col] of WALLS) board[row][col] = -1;
+export function getRobotRoom(id: string) {
+  const room = rooms.get(id);
+  if (room && Date.now() - room.createdAt >= ROOM_TTL) {
+    rooms.delete(id);
+    return undefined;
+  }
+  return room;
+}
+
+function makeRoom(ownerId: string, title: string, practice: boolean) {
+  const board = Array.from({ length: practice ? 6 : ROWS }, () => Array<number>(practice ? 8 : COLS).fill(0));
+  for (const [row, col] of practice ? [[2, 2], [3, 4], [4, 4]] : WALLS) board[row][col] = -1;
   const room: RobotRoom = {
-    id: randomUUID(), title, ownerId, createdAt: Date.now(), status: "lobby", winner: null,
+    id: randomUUID(), title, ownerId, practice, createdAt: Date.now(), status: "lobby", winner: null,
     board, players: new Map(), queues: new Map(), events: [], eventId: 0,
   };
   rooms.set(room.id, room);
   return room;
+}
+
+export function createRobotRoom(ownerId: string, title: string) {
+  if (listRobotRooms().length >= 32) return null;
+  return makeRoom(ownerId, title, false);
+}
+
+function makePracticeRoom(ownerId: string, name: string) {
+  const room = makeRoom(ownerId, "Luyện tập", true);
+  joinRobotRoom(room, ownerId, name);
+  const target = { id: 2, userId: "practice-target", name: "Robot tập", row: 1, col: 4, alive: true, revision: 0 };
+  room.players.set(target.userId, target);
+  startRobotRoom(room);
+  return room;
+}
+
+export function openRobotPractice(ownerId: string, name: string) {
+  pruneRooms();
+  const practiceRooms = [...rooms.values()].filter((room) => room.practice);
+  const existing = practiceRooms.find((room) => room.ownerId === ownerId);
+  if (existing) return existing;
+  if (practiceRooms.length >= 64) return null;
+  return makePracticeRoom(ownerId, name);
+}
+
+export function resetRobotPractice(room: RobotRoom) {
+  const student = room.players.get(room.ownerId);
+  if (!room.practice || !student || rooms.get(room.id) !== room) return null;
+  rooms.delete(room.id);
+  room.status = "finished";
+  return makePracticeRoom(room.ownerId, student.name);
 }
 
 export function joinRobotRoom(room: RobotRoom, userId: string, name: string) {
@@ -92,7 +134,7 @@ export function roomView(room: RobotRoom, userId: string, observer: boolean) {
   const me = room.players.get(userId);
   const visible = (row: number, col: number) => observer || (room.status !== "lobby" && inVision(me, row, col));
   return {
-    id: room.id, title: room.title, status: room.status, winner: room.winner, owner: userId === room.ownerId,
+    id: room.id, title: room.title, practice: room.practice, status: room.status, winner: room.winner, owner: userId === room.ownerId,
     observer, self: me?.id ?? null, serverTime: Date.now(),
     board: room.board.map((row, r) => row.map((value, c) => visible(r, c) ? value : UNKNOWN)),
     players: [...room.players.values()].map((robot) => ({

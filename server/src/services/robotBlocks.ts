@@ -44,6 +44,12 @@ export function stopRobotRun(room: RobotRoom, userId: string, runId: string) {
   if (run && active(run)) run.controller.abort();
 }
 
+export function stopRobotRuns(room: RobotRoom, userId: string) {
+  for (const run of workspaces.get(room)?.get(userId)?.runs ?? []) {
+    if (active(run)) run.controller.abort();
+  }
+}
+
 export function robotConsoleLines(room: RobotRoom, userId: string) {
   return workspace(room, userId).console?.lines ?? [];
 }
