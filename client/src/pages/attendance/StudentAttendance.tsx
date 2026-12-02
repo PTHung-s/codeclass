@@ -1,6 +1,6 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Calendar, Clock, CheckCircle, XCircle, FileText, Timer, Play } from "lucide-react";
+import { Calendar, Clock, CheckCircle, XCircle, FileText, Timer } from "lucide-react";
 import api from "../../lib/api";
 import { useToast } from "../../hooks/useToast";
 import { useConfirmContext } from "../../hooks/useConfirm";
@@ -25,6 +25,7 @@ interface StatusData {
   checkIn: { status: string | null; checkInAt: string | null; note: string | null } | null;
   canCheckIn: boolean;
   canRequestLeave: boolean;
+  scheduledToday: boolean;
 }
 
 function vnDateKey(d: Date): string {
@@ -48,7 +49,7 @@ function useCountdown(endsAt: string | null): number {
       return;
     }
     const tick = () =>
-      setRemaining(Math.max(0, Math.floor((new Date(endsAt).getTime() - Date.now()) / 1000)));
+      setRemaining(Math.max(0, Math.ceil((new Date(endsAt).getTime() - Date.now()) / 1000)));
     tick();
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
@@ -131,15 +132,13 @@ export default function StudentAttendance() {
   const toast = useToast();
   const confirm = useConfirmContext();
   const { user } = useAuthContext();
-  const today = useMemo(() => vnDateKey(new Date()), []);
+  const today = vnDateKey(new Date());
 
   useEffect(() => {
     const unsub = socketSubscribe((msg) => {
-      if (msg.type === "attendance.session_started" || msg.type === "attendance.session_ended") {
-        qc.invalidateQueries({ queryKey: ["my-attendance-status"] });
-        return;
-      }
-      if (msg.type === "attendance.updated" && msg.payload?.studentId === user?.id) {
+      if (msg.type === "attendance.session_started" || msg.type === "attendance.session_ended" || msg.type === "attendance.schedule_updated" ||
+        msg.type === "attendance.reviewed" || msg.type === "__socket_open" ||
+        (msg.type === "attendance.updated" && msg.payload?.studentId === user?.id)) {
         qc.invalidateQueries({ queryKey: ["my-attendance-status"] });
         qc.invalidateQueries({ queryKey: ["my-attendance-history"] });
       }
@@ -162,7 +161,8 @@ export default function StudentAttendance() {
     mutationFn: () => api.post("/attendance/check-in"),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["my-attendance-status"] });
-      toast.success({ title: "Điểm danh thành công! Đang chờ giáo viên duyệt" });
+      qc.invalidateQueries({ queryKey: ["my-attendance-history"] });
+      toast.success({ title: "Đã gửi điểm danh, chờ duyệt" });
     },
     onError: (err: any) => toast.error({ title: err.response?.data?.error || "Có lỗi xảy ra" }),
   });
@@ -172,7 +172,7 @@ export default function StudentAttendance() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["my-attendance-status"] });
       qc.invalidateQueries({ queryKey: ["my-attendance-history"] });
-      toast.success({ title: "Đã ghi nhận đơn xin nghỉ" });
+      toast.success({ title: "Đã gửi đơn xin nghỉ, chờ duyệt" });
       setLeaveOpen(false);
       setLeaveReason("");
     },
@@ -184,10 +184,21 @@ export default function StudentAttendance() {
     checkIn: null,
     canCheckIn: false,
     canRequestLeave: false,
+    scheduledToday: false,
   };
   const history = historyQuery.data || { days: [], stats: {} };
   const countdown = useCountdown(status.session?.endsAt || null);
-  const isSessionActive = status.session?.status === "active";
+  const isSessionActive = status.session?.status === "active" && countdown > 0;
+  const refetchStatus = statusQuery.refetch;
+  useEffect(() => {
+    const session = status.session;
+    if (!session?.endsAt || session.status !== "active") return;
+    const timer = window.setTimeout(() => {
+      void refetchStatus();
+      void qc.invalidateQueries({ queryKey: ["my-attendance-history"] });
+    }, Math.max(0, Date.parse(session.endsAt) - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [status.session?.endsAt, status.session?.status, refetchStatus, qc]);
 
   const handleCheckIn = async () => {
     const ok = await confirm({
@@ -207,7 +218,9 @@ export default function StudentAttendance() {
   };
 
   const currentStatus = status.checkIn?.status;
-  const statusInfo = currentStatus ? STATUS_INFO[currentStatus] : null;
+  const statusInfo = currentStatus === "pending" && !status.checkIn?.checkInAt
+    ? { ...STATUS_INFO.pending, label: "Đơn xin nghỉ chờ duyệt", desc: "Giáo viên sẽ xem lý do nghỉ của bạn" }
+    : currentStatus ? STATUS_INFO[currentStatus] : null;
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -218,7 +231,9 @@ export default function StudentAttendance() {
 
       <Card className={cn(isSessionActive ? "border-emerald-500/30" : "border-border")}>
         <CardContent className="p-5 sm:p-6">
-          {status.session ? (
+          {statusQuery.isPending ? <p className="text-sm text-muted-foreground">Đang tải…</p> : statusQuery.isError ? (
+            <Button variant="outline" onClick={() => void refetchStatus()}>Tải lại trạng thái</Button>
+          ) : status.session || currentStatus ? (
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <div>
@@ -272,7 +287,7 @@ export default function StudentAttendance() {
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {status.canCheckIn ? (
+                  {status.canCheckIn && isSessionActive ? (
                     <Button
                       onClick={handleCheckIn}
                       disabled={checkInMutation.isPending}
@@ -283,15 +298,10 @@ export default function StudentAttendance() {
                       {checkInMutation.isPending ? "Đang điểm danh..." : "Điểm danh ngay"}
                     </Button>
                   ) : isSessionActive && !currentStatus ? (
-                    <div className="rounded-xl border border-dashed border-border bg-muted/40 py-8 text-center">
-                      <Play className="mx-auto h-8 w-8 text-emerald-500" />
-                      <p className="mt-2 text-sm font-medium text-muted-foreground">
-                        Phiên điểm danh đang mở — hãy điểm danh ngay!
-                      </p>
-                    </div>
+                    <p className="text-sm text-muted-foreground">Tài khoản không có trong danh sách của phiên này.</p>
                   ) : null}
 
-                  {status.canRequestLeave && !currentStatus ? (
+                  {status.canRequestLeave && isSessionActive && !currentStatus ? (
                     <Button variant="outline" onClick={() => setLeaveOpen(true)} className="w-full">
                       <FileText className="h-4 w-4" /> Xin nghỉ có phép
                     </Button>
@@ -303,7 +313,7 @@ export default function StudentAttendance() {
             <div className="rounded-xl border border-dashed border-border bg-muted/40 py-10 text-center">
               <Calendar className="mx-auto h-10 w-10 text-muted-foreground/40" />
               <p className="mt-3 text-sm font-medium text-muted-foreground">
-                Chưa có phiên điểm danh nào đang mở
+                {status.scheduledToday ? "Chưa có phiên điểm danh nào đang mở" : "Bạn không có lịch học hôm nay"}
               </p>
             </div>
           )}
@@ -381,6 +391,7 @@ export default function StudentAttendance() {
               <label className="mb-1.5 block text-xs font-medium text-muted-foreground">Lý do nghỉ</label>
               <textarea
                 value={leaveReason}
+                maxLength={500}
                 onChange={(e) => setLeaveReason(e.target.value)}
                 placeholder="Nhập lý do nghỉ..."
                 className="min-h-[100px] w-full resize-none rounded-lg border border-input bg-card px-3 py-2 text-sm outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 dark:bg-input/30"

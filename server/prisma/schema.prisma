@@ -21,6 +21,7 @@ model User {
   phone                                         String?
   bio                                           String?
   status                                        String                @default("active")
+  attendanceWeekdays                            String                @default("[]") @map("attendance_weekdays")
   createdAt                                     DateTime              @default(now()) @map("created_at")
   updatedAt                                     DateTime              @updatedAt @map("updated_at")
   lastLoginAt                                   DateTime?             @map("last_login_at")
@@ -1208,6 +1209,7 @@ model AttendanceSession {
   endsAt       DateTime?          @map("ends_at")
   status       String             @default("scheduled")
   note         String?
+  dailyRoster  String?            @map("daily_roster")
   takenById    String?            @map("taken_by")
   startedById  String?            @map("started_by")
   createdAt    DateTime           @default(now()) @map("created_at")

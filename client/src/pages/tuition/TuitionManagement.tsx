@@ -10,6 +10,8 @@ import {
   Calendar,
   UserX,
   StickyNote,
+  Pencil,
+  ReceiptText,
 } from "lucide-react";
 import api from "../../lib/api";
 import { useAuthContext } from "../../contexts/AuthContext";
@@ -21,7 +23,6 @@ import RosterExclusionsPanel from "../../components/roster/RosterExclusionsPanel
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { Card, CardContent } from "../../components/ui/card";
-import { PageHeader } from "../../components/ui/page-header";
 import {
   Dialog,
   DialogContent,
@@ -48,9 +49,9 @@ interface TuitionStats {
 }
 
 const STATUS_COLOR: Record<string, string> = {
-  paid: "bg-emerald-500 text-white",
-  partial: "bg-amber-500 text-white",
-  unpaid: "bg-red-500/15 text-muted-foreground",
+  paid: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+  partial: "bg-amber-500/10 text-amber-800 dark:text-amber-300",
+  unpaid: "bg-muted text-muted-foreground",
 };
 
 const STATUS_LABEL: Record<string, string> = {
@@ -59,10 +60,17 @@ const STATUS_LABEL: Record<string, string> = {
   unpaid: "Chưa đóng",
 };
 
+const vnCalendar = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", timeZone: "Asia/Ho_Chi_Minh" });
+const [currentYear, currentMonth] = vnCalendar.format(new Date()).split("-").map(Number);
+
+function normalizeName(name: string) {
+  return name.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d");
+}
+
 const MONTHS = ["T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9", "T10", "T11", "T12"];
 
 function formatMoney(n: number): string {
-  return n.toLocaleString("vi-VN") + "đ";
+  return n.toLocaleString("vi-VN") + " ₫";
 }
 
 export default function TuitionManagement() {
@@ -71,21 +79,21 @@ export default function TuitionManagement() {
   const toast = useToast();
   const qc = useQueryClient();
 
-  const [year, setYear] = useState(new Date().getFullYear());
+  const [year, setYear] = useState(currentYear);
+  const [month, setMonth] = useState(currentMonth - 1);
+  const [statusFilter, setStatusFilter] = useState("all");
   const [searchTerm, setSearchTerm] = useState("");
   const [editDialog, setEditDialog] = useState<{
     studentId: string;
     studentName: string;
     nickname?: string | null;
     month: number;
-    currentStatus: string;
-    currentAmount: number | null;
-    currentNote: string | null;
+    year: number;
   } | null>(null);
   const [formStatus, setFormStatus] = useState("unpaid");
   const [formAmount, setFormAmount] = useState("");
   const [formNote, setFormNote] = useState("");
-  const [activeTab, setActiveTab] = useState<"sheet" | "stats">("sheet");
+  const [activeTab, setActiveTab] = useState<"month" | "sheet" | "stats">("month");
   const [removeStudent, setRemoveStudent] = useState<{
     id: string;
     name: string;
@@ -93,15 +101,15 @@ export default function TuitionManagement() {
   } | null>(null);
   const [showExclusions, setShowExclusions] = useState(false);
 
-  const { data: sheet, isLoading } = useQuery({
+  const { data: sheet, isLoading, isError, refetch } = useQuery<{ rows: TuitionRow[] }>({
     queryKey: ["tuition-sheet", year],
     queryFn: () => api.get(`/tuition/sheet?year=${year}`).then((r: any) => r.data),
   });
 
-  const { data: stats } = useQuery<TuitionStats>({
+  const statsQuery = useQuery<TuitionStats>({
     queryKey: ["tuition-stats", year],
     queryFn: () => api.get(`/tuition/stats?year=${year}`).then((r: any) => r.data),
-    enabled: canManageTuition,
+    enabled: canManageTuition && activeTab === "stats",
   });
 
   const updateMutation = useMutation({
@@ -131,7 +139,7 @@ export default function TuitionManagement() {
     note: string | null,
   ) => {
     if (!canManageTuition) return;
-    setEditDialog({ studentId, studentName, nickname, month, currentStatus: status, currentAmount: amount, currentNote: note });
+    setEditDialog({ studentId, studentName, nickname, month, year });
     setFormStatus(status);
     setFormAmount(amount?.toString() || "");
     // Nạp lại ghi chú cũ — trước đây luôn reset về "" nên mở ô rồi Lưu là mất ghi chú.
@@ -140,8 +148,12 @@ export default function TuitionManagement() {
 
   const handleSave = () => {
     if (!editDialog) return;
-    const period = `${year}-${(editDialog.month + 1).toString().padStart(2, "0")}`;
-    const amount = formAmount.trim() ? parseInt(formAmount.trim()) : null;
+    const period = `${editDialog.year}-${String(editDialog.month + 1).padStart(2, "0")}`;
+    const amount = formAmount.trim() ? Number(formAmount) : null;
+    if (amount !== null && (!Number.isSafeInteger(amount) || amount < 0)) {
+      toast.error({ title: "Số tiền phải là số nguyên không âm" });
+      return;
+    }
     updateMutation.mutate({
       userId: editDialog.studentId,
       period,
@@ -151,81 +163,111 @@ export default function TuitionManagement() {
     });
   };
 
-  const rows = sheet?.rows || [];
-  const filteredRows = searchTerm
-    ? rows.filter((r: TuitionRow) =>
-        `${r.studentName} ${r.nickname || ""}`.toLowerCase().includes(searchTerm.toLowerCase()),
-      )
-    : rows;
+  const rows = sheet?.rows ?? [];
+  const searchKey = normalizeName(searchTerm.trim());
+  const filteredRows = rows.filter((row) => normalizeName(`${row.studentName} ${row.nickname || ""}`).includes(searchKey));
+  const monthRows = filteredRows.filter((row) => statusFilter === "all" || row.months[month].status === statusFilter);
+  const monthSummary = rows.reduce((summary, row) => {
+    const cell = row.months[month];
+    if (cell.status === "paid" || cell.status === "partial") summary.received += cell.amount ?? 0;
+    if (cell.status === "paid") summary.paid += 1;
+    return summary;
+  }, { received: 0, paid: 0 });
+  const stats = statsQuery.data;
+
+  const openPayment = (row: TuitionRow, index: number) => {
+    const cell = row.months[index];
+    handleCellClick(row.studentId, row.studentName, row.nickname, index, cell.status, cell.amount, cell.note ?? null);
+  };
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6">
-      <PageHeader
-        title="Quản lý Học phí"
-        description={
-          canManageTuition ? "Theo dõi và cập nhật học phí từng tháng" : "Quản lý học phí"
-        }
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1">
-              <Button
-                variant="outline"
-                size="icon-sm"
-                onClick={() => setYear(year - 1)}
-                aria-label="Năm trước"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </Button>
-              <span className="inline-flex h-8 min-w-[72px] items-center justify-center rounded-lg border border-border bg-card px-3 text-sm font-medium">
-                {year}
-              </span>
-              <Button
-                variant="outline"
-                size="icon-sm"
-                onClick={() => setYear(year + 1)}
-                disabled={year >= new Date().getFullYear() + 1}
-                aria-label="Năm sau"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </Button>
-            </div>
-            {canManageTuition ? (
-              <Button variant="outline" size="sm" onClick={() => setShowExclusions((v) => !v)}>
-                {showExclusions ? "Ẩn danh sách loại" : "Danh sách đã loại"}
-              </Button>
-            ) : null}
+    <div className="mx-auto min-w-0 max-w-7xl space-y-5">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary"><ReceiptText className="size-5" /></div>
+          <h1 className="text-2xl font-semibold tracking-tight">Học phí</h1>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center rounded-lg border bg-card px-1">
+            <Button variant="ghost" size="icon-sm" onClick={() => setYear((value) => value - 1)} aria-label="Năm trước"><ChevronLeft /></Button>
+            <span className="px-2 text-sm font-semibold tabular-nums">{year}</span>
+            <Button variant="ghost" size="icon-sm" onClick={() => setYear((value) => value + 1)} disabled={year >= currentYear + 1} aria-label="Năm sau"><ChevronRight /></Button>
           </div>
-        }
-      />
+          {canManageTuition && <Button variant="outline" size="sm" aria-expanded={showExclusions} onClick={() => setShowExclusions((value) => !value)}>Danh sách đã loại</Button>}
+        </div>
+      </header>
 
-      {showExclusions ? <RosterExclusionsPanel /> : null}
+      {showExclusions && <RosterExclusionsPanel />}
 
-      <div className="flex w-fit gap-1 rounded-xl border border-border bg-card p-1 shadow-card">
-        <button
-          onClick={() => setActiveTab("sheet")}
-          className={cn(
-            "rounded-lg px-3.5 py-2 text-sm font-medium transition-colors",
-            activeTab === "sheet"
-              ? "bg-secondary text-foreground shadow-sm"
-              : "text-muted-foreground hover:text-foreground",
+      <nav aria-label="Chế độ xem học phí" className="flex gap-4 border-b border-border">
+        {([{ value: "month", label: "Theo tháng" }, { value: "sheet", label: "Cả năm" }, { value: "stats", label: "Thống kê" }] as const)
+          .filter((tab) => canManageTuition || tab.value !== "stats")
+          .map((tab) => (
+            <button type="button" key={tab.value} aria-pressed={activeTab === tab.value} onClick={() => setActiveTab(tab.value)}
+              className={cn("border-b-2 px-1 pb-2.5 pt-1 text-sm font-medium", activeTab === tab.value ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground")}>
+              {tab.label}
+            </button>
+          ))}
+      </nav>
+
+      {activeTab === "month" && <>
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-xl border border-border bg-card px-4 py-3">
+          <label className="flex items-center gap-2 text-sm font-medium">
+            <Calendar className="size-4 text-muted-foreground" aria-hidden="true" />
+            <select aria-label="Tháng học phí" value={month} onChange={(event) => setMonth(Number(event.target.value))} className="h-9 rounded-lg border border-input bg-card px-3">
+              {MONTHS.map((label, index) => <option key={label} value={index}>Tháng {index + 1}</option>)}
+            </select>
+          </label>
+          {!isLoading && !isError && <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-muted-foreground">
+            <span>Đã thu <strong className="ml-1 font-semibold tabular-nums text-foreground">{formatMoney(monthSummary.received)}</strong></span>
+            <span>Đóng đủ <strong className="ml-1 font-semibold tabular-nums text-foreground">{monthSummary.paid}/{rows.length}</strong></span>
+          </div>}
+        </div>
+        <section aria-label="Danh sách học phí theo tháng" className="overflow-hidden rounded-xl border border-border bg-card">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border p-3 sm:px-4">
+            <div className="relative min-w-0 flex-1 sm:max-w-72">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input aria-label="Tìm học sinh" placeholder="Tìm học sinh…" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} className="pl-9" />
+            </div>
+            <select aria-label="Lọc theo trạng thái" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="h-9 rounded-lg border border-input bg-card px-2 text-sm">
+              <option value="all">Mọi trạng thái</option>
+              {Object.entries(STATUS_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </div>
+          {isLoading ? <p className="p-8 text-center text-sm text-muted-foreground" role="status">Đang tải học phí…</p> : isError ? (
+            <div className="p-8 text-center text-sm">Không tải được học phí. <Button variant="link" onClick={() => void refetch()}>Thử lại</Button></div>
+          ) : monthRows.length === 0 ? <p className="p-8 text-center text-sm text-muted-foreground">{rows.length ? "Không tìm thấy học sinh phù hợp." : "Chưa có học sinh trong danh sách."}</p> : (
+            <table className="w-full table-fixed text-left text-sm">
+              <thead className="bg-muted/50 text-xs text-muted-foreground">
+                <tr>
+                  <th scope="col" className="px-3 py-2.5 font-medium sm:px-4">Học sinh</th>
+                  <th scope="col" className="w-24 px-2 font-medium sm:w-36">Trạng thái</th>
+                  <th scope="col" className="w-24 px-2 text-right font-medium sm:w-40">Đã thu</th>
+                  {canManageTuition && <th scope="col" className="w-12 sm:w-28"><span className="sr-only">Thao tác</span></th>}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {monthRows.map((row) => {
+                  const cell = row.months[month];
+                  return <tr key={row.studentId} className="hover:bg-muted/30">
+                    <td className="px-3 py-2.5 sm:px-4">
+                      <StudentName fullName={row.studentName} nickname={row.nickname} primaryClassName="break-words font-medium" />
+                      {cell.note && <p className="mt-0.5 truncate text-xs text-muted-foreground" title={cell.note}>{cell.note}</p>}
+                    </td>
+                    <td className="px-2"><span className={cn("inline-block rounded-md px-1.5 py-1 text-[11px] font-medium sm:text-xs", STATUS_COLOR[cell.status] || STATUS_COLOR.unpaid)}>{STATUS_LABEL[cell.status] || "Chưa rõ"}</span></td>
+                    <td className="break-words px-2 text-right text-xs font-medium tabular-nums sm:text-sm">{cell.amount == null ? "—" : formatMoney(cell.amount)}</td>
+                    {canManageTuition && <td className="px-1 text-right sm:px-3">
+                      <Button variant="ghost" size="sm" aria-label={`Sửa học phí của ${row.studentName}`} onClick={() => openPayment(row, month)}>
+                        <Pencil /><span className="hidden sm:inline">Sửa</span>
+                      </Button>
+                    </td>}
+                  </tr>;
+                })}
+              </tbody>
+            </table>
           )}
-        >
-          Bảng học phí
-        </button>
-        {canManageTuition ? (
-          <button
-            onClick={() => setActiveTab("stats")}
-            className={cn(
-              "rounded-lg px-3.5 py-2 text-sm font-medium transition-colors",
-              activeTab === "stats"
-                ? "bg-secondary text-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            Thống kê
-          </button>
-        ) : null}
-      </div>
+        </section>
+      </>}
 
       {activeTab === "sheet" ? (
         <div className="space-y-4">
@@ -234,7 +276,8 @@ export default function TuitionManagement() {
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 type="text"
-                placeholder="Tìm học sinh..."
+                aria-label="Tìm học sinh"
+                placeholder="Tìm học sinh…"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="pl-9"
@@ -246,13 +289,12 @@ export default function TuitionManagement() {
             <div className="overflow-hidden rounded-xl border border-border bg-card">
               <div className="skeleton-shimmer h-64 bg-muted" />
             </div>
+          ) : isError ? (
+            <div className="p-8 text-center text-sm">Không tải được học phí. <Button variant="link" onClick={() => void refetch()}>Thử lại</Button></div>
           ) : filteredRows.length === 0 ? (
             <div className="rounded-xl border border-dashed border-border bg-muted/40 p-12 text-center">
               <DollarSign className="mx-auto h-10 w-10 text-muted-foreground/40" />
-              <p className="mt-3 text-sm font-medium text-muted-foreground">Chưa có dữ liệu học phí</p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Giáo viên hãy nhấp vào các ô để nhập thông tin học phí
-              </p>
+              <p className="mt-3 text-sm text-muted-foreground">{rows.length ? "Không tìm thấy học sinh phù hợp." : "Chưa có học sinh trong danh sách."}</p>
             </div>
           ) : (
             <Card>
@@ -307,24 +349,15 @@ export default function TuitionManagement() {
                         {row.months.map((cell, i) => (
                           <td key={i} className="px-3 py-2.5 text-center">
                             <button
-                              onClick={() =>
-                                handleCellClick(
-                                  row.studentId,
-                                  row.studentName,
-                                  row.nickname,
-                                  i,
-                                  cell.status,
-                                  cell.amount,
-                                  cell.note ?? null,
-                                )
-                              }
+                              onClick={() => openPayment(row, i)}
+                              aria-label={`${row.studentName}, tháng ${i + 1}, ${STATUS_LABEL[cell.status] || "chưa rõ"}`}
                               disabled={!canManageTuition}
                               className={cn(
                                 "relative mx-auto h-8 w-full max-w-[60px] rounded text-xs font-semibold transition hover:opacity-80 disabled:cursor-default",
                                 STATUS_COLOR[cell.status] || "bg-muted text-muted-foreground",
                               )}
                               title={[
-                                cell.amount
+                                cell.amount != null
                                   ? `${STATUS_LABEL[cell.status]}: ${formatMoney(cell.amount)}`
                                   : STATUS_LABEL[cell.status],
                                 cell.note ? `Ghi chú: ${cell.note}` : null,
@@ -332,7 +365,7 @@ export default function TuitionManagement() {
                                 .filter(Boolean)
                                 .join("\n")}
                             >
-                              {cell.amount ? formatMoney(cell.amount) : "—"}
+                              {cell.amount != null ? formatMoney(cell.amount) : "—"}
                               {cell.note ? (
                                 <span className="absolute -right-0.5 -top-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-sky-500 text-[9px] font-bold text-white shadow-sm">
                                   <StickyNote className="h-2.5 w-2.5" />
@@ -351,25 +384,25 @@ export default function TuitionManagement() {
 
           <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-3 w-3 rounded bg-emerald-500" /> Đã đóng
+              <span className="h-3 w-3 rounded bg-emerald-500/30" /> Đã đóng
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-3 w-3 rounded bg-amber-500" /> Một phần
+              <span className="h-3 w-3 rounded bg-amber-500/30" /> Một phần
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-3 w-3 rounded bg-red-500" /> Chưa đóng
+              <span className="h-3 w-3 rounded bg-muted" /> Chưa đóng
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="relative inline-flex h-3 w-3 items-center justify-center rounded bg-muted">
                 <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-sky-500" />
               </span>
-              Ô có ghi chú (rê chuột để xem nội dung)
+              Có ghi chú
             </span>
           </div>
         </div>
       ) : null}
 
-      {activeTab === "stats" ? (
+      {activeTab === "stats" ? statsQuery.isPending ? <p role="status" className="p-8 text-sm text-muted-foreground">Đang tải thống kê…</p> : statsQuery.isError ? <Button variant="outline" onClick={() => void statsQuery.refetch()}>Tải lại thống kê</Button> : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Card>
             <CardContent className="p-5">
@@ -378,9 +411,9 @@ export default function TuitionManagement() {
                 <DollarSign className="h-4 w-4 text-emerald-500" />
               </div>
               <p className="mt-1 text-2xl font-semibold tabular-nums text-foreground">
-                {formatMoney(stats?.totalPaid || 0)}
+                {formatMoney((stats?.totalPaid ?? 0) + (stats?.totalPartial ?? 0))}
               </p>
-              <p className="mt-0.5 text-xs text-muted-foreground">Đã đóng đầy đủ</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">Gồm khoản đóng một phần</p>
             </CardContent>
           </Card>
           <Card>
@@ -416,13 +449,13 @@ export default function TuitionManagement() {
               <p className="mt-1 text-2xl font-semibold tabular-nums text-foreground">
                 {stats?.countUnpaid || 0}
               </p>
-              <p className="mt-0.5 text-xs text-muted-foreground">Khoản còn nợ</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">Tháng chưa ghi nhận đóng</p>
             </CardContent>
           </Card>
         </div>
       ) : null}
 
-      <Dialog open={Boolean(editDialog)} onOpenChange={(open) => !open && setEditDialog(null)}>
+      <Dialog open={Boolean(editDialog)} onOpenChange={(open) => !open && !updateMutation.isPending && setEditDialog(null)}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle>Cập nhật học phí</DialogTitle>
@@ -440,7 +473,7 @@ export default function TuitionManagement() {
               <div>
                 <label className="mb-1.5 block text-xs font-medium text-muted-foreground">Tháng</label>
                 <p className="text-sm text-foreground">
-                  {MONTHS[editDialog.month]} / {year}
+                  Tháng {editDialog.month + 1}/{editDialog.year}
                 </p>
               </div>
               <div>
@@ -456,12 +489,15 @@ export default function TuitionManagement() {
                 </select>
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-muted-foreground">
+                <label htmlFor="tuition-amount" className="mb-1.5 block text-xs font-medium text-muted-foreground">
                   Số tiền (VND)
                 </label>
                 <Input
+                  id="tuition-amount"
                   type="number"
-                  placeholder="VD: 500000"
+                  min={0}
+                  step={1}
+                  placeholder="500000"
                   value={formAmount}
                   onChange={(e) => setFormAmount(e.target.value)}
                 />
@@ -474,17 +510,12 @@ export default function TuitionManagement() {
                   value={formNote}
                   onChange={(e) => setFormNote(e.target.value)}
                 />
-                {editDialog.currentNote ? (
-                  <p className="mt-1.5 flex items-start gap-1.5 rounded-lg bg-sky-500/10 px-2 py-1.5 text-xs text-sky-700 dark:text-sky-300">
-                    <StickyNote className="mt-0.5 h-3 w-3 shrink-0" />
-                    <span>Ghi chú đã lưu: {editDialog.currentNote}</span>
-                  </p>
-                ) : null}
+
               </div>
             </div>
           ) : null}
           <DialogFooter>
-            <Button variant="outline" onClick={() => setEditDialog(null)}>
+            <Button variant="outline" disabled={updateMutation.isPending} onClick={() => setEditDialog(null)}>
               Hủy
             </Button>
             <Button onClick={handleSave} disabled={updateMutation.isPending}>

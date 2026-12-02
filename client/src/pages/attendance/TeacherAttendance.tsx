@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   ChevronLeft,
@@ -14,6 +14,7 @@ import {
   Square,
   Timer,
   BarChart3,
+  CalendarDays,
 } from "lucide-react";
 import api from "../../lib/api";
 import { useAuthContext } from "../../contexts/AuthContext";
@@ -35,6 +36,7 @@ import {
   DialogTitle,
 } from "../../components/ui/dialog";
 import { cn } from "../../lib/utils";
+import AttendanceSchedule from "./AttendanceSchedule";
 
 interface Student {
   id: string;
@@ -51,7 +53,7 @@ interface PendingItem {
   nickname?: string | null;
   avatarUrl: string | null;
   date: string;
-  checkInAt: string;
+  checkInAt: string | null;
   note: string | null;
 }
 
@@ -84,7 +86,7 @@ function useCountdown(endsAt: string | null): number {
       return;
     }
     const tick = () => {
-      const diff = Math.max(0, Math.floor((new Date(endsAt).getTime() - Date.now()) / 1000));
+      const diff = Math.max(0, Math.ceil((new Date(endsAt).getTime() - Date.now()) / 1000));
       setRemaining(diff);
     };
     tick();
@@ -119,8 +121,8 @@ const statusLabel = (status: string | null) => {
 };
 
 export default function TeacherAttendance() {
-  const [activeTab, setActiveTab] = useState<"sheet" | "pending" | "stats">("sheet");
-  const [currentDate, setCurrentDate] = useState(new Date());
+  const [activeTab, setActiveTab] = useState<"sheet" | "pending" | "stats" | "schedule">("sheet");
+  const [monthKey, setMonthKey] = useState(() => vnDateKey(new Date()).slice(0, 7));
   const [search, setSearch] = useState("");
   const [editCell, setEditCell] = useState<{
     studentId: string;
@@ -138,12 +140,16 @@ export default function TeacherAttendance() {
   const { user } = useAuthContext();
   const isTeacher =
     user?.role === "teacher" || user?.role === "admin" || user?.role === "teaching_assistant";
-  const monthKey = useMemo(() => vnDateKey(currentDate).slice(0, 7), [currentDate]);
+
 
   useEffect(() => {
     const unsub = socketSubscribe((msg) => {
-      if (typeof msg.type !== "string" || !msg.type.startsWith("attendance.")) return;
+      if (typeof msg.type !== "string" || !(msg.type.startsWith("attendance.") || msg.type === "__socket_open")) return;
       qc.invalidateQueries({ queryKey: ["attendance-active-session"] });
+      if (msg.type === "attendance.schedule_updated" || msg.type === "__socket_open") {
+        qc.invalidateQueries({ queryKey: ["attendance-schedule"] });
+      }
+      if (msg.type === "attendance.schedule_updated") return;
       qc.invalidateQueries({ queryKey: ["attendance-sheet"] });
       if (isTeacher) qc.invalidateQueries({ queryKey: ["attendance-pending"] });
       if (activeTab === "stats") qc.invalidateQueries({ queryKey: ["attendance-stats", monthKey] });
@@ -154,7 +160,7 @@ export default function TeacherAttendance() {
   const sessionQuery = useQuery({
     queryKey: ["attendance-active-session"],
     queryFn: () =>
-      api.get("/attendance/active-session").then((r: any) => r.data.session as ActiveSession | null),
+      api.get<{ session: ActiveSession | null; rosterCount: number; rosterLocked: boolean }>("/attendance/active-session").then(({ data }) => data),
     refetchInterval: 30000,
   });
 
@@ -184,64 +190,90 @@ export default function TeacherAttendance() {
   const startMutation = useMutation({
     mutationFn: (durationMinutes: number) => api.post("/attendance/start", { durationMinutes }),
     onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["attendance-stats"] });
       qc.invalidateQueries({ queryKey: ["attendance-active-session"] });
+      qc.invalidateQueries({ queryKey: ["attendance-sheet"] });
+      qc.invalidateQueries({ queryKey: ["attendance-pending"] });
       toast.success({ title: "Đã bắt đầu phiên điểm danh" });
     },
-    onError: () => toast.error({ title: "Lỗi khi bắt đầu phiên" }),
+    onError: (error: any) => {
+      void sessionQuery.refetch();
+      toast.error({ title: error.response?.data?.error || "Không mở được phiên" });
+    },
   });
 
   const endMutation = useMutation({
-    mutationFn: () => api.post("/attendance/end"),
+    mutationFn: (session: ActiveSession) => api.post("/attendance/end", { sessionId: session.id, startedAt: session.startedAt }),
     onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["attendance-stats"] });
       qc.invalidateQueries({ queryKey: ["attendance-active-session"] });
       qc.invalidateQueries({ queryKey: ["attendance-sheet"] });
       toast.success({ title: "Đã kết thúc phiên điểm danh" });
     },
-    onError: () => toast.error({ title: "Lỗi khi kết thúc phiên" }),
+    onError: (error: any) => {
+      void sessionQuery.refetch();
+      toast.error({ title: error.response?.data?.error || "Không kết thúc được phiên" });
+    },
   });
 
   const approveMutation = useMutation({
     mutationFn: (body: { checkInIds: string[]; action: string }) =>
       api.post("/attendance/approve", body),
-    onSuccess: () => {
+    onSuccess: (_, variables) => {
+      qc.invalidateQueries({ queryKey: ["attendance-stats"] });
       qc.invalidateQueries({ queryKey: ["attendance-sheet"] });
       qc.invalidateQueries({ queryKey: ["attendance-pending"] });
-      toast.success({ title: "Đã duyệt điểm danh" });
+      toast.success({ title: variables.action === "approve" ? "Đã duyệt yêu cầu" : "Đã từ chối yêu cầu" });
     },
-    onError: () => toast.error({ title: "Lỗi khi duyệt" }),
+    onError: (error: any) => {
+      void pendingQuery.refetch();
+      toast.error({ title: error.response?.data?.error || "Không xử lý được yêu cầu" });
+    },
   });
 
   const overrideMutation = useMutation({
     mutationFn: (body: { studentId: string; date: string; status: string }) =>
       api.put("/attendance/override", body),
     onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["attendance-stats"] });
       qc.invalidateQueries({ queryKey: ["attendance-sheet"] });
       toast.success({ title: "Đã cập nhật điểm danh" });
+      qc.invalidateQueries({ queryKey: ["attendance-pending"] });
       setEditCell(null);
     },
     onError: () => toast.error({ title: "Lỗi khi cập nhật" }),
   });
 
-  const session: ActiveSession | null = sessionQuery.data || null;
+  const session = sessionQuery.data?.session ?? null;
+  const rosterCount = sessionQuery.data?.rosterCount ?? 0;
+  const rosterLocked = Boolean(sessionQuery.data?.rosterLocked);
   const countdown = useCountdown(session?.endsAt || null);
-  const isSessionActive = session?.status === "active";
+  const isSessionActive = session?.status === "active" && countdown > 0;
+  const refetchSession = sessionQuery.refetch;
+  useEffect(() => {
+    if (!session?.endsAt || session.status !== "active") return;
+    const timer = window.setTimeout(() => void refetchSession(), Math.max(0, Date.parse(session.endsAt) - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [session?.endsAt, session?.status, refetchSession]);
   const students: Student[] = sheetQuery.data?.students || [];
   const pending: PendingItem[] = pendingQuery.data?.pending || [];
-  const pendingCount: number = sheetQuery.data?.pendingCount || 0;
+  const pendingCount = pending.length;
+  const today = vnDateKey(new Date());
   const dates: string[] = students.length > 0 ? students[0].days.map((d: any) => d.date) : [];
 
-  const handlePrevious = () => {
-    const d = new Date(currentDate);
-    d.setMonth(d.getMonth() - 1);
-    setCurrentDate(d);
+  const moveMonth = (offset: number) => {
+    const [year, month] = monthKey.split("-").map(Number);
+    setMonthKey(new Date(Date.UTC(year, month - 1 + offset, 1)).toISOString().slice(0, 7));
   };
-  const handleNext = () => {
-    const d = new Date(currentDate);
-    d.setMonth(d.getMonth() + 1);
-    setCurrentDate(d);
-  };
-  const handleApprove = (ids: string[], action: "approve" | "reject") => {
-    if (ids.length) approveMutation.mutate({ checkInIds: ids, action });
+  const handleApprove = async (ids: string[], action: "approve" | "reject") => {
+    if (!ids.length || approveMutation.isPending) return;
+    if (action === "reject" && ids.length > 1 && !(await confirm({
+      title: "Từ chối yêu cầu",
+      message: `Ghi vắng cho ${ids.length} yêu cầu đã chọn?`,
+      confirmLabel: "Từ chối",
+      variant: "danger",
+    }))) return;
+    approveMutation.mutate({ checkInIds: ids, action });
   };
   const handleOverride = (status: string) => {
     if (!editCell) return;
@@ -252,25 +284,28 @@ export default function TeacherAttendance() {
     });
   };
   const handleEndSession = async () => {
+    if (!session) return;
     const ok = await confirm({
       title: "Kết thúc phiên điểm danh",
-      message: "Học sinh chưa check-in sẽ bị đánh vắng.",
+      message: "Học sinh trong phiên chưa gửi yêu cầu sẽ được ghi vắng. Bạn vẫn có thể duyệt các yêu cầu đã gửi.",
       confirmLabel: "Kết thúc",
       variant: "danger",
     });
-    if (ok) endMutation.mutate();
+    if (ok) endMutation.mutate(session);
   };
 
   const monthLabel = new Intl.DateTimeFormat("vi-VN", {
     year: "numeric",
     month: "long",
-  }).format(currentDate);
+    timeZone: "UTC",
+  }).format(new Date(monthKey + "-01T00:00:00Z"));
 
   const tabs = isTeacher
     ? [
         { key: "sheet" as const, icon: FileText, label: "Bảng điểm danh" },
-        { key: "pending" as const, icon: Clock, label: "Duyệt điểm danh", badge: pendingCount },
+        { key: "pending" as const, icon: Clock, label: "Chờ duyệt", badge: pendingCount },
         { key: "stats" as const, icon: BarChart3, label: "Thống kê" },
+        { key: "schedule" as const, icon: CalendarDays, label: "Lịch học" },
       ]
     : [{ key: "sheet" as const, icon: FileText, label: "Bảng điểm danh" }];
 
@@ -282,13 +317,13 @@ export default function TeacherAttendance() {
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex items-center gap-1">
-              <Button variant="outline" size="icon-sm" onClick={handlePrevious} aria-label="Tháng trước">
+              <Button variant="outline" size="icon-sm" onClick={() => moveMonth(-1)} aria-label="Tháng trước">
                 <ChevronLeft className="h-4 w-4" />
               </Button>
               <span className="inline-flex h-8 min-w-[120px] items-center justify-center rounded-lg border border-border bg-card px-3 text-sm font-medium">
                 {monthLabel}
               </span>
-              <Button variant="outline" size="icon-sm" onClick={handleNext} aria-label="Tháng sau">
+              <Button variant="outline" size="icon-sm" onClick={() => moveMonth(1)} aria-label="Tháng sau">
                 <ChevronRight className="h-4 w-4" />
               </Button>
             </div>
@@ -314,6 +349,7 @@ export default function TeacherAttendance() {
                     <div className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">
                       Phiên đang mở
                     </div>
+                    <p className="text-xs text-muted-foreground">{rosterCount} học sinh trong phiên</p>
                     <div className="mt-1 flex items-center gap-2">
                       <Timer className="h-5 w-5 text-muted-foreground" />
                       <span
@@ -333,8 +369,13 @@ export default function TeacherAttendance() {
                     <Timer className="h-5 w-5 text-muted-foreground" />
                   </div>
                   <div>
-                    <div className="text-sm font-semibold text-foreground">Chưa mở phiên điểm danh</div>
-                    <p className="text-sm text-muted-foreground">Bắt đầu phiên để học sinh điểm danh</p>
+                    <div className="text-sm font-semibold text-foreground">{sessionQuery.isPending ? "Đang tải phiên…" : sessionQuery.isError ? "Không tải được phiên" : session ? "Đang chốt phiên…" : "Chưa mở phiên điểm danh"}</div>
+                    {sessionQuery.isError && <Button size="xs" variant="ghost" onClick={() => void refetchSession()}>Thử lại</Button>}
+                    {sessionQuery.data && !session && (
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        {rosterCount ? `${rosterCount} học sinh ${rosterLocked ? "trong phiên hôm nay" : "có lịch hôm nay"}` : "Chưa có học sinh có lịch hôm nay"}
+                      </p>
+                    )}
                   </div>
                 </>
               )}
@@ -359,10 +400,10 @@ export default function TeacherAttendance() {
                   </select>
                   <Button
                     onClick={() => startMutation.mutate(startDuration)}
-                    disabled={startMutation.isPending}
+                    disabled={startMutation.isPending || sessionQuery.isPending || sessionQuery.isError || Boolean(session) || rosterCount === 0}
                     className="bg-emerald-600 text-white hover:bg-emerald-700"
                   >
-                    <Play className="h-4 w-4" /> Bắt đầu
+                    <Play className="h-4 w-4" /> {rosterLocked ? "Mở lại" : "Bắt đầu"}
                   </Button>
                 </>
               )}
@@ -371,7 +412,7 @@ export default function TeacherAttendance() {
         </Card>
       ) : null}
 
-      <div className="flex w-fit gap-1 rounded-xl border border-border bg-card p-1 shadow-card">
+      <div className="flex w-fit flex-wrap gap-1 rounded-xl border border-border bg-card p-1 shadow-card">
         {tabs.map((tab) => (
           <button
             key={tab.key}
@@ -408,7 +449,9 @@ export default function TeacherAttendance() {
             </div>
           ) : null}
 
-          {sheetQuery.isLoading ? (
+          {sheetQuery.isError ? (
+            <Button variant="outline" onClick={() => void sheetQuery.refetch()}>Tải lại bảng điểm danh</Button>
+          ) : sheetQuery.isLoading ? (
             <div className="overflow-hidden rounded-xl border border-border bg-card">
               <div className="skeleton-shimmer h-64 bg-muted" />
             </div>
@@ -473,6 +516,7 @@ export default function TeacherAttendance() {
                         {student.days.map((day) => (
                           <td key={day.date} className="px-3 py-2.5 text-center">
                             <button
+                              disabled={!isTeacher || day.date > today}
                               onClick={() =>
                                 isTeacher &&
                                 setEditCell({
@@ -483,7 +527,7 @@ export default function TeacherAttendance() {
                                 })
                               }
                               className={cn(
-                                "mx-auto h-8 w-full max-w-[60px] rounded text-xs font-semibold transition hover:opacity-80",
+                                "mx-auto h-8 w-full max-w-[60px] rounded text-xs font-semibold transition enabled:hover:opacity-80",
                                 statusCellClass(day.status),
                               )}
                             >
@@ -524,17 +568,20 @@ export default function TeacherAttendance() {
 
       {activeTab === "pending" && isTeacher ? (
         <div className="space-y-4">
-          {pending.length === 0 ? (
+          {pendingQuery.isPending ? <p className="p-4 text-sm text-muted-foreground">Đang tải…</p> : pendingQuery.isError ? (
+            <Button variant="outline" onClick={() => void pendingQuery.refetch()}>Tải lại yêu cầu</Button>
+          ) : pending.length === 0 ? (
             <div className="rounded-xl border border-dashed border-border bg-muted/40 p-12 text-center">
               <Clock className="mx-auto h-10 w-10 text-muted-foreground/40" />
               <p className="mt-3 text-sm font-medium text-muted-foreground">
-                Không có điểm danh nào chờ duyệt
+                Không có yêu cầu chờ duyệt
               </p>
             </div>
           ) : (
             <>
               <div className="flex flex-wrap gap-2">
                 <Button
+                  disabled={approveMutation.isPending}
                   onClick={() => handleApprove(
                     pending.map((p) => p.id),
                     "approve",
@@ -545,6 +592,7 @@ export default function TeacherAttendance() {
                 </Button>
                 <Button
                   variant="outline"
+                  disabled={approveMutation.isPending}
                   onClick={() => handleApprove(
                     pending.map((p) => p.id),
                     "reject",
@@ -556,8 +604,8 @@ export default function TeacherAttendance() {
               <Card>
                 <CardContent className="divide-y divide-border p-0">
                   {pending.map((item) => (
-                    <div key={item.id} className="flex items-center justify-between px-4 py-3">
-                      <div className="flex items-center gap-3">
+                    <div key={item.id} className="flex items-start justify-between gap-3 px-4 py-3">
+                      <div className="flex min-w-0 items-start gap-3">
                         <div className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
                           {item.fullName.charAt(0)}
                         </div>
@@ -568,14 +616,16 @@ export default function TeacherAttendance() {
                             primaryClassName="text-sm font-medium text-foreground"
                           />
                           <div className="text-xs text-muted-foreground">
-                            Check-in lúc {formatTime(item.checkInAt)}
+                            {item.date.split("-").reverse().join("/")} · {item.checkInAt ? `Điểm danh lúc ${formatTime(item.checkInAt)}` : "Xin nghỉ"}
                           </div>
+                          {item.note && <p className="mt-1 text-sm [overflow-wrap:anywhere]">{item.note}</p>}
                         </div>
                       </div>
                       <div className="flex gap-1.5">
                         <Button
                           size="icon-sm"
                           className="bg-emerald-500 text-white hover:bg-emerald-600"
+                          disabled={approveMutation.isPending}
                           onClick={() => handleApprove([item.id], "approve")}
                           aria-label="Duyệt"
                         >
@@ -584,6 +634,7 @@ export default function TeacherAttendance() {
                         <Button
                           size="icon-sm"
                           variant="outline"
+                          disabled={approveMutation.isPending}
                           onClick={() => handleApprove([item.id], "reject")}
                           aria-label="Từ chối"
                           className="hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive"
@@ -602,7 +653,9 @@ export default function TeacherAttendance() {
 
       {activeTab === "stats" && isTeacher ? (
         <div className="space-y-6">
-          {statsQuery.isLoading ? (
+          {statsQuery.isError ? (
+            <Button variant="outline" onClick={() => void statsQuery.refetch()}>Tải lại thống kê</Button>
+          ) : statsQuery.isLoading ? (
             <div className="skeleton-shimmer h-48 rounded-xl border border-border bg-card" />
           ) : (
             <>
@@ -619,7 +672,7 @@ export default function TeacherAttendance() {
                   <CardContent className="p-5">
                     <p className="text-xs text-muted-foreground">Tỷ lệ trung bình</p>
                     <p className="mt-1 text-2xl font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
-                      {statsQuery.data?.avgRate || 0}%
+                      {statsQuery.data?.avgRate == null ? "—" : `${statsQuery.data.avgRate}%`}
                     </p>
                   </CardContent>
                 </Card>
@@ -664,6 +717,8 @@ export default function TeacherAttendance() {
           )}
         </div>
       ) : null}
+
+      {activeTab === "schedule" && isTeacher && <AttendanceSchedule />}
 
       <Dialog open={Boolean(editCell)} onOpenChange={(open) => !open && setEditCell(null)}>
         <DialogContent className="max-w-sm">
