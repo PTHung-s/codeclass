@@ -138,7 +138,6 @@ export function useCodeDuelSocket(matchId: string | null, viewerUserId?: string)
         case "code_duel_submission_result":
           // Incremental per-submission result while judging.
           setJudgingResults((prev) => ({ ...prev, [msg.payload.submissionId]: msg.payload }));
-          setJudgingTotal(msg.payload.total ?? 0);
           break;
         case "code_duel_test_result":
           // Realtime per-test result of THIS viewer's own submission (public
@@ -171,6 +170,9 @@ export function useCodeDuelSocket(matchId: string | null, viewerUserId?: string)
     socketSend(type, payload);
   }, []);
   const sendTransientMessage = useCallback((type: string, payload: any) => socketSendIfOpen(type, payload), []);
+  const clearLiveTests = useCallback((roundId: string) => {
+    setLiveTestResults((prev) => ({ ...prev, [roundId]: {} }));
+  }, []);
 
   const clearLock = useCallback(() => setLock(null), []);
 
@@ -187,6 +189,7 @@ export function useCodeDuelSocket(matchId: string | null, viewerUserId?: string)
     judgingResults,
     judgingTotal,
     liveTestResults,
+    clearLiveTests,
     kicked,
   };
 }

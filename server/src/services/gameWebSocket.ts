@@ -59,12 +59,25 @@ const codeDuelReadyUsers = new Map<string, Set<string>>();
 // re-sent on join so a student can't F5 to clear the countdown mid-round.
 const codeDuelTabLocks = new Map<string, number>();
 
-// Latest live code buffers sent via code_duel_panel (matchId:userId -> {code, language, updatedAt})
-const codeDuelLiveBuffers = new Map<string, { code: string; language: string; updatedAt: number }>();
+const codeDuelLiveRounds = new Map<string, {
+  roundId: string;
+  deadline: number | null;
+  drafts: Map<string, { code: string; language: string; receivedAt: number }>;
+}>();
 
-export function getCodeDuelLiveBuffer(matchId: string, userId: string): { code: string; language: string } | null {
-  const buf = codeDuelLiveBuffers.get(`${matchId}:${userId}`);
-  return buf ? { code: buf.code, language: buf.language } : null;
+export function openCodeDuelLiveRound(matchId: string, roundId: string, deadline: number | null) {
+  codeDuelLiveRounds.set(matchId, { roundId, deadline, drafts: new Map() });
+}
+
+export function setCodeDuelLiveDeadline(matchId: string, deadline: number | null) {
+  const live = codeDuelLiveRounds.get(matchId);
+  if (live) live.deadline = deadline;
+}
+
+export function closeCodeDuelLiveRound(matchId: string) {
+  const live = codeDuelLiveRounds.get(matchId);
+  codeDuelLiveRounds.delete(matchId);
+  return live;
 }
 
 export function clearCodeDuelReadyUsers(matchId: string) {
@@ -203,7 +216,7 @@ function broadcastCodeDuelPresence(matchId: string, userId: string, online: bool
 export function evictCodeDuelMember(matchId: string, userId: string) {
   removeRoomMember(codeDuelRooms, matchId, userId);
   codeDuelReadyUsers.get(matchId)?.delete(userId);
-  codeDuelLiveBuffers.delete(`${matchId}:${userId}`);
+  codeDuelLiveRounds.get(matchId)?.drafts.delete(userId);
   const client = clients.get(userId);
   if (client) client.matchIds.delete(matchId);
   broadcastCodeDuelPresence(matchId, userId, false);
@@ -907,12 +920,15 @@ async function handleMessage(user: JwtPayload, ws: WebSocket, raw: string) {
       // Joining performed the access and player checks. Never repeat a DB read
       // on every code edit; silently reject panels from non-members instead.
       if (!codeDuelRooms.get(matchId)?.has(user.userId) || STAFF_ROLES.has(user.role)) return;
+      const live = codeDuelLiveRounds.get(matchId);
+      const receivedAt = Date.now();
+      if (!live || msg.payload?.roundId !== live.roundId || live.deadline === null || receivedAt >= live.deadline) return;
       const codeStr = typeof msg.payload?.code === "string" ? msg.payload.code.slice(0, 50_000) : "";
-      const langStr = msg.payload?.language || "python";
-      codeDuelLiveBuffers.set(`${matchId}:${user.userId}`, {
+      const langStr = msg.payload?.language === "cpp" ? "cpp" : "python";
+      live.drafts.set(user.userId, {
         code: codeStr,
         language: langStr,
-        updatedAt: Date.now(),
+        receivedAt,
       });
       if (!canBroadcastPanel(matchId, user.userId)) return;
       broadcastToCodeDuelStaff(matchId, {

@@ -1,7 +1,7 @@
 ﻿import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, Clock, Eye, ListOrdered, LogIn, Plus, Trash2, Users, Zap } from "lucide-react";
+import { ArrowRight, BookOpen, Clock, ListOrdered, Plus, Trash2, Users, Zap } from "lucide-react";
 import api from "../../../lib/api";
 import { cn } from "../../../lib/utils";
 import { isStaff as checkIsStaff } from "../../../lib/roles";
@@ -14,7 +14,8 @@ import { Button } from "../../ui/button";
 import { Card, CardContent } from "../../ui/card";
 import { Input } from "../../ui/input";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "../../ui/dialog";
-import { EmptyState } from "../../ui/StateViews";
+import { EmptyState, ErrorState } from "../../ui/StateViews";
+import { gameRoomOrder, readGameRooms } from "../../../lib/gameRooms";
 import { arenaStatusBadge, type ArenaTypeConfig } from "./arenaBrowseConfig";
 import type { ArenaListItem } from "../../../lib/arenaTypes";
 
@@ -47,9 +48,9 @@ export function ArenaRoomList({ cfg }: { cfg: ArenaTypeConfig }) {
 
   const listKey = ["arenas", cfg.type];
 
-  const { data: rooms = [], isLoading } = useQuery<ArenaListItem[]>({
+  const { data: rooms = [], isLoading, isError, refetch } = useQuery<ArenaListItem[]>({
     queryKey: listKey,
-    queryFn: () => api.get(`/arenas?type=${cfg.type}`).then((r) => r.data),
+    queryFn: () => api.get("/arenas", { params: { type: cfg.type } }).then(({ data }) => readGameRooms<ArenaListItem>(data)),
   });
 
   // Only fetched once the dialog is open — the list itself doesn't need them.
@@ -268,6 +269,8 @@ export function ArenaRoomList({ cfg }: { cfg: ArenaTypeConfig }) {
             <div key={i} className="h-32 animate-pulse rounded-xl bg-muted" />
           ))}
         </div>
+      ) : isError && rooms.length === 0 ? (
+        <ErrorState title="Không tải được phòng" onRetry={() => void refetch()} />
       ) : rooms.length === 0 ? (
         <EmptyState
           icon={<Icon className="h-5 w-5" />}
@@ -276,26 +279,22 @@ export function ArenaRoomList({ cfg }: { cfg: ArenaTypeConfig }) {
         />
       ) : (
         <div className="grid gap-3 sm:grid-cols-2">
-          {rooms.map((room) => {
+          {[...rooms].sort((a, b) => gameRoomOrder(a.status) - gameRoomOrder(b.status)).map((room) => {
             const badge = arenaStatusBadge(room.status, room.phase);
             const joined = room.players?.some((p) => p.user?.id === user?.id);
             const deletable = room.status !== "in_progress" && room.status !== "generating";
+            const canJoin = !isStaff && !joined && room.status === "lobby" && room.mode !== "practice";
+            const roomPath = `${cfg.base}/${room.id}`;
+            const action = room.status === "finished" ? "Xem lại" : canJoin ? "Tham gia" : joined ? "Tiếp tục" : "Vào phòng";
             return (
               <Card
                 key={room.id}
-                className="cursor-pointer transition-shadow hover:shadow-md"
-                onClick={() => navigate(`${cfg.base}/${room.id}`)}
               >
                 <CardContent className="p-4">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
                       <h3 className="flex items-center gap-1.5 truncate font-bold text-gray-900 dark:text-white">
                         {room.title}
-                        {!joined && room.status === "in_progress" && (
-                          <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-blue-100 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700 dark:bg-blue-950/40 dark:text-blue-300">
-                            <Eye className="h-2.5 w-2.5" /> Xem live
-                          </span>
-                        )}
                       </h3>
                       <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
                         <span className="flex items-center gap-1">
@@ -333,19 +332,19 @@ export function ArenaRoomList({ cfg }: { cfg: ArenaTypeConfig }) {
                     </div>
                   </div>
 
-                  {!isStaff && !joined && room.status === "lobby" && room.mode !== "practice" && (
+                  <div className="mt-2 flex justify-end">
                     <Button
                       size="sm"
-                      className="mt-3 w-full gap-1 bg-blue-600 hover:bg-blue-700"
-                      disabled={joinMu.isPending}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        joinMu.mutate(room.id);
+                      variant={room.status === "finished" ? "ghost" : "outline"}
+                      disabled={canJoin && joinMu.isPending}
+                      onClick={() => {
+                        if (canJoin) joinMu.mutate(room.id);
+                        else navigate(room.status === "finished" ? `${roomPath}/review` : roomPath);
                       }}
                     >
-                      <LogIn className="h-3.5 w-3.5" /> Tham gia phòng
+                      {action} <ArrowRight className="size-3.5" />
                     </Button>
-                  )}
+                  </div>
                 </CardContent>
               </Card>
             );

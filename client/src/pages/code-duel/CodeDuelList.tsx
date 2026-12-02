@@ -1,28 +1,30 @@
-import { useEffect, useState } from"react";
+import { useState } from"react";
 import { Link } from"react-router-dom";
-import { Plus, Swords, Users, Clock, Play, Trash2, Eye, XCircle, Loader2, FilePenLine } from"lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowRight, ListOrdered, Plus, Swords, Trash2, Eye, XCircle, Loader2, FilePenLine } from"lucide-react";
 import api from"../../lib/api";
 import { useAuthContext } from"../../contexts/AuthContext";
 import { useToast } from"../../hooks/useToast";
 import { useConfirmContext } from"../../hooks/useConfirm";
 import { CodeDuelMatchSummary } from"../../lib/codeDuelTypes";
+import { ErrorState } from "../../components/ui/StateViews";
+import { gameRoomOrder, readGameRooms } from "../../lib/gameRooms";
 
 const statusLabel: Record<string, string> = {
  draft:"Nháp",
- lobby:"Phòng chờ",
+ lobby:"Đang chờ",
  countdown:"Đếm ngược",
  in_progress:"Đang diễn ra",
+ judging:"Đang chấm",
  reveal:"Công bố",
  podium:"Vinh danh",
  finished:"Đã kết thúc",
 };
 
 const statusColor: Record<string, string> = {
- draft:"",
- in_progress:"",
- reveal:"",
- podium:"",
- finished:"",
+ lobby: "bg-sky-500/10 text-sky-700 dark:text-sky-300",
+ in_progress: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+ judging: "bg-amber-500/10 text-amber-700 dark:text-amber-300",
 };
 
 export default function CodeDuelList() {
@@ -30,31 +32,18 @@ export default function CodeDuelList() {
  const toast = useToast();
  const confirm = useConfirmContext();
  const isStaff = ["teacher","admin","teaching_assistant"].includes(user?.role ||"");
- const [items, setItems] = useState<CodeDuelMatchSummary[]>([]);
- const [loading, setLoading] = useState(true);
+ const { data: items = [], isLoading: loading, isError, refetch } = useQuery({
+   queryKey: ["code-duel-rooms"],
+   queryFn: () => api.get("/code-duel").then(({ data }) => readGameRooms<CodeDuelMatchSummary>(data)),
+ });
  const [busy, setBusy] = useState<string | null>(null);
-
- const load = async () => {
- try {
- const res = await api.get<CodeDuelMatchSummary[]>("/code-duel");
- setItems(res.data);
- } catch {}
- };
-
- useEffect(() => {
- api
- .get<CodeDuelMatchSummary[]>("/code-duel")
- .then((res) => setItems(res.data))
- .catch(() => {})
- .finally(() => setLoading(false));
- }, []);
 
  const act = async (id: string, endpoint: string, msg: { ok: string; fail: string }) => {
  setBusy(id);
  try {
  await api.post(`/code-duel/${id}/${endpoint}`);
  toast.success({ title: msg.ok });
- await load();
+ await refetch();
  } catch (err: any) {
  toast.error({ title:"Thất bại", message: err?.response?.data?.error || msg.fail });
  } finally {
@@ -74,7 +63,7 @@ export default function CodeDuelList() {
  try {
  await api.delete(`/code-duel/${m.id}`);
  toast.success({ title:"Đã xóa trận đấu" });
- await load();
+ await refetch();
  } catch (err: any) {
  toast.error({ title:"Xóa thất bại", message: err?.response?.data?.error ||"Không có route xóa trận đấu." });
  }
@@ -86,11 +75,8 @@ export default function CodeDuelList() {
  <div>
  <h1 className="flex items-center gap-2 text-2xl font-bold text-foreground">
  <Swords className="h-6 w-6 text-primary" />
- Code Duel · Đấu trường code nhanh
+ Code Duel
  </h1>
- <p className="mt-1 text-sm text-muted-foreground">
- Cùng một đề bài, cùng đồng hồ — ai nộp đúng trước khi hết giờ sẽ thắng.
- </p>
  </div>
  {isStaff && (
  <div className="flex items-center gap-2">
@@ -112,6 +98,8 @@ export default function CodeDuelList() {
 
  {loading ? (
  <div className="py-16 text-center text-muted-foreground">Đang tải...</div>
+ ) : isError && items.length === 0 ? (
+ <ErrorState title="Không tải được trận đấu" onRetry={() => void refetch()} />
  ) : items.length === 0 ? (
  <div className="rounded-xl border border-dashed border-border bg-card p-16 text-center text-muted-foreground">
  {isStaff
@@ -120,41 +108,38 @@ export default function CodeDuelList() {
  </div>
  ) : (
  <div className="grid gap-4 sm:grid-cols-2">
- {items.map((m) => (
+ {[...items].sort((a, b) => gameRoomOrder(a.status) - gameRoomOrder(b.status)).map((m) => {
+ const joined = m.players?.some((player) => player.userId === user?.id);
+ const action = m.status === "draft" ? "Soạn đề" : m.status === "finished" || m.status === "podium"
+   ? "Xem lại" : isStaff ? "Vào phòng" : joined ? "Tiếp tục" : "Tham gia";
+ return (
  <article
  key={m.id}
  className="group rounded-xl border border-border bg-card transition-colors hover:border-primary/30 hover:shadow-md"
  >
- <Link to={`/code-duel/${m.id}`} className="block p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+ <Link to={`/code-duel/${m.id}${m.status === "finished" ? "/history" : ""}`} className="block p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
  <div className="flex items-center justify-between gap-2">
  <h3 className="font-semibold text-foreground group-hover:text-primary">
  {m.title}
  </h3>
- <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${statusColor[m.status] ||""}`}>
+ <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusColor[m.status] ||"bg-muted text-muted-foreground"}`}>
  {statusLabel[m.status] || m.status}
  </span>
  </div>
- <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
+ <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
  <span className="flex items-center gap-1">
- <Users className="h-3.5 w-3.5" />
+ <ListOrdered className="h-3.5 w-3.5" />
  {m._count?.rounds ?? 0} câu hỏi
  </span>
  <span className="uppercase">{m.language ==="cpp" ?"C++" : m.language ==="both" ?"Python + C++" :"Python"}</span>
- {m.status ==="in_progress" && m.roundEndsAt && (
- <span className="flex items-center gap-1 text-primary">
- <Clock className="h-3.5 w-3.5" /> Đang diễn ra
+ <span className="ml-auto flex items-center gap-1 font-semibold text-primary">
+ {action} <ArrowRight className="size-3.5" />
  </span>
- )}
  </div>
- {isStaff && m.status ==="draft" && (
- <div className="mt-3 flex items-center gap-1 text-xs font-semibold text-primary">
- <Play className="h-3.5 w-3.5" /> Vào soạn thảo
- </div>
- )}
 
  </Link>
  {isStaff && (
- <div className="flex flex-wrap items-center gap-1.5 border-t border-border px-5 py-3">
+ <div className="flex flex-wrap items-center gap-1.5 border-t border-border px-3 py-2">
  <Link
  to={`/code-duel/${m.id}/leaderboard`}
  className="inline-flex items-center gap-1 rounded-md border border-input px-2 py-1 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -199,7 +184,8 @@ export default function CodeDuelList() {
  </div>
  )}
  </article>
- ))}
+ );
+ })}
  </div>
  )}
  </div>

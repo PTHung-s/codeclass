@@ -41,6 +41,7 @@ export interface CodeDuelRoundPublic {
   statement: string;
   difficulty: string;
   timeLimitSeconds: number;
+  startedAt?: string | null;
   topic: string;
   algorithm: string;
   starterCode: string;
@@ -97,6 +98,7 @@ export interface CodeDuelState {
 // ── In-memory timers ──
 const codeDuelTimers = new Map<string, ReturnType<typeof setInterval>>();
 const codeDuelTicksInFlight = new Map<string, Promise<void>>();
+const codeDuelSubmissionsInFlight = new Map<string, Map<string, Promise<unknown>>>();
 
 function stopTimer(matchId: string) {
   const t = codeDuelTimers.get(matchId);
@@ -535,17 +537,20 @@ async function enterRound(matchId: string, orderIndex: number) {
     return;
   }
   const roundStartedAt = new Date();
+  const roundEndsAt = new Date(roundStartedAt.getTime() + round.timeLimitSeconds * 1000);
   await prisma.codeDuelRound.update({ where: { id: round.id }, data: { status: "active", startedAt: roundStartedAt } });
   await prisma.codeDuelMatch.update({
     where: { id: matchId },
     data: {
       status: "in_progress",
       currentRoundIndex: orderIndex,
-      roundEndsAt: new Date(roundStartedAt.getTime() + round.timeLimitSeconds * 1000),
+      roundEndsAt,
       paused: false,
       pausedRemaining: 0,
     },
   });
+  const { openCodeDuelLiveRound } = await import("./gameWebSocket");
+  openCodeDuelLiveRound(matchId, round.id, roundEndsAt.getTime());
   // Send full state BEFORE phase change so the client has question data immediately.
   await syncState(matchId);
   await broadcast(matchId, "code_duel_phase", { status: "in_progress", roundIndex: orderIndex });
@@ -564,38 +569,46 @@ async function enterNextEnabledRound(matchId: string, afterOrderIndex: number) {
 }
 
 /**
- * The SHARED clock expired → judge every submission for the active round at
- * once, compute the per-round top-3, persist results, and open the reveal.
+ * Close submissions, finish judging, and publish the round results together.
  */
 async function judgeRound(matchId: string) {
   const match = await prisma.codeDuelMatch.findUnique({
     where: { id: matchId },
     include: { rounds: { orderBy: { orderIndex: "asc" } } },
   });
-  if (!match) return;
+  if (!match || match.status !== "in_progress") return;
   const round = match.rounds.find((candidate) => candidate.orderIndex === match.currentRoundIndex);
   if (!round) { await finishMatch(matchId); return; }
 
   // Persist the "judging" phase BEFORE judging so a reload mid-judge shows the
   // judging screen instead of a stale coding screen with a dead clock.
-  await prisma.codeDuelMatch.update({
-    where: { id: matchId },
+  const transition = await prisma.codeDuelMatch.updateMany({
+    where: { id: matchId, status: "in_progress", currentRoundIndex: round.orderIndex },
     data: { status: "judging", paused: false, pausedRemaining: 0 },
   });
+  if (!transition.count) return;
+
+  const { closeCodeDuelLiveRound } = await import("./gameWebSocket");
+  const live = closeCodeDuelLiveRound(matchId);
+  const drafts = live?.roundId === round.id ? live.drafts : undefined;
+  const closedAt = match.paused
+    ? new Date()
+    : new Date(Math.min(Date.now(), match.roundEndsAt?.getTime() ?? Infinity));
+  await broadcast(matchId, "code_duel_phase", { status: "judging", roundIndex: match.currentRoundIndex });
+  await Promise.allSettled(codeDuelSubmissionsInFlight.get(matchId)?.values() ?? []);
 
   let testCases: { input: string; output: string; hidden?: boolean }[] = [];
   try { testCases = JSON.parse(round.testCases || "[]"); } catch { testCases = []; }
 
   // Auto-submit from live buffer for students who typed code but didn't click Submit before the clock reached 0s.
-  const { getCodeDuelLiveBuffer } = await import("./gameWebSocket");
   const existingSubUserIds = new Set(
     (await prisma.codeDuelSubmission.findMany({ where: { roundId: round.id }, select: { userId: true } })).map((s) => s.userId),
   );
   const activePlayers = await prisma.codeDuelPlayer.findMany({ where: { matchId, kicked: false } });
   for (const p of activePlayers) {
     if (!existingSubUserIds.has(p.userId)) {
-      const liveBuf = getCodeDuelLiveBuffer(matchId, p.userId);
-      if (liveBuf && liveBuf.code && liveBuf.code.trim()) {
+      const liveBuf = drafts?.get(p.userId);
+      if (liveBuf?.code.trim() && liveBuf.receivedAt < closedAt.getTime()) {
         try {
           await prisma.codeDuelSubmission.create({
             data: {
@@ -606,6 +619,7 @@ async function judgeRound(matchId: string) {
               code: liveBuf.code,
               language: match.language === "both" ? liveBuf.language : (match.language === "cpp" ? "cpp" : "python"),
               outTabCount: p.outTabCount,
+              submittedAt: closedAt,
             },
           });
         } catch { /* ignore concurrency collisions */ }
@@ -614,42 +628,42 @@ async function judgeRound(matchId: string) {
   }
 
   const submissions = await prisma.codeDuelSubmission.findMany({ where: { roundId: round.id } });
-  const judgeLanguage = match.language === "both" ? "python" : match.language;
 
   // Resolve the round's skill once — every AC in this batch emits evidence.
   const duelSkillId = await resolveCodeDuelRoundSkill(round.id, round.skillId).catch(() => null);
 
   // Broadcast "judging" phase so both teachers and students see the progress state.
-  await broadcast(matchId, "code_duel_phase", { status: "judging", roundIndex: match.currentRoundIndex });
   await broadcast(matchId, "code_duel_judging", { roundIndex: match.currentRoundIndex, total: submissions.length });
 
-  // Judge ALL submissions in parallel — results are broadcast together at the
-  // reveal, so an early submitter can't leak the answer key.
+  // Reuse completed attempts. Only drafts submitted at the buzzer need grading.
   await Promise.all(submissions.map(async (sub) => {
     try {
-      const res = sub.language === "cpp"
-        ? await judgeCppCode(sub.code, testCases)
-        : await judgePythonCode(sub.code, testCases);
-      const passed = res.passedCount;
-      const total = res.totalTests;
-      const verdict = deriveVerdict(res, passed, total);
-      await prisma.codeDuelSubmission.update({
-        where: { id: sub.id },
-        data: {
-          verdict,
-          score: passed,
-          passedTests: passed,
-          totalTests: total,
-          acceptedAt: verdict === "AC" ? sub.submittedAt : null,
-          testPerTest: JSON.stringify((res.results || []).map((r: any) => ({
-            testNum: r.testNum,
-            passed: r.passed,
-            hidden: r.hidden,
-            status: r.status,
-            durationMs: r.durationMs,
-          }))),
-        },
-      });
+      let { verdict, passedTests: passed, totalTests: total } = sub;
+      if (verdict === null) {
+        const res = sub.language === "cpp"
+          ? await judgeCppCode(sub.code, testCases)
+          : await judgePythonCode(sub.code, testCases);
+        passed = res.passedCount;
+        total = res.totalTests;
+        verdict = deriveVerdict(res, passed, total);
+        await prisma.codeDuelSubmission.update({
+          where: { id: sub.id },
+          data: {
+            verdict,
+            score: passed,
+            passedTests: passed,
+            totalTests: total,
+            acceptedAt: verdict === "AC" ? sub.submittedAt : null,
+            testPerTest: JSON.stringify((res.results || []).map((r: any) => ({
+              testNum: r.testNum,
+              passed: r.passed,
+              hidden: r.hidden,
+              status: r.status,
+              durationMs: r.durationMs,
+            }))),
+          },
+        });
+      }
       // Skill evidence → unified sink (fail-soft). Record both AC and Fail verdicts
       // after final round judging so positive/negative outcomes are balanced.
       if (duelSkillId) {
@@ -729,10 +743,11 @@ async function judgeRound(matchId: string) {
     }).catch(() => {});
   }
 
-  await prisma.codeDuelMatch.update({
-    where: { id: matchId },
+  const revealed = await prisma.codeDuelMatch.updateMany({
+    where: { id: matchId, status: "judging", currentRoundIndex: round.orderIndex },
     data: { status: "reveal", roundEndsAt: new Date(Date.now() + REVEAL_SECONDS * 1000) },
   });
+  if (!revealed.count) return;
   await syncState(matchId);
   await broadcast(matchId, "code_duel_reveal", { roundIndex: match.currentRoundIndex });
   await broadcast(matchId, "code_duel_phase", { status: "reveal", roundIndex: match.currentRoundIndex });
@@ -776,6 +791,8 @@ export async function pauseMatch(matchId: string) {
     where: { id: matchId },
     data: { paused: true, pausedRemaining: remaining },
   });
+  const { setCodeDuelLiveDeadline } = await import("./gameWebSocket");
+  setCodeDuelLiveDeadline(matchId, null);
   await syncState(matchId);
   await broadcast(matchId, "code_duel_timer", { remainingSeconds: remaining, status: match.status, paused: true });
   return { ok: true, paused: true, remaining };
@@ -787,14 +804,17 @@ export async function resumeMatch(matchId: string) {
   if (!match) throw new Error("Không tìm thấy trận đấu");
   if (!match.paused) return { ok: true, paused: false };
   const remaining = Math.max(0, match.pausedRemaining || 0);
+  const roundEndsAt = new Date(Date.now() + remaining * 1000);
   await prisma.codeDuelMatch.update({
     where: { id: matchId },
     data: {
       paused: false,
       pausedRemaining: 0,
-      roundEndsAt: new Date(Date.now() + remaining * 1000),
+      roundEndsAt,
     },
   });
+  const { setCodeDuelLiveDeadline } = await import("./gameWebSocket");
+  setCodeDuelLiveDeadline(matchId, roundEndsAt.getTime());
   startTicker(matchId); // ensure the shared ticker keeps running
   await syncState(matchId);
   await broadcast(matchId, "code_duel_phase", { status: match.status });
@@ -812,6 +832,10 @@ export async function extendRound(matchId: string, seconds: number) {
     where: { id: matchId },
     data: { roundEndsAt: newEndsAt },
   });
+  if (!match.paused) {
+    const { setCodeDuelLiveDeadline } = await import("./gameWebSocket");
+    setCodeDuelLiveDeadline(matchId, newEndsAt.getTime());
+  }
   await syncState(matchId);
   const remainingSeconds = Math.max(0, Math.ceil((newEndsAt.getTime() - Date.now()) / 1000));
   await broadcast(matchId, "code_duel_timer", { remainingSeconds, status: match.status, paused: match.paused });
@@ -819,6 +843,8 @@ export async function extendRound(matchId: string, seconds: number) {
 }
 
 export async function finishMatch(matchId: string) {
+  const { closeCodeDuelLiveRound } = await import("./gameWebSocket");
+  closeCodeDuelLiveRound(matchId);
   stopTimer(matchId);
   const players = await prisma.codeDuelPlayer.findMany({ where: { matchId } });
   // Tie-break equal scores by (lower) AC-speed penalty, then userId — so two
@@ -893,6 +919,8 @@ export async function deleteMatch(matchId: string) {
   const match = await prisma.codeDuelMatch.findUnique({ where: { id: matchId } });
   if (!match) throw new Error("Trận đấu không tồn tại");
   stopTimer(matchId);
+  const { closeCodeDuelLiveRound } = await import("./gameWebSocket");
+  closeCodeDuelLiveRound(matchId);
   await prisma.codeDuelSubmission.deleteMany({ where: { matchId } });
   await prisma.codeDuelPlayer.deleteMany({ where: { matchId } });
   await prisma.codeDuelRound.deleteMany({ where: { matchId } });
@@ -912,9 +940,10 @@ export async function resetMatch(matchId: string) {
   stopTimer(matchId);
   // A replay is a clean new session. Remove any in-memory screen locks from
   // the previous run as well as resetting the persisted out-tab counters.
-  const { clearCodeDuelReadyUsers, clearCodeDuelTabLocks } = await import("./gameWebSocket");
+  const { clearCodeDuelReadyUsers, clearCodeDuelTabLocks, closeCodeDuelLiveRound } = await import("./gameWebSocket");
   clearCodeDuelReadyUsers(matchId);
   clearCodeDuelTabLocks(matchId);
+  closeCodeDuelLiveRound(matchId);
 
   // Delete every submission for all rounds of this match.
   const rounds = await prisma.codeDuelRound.findMany({ where: { matchId }, select: { id: true } });
@@ -969,20 +998,39 @@ function isBetterAttempt(existing: any, passed: number, isAC: boolean, submitted
   return false;
 }
 
-export async function submitCode(
+type CodeDuelAttempt = { code: string; outTabCount?: number; language?: string };
+
+export async function submitCode(matchId: string, roundId: string, userId: string, body: CodeDuelAttempt) {
+  const pending = codeDuelSubmissionsInFlight.get(matchId) ?? new Map<string, Promise<unknown>>();
+  if (pending.has(userId)) return { ok: false, message: "Bài trước đang được xử lý." } as const;
+
+  const attempt = judgeSubmittedCode(matchId, roundId, userId, body, new Date());
+  pending.set(userId, attempt);
+  codeDuelSubmissionsInFlight.set(matchId, pending);
+  try {
+    return await attempt;
+  } finally {
+    pending.delete(userId);
+    if (!pending.size) codeDuelSubmissionsInFlight.delete(matchId);
+  }
+}
+
+async function judgeSubmittedCode(
   matchId: string,
   roundId: string,
   userId: string,
-  body: { code: string; outTabCount?: number; language?: string },
-): Promise<any> {
+  body: CodeDuelAttempt,
+  submittedAt: Date,
+) {
   const match = await prisma.codeDuelMatch.findUnique({ where: { id: matchId } });
   if (!match) return { ok: false, message: "Không tìm thấy trận đấu" };
-  if (match.status !== "in_progress") return { ok: false, message: "Chưa đến giờ nộp bài" };
+  if (match.status !== "in_progress") return { ok: false as const, message: "Vòng này không nhận bài." };
+  if (match.paused) return { ok: false as const, message: "Vòng đang tạm dừng." };
+  if (match.roundEndsAt && submittedAt >= match.roundEndsAt) return { ok: false as const, message: "Đã hết giờ nộp bài." };
   const round = await prisma.codeDuelRound.findUnique({ where: { id: roundId } });
   if (!round || round.matchId !== matchId) return { ok: false, message: "Không tìm thấy câu hỏi" };
   if (!round.enabled) return { ok: false, message: "Câu hỏi này đã được tắt." };
   if (match.currentRoundIndex !== round.orderIndex) return { ok: false, message: "Câu hỏi này không phải đang diễn ra" };
-  if (match.roundEndsAt && Date.now() > match.roundEndsAt.getTime()) return { ok: false, message: "Đã hết giờ nộp bài" };
 
   let player = await prisma.codeDuelPlayer.findUnique({
     where: { matchId_userId: { matchId, userId } },
@@ -1032,7 +1080,6 @@ export async function submitCode(
   const total = judge?.totalTests ?? 0;
   const verdict = deriveVerdict(judge, passed, total);
   const isAC = verdict === "AC";
-  const submittedAt = new Date();
   const acceptedAt = isAC ? submittedAt : null;
 
   const existing = await prisma.codeDuelSubmission.findFirst({ where: { roundId, playerId: player.id } });
@@ -1052,7 +1099,7 @@ export async function submitCode(
     // Newer attempt is worse — keep the stored best; only bump the out-tab record.
   } else {
     await prisma.codeDuelSubmission.create({
-      data: { matchId, roundId, playerId: player.id, userId, code, language: lang, verdict, score: passed, passedTests: passed, totalTests: total, acceptedAt, outTabCount, testPerTest: JSON.stringify(perTest) },
+      data: { matchId, roundId, playerId: player.id, userId, code, language: lang, verdict, score: passed, passedTests: passed, totalTests: total, acceptedAt, submittedAt, outTabCount, testPerTest: JSON.stringify(perTest) },
     });
   }
 
@@ -1080,10 +1127,8 @@ export async function submitCode(
 
   await syncState(matchId);
   return {
-    ok: true,
-    verdict, score: passed, passedTests: passed, totalTests: total,
-    acceptedAt: acceptedAt ? acceptedAt.toISOString() : null,
-    results: judge?.results || [],
+    ok: true as const,
+    submittedAt: submittedAt.toISOString(),
   };
 }
 
@@ -1363,8 +1408,8 @@ export async function getCodeDuelState(matchId: string, viewerUserId?: string): 
         submitted: true,
         code: mine.code,
         submittedAt: mine.submittedAt.toISOString(),
-        verdict: mine.verdict,
-        score: mine.score,
+        verdict: reveal ? mine.verdict : null,
+        score: reveal ? mine.score : 0,
       };
     }
   }
@@ -1408,6 +1453,7 @@ function toRoundPublic(round: any): CodeDuelRoundPublic {
     statement: round.statement,
     difficulty: round.difficulty,
     timeLimitSeconds: round.timeLimitSeconds,
+    startedAt: round.startedAt?.toISOString() ?? null,
     topic: round.topic || "",
     algorithm: round.algorithm || "",
     starterCode: round.starterCode || "",
@@ -1484,5 +1530,15 @@ export async function resumeInProgressMatches() {
   const matches = await prisma.codeDuelMatch.findMany({
     where: { status: { in: ["countdown", "in_progress", "reveal"] } },
   });
-  for (const m of matches) startTicker(m.id);
+  const { openCodeDuelLiveRound } = await import("./gameWebSocket");
+  for (const match of matches) {
+    if (match.status === "in_progress") {
+      const round = await prisma.codeDuelRound.findFirst({
+        where: { matchId: match.id, orderIndex: match.currentRoundIndex },
+        select: { id: true },
+      });
+      if (round) openCodeDuelLiveRound(match.id, round.id, match.paused ? null : match.roundEndsAt?.getTime() ?? null);
+    }
+    startTicker(match.id);
+  }
 }

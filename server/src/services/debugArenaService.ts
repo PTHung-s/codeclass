@@ -145,6 +145,8 @@ export interface ArenaState {
 // ── In-memory timers ──
 const arenaTimers = new Map<string, ReturnType<typeof setInterval>>();
 const arenaTicksInFlight = new Map<string, Promise<void>>();
+const arenaAnswersInFlight = new Map<string, Map<string, Promise<SubmitResult>>>();
+const arenaClosingQuestions = new Set<string>();
 
 function stopArenaTimer(matchId: string) {
   const t = arenaTimers.get(matchId);
@@ -1466,14 +1468,26 @@ async function enterQuestion(matchId: string, index: number) {
   await broadcast(matchId, "arena_phase", { phase: "question", questionIndex: index });
 }
 
-async function enterReveal(matchId: string) {
+async function enterReveal(matchId: string, expectedQuestionId?: string) {
+  if (arenaClosingQuestions.has(matchId)) return;
+  arenaClosingQuestions.add(matchId);
+  try {
+    await Promise.allSettled(arenaAnswersInFlight.get(matchId)?.values() ?? []);
+    await revealAnswers(matchId, expectedQuestionId);
+  } finally {
+    arenaClosingQuestions.delete(matchId);
+  }
+}
+
+async function revealAnswers(matchId: string, expectedQuestionId?: string) {
   const match = await prisma.debugArenaMatch.findUnique({
     where: { id: matchId },
     include: { questions: { orderBy: { orderIndex: "asc" } }, players: true },
   });
-  if (!match) return;
-  if (match.arenaType === "quiz") return enterQuizReveal(match);
+  if (!match || match.status !== "in_progress" || match.phase !== "question") return;
   const q = match.questions[match.currentQuestionIndex];
+  if (expectedQuestionId && q?.id !== expectedQuestionId) return;
+  if (match.arenaType === "quiz") return enterQuizReveal(match);
   if (q) {
     // Grade everyone for this question (answereds already graded on submit; grade the rest as 0)
     const answers = await prisma.debugArenaAnswer.findMany({ where: { questionId: q.id } });
@@ -1636,7 +1650,7 @@ async function autoAdvanceIfComplete(matchId: string, questionId: string) {
   ]);
 
   if (playerCount > 0 && answeredCount >= playerCount) {
-    await enterReveal(matchId);
+    await enterReveal(matchId, questionId);
   }
 }
 
@@ -1722,19 +1736,44 @@ export interface SubmitResult {
   fixed: boolean;
 }
 
+type ArenaAnswer = { questionId: string; highlightedLines?: number[]; submittedCode?: string; selectedIndex?: number; responseTimeMs?: number; activeTimeMs?: number; changeCount?: number };
+
+const rejectedAnswer: SubmitResult = { ok: false, score: 0, identifyScore: 0, fixScore: 0, identified: false, fixed: false };
+
 export async function submitAnswer(
   matchId: string,
   userId: string,
-  body: { questionId: string; highlightedLines?: number[]; submittedCode?: string; selectedIndex?: number; responseTimeMs?: number; activeTimeMs?: number; changeCount?: number },
+  body: ArenaAnswer,
+  receivedAt = new Date(),
+): Promise<SubmitResult> {
+  const pending = arenaAnswersInFlight.get(matchId) ?? new Map<string, Promise<SubmitResult>>();
+  if (arenaClosingQuestions.has(matchId) || pending.has(userId)) return rejectedAnswer;
+
+  const answer = recordArenaAnswer(matchId, userId, body, receivedAt);
+  pending.set(userId, answer);
+  arenaAnswersInFlight.set(matchId, pending);
+  try {
+    return await answer;
+  } finally {
+    pending.delete(userId);
+    if (!pending.size) arenaAnswersInFlight.delete(matchId);
+  }
+}
+
+async function recordArenaAnswer(
+  matchId: string,
+  userId: string,
+  body: ArenaAnswer,
+  receivedAt: Date,
 ): Promise<SubmitResult> {
   const match = await prisma.debugArenaMatch.findUnique({ where: { id: matchId } });
-  if (match?.arenaType === "quiz") return submitQuizAnswer(match, userId, body);
-  if (!match || match.phase !== "question") {
-    return { ok: false, score: 0, identifyScore: 0, fixScore: 0, identified: false, fixed: false };
+  if (!match || match.phase !== "question" || (match.phaseEndsAt && receivedAt >= match.phaseEndsAt)) {
+    return rejectedAnswer;
   }
+  if (match.arenaType === "quiz") return submitQuizAnswer(match, userId, body, receivedAt);
   const question = await prisma.debugArenaQuestion.findUnique({ where: { id: body.questionId } });
-  if (!question || question.matchId !== matchId) {
-    return { ok: false, score: 0, identifyScore: 0, fixScore: 0, identified: false, fixed: false };
+  if (!question || question.matchId !== matchId || question.orderIndex !== match.currentQuestionIndex) {
+    return rejectedAnswer;
   }
   // Idempotent: update existing answer or create
   const existing = await prisma.debugArenaAnswer.findUnique({
@@ -1748,7 +1787,7 @@ export async function submitAnswer(
   // Time bonus: 10% of remaining time added to score
   let timeBonus = 0;
   if (baseScore > 0 && match.phaseEndsAt && match.secondsPerQuestion > 0) {
-    const remainingSeconds = Math.max(0, Math.ceil((match.phaseEndsAt.getTime() - Date.now()) / 1000));
+    const remainingSeconds = Math.max(0, Math.ceil((match.phaseEndsAt.getTime() - receivedAt.getTime()) / 1000));
     timeBonus = Math.round(baseScore * 0.1 * (remainingSeconds / match.secondsPerQuestion));
   }
   const score = baseScore + timeBonus;
@@ -1764,7 +1803,7 @@ export async function submitAnswer(
     identified,
     fixed,
     timeBonus,
-    answeredAt: new Date(),
+    answeredAt: receivedAt,
   };
 
   if (existing) {
@@ -1773,8 +1812,7 @@ export async function submitAnswer(
     await prisma.debugArenaAnswer.create({ data });
   }
 
-  // Keep this player's running total correct even if this submit lands late
-  // (e.g. slow code execution finishing after the phase flipped to reveal).
+  // Keep this player's running total current while the round is open.
   const userAnswers = await prisma.debugArenaAnswer.findMany({
     where: { matchId, userId },
     select: { score: true },
@@ -1799,12 +1837,12 @@ export async function submitAnswer(
 async function submitQuizAnswer(
   match: any,
   userId: string,
-  body: { questionId: string; selectedIndex?: number; responseTimeMs?: number; activeTimeMs?: number; changeCount?: number },
+  body: ArenaAnswer,
+  receivedAt: Date,
 ): Promise<SubmitResult> {
-  if (match.phase !== "question") return { ok: false, score: 0, identifyScore: 0, fixScore: 0, identified: false, fixed: false };
   const player = await prisma.debugArenaPlayer.findUnique({ where: { matchId_userId: { matchId: match.id, userId } } });
   const question = await prisma.debugArenaQuestion.findUnique({ where: { id: body.questionId } });
-  if (!player || !question || question.matchId !== match.id || question.quizCorrectIndex === null || !Number.isInteger(body.selectedIndex)) {
+  if (!player || !question || question.matchId !== match.id || question.orderIndex !== match.currentQuestionIndex || question.quizCorrectIndex === null || !Number.isInteger(body.selectedIndex)) {
     return { ok: false, score: 0, identifyScore: 0, fixScore: 0, identified: false, fixed: false };
   }
   const selectedIndex = Number(body.selectedIndex);
@@ -1816,13 +1854,13 @@ async function submitQuizAnswer(
   const isCorrect = selectedIndex === question.quizCorrectIndex;
   const baseScore = isCorrect ? 100 : 0;
   const responseTimeMs = Number.isFinite(body.responseTimeMs) ? Math.max(0, Math.min(3600000, Math.round(Number(body.responseTimeMs)))) : null;
-  const remainingSeconds = match.phaseEndsAt ? Math.max(0, Math.ceil((match.phaseEndsAt.getTime() - Date.now()) / 1000)) : 0;
+  const remainingSeconds = match.phaseEndsAt ? Math.max(0, Math.ceil((match.phaseEndsAt.getTime() - receivedAt.getTime()) / 1000)) : 0;
   const timeBonus = baseScore > 0 && match.secondsPerQuestion > 0 ? Math.round(baseScore * 0.1 * (remainingSeconds / match.secondsPerQuestion)) : 0;
   const score = baseScore + timeBonus;
   await prisma.debugArenaAnswer.upsert({
     where: { questionId_userId: { questionId: question.id, userId } },
-    create: { matchId: match.id, questionId: question.id, userId, decision: isCorrect ? "correct" : "wrong", selectedIndex, isCorrect, responseTimeMs, activeTimeMs: body.activeTimeMs ?? null, changeCount: body.changeCount || 0, quizDifficultyUsed: question.quizEffectiveDifficulty || question.quizDifficulty || 3, score, timeBonus, answeredAt: new Date() },
-    update: { decision: isCorrect ? "correct" : "wrong", selectedIndex, isCorrect, responseTimeMs, activeTimeMs: body.activeTimeMs ?? null, changeCount: body.changeCount || 0, quizDifficultyUsed: question.quizEffectiveDifficulty || question.quizDifficulty || 3, score, timeBonus, answeredAt: new Date() },
+    create: { matchId: match.id, questionId: question.id, userId, decision: isCorrect ? "correct" : "wrong", selectedIndex, isCorrect, responseTimeMs, activeTimeMs: body.activeTimeMs ?? null, changeCount: body.changeCount || 0, quizDifficultyUsed: question.quizEffectiveDifficulty || question.quizDifficulty || 3, score, timeBonus, answeredAt: receivedAt },
+    update: { decision: isCorrect ? "correct" : "wrong", selectedIndex, isCorrect, responseTimeMs, activeTimeMs: body.activeTimeMs ?? null, changeCount: body.changeCount || 0, quizDifficultyUsed: question.quizEffectiveDifficulty || question.quizDifficulty || 3, score, timeBonus, answeredAt: receivedAt },
   });
 
   // Skill evidence → unified sink (fail-soft). skillId lives on the bank item

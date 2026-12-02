@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 import api from "../../lib/api";
 import { useAuthContext } from "../../contexts/AuthContext";
@@ -8,6 +8,8 @@ import { PageHeader } from "../../components/ui/page-header";
 import { Card, CardContent } from "../../components/ui/card";
 import { Button } from "../../components/ui/button";
 import { ErrorBoundary } from "../../components/ui/ErrorBoundary";
+import { useToast } from "../../hooks/useToast";
+import { gameRoomOrder, readGameRooms } from "../../lib/gameRooms";
 import {
   ArrowRight,
   Bot,
@@ -30,7 +32,7 @@ interface ArenaRow {
   arenaType: string;
   questionCount: number;
   createdAt: string;
-  _count?: { players: number };
+  players?: { user?: { id: string } }[];
 }
 
 interface DuelRow {
@@ -39,29 +41,35 @@ interface DuelRow {
   status: string;
   language: string;
   createdAt: string;
-  _count?: { players: number; rounds: number };
+  players?: { userId: string }[];
 }
 
 export default function GameHub() {
   const navigate = useNavigate();
+  const toast = useToast();
   const { user } = useAuthContext();
   const staff = isStaff(user?.role);
+  const joinArena = useMutation({
+    mutationFn: ({ id }: { id: string; to: string }) => api.post(`/arenas/${id}/join`),
+    onSuccess: (_, { to }) => navigate(to),
+    onError: (error: any) => toast.error({ title: "Không vào được phòng", message: error?.response?.data?.error }),
+  });
 
   const debugQ = useQuery<ArenaRow[]>({
-    queryKey: ["gamehub-debug"],
-    queryFn: () => api.get("/arenas", { params: { arenaType: "debug" } }).then((r) => (Array.isArray(r.data) ? r.data : [])),
+    queryKey: ["arenas", "debug"],
+    queryFn: () => api.get("/arenas", { params: { type: "debug" } }).then(({ data }) => readGameRooms<ArenaRow>(data)),
     refetchInterval: 10_000,
   });
 
   const quizQ = useQuery<ArenaRow[]>({
-    queryKey: ["gamehub-quiz"],
-    queryFn: () => api.get("/arenas", { params: { arenaType: "quiz" } }).then((r) => (Array.isArray(r.data) ? r.data : [])),
+    queryKey: ["arenas", "quiz"],
+    queryFn: () => api.get("/arenas", { params: { type: "quiz" } }).then(({ data }) => readGameRooms<ArenaRow>(data)),
     refetchInterval: 10_000,
   });
 
   const duelQ = useQuery<DuelRow[]>({
-    queryKey: ["gamehub-duel"],
-    queryFn: () => api.get("/code-duel").then((r) => (Array.isArray(r.data) ? r.data : [])),
+    queryKey: ["code-duel-rooms"],
+    queryFn: () => api.get("/code-duel").then(({ data }) => readGameRooms<DuelRow>(data)),
     refetchInterval: 10_000,
   });
   const robotQ = useQuery({
@@ -76,6 +84,9 @@ export default function GameHub() {
       game: "Debug Arena" | "Quiz Arena" | "Code Duel" | "Đấu trường robot";
       title: string;
       statusLabel: string;
+      order: number;
+      action: string;
+      joinArenaId?: string;
       players: number;
       to: string;
       tone: string;
@@ -88,6 +99,8 @@ export default function GameHub() {
         game: "Đấu trường robot",
         title: robot.title,
         statusLabel: robot.status === "lobby" ? "Đang chờ" : "Đang đấu",
+        order: robot.status === "lobby" ? 1 : 0,
+        action: "Vào phòng",
         players: robot.count,
         to: `/robot-arena/${robot.id}`,
         tone: "bg-teal-500/10 text-teal-700 dark:text-teal-400",
@@ -95,47 +108,61 @@ export default function GameHub() {
     }
     for (const a of debugQ.data || []) {
       if (a.mode === "practice" || a.status === "finished") continue;
+      const joined = a.players?.some((player) => player.user?.id === user?.id);
+      const canJoin = !staff && !joined && a.status === "lobby";
       rooms.push({
         key: `debug-${a.id}`,
         game: "Debug Arena",
         title: a.title,
         statusLabel: a.status === "lobby" ? "Đang chờ" : "Đang diễn ra",
-        players: a._count?.players ?? 0,
+        order: gameRoomOrder(a.status),
+        action: canJoin ? "Tham gia" : !staff && joined ? "Tiếp tục" : "Vào phòng",
+        joinArenaId: canJoin ? a.id : undefined,
+        players: a.players?.length ?? 0,
         to: `/arena/${a.id}`,
         tone: "bg-sky-500/10 text-sky-600 dark:text-sky-400",
       });
     }
     for (const q of quizQ.data || []) {
       if (q.mode === "practice" || q.status === "finished") continue;
+      const joined = q.players?.some((player) => player.user?.id === user?.id);
+      const canJoin = !staff && !joined && q.status === "lobby";
       rooms.push({
         key: `quiz-${q.id}`,
         game: "Quiz Arena",
         title: q.title,
         statusLabel: q.status === "lobby" ? "Đang chờ" : "Đang diễn ra",
-        players: q._count?.players ?? 0,
+        order: gameRoomOrder(q.status),
+        action: canJoin ? "Tham gia" : !staff && joined ? "Tiếp tục" : "Vào phòng",
+        joinArenaId: canJoin ? q.id : undefined,
+        players: q.players?.length ?? 0,
         to: `/quiz-arena/${q.id}`,
         tone: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400",
       });
     }
     for (const d of duelQ.data || []) {
-      if (d.status === "finished" || d.status === "podium" || (!staff && d.status === "draft")) continue;
+      if (["finished", "podium", "draft"].includes(d.status)) continue;
       rooms.push({
         key: `duel-${d.id}`,
         game: "Code Duel",
         title: d.title,
-        statusLabel: d.status === "draft" ? "Nháp" : d.status === "lobby" ? "Đang chờ" : "Đang thi đấu",
-        players: d._count?.players ?? 0,
-        to: d.status === "draft" && staff ? `/code-duel/${d.id}/authoring` : `/code-duel/${d.id}`,
+        statusLabel: d.status === "lobby" ? "Đang chờ" : d.status === "judging" ? "Đang chấm" : "Đang diễn ra",
+        order: gameRoomOrder(d.status),
+        action: staff ? "Vào phòng" : d.players?.some((player) => player.userId === user?.id) ? "Tiếp tục" : "Tham gia",
+        players: d.players?.length ?? 0,
+        to: `/code-duel/${d.id}`,
         tone: "bg-rose-500/10 text-rose-600 dark:text-rose-400",
       });
     }
-    return rooms;
-  }, [debugQ.data, quizQ.data, duelQ.data, robotQ.data, staff]);
+    return rooms.sort((a, b) => a.order - b.order);
+  }, [debugQ.data, quizQ.data, duelQ.data, robotQ.data, staff, user?.id]);
+
+  const roomQueries = [debugQ, quizQ, duelQ, robotQ];
+  const failedQueries = roomQueries.filter((query) => query.isError);
 
   const modes = [
     {
       name: "Đấu trường robot",
-      desc: "Điều khiển robot bằng C++ và sống sót trên bản đồ ô vuông.",
       icon: Bot,
       tone: "bg-teal-500/10 text-teal-700 dark:text-teal-400",
       listPath: "/robot-arena",
@@ -144,7 +171,6 @@ export default function GameHub() {
     },
     {
       name: "Debug Arena",
-      desc: "Tìm dòng bug & sửa code chạy đúng nhanh nhất. Có phép Chaos cúp điện đối kháng.",
       icon: Gamepad2,
       tone: "bg-sky-500/10 text-sky-600 dark:text-sky-400",
       listPath: "/arena",
@@ -153,7 +179,6 @@ export default function GameHub() {
     },
     {
       name: "Quiz Arena",
-      desc: "Đấu trắc nghiệm tốc độ từ Ngân hàng câu hỏi hoặc AI, tự hiệu chỉnh độ khó.",
       icon: Sparkles,
       tone: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400",
       listPath: "/quiz-arena",
@@ -162,12 +187,11 @@ export default function GameHub() {
     },
     {
       name: "Code Duel",
-      desc: "Đấu lập trình nhiều vòng kiểu ICPC, chấm testcase ẩn realtime và xếp hạng tốc độ AC.",
       icon: Swords,
       tone: "bg-rose-500/10 text-rose-600 dark:text-rose-400",
       listPath: "/code-duel",
       createPath: "/code-duel/new",
-      openCount: (duelQ.data || []).filter((d) => d.status !== "finished" && d.status !== "podium" && (staff || d.status !== "draft")).length,
+      openCount: (duelQ.data || []).filter((d) => !["finished", "podium", "draft"].includes(d.status)).length,
     },
   ];
 
@@ -175,66 +199,40 @@ export default function GameHub() {
     <ErrorBoundary>
       <div className="mx-auto max-w-6xl space-y-5">
         <PageHeader
-          eyebrow="Giải trí & Thi đấu"
           title="Sảnh trò chơi"
-          description="Tất cả phòng đấu trực tiếp và chế độ tự luyện cho học viên trong lớp."
         />
 
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          {modes.map((m) => (
-            <Card key={m.name} className="surface-interactive flex flex-col justify-between">
-              <CardContent className="flex flex-1 flex-col justify-between gap-4 p-4">
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <div className={`grid size-9 place-items-center rounded-xl ${m.tone}`}>
-                      <m.icon className="size-4.5" />
-                    </div>
-                    {m.openCount > 0 && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-                        <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" />
-                        {m.openCount} phòng mở
-                      </span>
-                    )}
-                  </div>
-                  <h2 className="text-base font-bold text-foreground">{m.name}</h2>
-                  <p className="text-xs leading-relaxed text-muted-foreground">{m.desc}</p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <Button size="sm" variant="default" className="flex-1" onClick={() => navigate(m.listPath)}>
-                    Vào sảnh <ArrowRight className="ml-1 size-3.5" />
-                  </Button>
-                  {staff && (
-                    <Button size="sm" variant="outline" onClick={() => navigate(m.createPath)}>
-                      <Plus className="mr-1 size-3.5" /> Tạo phòng
-                    </Button>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-
-        {/* Live rooms across all 3 games */}
         <Card>
           <CardContent className="p-4 space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="flex items-center gap-2 text-sm font-semibold">
                 <Clock className="size-4 text-primary" />
-                Phòng đang mở &amp; Đang diễn ra ({activeRooms.length})
+                Phòng đang mở
               </h2>
             </div>
 
-            {!activeRooms.length ? (
-              <p className="py-6 text-center text-xs text-muted-foreground">
-                Hiện chưa có phòng thi đấu nào đang mở. {staff ? "Bạn có thể bấm “Tạo phòng” ở phía trên." : "Bạn có thể vào từng game để tự luyện nhé!"}
+            {failedQueries.length > 0 && (
+              <div role="status" className="flex items-center justify-between gap-2 text-sm">
+                <span>Không tải được một số phòng.</span>
+                <Button variant="outline" size="sm" onClick={() => failedQueries.forEach((query) => void query.refetch())}>Thử lại</Button>
+              </div>
+            )}
+            {!activeRooms.length && !failedQueries.length && (
+              <p className="py-3 text-center text-sm text-muted-foreground">
+                {roomQueries.some((query) => query.isPending) ? "Đang tải phòng…" : "Chưa có phòng đang mở."}
               </p>
-            ) : (
+            )}
+            {activeRooms.length > 0 && (
               <div className="divide-y divide-border rounded-lg border">
                 {activeRooms.map((r) => (
                   <Link
                     key={r.key}
                     to={r.to}
+                    onClick={(event) => {
+                      if (!r.joinArenaId || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                      event.preventDefault();
+                      if (!joinArena.isPending) joinArena.mutate({ id: r.joinArenaId, to: r.to });
+                    }}
                     className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5 text-xs transition-colors hover:bg-muted/40"
                   >
                     <div className="flex min-w-0 flex-1 items-center gap-2.5">
@@ -251,7 +249,7 @@ export default function GameHub() {
                         <CheckCircle2 className="size-3" /> {r.statusLabel}
                       </span>
                       <span className="inline-flex items-center gap-1 font-semibold text-primary">
-                        <Play className="size-3" /> Tham gia
+                        <Play className="size-3" /> {r.action}
                       </span>
                     </div>
                   </Link>
@@ -260,6 +258,35 @@ export default function GameHub() {
             )}
           </CardContent>
         </Card>
+
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          {modes.map((m) => (
+            <Card key={m.name} className="surface-interactive flex flex-col justify-between">
+              <CardContent className="flex flex-1 flex-col justify-between gap-2 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <div className={`grid size-8 shrink-0 place-items-center rounded-lg ${m.tone}`}>
+                      <m.icon className="size-4.5" />
+                    </div>
+                    <h2 className="truncate text-sm font-semibold text-foreground">{m.name}</h2>
+                  </div>
+                  {m.openCount > 0 && <span className="shrink-0 text-xs text-muted-foreground">{m.openCount} phòng</span>}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <Button size="sm" variant="default" className="flex-1" onClick={() => navigate(m.listPath)}>
+                    Vào sảnh <ArrowRight className="ml-1 size-3.5" />
+                  </Button>
+                  {staff && (
+                    <Button size="sm" variant="outline" onClick={() => navigate(m.createPath)}>
+                      <Plus className="mr-1 size-3.5" /> Tạo phòng
+                    </Button>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
       </div>
     </ErrorBoundary>
   );

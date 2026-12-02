@@ -115,8 +115,8 @@ export function DebugQuestion({
   // Auto-submit on the last tick. Keyed by question id so it fires exactly once
   // per question even as the timer keeps ticking down past zero.
   useEffect(() => {
-    if (!isPlayer || !q || effLocked) return;
-    if (state.remainingSeconds > 1) return;
+    if (!isPlayer || !q || effLocked || submitMu.isPending) return;
+    if (state.remainingSeconds !== 1) return;
     if (autoFiredRef.current === q.id) return;
     autoFiredRef.current = q.id;
     void (async () => {
@@ -156,7 +156,9 @@ export function DebugQuestion({
   };
 
   const handleSubmit = async () => {
+    if (submitMu.isPending || state.remainingSeconds <= 0) return;
     setSubmitting(true);
+    setSubmitMsg(null);
     try {
       const edited = code !== q.shownCode;
       const res = await submitMu.mutateAsync({
@@ -279,8 +281,8 @@ export function DebugQuestion({
           <div className="flex shrink-0 gap-1 border-b border-slate-800 px-3 py-1.5 lg:hidden">
             {(
               [
-                { id: "lines" as const, label: "🎯 Dòng lỗi", note: highlighted.length ? `${highlighted.length}` : "" },
-                { id: "code" as const, label: "🔧 Sửa code", note: edited ? "•" : "" },
+                { id: "lines" as const, label: "Dòng lỗi", note: highlighted.length ? `${highlighted.length}` : "" },
+                { id: "code" as const, label: "Sửa code", note: edited ? "•" : "" },
               ]
             ).map((t) => (
               <button
@@ -300,24 +302,24 @@ export function DebugQuestion({
 
           <div
             className={cn(
-              "min-h-0 flex-1 gap-3 p-3 lg:grid lg:grid-cols-[minmax(0,.85fr)_minmax(0,1.15fr)]",
+              "min-h-0 flex-1 gap-2 p-2 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]",
               isPlayer && chaos.blackedOut && "blackout-overlay",
             )}
           >
             {/* Task 1 — highlight the buggy line */}
             <section
               className={cn(
-                "arena-code-card min-h-0 flex-col overflow-hidden rounded-2xl border border-amber-500/25 bg-[#0E1728] p-3",
+                "arena-code-card min-h-0 flex-col overflow-hidden rounded-xl border border-amber-500/25 bg-[#0E1728] p-2",
                 tab === "lines" ? "flex" : "hidden",
                 "lg:flex",
               )}
             >
               <div className="mb-2 flex shrink-0 items-center justify-between">
                 <p className="flex items-center gap-1 text-xs font-bold text-amber-300">
-                  <Highlighter className="h-3.5 w-3.5" /> Bấm dòng có lỗi
+                  <Highlighter className="h-3.5 w-3.5" /> 1. Chọn dòng lỗi
                 </p>
                 <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-300">
-                  {shownHighlight.length} đã chọn
+                  {shownHighlight.length} chọn · 40đ
                 </span>
               </div>
               <CodeLines
@@ -327,22 +329,19 @@ export function DebugQuestion({
                 disabled={effLocked}
                 className="flex-1"
               />
-              <p className="mt-2 shrink-0 text-[11px] text-slate-500">
-                🎯 Tô đúng dòng lỗi → <b className="text-amber-300">+40đ</b> (tô dư dòng: +20đ)
-              </p>
             </section>
 
             {/* Task 2 — fix the code */}
             <section
               className={cn(
-                "arena-code-card min-h-0 flex-col overflow-hidden rounded-2xl border border-emerald-500/20 bg-[#0E1728] p-3",
+                "arena-code-card min-h-0 flex-col overflow-hidden rounded-xl border border-emerald-500/20 bg-[#0E1728] p-2",
                 tab === "code" ? "flex" : "hidden",
                 "lg:flex",
               )}
             >
               <div className="mb-2 flex shrink-0 items-center justify-between">
                 <p className="flex items-center gap-1 text-xs font-bold text-emerald-300">
-                  <Wrench className="h-3.5 w-3.5" /> Sửa để ra output đúng (tùy chọn)
+                  <Wrench className="h-3.5 w-3.5" /> 2. Sửa code <span className="ml-1 text-slate-400">· 60đ</span>
                 </p>
                 <Button
                   variant="outline"
@@ -394,11 +393,7 @@ export function DebugQuestion({
                     </pre>
                   )}
                 </div>
-              ) : (
-                <p className="mt-2 shrink-0 text-[11px] text-slate-500">
-                  🔧 Sửa đúng → <b className="text-emerald-300">+60đ</b>
-                </p>
-              )}
+              ) : null}
             </section>
           </div>
 
@@ -415,16 +410,16 @@ export function DebugQuestion({
             ) : (
               <div className="flex items-center justify-between gap-3">
                 <p className="min-w-0 flex-1 truncate text-xs text-slate-400">
-                  {highlighted.length > 0 || edited
+                  {submitMsg || (state.remainingSeconds <= 0 ? "Hết giờ" : highlighted.length > 0 || edited
                     ? `Đã làm: ${[highlighted.length > 0 && `${highlighted.length} dòng`, edited && "sửa code"]
                         .filter(Boolean)
                         .join(" · ")}`
-                    : "Bấm dòng lỗi và/hoặc sửa code rồi chốt."}
+                    : "Có thể làm một hoặc cả hai bước.")}
                 </p>
                 <Button
                   size="sm"
                   onClick={handleSubmit}
-                  disabled={submitting}
+                  disabled={submitMu.isPending || state.remainingSeconds <= 0}
                   className="shrink-0 gap-1 bg-blue-600 hover:bg-blue-500"
                 >
                   {submitting ? (

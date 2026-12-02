@@ -1,5 +1,6 @@
 import { Navigate, useNavigate, useParams } from"react-router-dom";
 import { useQuery } from"@tanstack/react-query";
+import { useState } from "react";
 import { ArrowLeft, CheckCircle2, Clock, Sparkles, Trophy } from"lucide-react";
 import api from"../../lib/api";
 import { cn } from"../../lib/utils";
@@ -24,6 +25,8 @@ const panel ="rounded-2xl border bg-[#0E1728] p-3 sm:p-4";
 export default function QuizArenaReview() {
  const { id } = useParams<{ id: string }>();
  const navigate = useNavigate();
+ const { user } = useAuthContext();
+ const [wrongOnly, setWrongOnly] = useState(false);
  const back = () => navigate("/quiz-arena/history?type=quiz");
 
  const { data, isLoading } = useQuery<ArenaReviewData>({
@@ -56,6 +59,11 @@ export default function QuizArenaReview() {
  if (data.match.arenaType !=="quiz") return <Navigate to={`/arena/${id}/review`} replace />;
 
  const ranked = [...data.players].sort((a, b) => (a.finalRank || 99) - (b.finalRank || 99));
+ const isParticipant = data.players.some((player) => player.userId === user?.id);
+ const wrongQuestions = data.questions.filter((question) =>
+   question.answers.some((answer) => answer.userId === user?.id && answer.isCorrect === false),
+ );
+ const questions = wrongOnly && isParticipant ? wrongQuestions : data.questions;
 
  return (
  <div className="-m-4 min-h-[calc(100dvh-4rem)] bg-[#0B1220] p-4 md:-m-6 md:p-6">
@@ -94,8 +102,18 @@ export default function QuizArenaReview() {
  ))}
  </div>
 
- {data.questions.map((q, index) => (
- <QuestionCard key={q.id} q={q} index={index} />
+ <div className="flex items-center justify-between gap-2 text-slate-100">
+ <h2 className="text-sm font-semibold">Câu hỏi</h2>
+ {isParticipant && (
+ <div className="flex gap-1" aria-label="Lọc câu hỏi">
+ <Button size="sm" variant={wrongOnly ? "ghost" : "secondary"} aria-pressed={!wrongOnly} onClick={() => setWrongOnly(false)}>Tất cả</Button>
+ <Button size="sm" variant={wrongOnly ? "secondary" : "ghost"} aria-pressed={wrongOnly} onClick={() => setWrongOnly(true)}>Câu sai ({wrongQuestions.length})</Button>
+ </div>
+ )}
+ </div>
+ {questions.length === 0 && wrongOnly && isParticipant && <p className="py-4 text-center text-sm text-slate-400">Không có câu trả lời sai.</p>}
+ {questions.map((q) => (
+ <QuestionCard key={q.id} q={q} index={q.orderIndex} />
  ))}
  </div>
  </div>

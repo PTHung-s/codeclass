@@ -285,9 +285,12 @@ router.post("/:id/rounds/:roundId/submit", async (req: Request, res: Response) =
       outTabCount: Number(outTabCount) || 0,
       language: typeof language === "string" ? language : undefined,
     });
-    // Acknowledge the submission only — the verdict is the answer key and always
-    // arrives with the reveal, for everyone at the same time.
-    res.json({ ok: result.ok });
+    if (!result.ok) {
+      res.status(409).json({ error: result.message });
+      return;
+    }
+    // Publish the verdict with the round results, after the shared clock closes.
+    res.json({ ok: true, submittedAt: result.submittedAt });
   } catch (err: any) {
     console.error("submit code error:", err);
     res.status(400).json({ error: err.message || "Không thể nộp bài." });

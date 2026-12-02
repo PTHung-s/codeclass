@@ -9,6 +9,7 @@ import { useToast } from "../../hooks/useToast";
 import { useConfirmContext } from "../../hooks/useConfirm";
 import { ArenaMarkdown } from "../../components/arena/ArenaMarkdown";
 import { CodeDuelJudging } from "../../components/code-duel/CodeDuelJudging";
+import { ErrorState } from "../../components/ui/StateViews";
 import { fireACConfetti } from "../../lib/confetti";
 
 function formatClock(sec: number) {
@@ -62,7 +63,6 @@ function OutTabLockOverlay({ lock, onDone }: { lock: { seconds: number; lockUnti
 interface JudgeInfo {
  passed: number;
  total: number;
- verdict?: string;
  results: Array<{
  testNum: number;
  passed: boolean;
@@ -96,7 +96,7 @@ export default function CodeDuelGame() {
  const { user } = useAuthContext();
  const toast = useToast();
  const confirm = useConfirmContext();
- const { state, connected, readyStates, sendMessage, sendTransientMessage, lock, clearLock, judgingResults, judgingTotal, liveTestResults, kicked, refresh } = useCodeDuelMatch(id || null, user?.id);
+ const { state, error, connected, readyStates, sendMessage, sendTransientMessage, lock, clearLock, judgingResults, judgingTotal, liveTestResults, clearLiveTests, kicked, refresh } = useCodeDuelMatch(id || null, user?.id);
  const isStaffUser = ["teacher","admin","teaching_assistant"].includes(user?.role ||"");
 
  // A draft is configured in the authoring studio, not played in the arena.
@@ -117,13 +117,13 @@ export default function CodeDuelGame() {
  }, [state?.match.status, refresh]);
 
  const round = state?.round;
- const liveTests = liveTestResults[round?.id ||""] || {};
  const [code, setCode] = useState("");
  const [submitting, setSubmitting] = useState(false);
- const [submitted, setSubmitted] = useState(false);
+ const [receipt, setReceipt] = useState<{ roundId: string; startedAt?: string | null; at: string } | null>(null);
  const [running, setRunning] = useState(false);
  const [judgeInfo, setJudgeInfo] = useState<JudgeInfo | null>(null);
  const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
+ const [loadedDraftKey, setLoadedDraftKey] = useState<string | null>(null);
  const [mobilePane, setMobilePane] = useState<"problem" |"code">("problem");
  // Student language pick — only used when the match language is 'both'.
  const [lang, setLang] = useState<"python" |"cpp">("python");
@@ -132,23 +132,28 @@ export default function CodeDuelGame() {
  const langLocked = state?.match.language ==="cpp" ?"cpp" :"python";
  const effLang = state?.match.language ==="both" ? lang : langLocked;
  const draftKey = round && id ? draftStorageKey(id, round.id, effLang) : null;
+ const submittedAt = receipt?.roundId === round?.id && receipt?.startedAt === round?.startedAt
+   ? receipt?.at : state?.mySubmission?.submittedAt;
+ const closingSoon = (state?.remainingSeconds ?? Infinity) <= 3;
+ const liveTests = Object.values(liveTestResults[round?.id ?? ""] ?? {});
 
  // Restore the latest browser draft for this exact match/round/language. A
  // refresh or short network interruption must not discard a timed solution.
  useEffect(() => {
  if (round) {
  const draft = draftKey ? readDraft(draftKey) : null;
- setCode(draft?.code ?? round.starterCode ??"");
- setDraftSavedAt(draft?.savedAt ?? null);
+ const currentDraft = draft && (!round.startedAt || draft.savedAt >= round.startedAt) ? draft : null;
+ setCode(currentDraft?.code ?? round.starterCode ??"");
+ setDraftSavedAt(currentDraft?.savedAt ?? null);
  }
- setSubmitted(!!state?.mySubmission?.submitted);
+ setLoadedDraftKey(draftKey);
  setJudgeInfo(null);
- }, [round?.id, draftKey]);
+ }, [round?.id, round?.startedAt, draftKey]);
 
  // Save locally after typing pauses. The persisted timestamp makes this
  // safety net visible instead of silently implying a server-side save.
  useEffect(() => {
- if (state?.isStaff || !draftKey || !round || state.match.status !=="in_progress") return;
+ if (isStaffUser || !draftKey || loadedDraftKey !== draftKey || state?.match.status !=="in_progress") return;
  const timeout = window.setTimeout(() => {
  try {
  const savedAt = new Date().toISOString();
@@ -159,19 +164,19 @@ export default function CodeDuelGame() {
  }
  }, 500);
  return () => window.clearTimeout(timeout);
- }, [code, draftKey, round?.id, state?.isStaff, state?.match?.status]);
+ }, [code, draftKey, loadedDraftKey, isStaffUser, state?.match.status]);
 
- // Broadcast current editor code to the teacher live wall (throttled).
+ // Send the last edit in each throttle window, even when the student stops typing.
  useEffect(() => {
- const effLang = state?.match.language ==="both" ? lang : langLocked;
- if (!isStaffUser && round && state?.match.status ==="in_progress") {
- const now = Date.now();
- if (now - lastPanelRef.current > 600) {
- lastPanelRef.current = now;
- sendTransientMessage("code_duel_panel", { matchId: id, hasCode: !!code, language: effLang, code });
- }
- }
- }, [code, round?.id, state?.match?.status, lang, user?.role]);
+ if (!connected || isStaffUser || !round || !draftKey || loadedDraftKey !== draftKey ||
+ state?.match.status !=="in_progress" || state.match.paused) return;
+ const delay = closingSoon ? 0 : Math.max(0, 500 - (Date.now() - lastPanelRef.current));
+ const timer = window.setTimeout(() => {
+ lastPanelRef.current = Date.now();
+ sendTransientMessage("code_duel_panel", { matchId: id, roundId: round.id, hasCode: !!code, language: effLang, code });
+ }, delay);
+ return () => window.clearTimeout(timer);
+ }, [closingSoon, code, connected, draftKey, effLang, id, isStaffUser, loadedDraftKey, round?.id, sendTransientMessage, state?.match.paused, state?.match.status]);
 
  // Out-tab anti-cheat: report tab switches; server returns a lock duration.
  useEffect(() => {
@@ -221,27 +226,18 @@ export default function CodeDuelGame() {
  };
 
  const submit = async () => {
- if (submitting || !round) return;
+ if (submitting || !round || !state || state.match.paused || state.remainingSeconds <= 0 || !code.trim()) return;
  setSubmitting(true);
+ setJudgeInfo(null);
+ clearLiveTests(round.id);
  try {
- const res = await api.post(`/code-duel/${id}/rounds/${round.id}/submit`, {
+ const res = await api.post<{ ok: boolean; submittedAt: string }>(`/code-duel/${id}/rounds/${round.id}/submit`, {
  code,
  outTabCount: 0,
  language: state?.match.language ==="both" ? lang : undefined,
  });
- setSubmitted(true);
- const verdict = res.data?.verdict;
- setJudgeInfo({
- passed: res.data?.passedTests ?? 0,
- total: res.data?.totalTests ?? 0,
- verdict,
- results: res.data?.results ?? [],
- });
- if (verdict ==="AC") {
- toast.success({ title:"AC — Lời giải đúng", message:"Hệ thống giữ lời giải tốt nhất của bạn." });
- } else {
- toast.success({ title:"Đã nộp", message: verdict ? `Kết quả: ${verdict} · ${res.data?.passedTests}/${res.data?.totalTests} test` :"Kết quả công bố khi hết giờ." });
- }
+ if (!res.data?.ok || !res.data.submittedAt) throw new Error("Missing submission receipt");
+ setReceipt({ roundId: round.id, startedAt: round.startedAt, at: res.data.submittedAt });
  } catch (err: any) {
  toast.error({ title:"Không nộp được", message: err?.response?.data?.error ||"Đã có lỗi." });
  } finally {
@@ -249,18 +245,7 @@ export default function CodeDuelGame() {
  }
  };
 
- // Auto-submit safety net: when time runs out (remaining === 0 or state flips to judging),
- // automatically submit whatever code the student has typed if not submitted yet.
- const autoSubmittedRef = useRef<string | null>(null);
- useEffect(() => {
- if (isStaffUser || !round) return;
- const shouldAutoSubmit = (state?.match.status ==="in_progress" && state?.remainingSeconds === 0) || state?.match.status ==="judging";
- if (shouldAutoSubmit && code && code.trim() && autoSubmittedRef.current !== round.id) {
- autoSubmittedRef.current = round.id;
- submit();
- }
- }, [state?.remainingSeconds, state?.match?.status, round?.id, code, user?.role]);
-
+ if (!state && error) return <ErrorState title="Không tải được trận đấu" message={error} onRetry={() => void refresh()} />;
  if (!state) return <div className="py-16 text-center text-muted-foreground">Đang tải trận đấu...</div>;
 
  const startNow = async () => {
@@ -306,7 +291,7 @@ export default function CodeDuelGame() {
  const toggleReady = () => sendMessage("code_duel_ready", { matchId: id, ready: !viewerReady });
 
  return (
- <div className="mx-auto max-w-7xl space-y-4 px-4 py-5">
+ <div className={status ==="in_progress" ? "space-y-2" : "mx-auto max-w-7xl space-y-4 px-4 py-5"}>
  <Header state={state} status={status} remaining={remaining} paused={paused} />
 
  {status ==="judging" && (
@@ -398,8 +383,8 @@ export default function CodeDuelGame() {
  <button onClick={() => setMobilePane("problem")} className={`rounded-lg px-3 py-2 text-sm font-semibold ${mobilePane ==="problem" ?"bg-primary text-white" :"border border-input text-muted-foreground"}`}>Đề bài</button>
  <button onClick={() => setMobilePane("code")} className={`rounded-lg px-3 py-2 text-sm font-semibold ${mobilePane ==="code" ?"bg-primary text-white" :"border border-input text-muted-foreground"}`}>Mã & kết quả</button>
  </div>
- <div className="grid min-h-[70vh] gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
- <div className={`${mobilePane ==="problem" ?"block" :"hidden"} max-h-[calc(100vh-11rem)] overflow-y-auto rounded-xl border border-border bg-card p-5 lg:block`}>
+ <div className="grid gap-2 lg:h-[calc(100dvh-10.5rem)] lg:min-h-[360px] lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+ <div className={`${mobilePane ==="problem" ?"block" :"hidden"} max-h-[calc(100dvh-11rem)] overflow-y-auto rounded-xl border border-border bg-card p-3 lg:block lg:max-h-none`}>
  <div className="mb-2 flex items-center justify-between">
  <h2 className="font-bold text-foreground">{round.title}</h2>
  <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
@@ -420,12 +405,14 @@ export default function CodeDuelGame() {
  )}
  </div>
 
- <div className={`${mobilePane ==="code" ?"flex" :"hidden"} min-h-[calc(100vh-11rem)] flex-col overflow-hidden rounded-xl border border-border bg-card lg:flex`}>
- <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-2">
+ <div className={`${mobilePane ==="code" ?"flex" :"hidden"} min-h-0 flex-col overflow-hidden rounded-xl border border-border bg-card lg:flex`}>
+ <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-3 py-1.5">
  <span className="text-sm font-semibold text-foreground">
- Code workspace · {effLang ==="cpp" ?"C++" :"Python"}
+ {effLang ==="cpp" ?"C++" :"Python"}
  </span>
- <span className="text-right text-xs text-muted-foreground">{submitted ?"✓ Đã nộp (bản tốt nhất)" : draftSavedAt ? `Đã lưu ${new Date(draftSavedAt).toLocaleTimeString("vi-VN", { hour:"2-digit", minute:"2-digit" })}` :"Chưa lưu"}</span>
+ <span role="status" className="text-right text-xs text-muted-foreground">
+ {submitting ? "Đang chấm…" : submittedAt ? `Đã nộp ${new Date(submittedAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}` : draftSavedAt ? "Đã lưu nháp" : ""}
+ </span>
  </div>
 
  {state.match.language ==="both" && !state.isStaff && (
@@ -444,22 +431,22 @@ export default function CodeDuelGame() {
  </div>
  )}
 
- <div className="min-h-[52vh] flex-1 lg:min-h-[420px]">
+ <div className="min-h-[48dvh] flex-1 lg:min-h-0">
  <Editor
  height="100%"
  language={effLang}
  value={code}
  onChange={(v) => setCode(v ||"")}
  theme="vs-dark"
- options={{ minimap: { enabled: false }, fontSize: 14, scrollBeyondLastLine: false }}
+ options={{ minimap: { enabled: false }, fontSize: 14, scrollBeyondLastLine: false, automaticLayout: true }}
  />
  </div>
 
  {judgeInfo && (
- <div className="result-in max-h-48 space-y-1 overflow-y-auto border-t border-border bg-card/95 px-4 py-3 backdrop-blur">
+ <div className="result-in max-h-32 shrink-0 space-y-1 overflow-y-auto border-t border-border px-3 py-2">
  <div className="flex items-center justify-between">
- <span className={`text-sm font-bold ${judgeInfo.verdict === "AC" ? "text-emerald-400" : judgeInfo.verdict ? "text-amber-300" : "text-foreground"}`}>
- {judgeInfo.verdict ? `Kết quả: ${judgeInfo.verdict}` : judgeInfo.passed === judgeInfo.total && judgeInfo.total > 0 ?"AC" :"Partial"} · {judgeInfo.passed}/{judgeInfo.total} test
+ <span className="text-sm font-semibold">
+ Chạy thử · {judgeInfo.passed}/{judgeInfo.total} test đạt
  </span>
  <button onClick={() => setJudgeInfo(null)} className="text-xs font-medium text-muted-foreground hover:text-foreground">đóng</button>
  </div>
@@ -489,41 +476,22 @@ export default function CodeDuelGame() {
  </div>
  )}
 
- {/* Realtime per-test judging: public tests fill in one by one while the
- server judges (hidden tests stay hidden until the reveal). */}
- {submitting && (
- <div className="result-in max-h-48 space-y-1 overflow-y-auto border-t border-border bg-card/95 px-4 py-3 backdrop-blur">
- <div className="flex items-center justify-between">
- <span className="text-sm font-bold">
- Đang chấm từng test… {Object.keys(liveTests).length} xong
+ {submitting && liveTests.length > 0 && (
+ <div className="flex max-h-20 shrink-0 flex-wrap gap-1 overflow-y-auto border-t border-border px-3 py-1.5">
+ {liveTests.sort((a, b) => a.testNum - b.testNum).map((test) => (
+ <span key={test.testNum} className="rounded-md bg-muted px-2 py-0.5 text-xs">
+ Test {test.testNum} · {test.passed ? "Đạt" : "Trượt"}
  </span>
- <Loader2 className="h-4 w-4 animate-spin" />
- </div>
- {Object.keys(liveTests).length === 0 ? (
- <p className="text-xs text-muted-foreground">Đang chạy test đầu tiên…</p>
- ) : (
- [...Object.values(liveTests)].sort((a: any, b: any) => a.testNum - b.testNum).map((r: any) => (
- <div key={r.testNum} className="flex items-center gap-2 text-xs">
- <span className={`font-bold ${r.passed ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}>
-	 {r.passed ? "PASS" : "FAIL"}
-	 </span>
-	 <span className="text-muted-foreground">Test {r.testNum}</span>
-	 {!r.passed && r.status === "time_limit" && <span className="text-muted-foreground">· quá thời gian</span>}
-	 {!r.passed && (r.status === "runtime_error" || r.status === "blocked") && <span className="text-muted-foreground">· lỗi chạy</span>}
- </div>
- ))
- )}
+ ))}
  </div>
  )}
 
- <div className="sticky bottom-0 flex items-center justify-between gap-2 border-t border-border bg-card px-4 py-3">
- <p className="hidden flex-1 text-xs text-muted-foreground sm:block">
- Chạy thử trên ví dụ hoặc nộp — hệ thống chấm live và giữ bản tốt nhất.
- </p>
+ <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border bg-card px-3 py-2">
+ <span className="text-xs text-muted-foreground">{paused ? "Tạm dừng" : !connected ? "Mất kết nối trực tiếp" : ""}</span>
  <div className="flex items-center gap-2">
  <button
  onClick={runLocal}
- disabled={running}
+ disabled={running || submitting}
  title="Chạy thử code trên các ví dụ công khai"
  className="inline-flex items-center gap-2 rounded-lg border border-input px-3 py-2 text-sm font-semibold text-foreground hover:bg-muted disabled:opacity-50"
  >
@@ -532,11 +500,11 @@ export default function CodeDuelGame() {
  </button>
  <button
  onClick={submit}
- disabled={submitting}
+ disabled={submitting || running || paused || remaining <= 0 || !code.trim()}
  className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
  >
  {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
- {submitted ?"Nộp lại" :"Nộp bài"}
+ {submittedAt ?"Nộp lại" :"Nộp bài"}
  </button>
  </div>
  </div>

@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Eye, Send } from "lucide-react";
 import api from "../../../lib/api";
@@ -54,49 +54,61 @@ export function QuizQuestion({
   }, [q?.id, state.myAnswer?.selectedIndex]);
 
   const effLocked = submitted || locked || submitMu.isPending;
+  const mutateAnswer = submitMu.mutateAsync;
 
-  // Auto-submit the current pick on the last tick, once per question.
-  useEffect(() => {
-    if (!isPlayer || !q || effLocked) return;
-    if (state.remainingSeconds > 1) return;
-    if (autoFiredRef.current === q.id) return;
-    autoFiredRef.current = q.id;
-    // No pick on the buzzer — lock the UI and explain. A missing answer record
-    // already scores 0 and the reveal renders no-selection honestly, so there
-    // is nothing to send to the server here.
-    if (selected === null) {
-      setLocked(true);
-      setMessage("⏰ Hết giờ — bạn chưa chọn phương án nào, hệ thống ghi nhận 0 điểm.");
-      return;
-    }
-    void (async () => {
-      try {
-        const result = await submitMu.mutateAsync(selected);
-        if (result?.ok) {
-          setLocked(true);
-          setMessage("⏰ Hết giờ — hệ thống tự nộp lựa chọn của bạn.");
-        }
-      } catch {
-        /* best-effort auto-submit */
-      }
-    })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.remainingSeconds, q?.id]);
+  const choose = useCallback((index: number) => {
+    if (index === selected) return;
+    setSelected(index);
+    setChanges((value) => value + 1);
+    setMessage(null);
+  }, [selected]);
 
-  if (!q) return <div className="flex flex-1 items-center justify-center text-sm text-slate-400">Đang tải câu hỏi...</div>;
-
-  const submit = async () => {
-    if (selected === null) return;
+  const submit = useCallback(async () => {
+    if (selected === null || effLocked || !isPlayer || !q || state.remainingSeconds <= 0) return;
     try {
-      const result = await submitMu.mutateAsync(selected);
+      const result = await mutateAnswer(selected);
       if (result.ok) {
         setLocked(true);
-        setMessage("Đã chốt đáp án · đáp án đúng hiện khi hết giờ");
+        setMessage("Đã chốt đáp án");
+      } else {
+        setMessage("Câu này đã đóng.");
       }
     } catch (error: any) {
       setMessage(error?.response?.data?.error || "Không thể nộp đáp án");
     }
-  };
+  }, [effLocked, isPlayer, mutateAnswer, q, selected, state.remainingSeconds]);
+
+  useEffect(() => {
+    if (!isPlayer || !q || effLocked || state.remainingSeconds <= 0) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.repeat || event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (event.target instanceof HTMLElement && event.target.closest("input, textarea, select, [contenteditable], [role=dialog]")) return;
+
+      if (/^[1-4]$/.test(event.key)) {
+        const index = Number(event.key) - 1;
+        if (index >= (q.options?.length ?? 0)) return;
+        event.preventDefault();
+        choose(index);
+      } else if (event.key === "Enter" && selected !== null) {
+        if (event.target instanceof HTMLElement && event.target.closest("a, summary, button:not([data-quiz-option])")) return;
+        event.preventDefault();
+        void submit();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [choose, effLocked, isPlayer, q, selected, state.remainingSeconds, submit]);
+
+  // Auto-submit the current pick on the last tick, once per question.
+  useEffect(() => {
+    if (!isPlayer || !q || effLocked) return;
+    if (state.remainingSeconds !== 1 || selected === null) return;
+    if (autoFiredRef.current === q.id) return;
+    autoFiredRef.current = q.id;
+    void submit();
+  }, [state.remainingSeconds, q?.id, selected, effLocked, isPlayer, submit]);
+
+  if (!q) return <div className="flex flex-1 items-center justify-center text-sm text-slate-400">Đang tải câu hỏi...</div>;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -126,13 +138,13 @@ export function QuizQuestion({
                 <button
                   key={`${q.id}-${index}`}
                   type="button"
-                  disabled={effLocked}
-                  onClick={() => {
-                    setSelected(index);
-                    setChanges((value) => value + 1);
-                  }}
+                  disabled={effLocked || state.remainingSeconds <= 0}
+                  aria-pressed={selected === index}
+                  aria-keyshortcuts={index < 4 ? String(index + 1) : undefined}
+                  data-quiz-option
+                  onClick={() => choose(index)}
                   className={cn(
-                    "flex items-start gap-3 rounded-2xl border p-3 text-left transition sm:p-4",
+                    "flex items-start gap-3 rounded-xl border px-3 py-2.5 text-left transition",
                     selected === index
                       ? "border-blue-400/70 bg-blue-500/15"
                       : "border-slate-800 bg-[#0E1728] hover:border-slate-700 hover:bg-slate-800/60",
@@ -165,11 +177,12 @@ export function QuizQuestion({
       {isPlayer && (
         <div className="flex shrink-0 items-center justify-between gap-3 border-t border-slate-800 bg-[#0E1728] px-3 py-2">
           <span className="min-w-0 flex-1 truncate text-xs text-slate-400">
-            {message || (effLocked ? "Đã chốt, chờ hết giờ xem đáp án." : "Bạn có thể đổi lựa chọn trước khi chốt.")}
+            {submitMu.isPending ? "Đang nộp…" : message || (effLocked ? "Đã chốt đáp án" : state.remainingSeconds <= 0 ? "Hết giờ" : <span className="hidden sm:inline">1–4 chọn · Enter chốt</span>)}
           </span>
           <Button
             onClick={submit}
-            disabled={selected === null || effLocked}
+            disabled={selected === null || effLocked || state.remainingSeconds <= 0}
+            aria-keyshortcuts="Enter"
             size="sm"
             className="shrink-0 gap-1 bg-blue-600 hover:bg-blue-500"
           >

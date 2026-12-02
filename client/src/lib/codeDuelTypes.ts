@@ -19,6 +19,7 @@ export interface CodeDuelRoundPublic {
   statement: string;
   difficulty: string;
   timeLimitSeconds: number;
+  startedAt?: string | null;
   topic: string;
   algorithm: string;
   starterCode: string;

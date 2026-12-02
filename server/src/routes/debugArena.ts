@@ -439,6 +439,7 @@ router.post("/:id/end", async (req: Request, res: Response) => {
 
 // ── Submit answer (player): highlighted buggy lines + optional fixed code ──
 router.post("/:id/questions/:questionId/answer", async (req: Request, res: Response) => {
+  const receivedAt = new Date();
   try {
     const matchId = param(req, "id");
     const questionId = param(req, "questionId");
@@ -463,7 +464,7 @@ router.post("/:id/questions/:questionId/answer", async (req: Request, res: Respo
       responseTimeMs: Number.isFinite(responseTimeMs) ? responseTimeMs : undefined,
       activeTimeMs: Number.isFinite(activeTimeMs) ? activeTimeMs : undefined,
       changeCount: Number.isInteger(changeCount) ? changeCount : undefined,
-    });
+    }, receivedAt);
     // Acknowledge the submission and nothing else. The score and the verdict
     // are the answer key in disguise: whoever submits first would otherwise
     // learn whether they were right — and could tell the room — while everyone
