@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CircleStop, PlayCircle, Trash2, UserPlus, Users } from "lucide-react";
+import { CircleStop, LayoutGrid, List, PlayCircle, Trash2, UserPlus, Users } from "lucide-react";
 import api from "../../../lib/api";
 import { cn } from "../../../lib/utils";
 import { socketSend, socketSubscribe } from "../../../lib/socket";
@@ -10,7 +10,6 @@ import { Button } from "../../../components/ui/button";
 import { useConfirmContext } from "../../../hooks/useConfirm";
 import { usePresence } from "../../../hooks/usePresence";
 import LiveGrid from "./LiveGrid";
-import AlertColumn from "./AlertColumn";
 import AddStudentDialog from "./AddStudentDialog";
 import SessionReplay from "./SessionReplay";
 import StudentTimeline from "./StudentTimeline";
@@ -39,13 +38,17 @@ export default function RecordingPage() {
   const [inspectUserId, setInspectUserId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [view, setView] = useState<"current" | "saved">("current");
+  const [grid, setGrid] = useState(false);
+  const [search, setSearch] = useState("");
+  const [attention, setAttention] = useState(false);
 
-  const { data: activeData } = useQuery({
+  const { data: activeData, isLoading: activeLoading, isError: activeError, refetch: refetchActive } = useQuery({
     queryKey: ["recording-active"],
     queryFn: () => api.get("/recordings/active").then((r) => r.data),
   });
 
-  const { data: sessions = [] } = useQuery<RecSessionListItem[]>({
+  const { data: sessions = [], isLoading: sessionsLoading, isError: sessionsError, refetch: refetchSessions } = useQuery<RecSessionListItem[]>({
     queryKey: ["recordings"],
     queryFn: () => api.get("/recordings").then((r) => r.data),
   });
@@ -90,6 +93,11 @@ export default function RecordingPage() {
   }, [active]);
 
   const participantIds = useMemo(() => new Set(participants.map((p) => p.userId)), [participants]);
+  const visibleParticipants = participants.filter((p) =>
+    (p.fullName + " " + (p.nickname || "")).toLocaleLowerCase("vi").includes(search.trim().toLocaleLowerCase("vi")) &&
+    (!attention || live.get(p.userId)?.tabbedOut || (live.get(p.userId)?.lastEventType === "run" && live.get(p.userId)?.passed === false))
+  );
+  const selectedId = inspectUserId ?? visibleParticipants[0]?.userId ?? null;
 
   const refetchAll = useCallback(() => {
     qc.invalidateQueries({ queryKey: ["recording-active"] });
@@ -169,9 +177,9 @@ export default function RecordingPage() {
   return (
     <div className="space-y-4">
       {/* Control bar */}
-      <Card>
+      <Card className="sticky top-0 z-20 shadow-sm">
         <CardContent className="flex flex-wrap items-center gap-3 p-4">
-          {isRecording ? (
+          {activeLoading ? <span className="text-sm text-muted-foreground">Đang tải...</span> : activeError ? <span className="text-sm">Không tải được buổi ghi. <button onClick={() => refetchActive()} className="text-primary">Thử lại</button></span> : isRecording ? (
             <>
               <span className="inline-flex items-center gap-2 text-sm font-bold text-red-600 dark:text-red-400">
                 <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-red-500" />
@@ -195,9 +203,7 @@ export default function RecordingPage() {
             <>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-bold">Chưa ghi buổi nào</p>
-                <p className="text-xs text-muted-foreground">
-                  Bấm Bắt đầu để ghi lại học sinh đang online ({onlineStudentCount} em) và tự động thêm học sinh vào sau. Có thể ghi nhiều buổi trong cùng một ngày.
-                </p>
+                <p className="text-xs text-muted-foreground">{onlineStudentCount} học sinh online</p>
               </div>
               <Button variant="default" size="sm" onClick={handleStart} disabled={busy}>
                 <PlayCircle className="h-4 w-4" /> Bắt đầu ghi
@@ -213,36 +219,49 @@ export default function RecordingPage() {
         </div>
       )}
 
+      <div className="flex gap-2 border-b">
+        <button type="button" onClick={() => setView("current")} className={cn("border-b-2 px-3 py-2 text-sm", view === "current" ? "border-primary text-primary" : "border-transparent text-muted-foreground")}>Buổi hiện tại</button>
+        <button type="button" onClick={() => setView("saved")} className={cn("border-b-2 px-3 py-2 text-sm", view === "saved" ? "border-primary text-primary" : "border-transparent text-muted-foreground")}>Bản ghi</button>
+      </div>
+
       {/* Live view */}
-      {isRecording && (
-        <div className="grid gap-3 xl:grid-cols-[1fr_minmax(0,260px)]">
-          <div className="space-y-3">
-            <LiveGrid participants={participants} live={live} onSelect={setInspectUserId} />
-            {inspectUserId && (
-              <Card>
-                <CardContent className="p-4">
-                  <div className="mb-2 flex items-center justify-between">
-                    <h3 className="text-xs font-bold">Dòng thời gian trực tiếp</h3>
-                    <Button variant="ghost" size="xs" onClick={() => setInspectUserId(null)}>
-                      Đóng
-                    </Button>
-                  </div>
-                  <StudentTimeline recordingId={active.id} userId={inspectUserId} isLive />
-                </CardContent>
-              </Card>
-            )}
+      {view === "current" && isRecording && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <input value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Tìm học sinh" placeholder="Tìm học sinh..." className="h-9 rounded-md border bg-background px-3 text-sm" />
+            <Button size="sm" variant={attention ? "default" : "outline"} onClick={() => setAttention(!attention)} aria-pressed={attention}>Cần xem</Button>
+            <span className="text-xs text-muted-foreground">{visibleParticipants.length} học sinh</span>
+            <div className="ml-auto flex gap-1">
+              <Button size="sm" variant={!grid ? "secondary" : "ghost"} onClick={() => setGrid(false)} aria-pressed={!grid}><List className="h-4 w-4" /> Danh sách</Button>
+              <Button size="sm" variant={grid ? "secondary" : "ghost"} onClick={() => setGrid(true)} aria-pressed={grid}><LayoutGrid className="h-4 w-4" /> Lưới</Button>
+            </div>
           </div>
-          <AlertColumn participants={participants} live={live} onSelect={setInspectUserId} />
+          {grid ? <LiveGrid participants={visibleParticipants} live={live} onSelect={(id) => { setInspectUserId(id); setGrid(false); }} /> :
+            <div className="grid items-start gap-3 lg:grid-cols-[minmax(260px,340px)_minmax(0,1fr)]">
+              <div className="max-h-[70vh] overflow-auto rounded-xl border bg-card">
+                {visibleParticipants.map((p) => {
+                  const cell = live.get(p.userId);
+                  return <button type="button" key={p.userId} onClick={() => setInspectUserId(p.userId)} aria-pressed={selectedId === p.userId} className={cn("flex w-full items-center justify-between gap-3 border-b px-4 py-3 text-left last:border-0 hover:bg-muted/50", selectedId === p.userId && "bg-primary/10")}>
+                    <span className="min-w-0"><span className="block truncate text-sm font-semibold">{p.fullName}</span><span className="block truncate text-xs text-muted-foreground">{cell?.label || "Chưa có hoạt động"}</span></span>
+                    {cell?.tabbedOut && <span className="shrink-0 text-xs text-amber-600 dark:text-amber-400">Ở tab khác</span>}
+                    {!cell?.tabbedOut && cell?.lastEventType === "run" && cell.passed === false && <span className="shrink-0 text-xs text-amber-600 dark:text-amber-400">Chạy lỗi</span>}
+                  </button>;
+                })}
+                {!visibleParticipants.length && <p className="p-5 text-center text-sm text-muted-foreground">Không có học sinh phù hợp.</p>}
+              </div>
+              <Card><CardContent className="p-4">
+                {selectedId ? <StudentTimeline key={selectedId} recordingId={active.id} userId={selectedId} isLive /> : <p className="py-8 text-center text-sm text-muted-foreground">Chọn học sinh.</p>}
+              </CardContent></Card>
+            </div>}
         </div>
       )}
 
       {/* Saved sessions */}
-      <div>
-        <h2 className="mb-2 text-sm font-bold">Buổi đã ghi</h2>
-        {!sessions.length ? (
+      {view === "saved" && <div>
+        {sessionsLoading ? <p className="p-4 text-sm text-muted-foreground">Đang tải...</p> : sessionsError ? <p className="p-4 text-sm">Không tải được bản ghi. <button onClick={() => refetchSessions()} className="text-primary">Thử lại</button></p> : !sessions.length ? (
           <Card>
             <CardContent className="py-10 text-center text-xs text-muted-foreground">
-              Chưa có buổi ghi nào được lưu. Hệ thống chỉ lưu từ lúc bạn bấm Bắt đầu, và tự xóa buổi cũ hơn 30 ngày.
+              Chưa có bản ghi.
             </CardContent>
           </Card>
         ) : (
@@ -269,6 +288,8 @@ export default function RecordingPage() {
                     variant="ghost"
                     size="icon-sm"
                     className={cn("", s.status === "recording" && "opacity-40")}
+                    disabled={s.status === "recording"}
+                    aria-label="Xóa bản ghi"
                     onClick={() => handleDelete(s.id)}
                     title={s.status === "recording" ? "Hãy kết thúc buổi ghi trước" : "Xóa"}
                   >
@@ -279,7 +300,7 @@ export default function RecordingPage() {
             </CardContent>
           </Card>
         )}
-      </div>
+      </div>}
 
       <AddStudentDialog
         open={showAdd}

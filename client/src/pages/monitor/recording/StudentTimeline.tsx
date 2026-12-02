@@ -12,7 +12,6 @@ import {
   formatClockSeconds,
   formatDuration,
   type RecEvent,
-  type RecEventType,
 } from "./recordingUtils";
 import { StudentName } from "../../../components/ui/StudentName";
 
@@ -47,6 +46,7 @@ export default function StudentTimeline({
   const [playing, setPlaying] = useState(false);
   const [speedIdx, setSpeedIdx] = useState(0);
   const [eventFilter, setEventFilter] = useState<FilterType>("all");
+  const [followingLive, setFollowingLive] = useState(isLive);
   const sliderRef = useRef<HTMLInputElement>(null);
   const prevUserRef = useRef<string | null>(null);
   const prevVisibleLenRef = useRef(0);
@@ -99,16 +99,17 @@ export default function StudentTimeline({
     setIndex((curr) => {
       if (!visibleEvents.length) return 0;
       const wasAtTail = prevLen === 0 || curr >= prevLen - 1;
-      if (isLive && wasAtTail && !playing) {
+      if (isLive && followingLive && wasAtTail && !playing) {
         return visibleEvents.length - 1;
       }
       return Math.min(curr, visibleEvents.length - 1);
     });
-  }, [visibleEvents.length, userId, isLive, playing]);
+  }, [visibleEvents.length, userId, isLive, playing, followingLive]);
 
   // Reset cursor to end when switching filter.
   const handleFilterChange = (next: FilterType) => {
     setPlaying(false);
+    setFollowingLive(false);
     setEventFilter(next);
     const nextList = next === "all" ? events : events.filter((e) => e.type === next);
     setIndex(nextList.length ? nextList.length - 1 : 0);
@@ -135,29 +136,19 @@ export default function StudentTimeline({
     return () => window.clearInterval(timer);
   }, [playing, speed, visibleEvents.length]);
 
-  // Arrow keys step between events.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (document.activeElement !== sliderRef.current) return;
-      if (e.key === "ArrowLeft") {
-        setPlaying(false);
-        setIndex((i) => Math.max(0, i - 1));
-      }
-      if (e.key === "ArrowRight") {
-        setPlaying(false);
-        setIndex((i) => Math.min(Math.max(0, visibleEvents.length - 1), i + 1));
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [visibleEvents.length]);
-
   const startMs = events.length ? new Date(events[0].at).getTime() : 0;
   const endMs = events.length ? new Date(events[events.length - 1].at).getTime() : 0;
   const spanMs = Math.max(1, endMs - startMs);
 
   const safeIndex = Math.min(index, Math.max(0, visibleEvents.length - 1));
   const current = visibleEvents[safeIndex] || null;
+  const markerGroups = new Map<number, { event: RecEvent; eventIndex: number }[]>();
+  visibleEvents.forEach((event, eventIndex) => {
+    const bucket = Math.min(19, Math.floor(((new Date(event.at).getTime() - startMs) / spanMs) * 20));
+    const group = markerGroups.get(bucket) || [];
+    group.push({ event, eventIndex });
+    markerGroups.set(bucket, group);
+  });
 
   // Code visible at the cursor = most recent code_snapshot or run with code at or before current event.
   const codeAtCursor = useMemo(() => {
@@ -175,6 +166,7 @@ export default function StudentTimeline({
 
   const togglePlay = () => {
     if (!visibleEvents.length) return;
+    setFollowingLive(false);
     if (playing) {
       setPlaying(false);
       return;
@@ -259,6 +251,7 @@ export default function StudentTimeline({
               key={opt.key}
               type="button"
               onClick={() => handleFilterChange(opt.key)}
+              aria-pressed={active}
               className={cn(
                 "rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors",
                 active
@@ -274,47 +267,20 @@ export default function StudentTimeline({
 
       {/* Track */}
       <Card>
-        <CardContent className="space-y-3 p-4">
-          <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+        <CardContent className="space-y-2 p-3">
+          <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
             <span>{formatClock(startMs)}</span>
-            <span className="font-semibold text-foreground">
-              {current ? formatClockSeconds(current.at) : "--:--"}
-            </span>
+            <span className="font-medium text-foreground">{current ? `${formatClockSeconds(current.at)} · ${EVENT_META[current.type]?.label || current.type}` : "Chưa có sự kiện"}</span>
             <span>{formatClock(endMs)}</span>
           </div>
-
-          {/* Event markers, positioned by time */}
-          <div className="relative h-9">
-            <div className="absolute inset-x-0 top-4 h-1 rounded-full bg-muted" />
-            {visibleEvents.map((e, i) => {
-              const left = ((new Date(e.at).getTime() - startMs) / spanMs) * 100;
-              const meta = EVENT_META[e.type as RecEventType] || EVENT_META.activity;
-              const isRun = e.type === "run";
-              const tone = isRun
-                ? e.passed === true
-                  ? "bg-emerald-500"
-                  : e.passed === false
-                    ? "bg-rose-500"
-                    : meta.color
-                : meta.color;
-              return (
-                <button
-                  key={e.id}
-                  type="button"
-                  onClick={() => {
-                    setPlaying(false);
-                    setIndex(i);
-                  }}
-                  title={`${formatClockSeconds(e.at)} — ${meta.label}${e.label ? `: ${e.label}` : ""}`}
-                  className={cn(
-                    "absolute top-2 -ml-1 rounded-full transition-all hover:scale-150",
-                    tone,
-                    e.type === "tab_out" ? "top-1 h-5 w-2" : "h-4 w-2",
-                    i === safeIndex && "scale-150 ring-2 ring-ring ring-offset-1",
-                  )}
-                  style={{ left: `${left}%` }}
-                />
-              );
+          <div className="grid min-h-7 grid-cols-[repeat(20,minmax(0,1fr))] items-center rounded-md bg-muted/50" aria-label="Các mốc sự kiện">
+            {[...markerGroups.entries()].map(([bucket, group]) => {
+              const selectedInGroup = group.findIndex((item) => item.eventIndex === safeIndex);
+              const marker = group[selectedInGroup >= 0 ? selectedInGroup : 0].event;
+              const label = group.map(({ event }) => `${formatClockSeconds(event.at)} ${EVENT_META[event.type]?.label || event.type}`).join(", ");
+              return <button key={bucket} type="button" style={{ gridColumn: bucket + 1 }} aria-label={`${group.length} sự kiện: ${label}`} title={label}
+                onClick={() => { setPlaying(false); setFollowingLive(false); setIndex(group[(selectedInGroup + 1) % group.length].eventIndex); }}
+                className={cn("mx-auto min-h-5 min-w-5 rounded px-1 text-[10px] text-white", EVENT_META[marker.type]?.color || "bg-slate-400", selectedInGroup >= 0 && "ring-2 ring-ring ring-offset-1")}>{group.length > 1 ? group.length : "·"}</button>;
             })}
           </div>
 
@@ -331,6 +297,7 @@ export default function StudentTimeline({
             >
               {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
             </Button>
+            {isLive && <Button type="button" variant={followingLive ? "secondary" : "outline"} size="xs" onClick={() => { setPlaying(false); setEventFilter("all"); setIndex(Math.max(0, events.length - 1)); setFollowingLive(true); }}>Hiện tại</Button>}
             <Button
               type="button"
               variant="ghost"
@@ -345,6 +312,7 @@ export default function StudentTimeline({
               type="button"
               onClick={() => {
                 setPlaying(false);
+                setFollowingLive(false);
                 setIndex((i) => Math.max(0, i - 1));
               }}
               className="rounded p-1 text-muted-foreground hover:bg-muted"
@@ -358,8 +326,10 @@ export default function StudentTimeline({
               min={0}
               max={Math.max(0, visibleEvents.length - 1)}
               value={safeIndex}
+              aria-label="Vị trí phát lại"
               onChange={(e) => {
                 setPlaying(false);
+                setFollowingLive(false);
                 setIndex(Number(e.target.value));
               }}
               disabled={visibleEvents.length === 0}
@@ -369,6 +339,7 @@ export default function StudentTimeline({
               type="button"
               onClick={() => {
                 setPlaying(false);
+                setFollowingLive(false);
                 setIndex((i) => Math.min(Math.max(0, visibleEvents.length - 1), i + 1));
               }}
               className="rounded p-1 text-muted-foreground hover:bg-muted"
@@ -381,54 +352,8 @@ export default function StudentTimeline({
             </span>
           </div>
 
-          {/* Legend */}
-          <div className="flex flex-wrap gap-3 border-t pt-2 text-[10px] text-muted-foreground">
-            {(["code_snapshot", "tab_out", "run", "paste", "idle_start"] as const).map((t) => (
-              <span key={t} className="inline-flex items-center gap-1">
-                <span className={cn("h-2 w-2 rounded-full", EVENT_META[t].color)} />
-                {EVENT_META[t].label}
-              </span>
-            ))}
-            <span className="inline-flex items-center gap-1">
-              <span className="h-2 w-2 rounded-full bg-emerald-500" />
-              Chạy đúng
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="h-2 w-2 rounded-full bg-rose-500" />
-              Chạy sai
-            </span>
-          </div>
         </CardContent>
       </Card>
-
-      {/* What happened at the cursor */}
-      {current && (
-        <div
-          className={cn(
-            "rounded-lg border border-border p-3 text-xs",
-            current.type === "tab_out" && "border-rose-500/40 bg-rose-500/10 dark:bg-rose-950/30",
-            current.type === "paste" && "border-blue-500/40 bg-blue-500/10 dark:bg-blue-950/30",
-          )}
-        >
-          <span className="font-semibold">{EVENT_META[current.type]?.label || current.type}</span>
-          {current.label ? <span className="text-muted-foreground"> — {current.label}</span> : null}
-          {current.type === "run" && (
-            <Badge
-              variant="secondary"
-              className={cn(
-                "ml-2 text-[10px]",
-                current.passed === true
-                  ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
-                  : current.passed === false
-                    ? "bg-rose-500/15 text-rose-700 dark:text-rose-400"
-                    : "bg-muted text-muted-foreground",
-              )}
-            >
-              {current.passed === true ? "Đúng" : current.passed === false ? "Sai" : "Không chấm"}
-            </Badge>
-          )}
-        </div>
-      )}
 
       {/* Code at this moment */}
       <div>
@@ -436,6 +361,7 @@ export default function StudentTimeline({
           <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
             Code lúc {codeAtCursor ? formatClockSeconds(codeAtCursor.at) : "—"}
           </p>
+          {current?.type === "run" && <span className={cn("text-xs", current.passed === true ? "text-emerald-600" : current.passed === false ? "text-rose-600" : "text-muted-foreground")}>{current.passed === true ? "Chạy đúng" : current.passed === false ? "Chạy sai" : "Không chấm"}</span>}
           {codeAtCursor?.label && (
             <span className="truncate text-[11px] text-muted-foreground">{codeAtCursor.label}</span>
           )}

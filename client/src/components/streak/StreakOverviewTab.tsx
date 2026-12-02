@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import api from "../../lib/api";
-import { Flame, Shield, LifeBuoy, CalendarX2, Search, History } from "lucide-react";
+import { Flame, Search, History } from "lucide-react";
 import StudentAvatar from "../ui/StudentAvatar";
 import { Input } from "../ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../ui/dialog";
@@ -53,38 +53,9 @@ export default function StreakOverviewTab() {
     return sorted;
   }, [q.data, sort, search]);
 
-  const summary = useMemo(() => {
-    const rows = q.data?.students ?? [];
-    return {
-      alive: rows.filter((r) => r.currentStreak > 0).length,
-      dead: rows.filter((r) => r.currentStreak === 0).length,
-      freezes: rows.reduce((s, r) => s + r.freezes, 0),
-      rescued: rows.reduce((s, r) => s + r.rescuedCount, 0),
-    };
-  }, [q.data]);
 
   return (
     <div className="space-y-4">
-      {/* Summary strip */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-xl border border-border bg-card p-4">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground"><Flame className="h-3.5 w-3.5 text-orange-500" /> Chuỗi đang sống</div>
-          <p className="mt-1 text-2xl font-semibold tabular-nums text-foreground">{summary.alive}</p>
-        </div>
-        <div className="rounded-xl border border-border bg-card p-4">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground"><CalendarX2 className="h-3.5 w-3.5 text-rose-500" /> Chuỗi đã gãy</div>
-          <p className="mt-1 text-2xl font-semibold tabular-nums text-foreground">{summary.dead}</p>
-        </div>
-        <div className="rounded-xl border border-border bg-card p-4">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground"><Shield className="h-3.5 w-3.5 text-sky-500" /> Khiên còn lại (cả lớp)</div>
-          <p className="mt-1 text-2xl font-semibold tabular-nums text-foreground">{summary.freezes}</p>
-        </div>
-        <div className="rounded-xl border border-border bg-card p-4">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground"><LifeBuoy className="h-3.5 w-3.5 text-emerald-500" /> Ngày đã cứu</div>
-          <p className="mt-1 text-2xl font-semibold tabular-nums text-foreground">{summary.rescued}</p>
-        </div>
-      </div>
-
       {/* Controls */}
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative">
@@ -119,20 +90,18 @@ export default function StreakOverviewTab() {
       {/* Table */}
       {q.isLoading ? (
         <div className="py-16 text-center text-sm text-muted-foreground">Đang tải dữ liệu chuỗi…</div>
+      ) : q.isError ? (
+        <div className="py-12 text-center text-sm text-muted-foreground">Không tải được dữ liệu. <button className="text-primary" onClick={() => q.refetch()}>Thử lại</button></div>
       ) : students.length === 0 ? (
         <div className="py-16 text-center text-sm text-muted-foreground">Không có học sinh nào khớp.</div>
       ) : (
-        <div className="overflow-hidden rounded-xl border border-border bg-card">
+        <div className="overflow-x-auto rounded-xl border border-border bg-card">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border text-left text-[11px] uppercase tracking-wide text-muted-foreground">
                 <th className="px-4 py-2.5 font-medium">Học sinh</th>
                 <th className="px-3 py-2.5 text-center font-medium">Chuỗi</th>
-                <th className="px-3 py-2.5 text-center font-medium">Dài nhất</th>
-                <th className="px-3 py-2.5 text-center font-medium">Khiên</th>
                 <th className="px-3 py-2.5 font-medium">Học gần nhất</th>
-                <th className="px-3 py-2.5 font-medium">Mất chuỗi ngày</th>
-                <th className="px-3 py-2.5 text-center font-medium" title="Ngày được admin cứu">Đã cứu</th>
                 <th className="px-3 py-2.5" />
               </tr>
             </thead>
@@ -162,32 +131,8 @@ export default function StreakOverviewTab() {
                       <Flame className="h-3 w-3" /> {s.currentStreak}
                     </span>
                   </td>
-                  <td className="px-3 py-2.5 text-center tabular-nums text-muted-foreground">{s.longestStreak}</td>
-                  <td className="px-3 py-2.5 text-center">
-                    <span className="inline-flex items-center gap-1 tabular-nums text-sky-600 dark:text-sky-400">
-                      <Shield className="h-3 w-3" /> {s.freezes}
-                    </span>
-                  </td>
                   <td className="whitespace-nowrap px-3 py-2.5 text-xs text-muted-foreground">
                     {s.lastStudyDate ? formatDayKey(s.lastStudyDate, { day: "2-digit", month: "2-digit" }) : "—"}
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-2.5 text-xs">
-                    {s.lastBreakDate ? (
-                      <span className="font-medium text-rose-600 dark:text-rose-400">
-                        {formatDayKey(s.lastBreakDate, { day: "2-digit", month: "2-digit" })}
-                      </span>
-                    ) : (
-                      <span className="text-muted-foreground">—</span>
-                    )}
-                  </td>
-                  <td className="px-3 py-2.5 text-center">
-                    {s.rescuedCount > 0 ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
-                        <LifeBuoy className="h-3 w-3" /> {s.rescuedCount}
-                      </span>
-                    ) : (
-                      <span className="text-muted-foreground">0</span>
-                    )}
                   </td>
                   <td className="px-3 py-2.5 text-right">
                     <button

@@ -24,9 +24,6 @@ export default function LiveGrid({
         <CardContent className="py-12 text-center">
           <MonitorPlay className="mx-auto h-10 w-10 text-muted-foreground opacity-40" />
           <p className="mt-3 text-sm font-medium">Chưa có học sinh nào trong buổi ghi</p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Học sinh vào lớp sau khi bắt đầu sẽ tự động được ghi nhận, hoặc bấm &ldquo;Thêm học sinh&rdquo; để thêm thủ công.
-          </p>
         </CardContent>
       </Card>
     );
@@ -47,13 +44,13 @@ export default function LiveGrid({
             onClick={() => onSelect(p.userId)}
             className={cn(
               "overflow-hidden rounded-xl border bg-card text-left transition-all hover:shadow-md",
-              tabbedOut ? "border-rose-500/70 ring-2 ring-rose-500/40" : "border-border",
+              tabbedOut ? "border-amber-500/50" : "border-border",
             )}
           >
             <div
               className={cn(
                 "flex items-center gap-2 border-b px-3 py-2",
-                tabbedOut ? "bg-rose-500/10 dark:bg-rose-950/40" : "bg-muted/40",
+                tabbedOut ? "bg-amber-500/10" : "bg-muted/40",
               )}
             >
               <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-semibold text-primary">
@@ -68,9 +65,9 @@ export default function LiveGrid({
               {tabbedOut ? (
                 <Badge
                   variant="secondary"
-                  className="shrink-0 bg-rose-500/15 text-[9px] font-bold text-rose-600 dark:text-rose-400"
+                  className="shrink-0 bg-amber-500/15 text-[10px] font-medium text-amber-700 dark:text-amber-400"
                 >
-                  RỜI TAB
+                  Ở tab khác
                 </Badge>
               ) : (
                 <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" title="Đang tập trung" />
