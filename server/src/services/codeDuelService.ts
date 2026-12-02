@@ -4,6 +4,7 @@ import { judgeCppCode, runCppCode } from "../utils/cppRunner";
 import { buildTestCases, buildContextSummary, AIProblemDraft, TestCaseGen } from "./codeDuelGenerator";
 import { recordSkillEvidenceBatch, fromCodeDuelSubmission, resolveCodeDuelRoundSkill } from "./skillEvidence";
 import { SKILL_SEEDS } from "../utils/skillGraph";
+import { assertFreshArenaQuestion } from "./arenaQuestionHistory";
 
 const COUNTDOWN_SECONDS = 3;
 const REVEAL_SECONDS = 20;
@@ -345,6 +346,7 @@ export async function finalizeRound(
   const match = await prisma.codeDuelMatch.findUnique({ where: { id: matchId } });
   if (!match) throw new Error("Không tìm thấy trận đấu");
   if (!["draft", "lobby"].includes(match.status)) throw new Error("Trận đã bắt đầu, không thể thêm câu hỏi");
+  await assertFreshArenaQuestion(prisma, matchId, draft);
 
   const result = await buildTestCases(
     {
@@ -360,34 +362,38 @@ export async function finalizeRound(
   );
   if (!result) return null; // not enough valid cases → teacher edits/retries
 
-  const nextOrder = await prisma.codeDuelRound.count({ where: { matchId } });
   // Only the first 2 AI samples are public; the generator already stored them
   // with hidden:false, so keep their flags as-is for the rest.
   const testCases = result.testCases;
-  const round = await prisma.codeDuelRound.create({
-    data: {
-      matchId,
-      orderIndex: nextOrder,
-      title: draft.title,
-      statement: draft.statement,
-      difficulty: draft.difficulty,
-      timeLimitSeconds: draft.timeLimitSeconds,
-      testCases: JSON.stringify(testCases),
-      sourceGenerator: draft.generator,
-      sourceReference: draft.referenceSolution,
-      starterCode: draft.starterCode || null,
-      constraints: draft.constraints || null,
-      maxInputSize: draft.maxInputSize || null,
-      topic: draft.topic,
-      algorithm: draft.algorithm,
-      // Teacher/AI tag — must be a real seed, otherwise evidence replay would
-      // point at a nonexistent skill.
-      skillId: (() => {
-        const raw = String((draft as any).skillId || "").trim();
-        return raw && SKILL_SEEDS.some((s) => s.skillId === raw) ? raw : null;
-      })(),
-      status: "ready",
-    },
+  const round = await prisma.$transaction(async (tx) => {
+    const current = await tx.codeDuelMatch.findUnique({ where: { id: matchId }, select: { status: true } });
+    if (!current || !["draft", "lobby"].includes(current.status)) throw new Error("Trận đã bắt đầu, không thể thêm câu hỏi");
+    await assertFreshArenaQuestion(tx, matchId, draft);
+    const last = await tx.codeDuelRound.findFirst({ where: { matchId }, orderBy: { orderIndex: "desc" }, select: { orderIndex: true } });
+    return tx.codeDuelRound.create({
+      data: {
+        matchId,
+        orderIndex: (last?.orderIndex ?? -1) + 1,
+        title: draft.title,
+        statement: draft.statement,
+        difficulty: draft.difficulty,
+        timeLimitSeconds: draft.timeLimitSeconds,
+        testCases: JSON.stringify(testCases),
+        sourceGenerator: draft.generator,
+        sourceReference: draft.referenceSolution,
+        starterCode: draft.starterCode || null,
+        constraints: draft.constraints || null,
+        maxInputSize: draft.maxInputSize || null,
+        topic: draft.topic,
+        algorithm: draft.algorithm,
+        // Evidence replay expects an existing skill seed.
+        skillId: (() => {
+          const raw = String(draft.skillId || "").trim();
+          return raw && SKILL_SEEDS.some((s) => s.skillId === raw) ? raw : null;
+        })(),
+        status: "ready",
+      },
+    });
   });
   return { round, testCaseCount: result.testCases.length, generatedCount: result.generatedCount };
 }

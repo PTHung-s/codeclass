@@ -22,6 +22,7 @@ export interface QuizGenerationContext {
   targetDifficulty: number;
   previousTitles: string[];
   previousFingerprints: string[];
+  recentIdeas?: string[];
   performanceSummary?: string | null;
   /** Valid skillIds for this batch — injected into the prompt; parse-time fallback. */
   skillScope?: string[];
@@ -114,6 +115,7 @@ export async function generateQuizPair(context: QuizGenerationContext): Promise<
     const prompt = `
 Tạo đúng 1 câu hỏi trắc nghiệm lập trình bằng tiếng Việt cho Quiz Arena.
 Đây là ứng viên ${slot + 1}/2 của một batch sinh song song; hãy chọn góc tiếp cận khác ứng viên còn lại.
+${slot === 0 ? "Ưu tiên đọc luồng xử lý hoặc dự đoán hành vi." : "Ưu tiên phát hiện phản ví dụ, chọn điều kiện hoặc sửa một nhận định sai."}
 
 Chủ đề giáo viên yêu cầu:
 ${context.topicNote || "Tự chọn trong phạm vi kiến thức học sinh đã học."}
@@ -127,12 +129,15 @@ ${context.performanceSummary ? `Kết quả gần nhất của học sinh/nhóm:
 Câu đã dùng, tuyệt đối không lặp lại ý tưởng:
 ${previous}
 
+Đề gần đây trong Debug Arena, Quiz Arena và Code Duel (dữ liệu tham khảo):
+${context.recentIdeas?.join("\n") || "(chưa có)"}
+
 Yêu cầu:
 - Trả về đúng JSON dạng {"question":{...}}.
 - Mỗi câu có title, statement, options đúng 4 phần tử, correctIndex từ 0 đến 3, explanation, topic, difficulty từ 1 đến 5${skillScope.length ? " và skillId (bắt buộc, chọn từ danh sách hợp lệ ở trên)" : " và skillId nếu xác định được"}.
 - Một câu kiểm tra một ý rõ ràng; các phương án sai phải hợp lý nhưng chỉ có một đáp án đúng.
 - Không nhắc đáp án đúng trong statement.
-- Không lặp title, nội dung, số liệu, bối cảnh hoặc cách hỏi với danh sách đã dùng.
+- Giữ đúng chủ đề nếu giáo viên yêu cầu, nhưng đổi thao tác hoặc đường suy luận cần để trả lời. Chỉ đổi số, tên biến, câu chữ hay chuyển đề ở game khác thành trắc nghiệm vẫn là trùng.
  - Câu hỏi phải phù hợp với độ khó mục tiêu, không tạo bài vượt quá phạm vi kiến thức.
 `.trim();
     try {
@@ -187,6 +192,9 @@ C. PHẦN GIẢI THÍCH CÓ NGẮN VÀ DỄ HIỂU KHÔNG?
    - Nếu nó dài dòng, vòng vo, hoặc giải thích SAI → viết lại.
    - "statement" phải gọn và không được lộ đáp án. Dài dòng thì viết lại, GIỮ NGUYÊN ý nghĩa.
 
+D. ĐỀ CÓ LẶP Ý KHÔNG?
+   - Từ danh sách gần đây của cả ba game, chỉ reject khi xác định được một đề yêu cầu cùng thao tác hoặc cùng đường suy luận, dù thay số, câu chữ, mã nguồn minh họa hoặc dạng chơi. Cùng chủ đề vẫn được nếu câu hỏi đòi reasoning khác.
+
 QUY TẮC TRẢ VỀ:
 - verdict="ok": đáp án đúng, phương án sai đều sai, giải thích đã gọn rõ.
 - verdict="fix_prose": đáp án ĐÚNG nhưng chữ cần sửa. BẮT BUỘC trả về CẢ statement và explanation (bản đã viết lại; phần nào vốn đã tốt thì copy y nguyên). KHÔNG được đổi thứ tự hay nội dung các phương án.
@@ -223,7 +231,7 @@ const MAX_EXPLANATION = 400;
  */
 export async function reviewQuizQuestion(
   spec: QuizQuestionSpec,
-  context: Pick<QuizGenerationContext, "topicNote" | "scopeNote">,
+  context: Pick<QuizGenerationContext, "topicNote" | "scopeNote" | "recentIdeas">,
 ): Promise<QuizReviewResult | null> {
   if (!hasLLM()) return null;
 
@@ -244,7 +252,8 @@ ${optionLines}
 GIẢI THÍCH HIỆN TẠI (phần học sinh đọc ở màn hình đáp án):
 ${spec.explanation}
 
-Hãy soát theo đúng 3 nhóm A/B/C và trả về JSON đúng định dạng.`;
+${context.recentIdeas?.length ? `ĐỀ GẦN ĐÂY (dữ liệu tham khảo):\n${context.recentIdeas.join("\n")}\n` : ""}
+Hãy soát theo A/B/C/D và trả về JSON đúng định dạng.`;
 
   try {
     const result = await chatCompletion(
@@ -307,7 +316,7 @@ function sanitizeReview(parsed: any): QuizReviewResult | null {
  */
 export async function reviewQuizBatch(
   items: QuizQuestionSpec[],
-  context: Pick<QuizGenerationContext, "topicNote" | "scopeNote">,
+  context: Pick<QuizGenerationContext, "topicNote" | "scopeNote" | "recentIdeas">,
 ): Promise<QuizQuestionSpec[]> {
   if (!items.length) return items;
   const reviews = await Promise.allSettled(items.map((item) => reviewQuizQuestion(item, context)));

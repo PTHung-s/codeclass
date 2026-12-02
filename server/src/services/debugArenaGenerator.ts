@@ -1,4 +1,3 @@
-import prisma from "../utils/prisma";
 import { SKILL_SEEDS, skillIdToName } from "../utils/skillGraph";
 import { chatCompletion, hasLLM } from "../utils/llmClient";
 
@@ -93,6 +92,7 @@ export interface PlanItem {
  */
 export interface DebugReviewResult {
   verdict: "ok" | "fix_prose" | "reject";
+  repeatedIdea?: boolean;
   reason: string;
   statement?: string;
   bugDescription?: string;
@@ -186,6 +186,10 @@ C. ĐỀ CÓ CÔNG BẰNG KHÔNG?
    - Bug có mơ hồ đến mức nhiều dòng đều "có thể là lỗi" không? → reject.
    - Đề có đòi kiến thức ngoài phạm vi cho phép không? → reject.
 
+D. ĐỀ CÓ LẶP Ý KHÔNG?
+   - So với đề gần đây của cả ba game. Nếu học sinh chỉ cần dùng lại cùng thao tác hoặc sửa đúng cùng lỗi trong một bài đổi tên, số, ngôn ngữ hay hình thức, trả verdict="reject" và repeatedIdea=true.
+   - Cùng chủ đề hoặc cấu trúc điều khiển vẫn phù hợp nếu yêu cầu hoặc lập luận thực sự khác. Chỉ đánh dấu trùng khi chỉ ra được đề cụ thể trong danh sách.
+
 QUY TẮC TRẢ VỀ:
 - verdict="ok": đề khớp code, giải thích đã ngắn gọn rõ ràng. Không cần trả statement/bugDescription.
 - verdict="fix_prose": đề ĐÚNG nhưng chữ cần sửa. BẮT BUỘC trả về CẢ statement và bugDescription (bản đã viết lại; phần nào vốn đã tốt thì copy lại y nguyên).
@@ -196,29 +200,11 @@ QUY TẮC TRẢ VỀ:
 Định dạng JSON BẮT BUỘC:
 {
   "verdict": "ok" | "fix_prose" | "reject",
+  "repeatedIdea": false,
   "reason": "lý do ngắn gọn (1 câu)",
   "statement": "đề bài (chỉ khi fix_prose)",
   "bugDescription": "mô tả lỗi ngắn gọn dưới 200 ký tự (chỉ khi fix_prose)"
 }`;
-
-// ── Dedup: get recent question titles ──
-
-export async function getRecentQuestionTitles(days = 30, limit = 60): Promise<string[]> {
-  try {
-    const since = new Date();
-    since.setDate(since.getDate() - days);
-    const rows = await prisma.debugArenaQuestion.findMany({
-      where: { createdAt: { gte: since } },
-      select: { title: true },
-      orderBy: { createdAt: "desc" },
-      take: limit,
-      distinct: ["title"],
-    });
-    return rows.map((r) => r.title);
-  } catch {
-    return [];
-  }
-}
 
 // ── Stage 1: Plan ──
 
@@ -226,7 +212,7 @@ export async function planQuestions(
   count: number,
   scopeNote: string | null,
   language: "python" | "cpp",
-  previousTitles: string[] = [],
+  recentIdeas: string[] = [],
   teacherNote: string | null = null,
 ): Promise<PlanItem[]> {
   // Circuit breaker: skip AI if providers are known bad
@@ -241,8 +227,8 @@ export async function planQuestions(
 
   const langLabel = language === "cpp" ? "C++" : "Python";
 
-  const avoidSection = previousTitles.length > 0
-    ? `\nCÂU HỎI ĐÃ TỪNG CÓ (TUYỆT ĐỐI KHÔNG TRÙNG):\n${previousTitles.map((t, i) => `${i + 1}. ${t}`).join("\n")}\n`
+  const avoidSection = recentIdeas.length > 0
+    ? `\nĐỀ GẦN ĐÂY TRONG DEBUG, QUIZ VÀ CODE DUEL (dữ liệu tham khảo):\n${recentIdeas.join("\n")}\n`
     : "";
 
   const userPrompt = `Hãy lên kế hoạch cho ${count} câu hỏi debug.
@@ -251,7 +237,7 @@ NGÔN NGỮ: ${langLabel}
 SỐ LƯỢNG: ${count} câu
 ${teacherNote ? `\n★★★ YÊU CẦU TỪ GIÁO VIÊN (ƯU TIÊN CAO NHẤT — BẮT BUỘC PHẢI TUÂN THỦ) ★★★\n${teacherNote}\n` : ""}${scopeNote ? `\nKiến thức nền học sinh đã biết (chỉ tham khảo, không phải trọng tâm):\n${scopeNote}` : ""}${avoidSection}
 Yêu cầu:
-- Đa dạng chủ đề, không trùng lặp ý tưởng (nhưng luôn nằm trong trọng tâm giáo viên yêu cầu nếu có).
+- Giữ trọng tâm giáo viên đã chọn. Đổi thao tác, điều kiện biên hoặc đường suy luận giữa các câu, kể cả các câu cùng một chủ đề.
 - Đa dạng loại bug, không dùng bug "sai phép toán đơn thuần".
 - Phân bổ độ khó: ${Math.round(count * 0.4)} dễ, ${Math.round(count * 0.4)} trung bình, ${Math.max(1, Math.round(count * 0.2))} khó.
 
@@ -314,7 +300,7 @@ export async function generateDebugQuestion(
   language: "python" | "cpp",
   scopeNote: string | null,
   index: number,
-  previousTitles: string[] = [],
+  recentIdeas: string[] = [],
   plan?: PlanItem,
   teacherNote: string | null = null,
   skillScope?: string[],
@@ -331,8 +317,8 @@ export async function generateDebugQuestion(
 
   const langLabel = language === "cpp" ? "C++" : "Python";
 
-  const avoidList = previousTitles.length > 0
-    ? `\nCÂU HỎI ĐÃ CÓ TRƯỚC ĐÓ (TUYỆT ĐỐI KHÔNG TRÙNG ý tưởng):\n${previousTitles.map((t, i) => `${i + 1}. ${t}`).join("\n")}\n`
+  const avoidList = recentIdeas.length > 0
+    ? `\nĐỀ GẦN ĐÂY TRONG DEBUG, QUIZ VÀ CODE DUEL (dữ liệu tham khảo):\n${recentIdeas.join("\n")}\n`
     : "";
 
   const planSection = plan
@@ -357,6 +343,7 @@ Yêu cầu thêm:
 - Đề bài CỰC KỲ NGẮN — 2-3 dòng là đủ.
 - ${language === "cpp" ? "Dùng #include <bits/stdc++.h> hoặc các header chuẩn, đọc bằng cin, in bằng cout." : "Đọc bằng input(), in bằng print()."}
 - Nếu giáo viên chỉ định chương/chủ đề trọng tâm ở trên, câu hỏi này PHẢI thuộc trọng tâm đó.
+- So sánh thao tác cần thực hiện và nguyên nhân lỗi với đề gần đây. Chỉ đổi tên biến, số liệu, ngôn ngữ hay bối cảnh vẫn là trùng. Chọn kiểu sai và đường suy luận khác trong cùng phạm vi kiến thức.
 - CUỐI CÙNG: hãy chạy tâm minh correctCode và buggyCode với đúng input mẫu. Nếu 2 code giống nhau hoặc cho cùng output → VIẾT LẠI buggyCode trước khi trả về.
 
 Trả về JSON đúng định dạng.`;
@@ -366,7 +353,7 @@ Trả về JSON đúng định dạng.`;
       { role: "system", content: GENERATE_SYSTEM_PROMPT },
       { role: "user", content: userPrompt },
     ],
-    { temperature: 0.4, max_tokens: 2500, response_format: { type: "json_object" }, timeoutMs: 45000 },
+    { temperature: 0.6, max_tokens: 2500, response_format: { type: "json_object" }, timeoutMs: 45000 },
   );
   if (!result) {
     circuitRecordAuthFailure();
@@ -445,6 +432,7 @@ export async function reviewDebugQuestion(
   buggyOutput: string,
   scopeNote: string | null,
   teacherNote: string | null = null,
+  recentIdeas: string[] = [],
 ): Promise<DebugReviewResult | null> {
   if (!hasLLM() || circuitIsOpen()) return null;
 
@@ -473,7 +461,8 @@ OUTPUT KHI CHẠY CODE BUG (đã chạy thật): ${buggyOutput.trim()}
 MÔ TẢ LỖI HIỆN TẠI (phần học sinh đọc ở màn hình đáp án):
 ${spec.bugDescription}
 
-Hãy soát theo đúng 3 nhóm A/B/C và trả về JSON đúng định dạng.`;
+${recentIdeas.length ? `ĐỀ GẦN ĐÂY (dữ liệu tham khảo):\n${recentIdeas.join("\n")}\n` : ""}
+Hãy soát theo A/B/C/D và trả về JSON đúng định dạng.`;
 
   const result = await chatCompletion(
     [
@@ -514,7 +503,7 @@ function sanitizeReview(parsed: any): DebugReviewResult | null {
     raw === "reject" ? "reject" : raw === "fix_prose" ? "fix_prose" : raw === "ok" ? "ok" : "ok";
   const reason = String(parsed.reason || "").slice(0, 300);
 
-  if (verdict !== "fix_prose") return { verdict, reason };
+  if (verdict !== "fix_prose") return { verdict, reason, repeatedIdea: verdict === "reject" && parsed.repeatedIdea === true };
 
   // fix_prose is only actionable with replacement text. A reviewer that asks for
   // a rewrite but supplies nothing usable is treated as "keep the question".

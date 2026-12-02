@@ -1,11 +1,13 @@
 import prisma from "../utils/prisma";
+import type { Prisma } from "@prisma/client";
 import { runPythonCode } from "../utils/pythonRunner";
 import { runCppCode } from "../utils/cppRunner";
-import { generateDebugQuestion, planQuestions, getRecentQuestionTitles, reviewDebugQuestion, DebugQuestionSpec, PlanItem } from "./debugArenaGenerator";
+import { generateDebugQuestion, planQuestions, reviewDebugQuestion, DebugQuestionSpec, PlanItem } from "./debugArenaGenerator";
 import { generateQuizPair, reviewQuizBatch, quizItemFingerprint, QuizQuestionSpec } from "./quizArenaGenerator";
 import { computeQuizCalibration } from "./quizArenaCalibration";
 import { getBulkLessonObjectives, formatObjectives, getModuleContext, formatModuleContext } from "../utils/courseContent";
 import { recordSkillEvidenceBatch, fromArenaQuizAnswer } from "./skillEvidence";
+import { arenaHistoryPrompt, assertFreshArenaQuestion, findSimilarArenaQuestion, getRecentArenaQuestions, RepeatedArenaQuestionError, type RecentArenaQuestion } from "./arenaQuestionHistory";
 
 // ── Scoring matrix ──
 // Code luôn có bug. 2 luồng chấm điểm ĐỘC LẬP:
@@ -623,11 +625,14 @@ export async function startArena(matchId: string) {
   // Teacher's explicit instructions (chapter focus + custom prompt) — high priority
   const teacherNote = await buildTeacherNote(match);
 
-  // Generate question 0 synchronously, retrying until the AI produces a valid
-  // question (no canned fallback). Client sees phase=generating (loading) meanwhile.
-  const recentTitles0 = await getRecentQuestionTitles(30, 60);
-  const spec0 = await generateOneValidatedQuestion(languages[0] || "python", scopeNote, 0, recentTitles0, undefined, teacherNote);
-  await saveQuestion(matchId, 0, spec0);
+  try {
+    await generateAndSaveDebugQuestion(matchId, languages[0] || "python", scopeNote, 0, undefined, teacherNote);
+  } catch (error) {
+    await prisma.debugArenaMatch.update({ where: { id: matchId }, data: { status: "lobby", phase: "lobby" } });
+    await syncState(matchId);
+    await broadcast(matchId, "arena_generation_failed", { message: "Chưa tạo được câu Debug mới hợp lệ. Bạn có thể thử lại với yêu cầu khác." });
+    throw error;
+  }
 
   await prisma.debugArenaMatch.update({
     where: { id: matchId },
@@ -757,37 +762,46 @@ async function generateQuizPairForMatch(matchId: string, startIndex: number): Pr
   const teacherNote = await buildTeacherNote(match);
   const reviewContext = { topicNote: teacherNote, scopeNote: match.scopeNote };
 
-  let pair = await reviewQuizBatch(
-    await generateQuizPair({
+  const endIndex = Math.min(startIndex + 2, match.questionCount);
+  let nextIndex = startIndex;
+  const rejectedIdeas: RecentArenaQuestion[] = [];
+  for (let attempt = 0; attempt < 3 && nextIndex < endIndex; attempt++) {
+    const history = await getRecentArenaQuestions(prisma, matchId);
+    const recentIdeas = arenaHistoryPrompt(history);
+    const pair = await generateQuizPair({
       topicNote: teacherNote,
       scopeNote: match.scopeNote,
       targetDifficulty,
       previousTitles,
       previousFingerprints,
+      recentIdeas: [...recentIdeas, ...arenaHistoryPrompt(rejectedIdeas)],
       performanceSummary,
       skillScope,
-    }),
-    reviewContext,
-  );
-  const needed = Math.min(2, match.questionCount - startIndex);
-  // Review can drop candidates, so this loop now also serves to replace rejects.
-  for (let retry = 0; pair.length < needed && retry < 2; retry++) {
-    const more = await reviewQuizBatch(
-      await generateQuizPair({ topicNote: teacherNote, scopeNote: match.scopeNote, targetDifficulty, previousTitles, previousFingerprints, performanceSummary, skillScope }),
-      reviewContext,
+    });
+    const fresh = await reviewQuizBatch(
+      pair.filter((item) => !findSimilarArenaQuestion(item, history)),
+      { ...reviewContext, recentIdeas },
     );
-    const seen = new Set(pair.map((item) => quizItemFingerprint(item)));
-    pair = [...pair, ...more.filter((item) => !seen.has(quizItemFingerprint(item)))].slice(0, 2);
+    rejectedIdeas.push(...pair.map((item) => ({ ...item, mode: "quiz" as const })));
+    for (const spec of fresh) {
+      if (nextIndex >= endIndex) break;
+      try {
+        await saveQuizQuestion(matchId, nextIndex, spec, true);
+        nextIndex++;
+      } catch (error) {
+        if (!(error instanceof RepeatedArenaQuestionError)) throw error;
+      }
+    }
   }
-  if (pair.length < 1) throw new Error("AI chua tao duoc cau hoi trac nghiem hop le");
+  if (nextIndex === startIndex && nextIndex < endIndex) throw new Error("Chưa tạo được câu Quiz mới hợp lệ.");
+}
 
-  const count = Math.min(pair.length, match.questionCount - startIndex);
-  for (let i = 0; i < count; i++) {
-    const item = await upsertQuizItem(pair[i]);
-    const orderIndex = startIndex + i;
-    const already = await prisma.debugArenaQuestion.findFirst({ where: { matchId, orderIndex } });
-    if (already) continue;
-    await prisma.debugArenaQuestion.create({
+async function saveQuizQuestion(matchId: string, orderIndex: number, spec: QuizQuestionSpec, requireFresh: boolean) {
+  await prisma.$transaction(async (tx) => {
+    if (await tx.debugArenaQuestion.findFirst({ where: { matchId, orderIndex }, select: { id: true } })) return;
+    if (requireFresh) await assertFreshArenaQuestion(tx, matchId, spec);
+    const item = await upsertQuizItem(spec, tx);
+    await tx.debugArenaQuestion.create({
       data: {
         matchId,
         orderIndex,
@@ -811,14 +825,14 @@ async function generateQuizPairForMatch(matchId: string, startIndex: number): Pr
         quizCalibrationStatus: item.calibrationStatus,
       },
     });
-  }
+  });
 }
 
-async function upsertQuizItem(spec: QuizQuestionSpec) {
+async function upsertQuizItem(spec: QuizQuestionSpec, db: Pick<Prisma.TransactionClient, "arenaQuizItem">) {
   const fingerprint = quizItemFingerprint(spec);
-  const existing = await prisma.arenaQuizItem.findUnique({ where: { fingerprint } });
+  const existing = await db.arenaQuizItem.findUnique({ where: { fingerprint } });
   if (existing) return existing;
-  return prisma.arenaQuizItem.create({
+  return db.arenaQuizItem.create({
     data: {
       fingerprint,
       title: spec.title,
@@ -932,42 +946,26 @@ async function loadBankQuizQuestionsForMatch(matchId: string, startIndex: number
   ];
 
   let added = 0;
+  const requireFresh = match.questionSource !== "bank";
+  const recent = requireFresh ? await getRecentArenaQuestions(prisma, matchId) : [];
   for (const group of orderedGroups) {
     for (const spec of group) {
       if (added >= countNeeded) break;
       const fp = quizItemFingerprint(spec);
-      if (usedFingerprints.has(fp)) continue;
+      if (usedFingerprints.has(fp) || findSimilarArenaQuestion(spec, recent)) continue;
       usedFingerprints.add(fp);
 
       let orderIndex = startIndex + added;
       while (usedOrderIndexes.has(orderIndex)) orderIndex += 1;
+      if (orderIndex >= match.questionCount) return added;
+      try {
+        await saveQuizQuestion(matchId, orderIndex, spec, requireFresh);
+      } catch (error) {
+        if (error instanceof RepeatedArenaQuestionError) continue;
+        throw error;
+      }
       usedOrderIndexes.add(orderIndex);
-
-      const item = await upsertQuizItem(spec);
-      await prisma.debugArenaQuestion.create({
-        data: {
-          matchId,
-          orderIndex,
-          language: "python",
-          title: item.title,
-          statement: item.statement,
-          input: "",
-          expectedOutput: "",
-          shownCode: "",
-          correctCode: "",
-          hasBug: false,
-          quizItemId: item.id,
-          quizOptions: item.options,
-          quizCorrectIndex: item.correctIndex,
-          quizExplanation: item.explanation,
-          quizTopic: item.topic,
-          quizDifficulty: item.authoredDifficulty,
-          quizEffectiveDifficulty: item.effectiveDifficulty || item.authoredDifficulty,
-          quizCalibrationSamples: item.calibrationSamples,
-          quizCalibrationConfidence: item.calibrationConfidence,
-          quizCalibrationStatus: item.calibrationStatus,
-        },
-      });
+      if (requireFresh) recent.push({ mode: "quiz", ...spec });
       added += 1;
     }
     if (added >= countNeeded) break;
@@ -978,21 +976,25 @@ async function loadBankQuizQuestionsForMatch(matchId: string, startIndex: number
 
 /** Persist a single validated question to the DB. */
 async function saveQuestion(matchId: string, orderIndex: number, spec: ValidatedSpec) {
-  await prisma.debugArenaQuestion.create({
-    data: {
-      matchId,
-      orderIndex,
-      language: spec.language,
-      title: spec.title,
-      statement: spec.statement,
-      input: spec.input,
-      expectedOutput: spec.expectedOutput,
-      shownCode: spec.shownCode,
-      correctCode: spec.correctCode,
-      hasBug: spec.hasBug,
-      bugDescription: spec.bugDescription,
-      buggyLineNumbers: JSON.stringify(spec.buggyLineNumbers),
-    },
+  await prisma.$transaction(async (tx) => {
+    if (await tx.debugArenaQuestion.findFirst({ where: { matchId, orderIndex }, select: { id: true } })) return;
+    await assertFreshArenaQuestion(tx, matchId, spec);
+    await tx.debugArenaQuestion.create({
+      data: {
+        matchId,
+        orderIndex,
+        language: spec.language,
+        title: spec.title,
+        statement: spec.statement,
+        input: spec.input,
+        expectedOutput: spec.expectedOutput,
+        shownCode: spec.shownCode,
+        correctCode: spec.correctCode,
+        hasBug: spec.hasBug,
+        bugDescription: spec.bugDescription,
+        buggyLineNumbers: JSON.stringify(spec.buggyLineNumbers),
+      },
+    });
   });
 }
 
@@ -1009,18 +1011,9 @@ async function generateRemainingQuestions(
   const remaining = totalCount - 1; // question 0 already generated
   if (remaining <= 0) return;
 
-  // Get recent titles + already generated in this match for dedup
-  const recentTitles = await getRecentQuestionTitles(30, 60);
-  const prevQuestions = await prisma.debugArenaQuestion.findMany({
-    where: { matchId },
-    select: { title: true },
-    orderBy: { orderIndex: "asc" },
-  });
-  const allPreviousTitles = [...recentTitles, ...prevQuestions.map((q) => q.title)];
-
   // Plan remaining questions
   const lang = languages[0] || "python";
-  const plan = await planQuestions(remaining, scopeNote, lang, allPreviousTitles, teacherNote);
+  const plan = await planQuestions(remaining, scopeNote, lang, arenaHistoryPrompt(await getRecentArenaQuestions(prisma, matchId)), teacherNote);
   console.log(`[Arena] Remaining plan: ${plan.length} items, topics: ${plan.map(p => p.topic).join(" | ")}`);
 
   // Collect indices that still need generation
@@ -1039,7 +1032,8 @@ async function generateRemainingQuestions(
     async (i) => {
       const planItem = plan[i - 1]; // plan[0] = question 1, etc.
       const itemLang = languages[i % languages.length] || "python";
-      const spec = await buildOneValidatedQuestion(itemLang, scopeNote, i, allPreviousTitles, planItem || undefined, teacherNote);
+      const history = await getRecentArenaQuestions(prisma, matchId);
+      const spec = await buildOneValidatedQuestion(itemLang, scopeNote, i, history, planItem, teacherNote);
       if (!spec) {
         console.log(`[Arena] Q${i}: background gen failed — will retry on-demand when player reaches it`);
         return;
@@ -1072,40 +1066,19 @@ async function ensureQuestionGenerated(matchId: string, index: number) {
       const itemLang = languages[index % languages.length] || "python";
       const teacherNote = await buildTeacherNote(match);
 
-      // Match startArena + generateRemainingQuestions: 30-day recent titles are
-      // also passed so the AI can dedupe against every arena played in the last
-      // month, not just this match.
-      const [recentTitles, prevQuestions] = await Promise.all([
-        getRecentQuestionTitles(30, 60),
-        prisma.debugArenaQuestion.findMany({
-          where: { matchId },
-          select: { title: true },
-          orderBy: { orderIndex: "asc" },
-        }),
-      ]);
-      const seen = new Set<string>();
-      const allPreviousTitles: string[] = [];
-      for (const title of [...recentTitles, ...prevQuestions.map((q) => q.title)]) {
-        if (!seen.has(title)) {
-          seen.add(title);
-          allPreviousTitles.push(title);
-        }
-      }
-
       // The plan generated by generateRemainingQuestions lives only in that
       // function's stack; recompute for this one slot so the on-demand
       // question still gets topic / bugType / difficulty guidance.
-      const [planItem] = await planQuestions(1, match.scopeNote, itemLang, allPreviousTitles, teacherNote);
-
-      const spec = await generateOneValidatedQuestion(
+      const history = await getRecentArenaQuestions(prisma, matchId);
+      const [planItem] = await planQuestions(1, match.scopeNote, itemLang, arenaHistoryPrompt(history), teacherNote);
+      await generateAndSaveDebugQuestion(
+        matchId,
         itemLang,
         match.scopeNote,
         index,
-        allPreviousTitles,
         planItem,
         teacherNote,
       );
-      await saveQuestion(matchId, index, spec);
     } finally {
       questionGenInFlight.delete(key);
     }
@@ -1172,15 +1145,21 @@ async function buildOneValidatedQuestion(
   language: "python" | "cpp",
   scopeNote: string | null,
   index: number,
-  previousTitles: string[] = [],
+  history: RecentArenaQuestion[],
   plan?: PlanItem,
   teacherNote: string | null = null,
 ): Promise<ValidatedSpec | null> {
   let reviewRejects = 0;
+  const recentIdeas = arenaHistoryPrompt(history);
+  const rejectedIdeas: RecentArenaQuestion[] = [];
 
   for (let attempt = 0; attempt < 4; attempt++) {
-    const spec = await generateDebugQuestion(language, scopeNote, index, previousTitles, plan, teacherNote);
+    const spec = await generateDebugQuestion(language, scopeNote, index, [...recentIdeas, ...arenaHistoryPrompt(rejectedIdeas)], attempt === 0 ? plan : undefined, teacherNote);
     if (!spec) { console.log(`[Arena] Q${index} attempt ${attempt + 1}/4: AI returned nothing`); continue; }
+    if (findSimilarArenaQuestion(spec, history)) {
+      rejectedIdeas.push({ ...spec, mode: "debug" });
+      continue;
+    }
     // Validate correct code produces some output
     const correctRun = await executeCode(language, spec.correctCode, spec.input);
     if (!correctRun.ok || !correctRun.output.trim()) { console.log(`[Arena] Q${index} attempt ${attempt + 1}/4: correctCode crashed/no output`); continue; }
@@ -1205,8 +1184,12 @@ async function buildOneValidatedQuestion(
     // and short. Ask a second AI, but never let its opinion strand a game:
     // a null review (key missing / circuit open / API error) keeps the question.
     let reviewed = spec;
-    const review = await reviewDebugQuestion(spec, expectedOutput, buggyRun.output, scopeNote, teacherNote);
+    const review = await reviewDebugQuestion(spec, expectedOutput, buggyRun.output, scopeNote, teacherNote, recentIdeas);
     if (review?.verdict === "reject") {
+      if (review.repeatedIdea) {
+        rejectedIdeas.push({ ...spec, mode: "debug" });
+        continue;
+      }
       reviewRejects++;
       if (reviewRejects <= MAX_REVIEW_REJECTS) {
         console.log(`[Arena] Q${index} attempt ${attempt + 1}/4: review REJECTED (${reviewRejects}/${MAX_REVIEW_REJECTS}) — ${review.reason}`);
@@ -1234,32 +1217,28 @@ async function buildOneValidatedQuestion(
   return null;
 }
 
-/**
- * Generate ONE validated question, retrying until the AI produces a valid one
- * (no canned fallback). Used when a question MUST be ready (question 0, and
- * on-demand when the next question isn't pre-generated yet). The client shows
- * a "Đang lựa chọn câu hỏi..." loading screen via phase=generating while this runs.
- *
- * Per the product decision: wait as long as needed for a real AI question
- * rather than degrading to easy canned questions. Each buildOneValidatedQuestion
- * call already retries the AI 4× internally; we retry that with a 2s backoff.
- */
-async function generateOneValidatedQuestion(
+/** Refresh the shared history and try again if another game saved a similar question first. */
+async function generateAndSaveDebugQuestion(
+  matchId: string,
   language: "python" | "cpp",
   scopeNote: string | null,
   index: number,
-  previousTitles: string[] = [],
   plan?: PlanItem,
   teacherNote: string | null = null,
-): Promise<ValidatedSpec> {
-  let attempt = 0;
-  while (true) {
-    attempt++;
-    const spec = await buildOneValidatedQuestion(language, scopeNote, index, previousTitles, plan, teacherNote);
-    if (spec) return spec;
-    console.log(`[Arena] Q${index}: AI attempt ${attempt} failed (no valid question), retrying in 2s...`);
-    await new Promise((r) => setTimeout(r, 2000));
+): Promise<void> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const history = await getRecentArenaQuestions(prisma, matchId);
+    const spec = await buildOneValidatedQuestion(language, scopeNote, index, history, attempt === 0 ? plan : undefined, teacherNote);
+    if (spec) {
+      try {
+        await saveQuestion(matchId, index, spec);
+        return;
+      } catch (error) {
+        if (!(error instanceof RepeatedArenaQuestionError)) throw error;
+      }
+    }
   }
+  throw new Error("Chưa tạo được câu Debug mới hợp lệ.");
 }
 
 /** Run async tasks in parallel batches to respect API rate limits. */
@@ -1449,7 +1428,13 @@ async function enterQuestion(matchId: string, index: number) {
     await syncState(matchId);
     await broadcast(matchId, "arena_phase", { phase: "generating" });
   }
-  await ensureQuestionGenerated(matchId, index);
+  try {
+    await ensureQuestionGenerated(matchId, index);
+  } catch (error) {
+    console.error("arena question generation failed:", error);
+    await finishArena(matchId);
+    return;
+  }
 
   const latest = await prisma.debugArenaMatch.findUnique({ where: { id: matchId } });
   if (!latest) return;

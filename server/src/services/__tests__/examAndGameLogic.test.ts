@@ -1,4 +1,5 @@
 import { computeRelativePenalties } from "../codeDuelService";
+import { arenaHistoryPrompt, findSimilarArenaQuestion, type RecentArenaQuestion } from "../arenaQuestionHistory";
 import { resolveCodeLanguage } from "../examAttemptService";
 import { extractJsonObject, normalizeAiExamDraft } from "../examAiGenerator";
 import { parseAndValidateExamJson } from "../examImport";
@@ -18,6 +19,28 @@ function check(name: string, condition: boolean): void {
 }
 
 const d = (iso: string) => new Date(iso);
+
+console.log("\n── Cross-game question history ──");
+const recent: RecentArenaQuestion[] = [
+  { mode: "debug", title: "Tìm tổng các phần tử chẵn", statement: "Cho dãy A có 5 phần tử. Tính tổng các phần tử chẵn trong dãy." },
+  { mode: "quiz", title: "Đếm số ký tự viết hoa", statement: "Đếm số ký tự viết hoa trong chuỗi nhập vào." },
+  { mode: "duel", title: "Gộp các khoảng thời gian", statement: "Gộp các cặp khoảng giao nhau và in số khoảng còn lại." },
+];
+check("catches a question rephrased for a different game with changed sample values", findSimilarArenaQuestion({
+  title: "Cộng các phần tử chẵn trong dãy",
+  statement: "Dãy B có 8 phần tử. Hãy in tổng các phần tử chẵn.",
+}, recent)?.mode === "debug");
+check("keeps distinct tasks in the same topic", !findSimilarArenaQuestion({
+  title: "Đếm phần tử lẻ",
+  statement: "Đếm số phần tử lẻ ở vị trí có chỉ số nguyên tố trong dãy.",
+}, recent));
+check("a shared broad title alone does not reject a distinct exercise", !findSimilarArenaQuestion({
+  title: "Bài tập vòng lặp",
+  statement: "Thoát vòng lặp ngay khi đọc được dấu chấm câu.",
+}, [{ title: "Bài tập vòng lặp", statement: "Tìm các cặp khoảng giao nhau theo thời gian." }]));
+check("includes each game's saved content in the prompt", ["Debug Arena", "Quiz Arena", "Code Duel"].every((label) =>
+  arenaHistoryPrompt(recent).some((line) => line.includes(label) && JSON.parse(line).statement),
+));
 
 console.log("\n── Code Duel relative ICPC penalty ──");
 const r1Start = d("2026-11-26T10:00:00Z");

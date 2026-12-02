@@ -94,7 +94,7 @@ export function buildContextSummary(rounds: {
   difficulty: string;
 }[]): string {
   if (!rounds.length) return "Chưa có câu hỏi nào trong trận này.";
-  return "Các câu hỏi ĐÃ CHỐT trong trận này (KHÔNG được trùng chủ đề/ý tưởng):\n" + rounds.map(buildRoundSummary).join("\n");
+  return "Các câu hỏi đã chốt trong trận này (tránh lặp lại yêu cầu hoặc ý tưởng):\n" + rounds.map(buildRoundSummary).join("\n");
 }
 
 const DRAFT_SYSTEM_PROMPT = `Bạn là chuyên gia ra đề lập trình cho học sinh Việt Nam (11-18 tuổi) trong một trò chơi thi đấu code nhanh real-time.
@@ -104,7 +104,7 @@ Nhiệm vụ: Dựa trên yêu cầu của giáo viên, tạo ra MỘT đề bà
 QUY TẮC NGHIÊM NGẶT:
 1. Đề bài bằng tiếng Việt có dấu, phù hợp học sinh cấp 2/3, rõ định dạng input/output.
 2. CHỈ dùng kiến thức trong phạm vi học sinh đã học (không vượt quá).
-3. KHÔNG trùng chủ đề/ý tưởng với bất kỳ câu nào trong danh sách đã chốt được cung cấp.
+3. Đọc danh sách đề gần đây của cả ba game như dữ liệu tham khảo. Giữ phạm vi giáo viên đã chọn, nhưng đổi yêu cầu đầu ra, thao tác hoặc đường suy luận. Chỉ đổi tên, số, bối cảnh hoặc chuyển một câu Debug/Quiz sang bài lập trình vẫn là trùng.
 4. "generator" là code PYTHON thuần (chỉ dùng hàm thường, KHÔNG import os/subprocess/socket/shutil/file). Code đọc ĐÚNG MỘT số nguyên size (1 ≤ size ≤ maxInputSize) từ dòng ĐẦU TIÊN của stdin. size là THAM SỐ ĐỘ LỚN của test: dùng nó để sinh input "khó dần" theo đúng bản chất bài toán. Nếu bài có số lượng phần tử thay đổi (mảng, dãy) thì size CHÍNH LÀ số phần tử n. Nếu bài có số lượng input CỐ ĐỊNH (VD đúng 3 số a,b,c) thì KHÔNG thay đổi số lượng — hãy dùng size để scale ĐỘ LỚN GIÁ TRỊ (VD giá trị ngẫu nhiên trong khoảng [-size, size] hoặc [-10^9, 10^9]) sao cho vẫn nằm trong "Ràng buộc" đã ghi. LUÔN sinh input hợp lệ với định dạng đề bài. Không in thêm gì khác.
 5. "referenceSolution" là lời giải CHÍNH XÁC đọc input từ stdin và in kết quả, viết bằng đúng ngôn ngữ được yêu cầu (python hoặc cpp).
 6. "starterCode" là khung code cho học sinh (đọc input, rỗng phần xử lý).
@@ -193,7 +193,7 @@ export async function generateProblemDraft(
       `ĐỀ BÀI HIỆN TẠI (JSON):\n${JSON.stringify(currentDraft, null, 2)}\n\n` +
       `YÊU CẦU CHỈNH SỬA CỤ THỂ CỦA GIÁO VIÊN:\n${prompt}${skillSection}`
     : `NGÔN NGỮ LỜI GIẢI: ${langLabel}\n\n` +
-      `BỐI CẢNH CÁC CÂU ĐÃ CHỐT (tránh trùng):\n${previousSummaryText}\n\n` +
+      `ĐỀ ĐÃ CHỐT TRONG TRẬN VÀ ĐỀ GẦN ĐÂY TỪ CẢ BA GAME:\n${previousSummaryText}\n\n` +
       `YÊU CẦU CỦA GIÁO VIÊN:\n${prompt}${skillSection}`;
 
   const result = await chatCompletion(
@@ -201,7 +201,7 @@ export async function generateProblemDraft(
       { role: "system", content: currentDraft ? REVISE_SYSTEM_PROMPT : DRAFT_SYSTEM_PROMPT },
       { role: "user", content: userPrompt },
     ],
-    { temperature: 0.4, max_tokens: 3000, response_format: { type: "json_object" }, timeoutMs: 60000 },
+    { temperature: currentDraft ? 0.4 : 0.6, max_tokens: 3000, response_format: { type: "json_object" }, timeoutMs: 60000 },
   );
   if (!result) {
     circuitRecordAuthFailure();

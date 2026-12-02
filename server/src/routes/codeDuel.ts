@@ -5,6 +5,7 @@ import prisma from "../utils/prisma";
 import { param } from "../utils/routeHelpers";
 import * as service from "../services/codeDuelService";
 import { generateProblemDraft, buildContextSummary } from "../services/codeDuelGenerator";
+import { arenaHistoryPrompt, findSimilarArenaQuestion, getRecentArenaQuestions, RepeatedArenaQuestionError } from "../services/arenaQuestionHistory";
 import { presentUserForViewer } from "../utils/userPresentation";
 
 const router = Router();
@@ -139,12 +140,19 @@ router.post("/:id/rounds/ai-draft", requireRole("teacher", "admin", "teaching_as
       });
       skillScope = [...new Set(tagRows.map((r) => r.skillId).filter((s): s is string => Boolean(s)))];
     }
-    const draft = await generateProblemDraft(prompt, resolvedLang, context, baseDraft, skillScope);
-    if (!draft) {
-      res.status(502).json({ error: "AI chưa tạo được đề. Kiểm tra khóa API hoặc thử lại." });
-      return;
+    const history = baseDraft ? [] : await getRecentArenaQuestions(prisma, matchId);
+    const avoid = arenaHistoryPrompt(history);
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const draft = await generateProblemDraft(prompt, resolvedLang, [context, ...avoid].join("\n"), baseDraft, skillScope);
+      if (!draft) break;
+      const repeated = findSimilarArenaQuestion(draft, history);
+      if (!repeated) {
+        res.json(draft);
+        return;
+      }
+      avoid.push(JSON.stringify({ title: draft.title, statement: draft.statement.slice(0, 220) }));
     }
-    res.json(draft);
+    res.status(502).json({ error: "AI chưa tạo được đề mới phù hợp. Hãy thử lại hoặc yêu cầu góc bài khác." });
   } catch (err: any) {
     console.error("code duel ai-draft error:", err);
     res.status(500).json({ error: err.message || "Không thể tạo đề." });
@@ -171,6 +179,10 @@ router.post("/:id/rounds", requireRole("teacher", "admin", "teaching_assistant")
     }
     res.json({ ok: true, roundId: result.round.id, testCaseCount: result.testCaseCount, generatedCount: result.generatedCount });
   } catch (err: any) {
+    if (err instanceof RepeatedArenaQuestionError) {
+      res.status(409).json({ error: err.message });
+      return;
+    }
     console.error("finalize round error:", err);
     res.status(400).json({ error: err.message || "Không thể chốt câu hỏi." });
   }
