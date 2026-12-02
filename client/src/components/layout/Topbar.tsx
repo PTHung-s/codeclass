@@ -84,6 +84,7 @@ const routeLabels: Record<string, string> = {
   preview: "Xem trước",
   quests: "Nhiệm vụ",
   games: "Sảnh trò chơi",
+  "robot-arena": "Đấu trường robot",
   meet: "Phòng học",
 };
 

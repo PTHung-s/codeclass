@@ -6,7 +6,6 @@ import Topbar from "./Topbar";
 // AIChatWidget tạm ẩn toàn bộ — học sinh exploit để nhờ AI giải bài.
 // import AIChatWidget from "../chat/AIChatWidget";
 import PeerChatWidget from "../chat/PeerChatWidget";
-import MascotDock from "../mascot/MascotDock";
 import RecordingIndicator from "../monitor/RecordingIndicator";
 import ToastContainer from "../ui/ToastContainer";
 import { ErrorBoundary } from "../ui/ErrorBoundary";
@@ -108,7 +107,6 @@ export default function Layout() {
 
         {/* AIChatWidget đã ẩn — học sinh exploit */}
         <PeerChatWidget />
-        {!isFullBleedIde && <MascotDock />}
         <ToastContainer />
         <FloatingRewardContainer />
         <PerfOverlay />

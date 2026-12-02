@@ -46,7 +46,7 @@ export default function Login() {
   };
 
   return (
-    <AuthLayout mascotMessage="Chào mừng quay lại! Đăng nhập để tiếp tục hành trình học tập của bạn nhé.">
+    <AuthLayout>
       <form onSubmit={handleSubmit}>
         <AuthBrand />
 

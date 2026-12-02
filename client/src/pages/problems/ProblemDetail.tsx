@@ -15,7 +15,6 @@ import PythonCodeWorkspace, { type ExternalRunRequest } from "../../components/u
 import { useToast } from "../../hooks/useToast";
 import { useDarkMode } from "../../hooks/useDarkMode";
 import { useReward } from "../../hooks/useReward";
-import { useMascot, msgSolved } from "../../components/mascot";
 import { fireACConfetti } from "../../lib/confetti";
 import StudentChecklistModal from "../../components/ui/StudentChecklistModal";
 import ProblemTestManager from "../../components/ui/ProblemTestManager";
@@ -168,7 +167,6 @@ export default function ProblemDetail() {
   const toast = useToast();
   const { dark } = useDarkMode();
   const reward = useReward();
-  const { say } = useMascot();
   const isTeacher = isStaff(user?.role);
   const isStudent = !isTeacher;
 
@@ -525,17 +523,8 @@ export default function ProblemDetail() {
       const isNew = justSubmittedRef.current.has(s.id) || prevPendingRef.current.has(s.id);
       celebratedRef.current.add(s.id);
       if (!isNew || !isStudent) continue;
-      const judgeInfo = parseJudgeNote(s.note);
       try {
         fireACConfetti();
-        say(
-          "celebrate",
-          msgSolved({
-            score: judgeInfo?.passed ?? s.judgedTests ?? 0,
-            total: judgeInfo?.total ?? s.totalTests ?? 0,
-            tokens: s.tokensAwarded ?? 0,
-          }),
-        );
       } catch {
         /* ignore celebration effect error */
       }
@@ -551,7 +540,7 @@ export default function ProblemDetail() {
       }
     }
     prevPendingRef.current = pendingIds;
-  }, [submissionsQuery.data, isStudent, qc, reward, say]);
+  }, [submissionsQuery.data, isStudent, qc, reward]);
 
   const createHackTestMutation = useMutation({
     mutationFn: (payload: { input: string; expectedOutput: string; note: string }) =>

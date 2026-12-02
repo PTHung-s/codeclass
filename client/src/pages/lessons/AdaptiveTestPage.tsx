@@ -7,7 +7,6 @@ import { SyntaxHighlighter, oneDark } from "../../components/ui/CodeHighlighter"
 import api from "../../lib/api";
 import { useAntiCheat } from "../../hooks/useAntiCheat";
 import { Hearts, FullscreenModal, ViolationToast, GameOverModal } from "../../components/ui/AntiCheat";
-import { useMascot, msgCorrect, msgWrong, msgSolved, msgFail, msgShocked } from "../../components/mascot";
 import { Button } from "../../components/ui/button";
 import {
   ArrowLeft, ArrowRight, Zap, Target, TrendingUp, CheckCircle2,
@@ -207,7 +206,6 @@ export default function AdaptiveTestPage() {
   const [totalQ, setTotalQ] = useState(25);
   const [ability, setAbility] = useState(3);
   const [prevAbility, setPrevAbility] = useState<number | undefined>();
-  const { say } = useMascot();
   const [feedback, setFeedback] = useState<{ isCorrect: boolean; correctIndex: number; explanation: string | null } | null>(null);
   const [result, setResult] = useState<AdaptiveResult | null>(null);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
@@ -309,7 +307,6 @@ export default function AdaptiveTestPage() {
     enabled: phase === "taking" || phase === "feedback",
     onZeroHearts: () => {
       setGameOver(true);
-      say("scared", msgShocked("hearts"));
     },
   });
 
@@ -368,10 +365,6 @@ export default function AdaptiveTestPage() {
         setFeedback(data.currentAnswer);
         setPhase("feedback");
 
-        // Mascot phản ứng từng câu (cheer/sad).
-        if (data.currentAnswer.isCorrect) say("cheer", msgCorrect());
-        else say("sad", msgWrong());
-
         // Auto-advance after 2s
         timerRef.current = setTimeout(() => {
           if (data.complete && data.result) {
@@ -379,10 +372,6 @@ export default function AdaptiveTestPage() {
             setResult(data.result);
             setAbility(data.result.abilityEnd);
             setPhase("result");
-            // Mascot phản ứng kết thúc bài.
-            const r = data.result;
-            if (r.passed) say("celebrate", msgSolved({ score: r.correctCount, total: r.totalQuestions }));
-            else say("sad", msgFail({ score: r.correctCount, total: r.totalQuestions }));
           } else if (data.question) {
             setQuestion(data.question);
             setQIndex(data.questionIndex!);

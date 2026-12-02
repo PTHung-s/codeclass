@@ -32,6 +32,7 @@ const CourseList = lazyRetry(() => import("./pages/courses/CourseList"));
 const MaterialList = lazyRetry(() => import("./pages/materials/MaterialList"));
 const MaterialDetail = lazyRetry(() => import("./pages/materials/MaterialDetail"));
 const GameHub = lazyRetry(() => import("./pages/games/GameHub"));
+const RobotArena = lazyRetry(() => import("./pages/games/robot/RobotArena"));
 const ArenaList = lazyRetry(() => import("./pages/arena/ArenaList"));
 const ArenaCreate = lazyRetry(() => import("./pages/arena/ArenaCreate"));
 const ArenaHistory = lazyRetry(() => import("./pages/arena/ArenaHistory"));
@@ -49,7 +50,6 @@ const BugReportDetail = lazyRetry(() => import("./pages/bug-reports/BugReportDet
 const Tokens = lazyRetry(() => import("./pages/tokens/Tokens"));
 const GamificationSettings = lazyRetry(() => import("./pages/tokens/GamificationSettings"));
 const Quests = lazyRetry(() => import("./pages/quests/Quests"));
-const MascotDemoPage = lazyRetry(() => import("./pages/mascot/MascotDemoPage"));
 const TeacherAttendance = lazyRetry(() => import("./pages/attendance/TeacherAttendance"));
 const StudentAttendance = lazyRetry(() => import("./pages/attendance/StudentAttendance"));
 const TuitionManagement = lazyRetry(() => import("./pages/tuition/TuitionManagement"));
@@ -95,7 +95,6 @@ const SkillTagReview = lazyRetry(() => import("./pages/admin/SkillTagReview"));
 const QuizBankReview = lazyRetry(() => import("./pages/admin/QuizBankReview"));
 const ContentManager = lazyRetry(() => import("./pages/admin/ContentManager"));
 const ServerMonitor = lazyRetry(() => import("./pages/admin/ServerMonitor"));
-const MascotChatterStudio = lazyRetry(() => import("./pages/mascot/MascotChatterStudio"));
 const MeetPage = lazyRetry(() => import("./pages/meet/MeetPage"));
 const SessionCoursePage = lazyRetry(() => import("./pages/session/SessionCoursePage"));
 const SessionLessonHomePage = lazyRetry(() => import("./pages/session/SessionLessonHomePage"));
@@ -134,7 +133,6 @@ export default function App() {
       <Routes>
         <Route path="/login" element={auth.user ? <Navigate to="/dashboard" /> : <Login />} />
         <Route path="/register" element={auth.user ? <Navigate to="/dashboard" /> : <Register />} />
-        <Route path="/mascot" element={<ProtectedRoute><MascotDemoPage /></ProtectedRoute>} />
         <Route path="/attendance" element={
           <ProtectedRoute roles={["admin", "teacher", "teaching_assistant"]}>
             <TeacherAttendance />
@@ -205,6 +203,8 @@ export default function App() {
           <Route path="materials" element={<MaterialList />} />
           <Route path="materials/:id" element={<MaterialDetail />} />
           <Route path="games" element={<GameHub />} />
+          <Route path="robot-arena" element={<RobotArena />} />
+          <Route path="robot-arena/:roomId" element={<RobotArena />} />
           <Route path="arena" element={<ArenaList />} />
           <Route path="arena/new" element={
             <ProtectedRoute roles={["teacher", "admin", "teaching_assistant"]}>
@@ -359,11 +359,6 @@ export default function App() {
           } />
           <Route path="bug-reports/new" element={<BugReportForm />} />
           <Route path="bug-reports/:id" element={<BugReportDetail />} />
-          <Route path="mascot-studio" element={
-            <ProtectedRoute roles={["admin", "teacher", "teaching_assistant"]}>
-              <MascotChatterStudio />
-            </ProtectedRoute>
-          } />
           <Route path="meet" element={<MeetPage />} />
           <Route path="settings" element={<Settings />} />
         </Route>

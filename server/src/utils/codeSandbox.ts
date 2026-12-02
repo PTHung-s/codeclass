@@ -338,6 +338,8 @@ function execProbe(cmd: string, args: string[]): Promise<boolean> {
   });
 }
 
+const namespaceSystemPaths = ["/usr", "/lib", "/lib64", "/bin", "/etc/ld.so.cache", "/etc/alternatives"];
+
 export async function detectSandboxCapabilities(): Promise<SandboxCapabilities> {
   if (caps.checked) return caps;
   if (probePromise) return probePromise;
@@ -359,7 +361,7 @@ export async function detectSandboxCapabilities(): Promise<SandboxCapabilities> 
     if (hasBwrap && process.env.SANDBOX_USE_BWRAP !== "0") {
       bwrapUsable = await execProbe("bwrap", [
         "--unshare-net",
-        "--ro-bind", "/usr", "/usr",
+        ...namespaceSystemPaths.filter((dir) => fs.existsSync(dir)).flatMap((dir) => ["--ro-bind", dir, dir]),
         "--dev", "/dev",
         "--proc", "/proc",
         "/bin/true",
@@ -447,6 +449,7 @@ export interface SandboxWrapOptions {
   memoryLimitMb: number;
   maxFileBytes?: number;
   maxProcs?: number;
+  cpuLimitSeconds?: number;
   isNativeBinary?: boolean;
 }
 
@@ -485,7 +488,7 @@ export async function wrapCommandForSandbox(
     );
   }
 
-  const cpuSec = Math.max(1, Math.ceil(opts.timeLimitMs / 1000) + 1);
+  const cpuSec = opts.cpuLimitSeconds ?? Math.max(1, Math.ceil(opts.timeLimitMs / 1000) + 1);
   const memMb = Math.max(64, Math.min(512, Math.round(opts.memoryLimitMb)));
   const memBytes = memMb * 1024 * 1024;
   const maxFileBytes = opts.maxFileBytes ?? 10_485_760; // 10MB max output.txt write
@@ -520,7 +523,7 @@ export async function wrapCommandForSandbox(
       "--die-with-parent",
       "--new-session",
     ];
-    for (const ro of ["/usr", "/lib", "/lib64", "/bin", "/etc/ld.so.cache", "/etc/alternatives"]) {
+    for (const ro of namespaceSystemPaths) {
       if (fs.existsSync(ro)) {
         bwrapArgs.push("--ro-bind", ro, ro);
       }

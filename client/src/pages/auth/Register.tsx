@@ -68,7 +68,7 @@ export default function Register() {
   };
 
   return (
-    <AuthLayout mascotMessage="Chào bạn! Điền thông tin để mình tạo tài khoản học tập nhé.">
+    <AuthLayout>
       <form onSubmit={handleSubmit}>
         <AuthBrand />
 

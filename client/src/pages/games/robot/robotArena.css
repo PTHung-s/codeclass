@@ -1,0 +1,30 @@
+.robot-board {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  isolation: isolate;
+  border-top: 1px solid #dbe2e8;
+  border-left: 1px solid #dbe2e8;
+  background: #fff;
+}
+.robot-tile { border-right: 1px solid #e3e8ec; border-bottom: 1px solid #e3e8ec; }
+.robot-fog { background: radial-gradient(circle at center, #cbd5df 1px, #f8fafb 1.5px); }
+.robot-wall { outline: 1px solid #677684; outline-offset: -2px; background: #eef2f4; }
+.robot-piece, .robot-event { position: absolute; width: var(--tile-w); height: var(--tile-h); pointer-events: none; }
+.robot-piece { z-index: 2; color: #26394a; }
+.robot-own { color: #08776d; }
+.robot-drawing { position: absolute; inset: 0; display: grid; place-items: center; }
+.robot-moving { animation: robot-step 500ms linear both; }
+.robot-drawing i { width: 55%; height: 38%; position: absolute; border: 1px solid currentColor; border-radius: 24%; background: #fff; }
+.robot-drawing i::before { content: ""; position: absolute; height: 45%; width: 1px; background: currentColor; left: 49%; bottom: 100%; }
+.robot-drawing i::after { content: ""; position: absolute; width: 150%; height: 70%; left: -25%; top: 15%; border-inline: 2px solid currentColor; border-radius: 25%; }
+.robot-drawing b { position: relative; font: 600 clamp(6px, 1.1vw, 11px)/1 ui-monospace, monospace; }
+.robot-event-contact { outline: 2px solid #607484; outline-offset: -2px; animation: robot-flash 600ms ease-out both; z-index: 1; }
+.robot-event-edit { background: #d7f4eb; animation: robot-flash 450ms ease-out both; }
+.robot-event-eliminated { color: #a34f49; animation: robot-out 350ms ease-out both; z-index: 3; }
+@keyframes robot-step { to { transform: translate(var(--step-x), var(--step-y)); } }
+@keyframes robot-flash { to { opacity: 0; } }
+@keyframes robot-out { to { opacity: 0; transform: scale(.55); } }
+@media (prefers-reduced-motion: reduce) {
+  .robot-moving, .robot-event { animation: none; }
+}

@@ -1,0 +1,54 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createRobotRoom, joinRobotRoom, robotCommand, roomView, startRobotRoom, UNKNOWN, type RobotExecution } from "../robotArena";
+
+function roomWithPlayers() {
+  const room = createRobotRoom("teacher", "Robot C++")!;
+  joinRobotRoom(room, "first", "An");
+  assert.equal(startRobotRoom(room), false);
+  joinRobotRoom(room, "second", "Bình");
+  assert.equal(startRobotRoom(room), true);
+  return room;
+}
+
+test("masks distant robots and serializes movement and cancellation per robot", async () => {
+  const room = roomWithPlayers();
+  const robot = room.players.get("first")!;
+  const robotOne = { room, robot, signal: new AbortController().signal };
+  const stopSecond = new AbortController();
+  const robotTwo = { room, robot, signal: stopSecond.signal };
+  assert.equal(roomView(room, "first", false).board[11][15], UNKNOWN);
+  assert.equal(roomView(room, "teacher", true).board[11][15], 2);
+  assert.equal(await robotCommand(robotOne, "read", 11, 15, 0), UNKNOWN);
+  const first = robotCommand(robotOne, "move", 0, 1, 0);
+  const second = robotCommand(robotTwo, "move", 0, 1, 0);
+  stopSecond.abort();
+  assert.equal(robot.col, 1);
+  assert.equal(await first, 0);
+  assert.equal(await second, UNKNOWN);
+  assert.equal(robot.col, 2);
+  assert.equal(room.events[0].col, 2);
+});
+
+test("requires completed contact and rechecks whether the same opponent remains there", async () => {
+  const room = roomWithPlayers();
+  const attacker = room.players.get("first")!;
+  const opponent = room.players.get("second")!;
+  room.board[opponent.row][opponent.col] = 0;
+  opponent.row = 1;
+  opponent.col = 2;
+  room.board[1][2] = opponent.id;
+  const first: RobotExecution = { room, robot: attacker, signal: new AbortController().signal };
+  const second: RobotExecution = { room, robot: opponent, signal: new AbortController().signal };
+  assert.equal(await robotCommand(first, "read", 1, 2, 0), 2);
+  const step = robotCommand(first, "move", 0, 1, 0);
+  assert.equal(await robotCommand(first, "write", 1, 2, 0), 0);
+  assert.equal(await step, 2);
+  assert.equal(await robotCommand(second, "move", 0, 1, 0), 0);
+  assert.equal(await robotCommand(first, "write", 1, 2, 0), 0);
+  assert.equal(await robotCommand(first, "move", 0, 1, 0), 0);
+  assert.equal(await robotCommand(first, "move", 0, 1, 0), 2);
+  assert.equal(await robotCommand(first, "write", 1, 3, 0), 1);
+  assert.equal(room.status, "finished");
+  assert.equal(room.winner, 1);
+});

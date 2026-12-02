@@ -10,6 +10,7 @@ import { Button } from "../../components/ui/button";
 import { ErrorBoundary } from "../../components/ui/ErrorBoundary";
 import {
   ArrowRight,
+  Bot,
   CheckCircle2,
   Clock,
   Gamepad2,
@@ -63,11 +64,16 @@ export default function GameHub() {
     queryFn: () => api.get("/code-duel").then((r) => (Array.isArray(r.data) ? r.data : [])),
     refetchInterval: 10_000,
   });
+  const robotQ = useQuery({
+    queryKey: ["robot-rooms"],
+    queryFn: () => api.get<{ compiler: boolean; rooms: { id: string; title: string; status: string; count: number }[] }>("/robot-arena").then(({ data }) => data),
+    refetchInterval: 10_000,
+  });
 
   const activeRooms = useMemo(() => {
     const rooms: Array<{
       key: string;
-      game: "Debug Arena" | "Quiz Arena" | "Code Duel";
+      game: "Debug Arena" | "Quiz Arena" | "Code Duel" | "Đấu trường robot";
       title: string;
       statusLabel: string;
       players: number;
@@ -75,6 +81,18 @@ export default function GameHub() {
       tone: string;
     }> = [];
 
+    for (const robot of robotQ.data?.rooms ?? []) {
+      if (robot.status === "finished") continue;
+      rooms.push({
+        key: `robot-${robot.id}`,
+        game: "Đấu trường robot",
+        title: robot.title,
+        statusLabel: robot.status === "lobby" ? "Đang chờ" : "Đang đấu",
+        players: robot.count,
+        to: `/robot-arena/${robot.id}`,
+        tone: "bg-teal-500/10 text-teal-700 dark:text-teal-400",
+      });
+    }
     for (const a of debugQ.data || []) {
       if (a.mode === "practice" || a.status === "finished") continue;
       rooms.push({
@@ -112,9 +130,18 @@ export default function GameHub() {
       });
     }
     return rooms;
-  }, [debugQ.data, quizQ.data, duelQ.data, staff]);
+  }, [debugQ.data, quizQ.data, duelQ.data, robotQ.data, staff]);
 
   const modes = [
+    {
+      name: "Đấu trường robot",
+      desc: "Điều khiển robot bằng C++ và sống sót trên bản đồ ô vuông.",
+      icon: Bot,
+      tone: "bg-teal-500/10 text-teal-700 dark:text-teal-400",
+      listPath: "/robot-arena",
+      createPath: "/robot-arena",
+      openCount: (robotQ.data?.rooms ?? []).filter(({ status }) => status !== "finished").length,
+    },
     {
       name: "Debug Arena",
       desc: "Tìm dòng bug & sửa code chạy đúng nhanh nhất. Có phép Chaos cúp điện đối kháng.",
@@ -153,8 +180,7 @@ export default function GameHub() {
           description="Tất cả phòng đấu trực tiếp và chế độ tự luyện cho học viên trong lớp."
         />
 
-        {/* 3 game launchers */}
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           {modes.map((m) => (
             <Card key={m.name} className="surface-interactive flex flex-col justify-between">
               <CardContent className="flex flex-1 flex-col justify-between gap-4 p-4">

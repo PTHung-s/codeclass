@@ -6,7 +6,6 @@ import { SyntaxHighlighter, oneDark } from "./CodeHighlighter";
 import api from "../../lib/api";
 import { useAuthContext } from "../../contexts/AuthContext";
 import { useToast } from "../../hooks/useToast";
-import { useMascot, msgSolved, msgFail, msgShocked } from "../mascot";
 import { ClipboardCheck, CheckCircle2, XCircle, X, RotateCcw, ChevronRight, ChevronLeft, ChevronDown, Trophy, Sparkles, Check, Lock } from "lucide-react";
 import { useAntiCheat } from "../../hooks/useAntiCheat";
 import { Hearts, FullscreenModal, ViolationToast, GameOverModal, AwayCountdownToast } from "../ui/AntiCheat";
@@ -420,7 +419,6 @@ function ReviewItem({ detail, index, isExpanded, onToggle }: { detail: Detail; i
 function QuizRunner({ quiz, isStaff, lessonId, onPassed, redraw }: { quiz: QuizDTO; isStaff: boolean; lessonId: string; onPassed?: () => void; redraw: () => void }) {
   const qc = useQueryClient();
   const toast = useToast();
-  const { say } = useMascot();
   const [phase, setPhase] = useState<"intro" | "taking" | "result">(quiz.summary?.passed ? "intro" : "intro");
   const [idx, setIdx] = useState(0);
   const [answers, setAnswers] = useState<Record<string, number>>({});
@@ -444,12 +442,6 @@ function QuizRunner({ quiz, isStaff, lessonId, onPassed, redraw }: { quiz: QuizD
       if (res.passed && onPassed) onPassed();
       if ((res.tokensAwarded ?? 0) > 0) {
         toast.success({ title: `+${res.tokensAwarded ?? 0} tokens 🪙`, message: "Đỗ quiz" });
-      }
-      // Mascot phản ứng theo kết quả (chỉ học sinh thấy dock).
-      if (res.passed) {
-        say("celebrate", msgSolved({ score: res.score, total: res.total, tokens: res.tokensAwarded ?? 0 }));
-      } else {
-        say("sad", msgFail({ score: res.score, total: res.total, passScore: quiz.passScore }));
       }
     },
   });
@@ -480,7 +472,6 @@ function QuizRunner({ quiz, isStaff, lessonId, onPassed, redraw }: { quiz: QuizD
     enabled: phase === "taking",
     onZeroHearts: () => {
       setGameOver(true);
-      say("scared", msgShocked("hearts"));
     },
   });
 

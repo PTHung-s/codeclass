@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
   BookOpen,
@@ -37,7 +37,6 @@ import {
 } from "../../components/skills/RadarChart";
 import { ErrorState } from "../../components/ui/StateViews";
 import { useAuthContext } from "../../contexts/AuthContext";
-import { useMascot, msgGreet } from "../../components/mascot";
 import { Button } from "../../components/ui/button";
 import { Card, CardContent } from "../../components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../../components/ui/dialog";
@@ -78,7 +77,6 @@ function StudentDashboardSkeleton() {
 
 function StudentDashboard() {
   const { user } = useAuthContext();
-  const { say } = useMascot();
   const [showRewardInfo, setShowRewardInfo] = useState(false);
 
   const dashQ = useQuery({
@@ -89,15 +87,6 @@ function StudentDashboard() {
     queryKey: ["leaderboard", "all"],
     queryFn: () => api.get("/leaderboard?period=all&limit=10").then((r) => r.data),
   });
-
-  const greetedRef = useRef(false);
-  useEffect(() => {
-    if (greetedRef.current) return;
-    if (dashQ.data) {
-      greetedRef.current = true;
-      say("idle", msgGreet({ name: user?.nickname || user?.fullName, streak: dashQ.data?.streak }), { holdMs: 9000 });
-    }
-  }, [dashQ.data, user?.fullName, user?.nickname, say]);
 
   if (dashQ.isLoading) return <StudentDashboardSkeleton />;
 
