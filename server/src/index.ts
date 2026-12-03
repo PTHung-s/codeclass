@@ -10,6 +10,7 @@ import courseRoutes from "./routes/courses";
 import moduleRoutes from "./routes/modules";
 import lessonRoutes from "./routes/lessons";
 import materialRoutes from "./routes/materials";
+import learningVideoRoutes from "./routes/learningVideos";
 import problemRoutes from "./routes/problems";
 import problemSubmissionRoutes from "./routes/problemSubmissions";
 import dashboardRoutes from "./routes/dashboard";
@@ -133,6 +134,7 @@ app.use("/api/courses", courseRoutes);
 app.use("/api", moduleRoutes);
 app.use("/api", lessonRoutes);
 app.use("/api/materials", materialRoutes);
+app.use("/api/learning-videos", learningVideoRoutes);
 app.use("/api", problemSubmissionRoutes);
 app.use("/api", hackTestRoutes);
 app.use("/api/problems", problemRoutes);
@@ -257,6 +259,9 @@ import("./services/debugArenaService")
 import("./utils/seedStickers")
   .then(({ seedDefaultStickers }) => seedDefaultStickers())
   .catch((err) => console.error("Sticker seed failed:", err));
+import("./utils/seedStickers")
+  .then(({ seedHeheCatStickers }) => seedHeheCatStickers())
+  .catch((err) => console.error("Hehe Cat seed failed:", err));
 // Seed + migrate GameEvent (idempotent)
 import("./utils/seedEvents")
   .then(({ seedDefaultEvents }) => seedDefaultEvents())

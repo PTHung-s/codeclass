@@ -1,0 +1,107 @@
+.roadmap-hero {
+  background: #172737;
+  color: #f8fafc;
+}
+
+.roadmap-hero::after {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(100deg, #152437 6%, #17283af5 37%, #233c5670 65%, #27364b22 100%);
+  content: "";
+}
+
+.roadmap-hero-image {
+  width: 76%;
+  object-position: right 48%;
+}
+
+.roadmap-next {
+  border-color: #c5dcff33;
+  background: #142134df;
+}
+
+.roadmap-hero .roadmap-next-button,
+.roadmap-hero .roadmap-hero-action {
+  border-color: #c5dcff4d;
+  background: #edf5ff;
+  color: #152a42;
+}
+
+.roadmap-hero .roadmap-next-button:hover,
+.roadmap-hero .roadmap-hero-action:hover {
+  background: #cce6ff;
+  color: #152a42;
+}
+
+[data-stage] { --stage-accent: #4293bd; }
+[data-stage="tier1"] { --stage-accent: #31a280; }
+[data-stage="tier2"] { --stage-accent: #3688cc; }
+[data-stage="tier3"] { --stage-accent: #9165ce; }
+[data-stage="tier4"] { --stage-accent: #b17829; }
+
+.roadmap-stage-card {
+  border-color: hsl(var(--border));
+  transition: border-color 150ms, box-shadow 150ms;
+}
+
+.roadmap-stage-card:hover {
+  border-color: color-mix(in srgb, var(--stage-accent) 65%, hsl(var(--border)));
+}
+
+.roadmap-stage-card[data-selected="true"] {
+  border-color: var(--stage-accent);
+  box-shadow: 0 0 0 1px var(--stage-accent);
+}
+
+.roadmap-stage-trigger:focus-visible,
+.roadmap-topic:focus-visible {
+  outline: 2px solid var(--stage-accent);
+  outline-offset: 2px;
+}
+
+.roadmap-stage-art {
+  background: #d7e9f9;
+}
+
+[data-stage="foundation"] .roadmap-stage-art {
+  background: linear-gradient(145deg, #d5e8fc, #eff6ff 51%, #bbd8f3);
+}
+
+.roadmap-foundation-icon {
+  position: absolute;
+  inset: 50% auto auto 52%;
+  width: clamp(24px, 5vw, 56px);
+  height: auto;
+  transform: translate(-50%, -50%) rotate(-10deg);
+  color: #2572b2;
+  stroke-width: 1.25;
+  filter: drop-shadow(4px 5px 0 #4a8aba28);
+}
+
+.roadmap-stage-kicker {
+  background: #112739dc;
+  color: #f8fafc;
+}
+
+.roadmap-meter {
+  height: 4px;
+  overflow: hidden;
+  appearance: none;
+  border-radius: 4px;
+  background: hsl(var(--muted));
+}
+
+.roadmap-meter::-webkit-progress-bar {
+  border-radius: inherit;
+  background: hsl(var(--muted));
+}
+
+.roadmap-meter::-webkit-progress-value { background: var(--stage-accent); }
+.roadmap-meter::-moz-progress-bar { background: var(--stage-accent); }
+.roadmap-stage-dot { background: var(--stage-accent); }
+
+.roadmap-topic[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--stage-accent) 36%, transparent);
+  background: color-mix(in srgb, var(--stage-accent) 13%, hsl(var(--card)));
+}

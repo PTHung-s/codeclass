@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from"@tanstack/react-query";
-import { useParams, useNavigate } from"react-router-dom";
+import { Link, useParams, useNavigate } from"react-router-dom";
 import { ArrowLeft, CheckCircle2, ClipboardList, Code2, Download, FileText, FileUp, FlaskConical, FolderUp, Plus, RefreshCw, Trash2, Upload } from"lucide-react";
 import { useEffect, useState } from"react";
 import api from"../../lib/api";
@@ -334,6 +334,10 @@ function TeacherForm({ lessonId, data }: { lessonId: string; data: any }) {
  <section className="rounded-xl border border-border bg-card p-6">
  <div><h2 className="flex items-center gap-2 text-lg font-semibold text-foreground"><FileText className="h-5 w-5" />Video buổi học <span className="text-sm font-medium text-muted-foreground">(tùy chọn)</span></h2></div>
  <p className="mt-1 text-sm text-muted-foreground">Bạn có thể bỏ trống video và vẫn lưu/publish buổi học. Nếu upload, hãy nén thủ công trước; file sẽ được phát nguyên bản.</p>
+ <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+   <Link className="font-medium text-primary hover:underline" to={`/materials/videos/manage?lesson=${lesson.id}`}>Thêm video YouTube</Link>
+   {(data.learningVideos ?? []).map((video: { id: string; title: string }) => <Link key={video.id} className="rounded border px-2 py-0.5 hover:bg-muted" to={`/materials/videos/${video.id}`}>{video.title}</Link>)}
+ </div>
  {lesson.video && (
  <div className="mt-4 flex items-center gap-3 rounded-2xl border border-border bg-muted/30 px-4 py-3">
  <video className="h-14 w-24 rounded-lg bg-black object-cover" src={lesson.video.url} controls muted playsInline preload="metadata" />

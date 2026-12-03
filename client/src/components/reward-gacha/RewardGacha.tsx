@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { useState } from "react";
-import { Sparkles, Coins, Flame, Info, Layers, Gem } from "lucide-react";
+import { Cat, Sparkles, Coins, Flame, Info, Layers, Gem } from "lucide-react";
 import { useCardPack } from "../../hooks/useCardPack";
 import { rarityConfig } from "../../lib/gacha/rarityConfig";
 import { CardGrid } from "./CardGrid";
@@ -8,6 +8,7 @@ import { PackSummary } from "./PackSummary";
 import { FoilPack } from "./FoilPack";
 import { RewardsCatalogModal } from "./RewardsCatalogModal";
 import { GemShopModal } from "./GemShopModal";
+import type { GachaBanner } from "../../types/gacha";
 import "./reward-gacha.css";
 
 export function RewardGacha() {
@@ -15,14 +16,40 @@ export function RewardGacha() {
   const accent = rarityConfig[pack.bestRarity] || rarityConfig.common;
   const [showCatalog, setShowCatalog] = useState(false);
   const [showGemShop, setShowGemShop] = useState(false);
+  const [banner, setBanner] = useState<GachaBanner>("booster");
+  const isHeheCat = banner === "hehe-cat";
+  const pool = isHeheCat ? pack.info?.heheCatPool : pack.info?.rewardsPool;
+  const featuredCat = pack.info?.heheCatPool?.find((reward) => reward.rarity === "mythic");
+  const canOpen = !pack.loading && (!isHeheCat || !!pool?.length);
+  const canSwitch = pack.state === "idle" && !pack.loading;
+  const BannerIcon = isHeheCat ? Cat : Sparkles;
 
   return (
+    <>
+    <div className="mb-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Chọn gói thẻ">
+      {([
+        { id: "booster", name: "Booster Pack", Icon: Sparkles },
+        { id: "hehe-cat", name: "Hehe Cat", Icon: Cat },
+      ] as const).map(({ id, name, Icon }) => (
+        <button
+          key={id}
+          type="button"
+          aria-pressed={banner === id}
+          disabled={!canSwitch}
+          onClick={() => setBanner(id)}
+          className={`inline-flex min-h-9 items-center gap-1.5 rounded-md border px-3 text-sm font-medium transition-colors disabled:opacity-60 ${banner === id ? "border-primary/40 bg-primary/10 text-primary" : "border-border bg-card text-muted-foreground hover:text-foreground"}`}
+        >
+          <Icon className="size-4" aria-hidden="true" />
+          {name}
+        </button>
+      ))}
+    </div>
     <main
-      className={`gacha-page pack-state-${pack.state} pack-rarity-${pack.bestRarity}`}
+      className={`gacha-page pack-state-${pack.state} pack-rarity-${pack.bestRarity}${isHeheCat ? " gacha-page-hehe-cat" : ""}`}
       style={
         {
-          "--accent": accent.color,
-          "--accent-2": accent.color2,
+          "--accent": isHeheCat && pack.state === "idle" ? "#f3bf72" : accent.color,
+          "--accent-2": isHeheCat && pack.state === "idle" ? "#c97a43" : accent.color2,
         } as CSSProperties
       }
     >
@@ -32,8 +59,8 @@ export function RewardGacha() {
       {/* Floating Status Bar */}
       <header className="gacha-floating-bar">
         <div className="bar-tag">
-          <Sparkles className="h-3.5 w-3.5 text-sky-400" />
-          <span>BOOSTER PACK</span>
+          <BannerIcon className={`h-3.5 w-3.5 ${isHeheCat ? "text-amber-300" : "text-sky-400"}`} />
+          <span>{isHeheCat ? "HEHE CAT" : "BOOSTER PACK"}</span>
         </div>
 
         <div className="bar-stats">
@@ -77,15 +104,21 @@ export function RewardGacha() {
           <div className="idle-view">
             {/* Foil Pack Hero */}
             <div className="pack-hero-wrapper">
-              <FoilPack opening={false} />
+              <FoilPack opening={false} heheCat={isHeheCat} cover={featuredCat?.stickerUrl} />
             </div>
+
+            {isHeheCat && (
+              <p className="m-0 text-xs text-amber-100/80">
+                {pool?.length ? `${pool.length} sticker mèo` : pack.info ? "Gói tạm thời chưa mở" : "Đang tải gói…"}
+              </p>
+            )}
 
             {/* Nút bấm tinh gọn, thanh lịch, chuyên nghiệp */}
             <div className="open-actions-compact">
               <button
                 className="btn-pill-x1"
-                disabled={pack.loading}
-                onClick={() => pack.openPack(1)}
+                disabled={!canOpen}
+                onClick={() => pack.openPack(1, banner)}
               >
                 <span>Mở x1</span>
                 <span className="pill-cost">
@@ -95,8 +128,8 @@ export function RewardGacha() {
 
               <button
                 className="btn-pill-x10"
-                disabled={pack.loading}
-                onClick={() => pack.openPack(10)}
+                disabled={!canOpen}
+                onClick={() => pack.openPack(10, banner)}
               >
                 <span>Mở x10</span>
                 <span className="pill-cost">
@@ -120,7 +153,7 @@ export function RewardGacha() {
 
         {pack.state === "opening" && (
           <div className="opening-view">
-            <FoilPack opening count={pack.packSize} />
+            <FoilPack opening count={pack.packSize} heheCat={isHeheCat} cover={featuredCat?.stickerUrl} />
             <span className="opening-pulse-text">
               {pack.packSize === 10 ? "ĐANG KHUI 10 THẺ..." : "ĐANG KHUI GÓI THẺ..."}
             </span>
@@ -144,7 +177,7 @@ export function RewardGacha() {
       <RewardsCatalogModal
         open={showCatalog}
         onClose={() => setShowCatalog(false)}
-        pool={pack.info?.rewardsPool}
+        pool={pool}
       />
 
       {/* Modal Gem Shop */}
@@ -154,5 +187,6 @@ export function RewardGacha() {
         onPurchase={pack.loadInfo}
       />
     </main>
+    </>
   );
 }

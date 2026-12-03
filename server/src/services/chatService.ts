@@ -1,5 +1,6 @@
 import prisma from "../utils/prisma";
 import { JwtPayload } from "../utils/jwt";
+import { HEHE_CAT_BANNER, HEHE_CAT_STICKER_BY_URL } from "../utils/heheCatCatalog";
 
 /**
  * Peer Chat (global + per-arena) — state, anti-spam and handlers.
@@ -16,6 +17,7 @@ export interface ChatMessage {
   avatarUrl?: string | null;
   text: string;
   stickerUrl?: string | null; // Hiển thị sticker trong chat (ảnh / emoji)
+  stickerEffect?: "gold" | "aurora" | "nebula";
   isSticker?: boolean;        // true nếu tin nhắn là sticker, không phải text
   imageUrl?: string | null;   // Ảnh user upload (chỉ /uploads/*)
   isImage?: boolean;
@@ -176,6 +178,24 @@ export async function chatSend(user: JwtPayload, payload: any): Promise<void> {
     return;
   }
 
+  let stickerEffect: ChatMessage["stickerEffect"];
+  const cat = effectiveSticker && HEHE_CAT_STICKER_BY_URL.get(effectiveSticker);
+  if (cat) {
+    const [owner, sticker] = await Promise.all([
+      prisma.user.findUnique({ where: { id: user.userId }, select: { unlockedStickers: true } }),
+      prisma.chatSticker.findUnique({ where: { id: cat.id }, select: { category: true, rarity: true, imageUrl: true } }),
+    ]);
+    const unlocked: string[] = JSON.parse(owner?.unlockedStickers || "[]");
+    if (!sticker || sticker.category !== HEHE_CAT_BANNER || sticker.imageUrl !== effectiveSticker || !unlocked.includes(cat.id)) {
+      d.sendToUser(user.userId, { type: "chat_notice", payload: { message: "Bạn chưa sở hữu sticker Hehe Cat này." } });
+      return;
+    }
+    if (sticker.rarity === "mythic") {
+      stickerEffect = cat.id === "tenor-11893511946718312973" ? "aurora"
+        : cat.id === "tenor-12379979829378117404" ? "nebula" : "gold";
+    }
+  }
+
   // Chặn copy-paste emoji xịn không sở hữu (chỉ áp tin text, không phải sticker/ảnh)
   if (text && !effectiveSticker && !imageUrl) {
     let unlockedEmojis: string[] = [];
@@ -203,6 +223,7 @@ export async function chatSend(user: JwtPayload, payload: any): Promise<void> {
     avatarUrl: info.avatarUrl,
     text: text ? text.slice(0, 1000) : "",
     stickerUrl: effectiveSticker,
+    ...(stickerEffect ? { stickerEffect } : {}),
     isSticker: !!effectiveSticker,
     imageUrl,
     isImage: !!imageUrl,

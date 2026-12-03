@@ -1,4 +1,5 @@
 export type Rarity = "common" | "rare" | "epic" | "legendary" | "mythic";
+export type GachaBanner = "booster" | "hehe-cat";
 
 export interface GachaReward {
   id: string;
@@ -60,6 +61,7 @@ export interface GachaInfo {
   };
   rates: Record<Rarity, number>;
   rewardsPool: GachaReward[];
+  heheCatPool?: GachaReward[];
   recentPulls: any[];
   puzzleProgress?: PuzzleProgress[];
 }

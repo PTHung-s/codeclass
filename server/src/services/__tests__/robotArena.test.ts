@@ -53,6 +53,39 @@ test("requires completed contact and rechecks whether the same opponent remains 
   assert.equal(room.winner, 1);
 });
 
+test("tracks coordinate changes one cell at a time and keeps a single robot id on the board", async () => {
+  const room = openRobotPractice("coordinate-student", "An")!;
+  const robot = room.players.get("coordinate-student")!;
+  const run = { room, robot, signal: new AbortController().signal };
+  assert.equal(await robotCommand(run, "id", 0, 0, 0), 1);
+  await assert.rejects(robotCommand(run, "setx", 3, 0, 0), /một ô/);
+  assert.equal(await robotCommand(run, "setx", 1, 0, 0), 1);
+  const right = robotCommand(run, "shiftx", 1, 1, 0);
+  const nextRight = robotCommand(run, "shiftx", 1, 0, 0);
+  assert.equal(await right, 1);
+  assert.equal(await nextRight, 3);
+  assert.equal(await robotCommand(run, "read", 1, 3, 0), 1);
+  assert.equal(room.board.flat().filter((cell) => cell === 1).length, 1);
+  assert.equal(await robotCommand(run, "shiftx", 1, 0, 0), 4);
+  assert.equal(room.winner, 1);
+  assert.equal(room.status, "finished");
+  assert.deepEqual(room.board[1].slice(1, 5), [0, 0, 0, 1]);
+  assert.equal(room.board.flat().includes(2), false);
+});
+
+test("checks a queued absolute coordinate against the latest position and respects walls", async () => {
+  const room = openRobotPractice("wall-student", "An")!;
+  const robot = room.players.get("wall-student")!;
+  const run = { room, robot, signal: new AbortController().signal };
+  const right = robotCommand(run, "setx", 2, 0, 0);
+  const queuedJump = assert.rejects(robotCommand(run, "setx", 0, 0, 0), /một ô/);
+  assert.equal(await right, 2);
+  await queuedJump;
+  assert.equal(await robotCommand(run, "sety", 2, 0, 0), 1);
+  assert.deepEqual({ row: robot.row, col: robot.col }, { row: 1, col: 2 });
+  assert.equal(room.board[2][2], -1);
+});
+
 test("reopens a private practice board and replaces the old round on reset", async () => {
   const room = openRobotPractice("practice-student", "An")!;
   assert.equal(openRobotPractice("practice-student", "An"), room);

@@ -97,7 +97,9 @@ export function RewardsCatalogModal({ open, onClose, pool }: RewardsCatalogModal
                       className="w-8 h-8 shrink-0 grid place-items-center rounded-lg bg-white dark:bg-slate-950/60 border border-slate-100 dark:border-white/10 text-lg"
                       title={c.description || c.name}
                     >
-                      {c.icon}
+                      {c.stickerUrl && /^(\/|https?:\/\/)/.test(c.stickerUrl)
+                        ? <img src={c.stickerUrl} alt="" loading="lazy" className="size-full rounded object-contain" />
+                        : c.icon}
                     </span>
                     <div className="min-w-0 flex-1">
                       <div className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">{c.name}</div>

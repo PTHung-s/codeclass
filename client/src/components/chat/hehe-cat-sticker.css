@@ -1,0 +1,105 @@
+.hehe-cat-sticker {
+  --metal: #cf9c55;
+  --glint: #fff0c2;
+  --shadow: #563e26;
+  --halo: #ffbd6377;
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  width: min(116px, 100%);
+  margin-block: 3px;
+  padding: 6px;
+}
+
+.hehe-cat-sticker[data-finish="aurora"] {
+  --metal: #82b9b0;
+  --glint: #d9fff4;
+  --shadow: #304b4c;
+  --halo: #68d9c377;
+}
+
+.hehe-cat-sticker[data-finish="nebula"] {
+  --metal: #aa86c0;
+  --glint: #f4dbff;
+  --shadow: #483454;
+  --halo: #d7a0f677;
+}
+
+.hehe-cat-sticker img {
+  display: block;
+  width: 100%;
+  aspect-ratio: var(--photo-ratio);
+  object-fit: contain;
+  background: #17151a;
+  clip-path: polygon(3px 0, calc(100% - 3px) 0, 100% 3px, 100% calc(100% - 3px),
+    calc(100% - 3px) 100%, 3px 100%, 0 calc(100% - 3px), 0 3px);
+}
+
+.hehe-cat-sticker::before,
+.hehe-cat-sticker::after,
+.hehe-cat-sticker canvas,
+.hehe-cat-sparks {
+  position: absolute;
+  pointer-events: none;
+}
+
+.hehe-cat-sticker::before {
+  content: "";
+  z-index: -1;
+  inset: 1px;
+  border-radius: 7px;
+  box-shadow: 0 0 6px 2px var(--halo), 0 0 13px 4px var(--halo);
+  animation: hehe-cat-halo 6.8s ease-in-out infinite paused;
+}
+
+.hehe-cat-sticker:not([data-renderer="three"])::after {
+  content: "";
+  inset: 0;
+  padding: 7.5px;
+  border-radius: 7px;
+  background: linear-gradient(148deg, var(--shadow), var(--glint) 21%, var(--metal) 39%,
+    var(--shadow) 60%, var(--glint) 80%, var(--metal) 91%, var(--shadow));
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+}
+
+.hehe-cat-sticker canvas,
+.hehe-cat-sparks { inset: 0; }
+.hehe-cat-sticker canvas { width: 100%; height: 100%; }
+.hehe-cat-sparks { z-index: 1; }
+
+.hehe-cat-sparks i {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+  background: var(--glint);
+  box-shadow: 0 0 4px 1px var(--halo);
+  opacity: 0;
+  animation: hehe-cat-spark var(--duration) linear var(--delay) infinite paused;
+}
+
+.hehe-cat-sticker[data-visible="true"]::before,
+.hehe-cat-sticker[data-visible="true"] i { animation-play-state: running; }
+
+@keyframes hehe-cat-halo {
+  0%, 100% { opacity: .72; }
+  38% { opacity: 1; }
+  71% { opacity: .84; }
+}
+
+@keyframes hehe-cat-spark {
+  0% { opacity: 0; transform: translate(0, 0); }
+  10% { opacity: .94; transform: translate(calc(var(--drift) * .2), calc(var(--lift) * .7)); }
+  23% { opacity: .78; transform: translate(calc(var(--drift) * .43), var(--lift)); }
+  39% { opacity: .56; transform: translate(calc(var(--drift) * .67), calc(var(--drop) * .04)); }
+  56% { opacity: .28; transform: translate(calc(var(--drift) * .87), calc(var(--drop) * .46)); }
+  72%, 100% { opacity: 0; transform: translate(var(--drift), var(--drop)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hehe-cat-sticker[data-visible]::before,
+  .hehe-cat-sticker[data-visible] i { animation: none; }
+}

@@ -38,6 +38,24 @@ int arena_call(const char* command, int a = 0, int b = 0, int value = 0) {
 int row() { return arena_call("row"); }
 int col() { return arena_call("col"); }
 int id() { return arena_call("id"); }
+struct ArenaCoordinate {
+  bool isX;
+  operator int() const { return isX ? col() : row(); }
+  int operator=(int target) const { return arena_call(isX ? "setx" : "sety", target); }
+  int operator=(const ArenaCoordinate& other) const { return operator=(static_cast<int>(other)); }
+  int operator+=(int offset) const { return shift(offset); }
+  int operator-=(int offset) const { return shift(offset >= -1 && offset <= 1 ? -offset : 2); }
+  int operator++() const { return shift(1); }
+  int operator--() const { return shift(-1); }
+  int operator++(int) const { return shift(1, true); }
+  int operator--(int) const { return shift(-1, true); }
+private:
+  int shift(int offset, bool readPrevious = false) const {
+    return arena_call(isX ? "shiftx" : "shifty", offset, readPrevious);
+  }
+};
+const ArenaCoordinate robotx{true}, roboty{false};
+const struct ArenaRobotId { operator int() const { return id(); } } robotid{};
 int move(int dr, int dc) { return arena_call("move", dr, dc); }
 int move(int direction) {
   if (direction == UP) return move(-1, 0);
@@ -55,6 +73,13 @@ struct ArenaCell {
 struct ArenaRow { int r; ArenaCell operator[](int c) const { return {r, c}; } };
 const struct ArenaMap { ArenaRow operator[](int r) const { return {r}; } } map;
 `;
+
+export function normalizeRobotConsoleCode(code: string) {
+  const trimmed = code.trim();
+  if (/[;{}]$/.test(trimmed)) return trimmed;
+  const changesPosition = /^(?:(?:\+\+|--)\s*robot[xy]\b|robot[xy]\s*(?:\+\+|--|\+=|-=|=(?!=)))/.test(trimmed);
+  return changesPosition ? `${trimmed};` : trimmed;
+}
 
 function consoleLine(line: string) {
   const value = line.trim();
@@ -209,7 +234,16 @@ async function runProgram(
   execution.signal.addEventListener("abort", cancelCommands, { once: true });
   if (execution.signal.aborted) cancelCommands();
   void completed.then(cancelCommands);
-  const watchdog = setInterval(() => { if (!isRobotRunning(execution)) stop(); }, 250);
+  let winnerFinishedAt = 0;
+  const watchdog = setInterval(() => {
+    if (isRobotRunning(execution)) return;
+    if (!execution.signal.aborted && execution.room.winner === execution.robot.id) {
+      winnerFinishedAt ||= Date.now();
+      // Allow the winning move to return to C++ and publish the run result.
+      if (Date.now() - winnerFinishedAt < 1500) return;
+    }
+    stop();
+  }, 250);
   const replay: Reply[] = [];
   let cursor = 0;
   let inReplay = Boolean(console);

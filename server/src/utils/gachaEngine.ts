@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import prisma from "./prisma";
+import { HEHE_CAT_BANNER } from "./heheCatCatalog";
 
 export type Rarity = "common" | "rare" | "epic" | "legendary" | "mythic";
 
@@ -40,6 +41,41 @@ export const RARITY_RANK: Readonly<Record<Rarity, number>> = {
   legendary: 3,
   mythic: 4,
 };
+
+export const GEM_RATES: Readonly<Record<Rarity, number>> = {
+  common: 1, rare: 2, epic: 5, legendary: 15, mythic: 50,
+};
+
+type GachaSticker = {
+  id: string;
+  name: string;
+  category: string;
+  imageUrl: string;
+  rarity: string;
+  isGachaReward: boolean;
+};
+
+function stickerReward(sticker: GachaSticker): GachaRewardItem {
+  return {
+    id: `sticker-${sticker.id}`,
+    name: `Sticker: ${sticker.name}`,
+    description: `Sticker "${sticker.name}" dùng trong Live Chat.`,
+    rarity: Object.hasOwn(RARITY_RANK, sticker.rarity) ? sticker.rarity as Rarity : "rare",
+    rewardType: "sticker",
+    amount: 1,
+    icon: "🖼️",
+    stickerId: sticker.id,
+    stickerUrl: sticker.imageUrl,
+  };
+}
+
+export function getHeheCatPool(stickers: GachaSticker[]): GachaRewardItem[] {
+  const pool = stickers
+    .filter((sticker) => sticker.category === HEHE_CAT_BANNER && sticker.isGachaReward)
+    .map(stickerReward);
+  const rarities = new Set(pool.map((reward) => reward.rarity));
+  return rarities.size === Object.keys(GACHA_RATES).length ? pool : [];
+}
 
 export const BASE_VIRTUAL_POOL: GachaRewardItem[] = [
   // Common (60%)
@@ -121,7 +157,7 @@ const PIECE_NAMES = ["Mảnh 1 (Góc trên-trái)", "Mảnh 2 (Góc trên-phải
 export async function getDynamicRewardPool(): Promise<GachaRewardItem[]> {
   const [activePhysicalRewards, activeChatStickers, virtualConfigs] = await Promise.all([
     prisma.physicalReward.findMany({ where: { isActive: true } }),
-    prisma.chatSticker.findMany({ where: { isGachaReward: true } }),
+    prisma.chatSticker.findMany({ where: { isGachaReward: true, category: { not: HEHE_CAT_BANNER } } }),
     prisma.gachaVirtualRewardConfig.findMany(),
   ]);
 
@@ -139,20 +175,7 @@ export async function getDynamicRewardPool(): Promise<GachaRewardItem[]> {
   });
 
   // 1. Thêm Stickers do Admin chọn vào Gacha
-  for (const st of activeChatStickers) {
-    const rarity = (st.rarity as Rarity) || "rare";
-    pool.push({
-      id: `sticker-${st.id}`,
-      name: `Sticker: ${st.name}`,
-      description: `Meme Sticker "${st.name}" độc quyền gửi trong khung Live Chat.`,
-      rarity,
-      rewardType: "sticker",
-      amount: 1,
-      icon: "🖼️",
-      stickerId: st.id,
-      stickerUrl: st.imageUrl,
-    });
-  }
+  pool.push(...activeChatStickers.map(stickerReward));
 
   // 2. Thêm Puzzle Pieces quà hiện vật
   for (const phys of activePhysicalRewards) {
@@ -187,8 +210,8 @@ export async function rollOneReward(pity: number, pool?: GachaRewardItem[]): Pro
   return { reward, rarity, nextPity };
 }
 
-export async function rollGachaPack(pity: number, count: 1 | 10): Promise<{ cards: GachaRewardItem[]; nextPity: number }> {
-  const pool = await getDynamicRewardPool();
+export async function rollGachaPack(pity: number, count: 1 | 10, rewardPool?: GachaRewardItem[]): Promise<{ cards: GachaRewardItem[]; nextPity: number }> {
+  const pool = rewardPool ?? await getDynamicRewardPool();
   const cards: GachaRewardItem[] = [];
   let currentPity = Math.max(0, pity);
 

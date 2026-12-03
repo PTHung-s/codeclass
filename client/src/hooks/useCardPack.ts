@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import api from "../lib/api";
-import type { GachaInfo, GachaReward, PackState, Rarity } from "../types/gacha";
+import type { GachaBanner, GachaInfo, GachaReward, PackState, Rarity } from "../types/gacha";
 import { playGachaRevealSound, playChargeSound, playLaserCutSound } from "../lib/soundEffects";
 import { useToast } from "./useToast";
 
@@ -45,8 +45,9 @@ export function useCardPack() {
   }, [loadInfo]);
 
   const openPack = useCallback(
-    async (count: 1 | 10) => {
+    async (count: 1 | 10, banner: GachaBanner = "booster") => {
       if (state !== "idle" || loading) return;
+      if (banner === "hehe-cat" && !info?.heheCatPool?.length) return;
       const cost = count === 10 ? costs.x10 : costs.x1;
       if (tokenBalance < cost) {
         toast.error({
@@ -58,7 +59,7 @@ export function useCardPack() {
 
       setLoading(true);
       try {
-        const res = await api.post("/gacha/roll", { count });
+        const res = await api.post("/gacha/roll", { count, banner });
         setCards(res.data.cards);
         setPackSize(count);
         setPity(res.data.pity);
@@ -94,7 +95,7 @@ export function useCardPack() {
         setLoading(false);
       }
     },
-    [costs, loading, state, tokenBalance, toast]
+    [costs, info?.heheCatPool?.length, loading, state, tokenBalance, toast]
   );
 
   const revealCard = useCallback(

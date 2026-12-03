@@ -1,6 +1,12 @@
 import { useState, type CSSProperties, type PointerEvent } from "react";
+import { Cat } from "lucide-react";
 
-export function FoilPack({ opening, count = 1 }: { opening: boolean; count?: number }) {
+export function FoilPack({ opening, count = 1, heheCat = false, cover }: {
+  opening: boolean;
+  count?: number;
+  heheCat?: boolean;
+  cover?: string;
+}) {
   const [tilt, setTilt] = useState({ rotX: 0, rotY: 0, gx: 50, gy: 50 });
 
   const handlePointerMove = (e: PointerEvent<HTMLDivElement>) => {
@@ -64,19 +70,18 @@ export function FoilPack({ opening, count = 1 }: { opening: boolean; count?: num
           <div className="pack-foil-hologram" />
 
           <div className="pack-front-art">
-            <div className="pack-logo-badge">
-              <span>✦</span>
+            <div className={heheCat ? "pack-cat-cover" : "pack-logo-badge"}>
+              {heheCat ? cover ? <img src={cover} alt="" /> : <Cat size={32} /> : <span>✦</span>}
             </div>
-            <h3 className="pack-series-title">GENESIS SERIES</h3>
+            <h3 className="pack-series-title">{heheCat ? "HEHE CAT" : "GENESIS SERIES"}</h3>
             <span className="pack-series-tag">
-              {count === 10 ? "10 CARDS • FOIL SPECIAL" : "1 CARD • ULTRA RARE FOIL"}
+              {heheCat ? "MEME STICKERS" : count === 10 ? "10 CARDS • FOIL SPECIAL" : "1 CARD • ULTRA RARE FOIL"}
             </span>
           </div>
 
           <div className="pack-bottom-section">
             <div className="pack-meta-row">
-              <span>VER 2.4</span>
-              <span>1ST EDITION</span>
+              {!heheCat && <><span>VER 2.4</span><span>1ST EDITION</span></>}
             </div>
             <div className="pack-crimp pack-crimp-bottom" />
           </div>

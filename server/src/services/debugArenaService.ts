@@ -541,6 +541,16 @@ export async function kickPlayer(matchId: string, userId: string) {
   await broadcast(matchId, "arena_kicked", { userId });
 }
 
+const DEBUG_PRACTICE_TITLE = "Luyện tập Debug";
+const QUIZ_PRACTICE_TITLE = "Luyện tập Quiz";
+
+export function getArenaDisplayTitle(match: { title: string; mode: string; arenaType: string }): string {
+  if (match.mode === "practice" && match.arenaType === "quiz" && match.title === DEBUG_PRACTICE_TITLE) {
+    return QUIZ_PRACTICE_TITLE;
+  }
+  return match.title;
+}
+
 /**
  * Solo practice: create a match with the student as the only player and
  * auto-start it (no host lobby). Returns the match ready to play.
@@ -559,9 +569,10 @@ export async function startPractice(
     arenaType?: "debug" | "quiz";
   },
 ) {
+  const arenaType = config.arenaType ?? "debug";
   const match = await createArena(
     {
-      title: config.title || "Luyện tập Debug",
+      title: config.title || (arenaType === "quiz" ? QUIZ_PRACTICE_TITLE : DEBUG_PRACTICE_TITLE),
       courseId: config.courseId,
       moduleId: config.moduleId,
       customPrompt: config.customPrompt,
@@ -572,7 +583,7 @@ export async function startPractice(
       languages: config.languages,
       playerIds: [userId],
       mode: "practice",
-      arenaType: config.arenaType || "debug",
+      arenaType,
     },
     userId,
   );
@@ -2152,7 +2163,7 @@ export async function getArenaState(matchId: string, viewerUserId?: string): Pro
   return {
     match: {
       id: match.id,
-      title: match.title,
+      title: getArenaDisplayTitle(match),
       status: match.status,
       phase: match.phase,
       mode: match.mode,

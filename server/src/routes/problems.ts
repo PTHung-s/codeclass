@@ -284,7 +284,23 @@ router.get("/tags", authenticate, async (req: Request, res: Response) => {
 // ─── CP Roadmap (4 Tiers across 190+ problems) ───
 router.get("/roadmap", authenticate, async (req: Request, res: Response) => {
   try {
-    const roadmap = await buildCpRoadmap(req.user!.userId, req.user!.role);
+    const { userId, role } = req.user!;
+    const studentId = query(req, "studentId")?.trim();
+    if (studentId) {
+      if (!["admin", "teacher", "teaching_assistant"].includes(role)) {
+        res.status(403).json({ error: "Bạn không có quyền xem tiến độ của học sinh khác." });
+        return;
+      }
+      const student = await prisma.user.findFirst({
+        where: { id: studentId, role: "student", status: "active" },
+        select: { id: true },
+      });
+      if (!student) {
+        res.status(404).json({ error: "Không tìm thấy học sinh." });
+        return;
+      }
+    }
+    const roadmap = await buildCpRoadmap(studentId || userId, studentId ? "student" : role);
     res.json(roadmap);
   } catch (err) {
     console.error("cp roadmap error:", err);

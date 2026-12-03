@@ -15,11 +15,17 @@ interface Robot extends Position {
   userId: string; name: string; id: number; alive: boolean; revision: number;
   motion?: Motion;
 }
+type Contact = Position & { target: number; revision: number; targetRevision?: number };
+interface StepResult extends Contact {
+  before: Position;
+  after: Position;
+}
 interface Step {
   signal: AbortSignal;
-  row: number;
-  col: number;
-  done: (value: number) => void;
+  destination: () => Position;
+  capture: boolean;
+  done: (result: StepResult | null) => void;
+  reject: (error: Error) => void;
 }
 interface ArenaEvent extends Position {
   id: number; type: "contact" | "edit" | "eliminated"; at: number; robotId: number;
@@ -44,7 +50,7 @@ export interface RobotExecution {
   room: RobotRoom;
   robot: Robot;
   signal: AbortSignal;
-  contact?: Position & { target: number; revision: number; targetRevision?: number };
+  contact?: Contact;
 }
 
 const rooms = new Map<string, RobotRoom>();
@@ -160,18 +166,41 @@ function robotAt(room: RobotRoom, id: number) {
   return [...room.players.values()].find((robot) => robot.id === id);
 }
 
+function eliminate(room: RobotRoom, attacker: Robot, opponent: Robot, position: Position) {
+  opponent.alive = false;
+  emit(room, "edit", position, attacker.id);
+  emit(room, "eliminated", position, opponent.id);
+  const survivors = [...room.players.values()].filter((player) => player.alive);
+  if (survivors.length === 1) {
+    room.winner = survivors[0].id;
+    room.status = "finished";
+  }
+}
+
 async function nextStep(room: RobotRoom, robot: Robot, queue: Step[]) {
   while (queue.length) {
-    const step = queue[0];
+    const step = queue.shift()!;
     if (step.signal.aborted || !robot.alive || room.status !== "playing") {
-      queue.shift();
-      step.done(UNKNOWN);
+      step.done(null);
       continue;
     }
-    const position = { row: step.row, col: step.col };
+    const before = { row: robot.row, col: robot.col };
+    const position = step.destination();
+    const distance = Math.abs(position.row - before.row) + Math.abs(position.col - before.col);
+    if (distance > 1) {
+      step.reject(new Error("Mỗi bước chỉ được đi tối đa một ô theo hàng hoặc cột."));
+      continue;
+    }
+    const finish = (target: number, targetRevision?: number) => step.done({
+      ...position, target, targetRevision, revision: robot.revision, before, after: { row: robot.row, col: robot.col },
+    });
+    if (distance === 0) {
+      finish(robot.id);
+      continue;
+    }
     const mapped = room.board[position.row]?.[position.col];
     const startedAt = Date.now();
-    const motion = { ...position, startedAt, endsAt: startedAt + STEP_MS, blocked: mapped !== 0 };
+    const motion = { ...position, startedAt, endsAt: startedAt + STEP_MS, blocked: mapped !== 0 && !(step.capture && (mapped ?? 0) > 0) };
     robot.motion = motion;
     await new Promise<void>((resolve) => {
       const complete = () => { clearTimeout(timer); step.signal.removeEventListener("abort", complete); resolve(); };
@@ -180,12 +209,13 @@ async function nextStep(room: RobotRoom, robot: Robot, queue: Step[]) {
     });
     delete robot.motion;
     if (step.signal.aborted || !robot.alive || room.status !== "playing") {
-      queue.shift();
-      step.done(UNKNOWN);
+      step.done(null);
       continue;
     }
     const target = room.board[position.row]?.[position.col] ?? -1;
-    if (target === 0) {
+    const opponent = target > 0 ? robotAt(room, target) : undefined;
+    const capturesOpponent = step.capture && opponent?.alive && opponent !== robot;
+    if (target === 0 || capturesOpponent) {
       room.board[robot.row][robot.col] = 0;
       robot.row = position.row;
       robot.col = position.col;
@@ -193,14 +223,27 @@ async function nextStep(room: RobotRoom, robot: Robot, queue: Step[]) {
       room.board[robot.row][robot.col] = robot.id;
     }
     emit(room, "contact", position, robot.id);
-    queue.shift();
-    step.done(target);
+    if (capturesOpponent) eliminate(room, robot, opponent, position);
+    finish(target, opponent?.revision);
   }
   room.queues.delete(robot.id);
 }
 
-export async function robotCommand(run: RobotExecution, command: string, a: number, b: number, value: number) {
+function queueStep(run: RobotExecution, destination: () => Position, capture: boolean) {
   const { room, robot, signal } = run;
+  run.contact = undefined;
+  return new Promise<StepResult | null>((done, reject) => {
+    const queue = room.queues.get(robot.id) ?? [];
+    queue.push({ signal, destination, capture, done, reject });
+    if (!room.queues.has(robot.id)) {
+      room.queues.set(robot.id, queue);
+      void nextStep(room, robot, queue);
+    }
+  });
+}
+
+export async function robotCommand(run: RobotExecution, command: string, a: number, b: number, value: number) {
+  const { room, robot } = run;
   if (!isRobotRunning(run)) return UNKNOWN;
   if (command === "row") return robot.row;
   if (command === "col") return robot.col;
@@ -212,40 +255,25 @@ export async function robotCommand(run: RobotExecution, command: string, a: numb
   }
   if (command === "move") {
     if (Math.abs(a) + Math.abs(b) !== 1) return UNKNOWN;
-    run.contact = undefined;
-    const target = await new Promise<{ row: number; col: number; target: number; revision: number }>((resolve) => {
-      const queue = room.queues.get(robot.id) ?? [];
-      // Later tickets are relative to the robot's position at execution time.
-      const step: Step = {
-        signal, get row() { return robot.row + a; }, get col() { return robot.col + b; },
-        done: (targetValue) => resolve({
-          row: robot.row + (targetValue === 0 ? 0 : a), col: robot.col + (targetValue === 0 ? 0 : b),
-          target: targetValue, revision: robot.revision,
-        }),
-      };
-      queue.push(step);
-      if (!room.queues.has(robot.id)) {
-        room.queues.set(robot.id, queue);
-        void nextStep(room, robot, queue);
-      }
-    });
-    if (isRobotRunning(run)) run.contact = { ...target, targetRevision: robotAt(room, target.target)?.revision };
-    return target.target;
+    const step = await queueStep(run, () => ({ row: robot.row + a, col: robot.col + b }), false);
+    if (step && isRobotRunning(run)) run.contact = step;
+    return step?.target ?? UNKNOWN;
+  }
+  if (command === "setx" || command === "sety" || command === "shiftx" || command === "shifty") {
+    const axis = command.endsWith("x") ? "col" : "row";
+    const relative = command.startsWith("shift");
+    const step = await queueStep(run, () => ({
+      row: robot.row, col: robot.col, [axis]: relative ? robot[axis] + a : a,
+    }), true);
+    return step ? (relative && b === 1 ? step.before : step.after)[axis] : UNKNOWN;
   }
   const contact = run.contact;
   if (command !== "write" || value !== 0 || !contact || robot.revision !== contact.revision ||
       a !== contact.row || b !== contact.col || contact.target <= 0 || room.board[a]?.[b] !== contact.target) return 0;
   const opponent = robotAt(room, contact.target);
   if (!opponent?.alive || opponent.revision !== contact.targetRevision) return 0;
-  opponent.alive = false;
   room.board[a][b] = 0;
   run.contact = undefined;
-  emit(room, "edit", contact, robot.id);
-  emit(room, "eliminated", contact, opponent.id);
-  const survivors = [...room.players.values()].filter((player) => player.alive);
-  if (survivors.length === 1) {
-    room.winner = survivors[0].id;
-    room.status = "finished";
-  }
+  eliminate(room, robot, opponent, contact);
   return 1;
 }

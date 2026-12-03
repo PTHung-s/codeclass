@@ -8,6 +8,9 @@ datasource db {
 }
 
 model User {
+  learningVideos LearningVideo[]
+  learningVideoCollections LearningVideoCollection[]
+  learningVideoProgress LearningVideoProgress[]
   id                                            String                @id @default(uuid())
   learningReportFeedback                        StudentReportFeedback[] @relation("ReportStudent")
   learningReportEdits                           StudentReportFeedback[] @relation("ReportEditor")
@@ -169,6 +172,7 @@ model StudentReportFeedback {
 }
 
 model Course {
+  learningVideos LearningVideo[]
   id              String                @id @default(uuid())
   title           String
   description     String?
@@ -2228,6 +2232,7 @@ model CodeDuelSubmission {
 // tới engine course thông thường.
 // ─────────────────────────────────────────────────────────────
 model SessionLesson {
+  learningVideos LearningVideo[]
   id             String   @id @default(uuid())
   courseId       String   @map("course_id")
   orderIndex     Int      @default(0) @map("order_index")
@@ -2260,6 +2265,63 @@ model SessionLesson {
 
   @@index([courseId, orderIndex])
   @@map("session_lessons")
+}
+
+model LearningVideo {
+  id          String   @id @default(uuid())
+  youtubeId   String
+  title       String
+  description String   @default("")
+  topic       String
+  status      String   @default("draft")
+  allStudents Boolean  @default(true)
+  ownerId     String
+  owner       User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  courses     Course[]
+  lessons     SessionLesson[]
+  items       LearningVideoItem[]
+  progress    LearningVideoProgress[]
+  updatedAt   DateTime @updatedAt
+
+  @@index([status, topic])
+  @@index([ownerId])
+}
+
+model LearningVideoCollection {
+  id        String @id @default(uuid())
+  title     String
+  topic     String
+  ownerId   String
+  owner     User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  items     LearningVideoItem[]
+  updatedAt DateTime @updatedAt
+
+  @@index([ownerId])
+}
+
+model LearningVideoItem {
+  collectionId String
+  videoId      String
+  position     Int
+  collection   LearningVideoCollection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  video        LearningVideo @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@id([collectionId, videoId])
+  @@index([videoId])
+}
+
+model LearningVideoProgress {
+  videoId    String
+  userId     String
+  youtubeId  String
+  seconds    Int      @default(0)
+  completed  Boolean  @default(false)
+  updatedAt  DateTime @updatedAt
+  video      LearningVideo @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  user       User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([videoId, userId])
+  @@index([userId, updatedAt])
 }
 
 model SessionCodeFile {

@@ -22,12 +22,14 @@ async function buildChecklist(studentId: string) {
   if (studentId) {
     const submissions = await prisma.problemSubmission.findMany({
       where: { studentId },
-      select: { problemId: true, note: true },
+      select: { problemId: true, passed: true, note: true },
     });
     for (const sub of submissions) {
-      if (sub.note && sub.note.includes("Auto-judge")) {
+      if (sub.passed) {
+        passedProblems.add(sub.problemId);
+      } else if (sub.note && sub.note.includes("Auto-judge")) {
         const match = sub.note.match(/Auto-judge\s*\((\d+)\/(\d+)\)/);
-        if (match && parseInt(match[1]) === parseInt(match[2])) {
+        if (match && Number(match[2]) > 0 && Number(match[1]) === Number(match[2])) {
           passedProblems.add(sub.problemId);
         }
       }

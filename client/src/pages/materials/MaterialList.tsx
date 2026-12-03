@@ -234,6 +234,7 @@ export default function MaterialList() {
         title="Tài nguyên"
         description="Các bộ đề, tài liệu, video, link và bài đọc được gom thành từng pack để học sinh mở đúng phần cần luyện."
       />
+      <Link to="/materials/videos" className={buttonVariants({ variant: "outline", size: "sm" })}><Video /> Thư viện video</Link>
 
       <div className="grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-border bg-border sm:max-w-md">
         <Stat label="Bộ" value={collections.length} />

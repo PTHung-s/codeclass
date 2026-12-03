@@ -233,8 +233,8 @@ export default function ProblemList() {
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <Button size="sm" variant="outline" onClick={() => navigate("/problems/roadmap")}>
-              <Compass className="size-3.5 text-primary" /> Lộ trình CP 4 Tầng
+            <Button size="sm" variant="outline" onClick={() => navigate("/checklist")}>
+              <Compass className="size-3.5 text-primary" /> Lộ trình
             </Button>
             {isTeacher && (
               <>

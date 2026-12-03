@@ -9,17 +9,37 @@ import {
   GACHA_COST_X10,
   HARD_PITY,
   GACHA_RATES,
+  GEM_RATES,
   getDynamicRewardPool,
+  getHeheCatPool,
   rollGachaPack,
   BASE_VIRTUAL_POOL,
 } from "../utils/gachaEngine";
 import { notifyWalletChanged } from "../utils/realtimeEvents";
 import { notifyNotificationChanged } from "../services/notificationEvents";
+import { HEHE_CAT_BANNER } from "../utils/heheCatCatalog";
+import { rollHeheCatPack } from "../utils/rollHeheCatPack";
 
 const router = Router();
 router.use(authenticate);
 
-const GEM_RATES: Record<string, number> = { common: 1, rare: 2, epic: 5, legendary: 15, mythic: 50 };
+const activePackOperations = new Set<string>();
+
+function withPackLock(handle: (req: Request, res: Response) => Promise<void>) {
+  return async (req: Request, res: Response) => {
+    const userId = req.user!.userId;
+    if (activePackOperations.has(userId)) {
+      res.status(409).json({ error: "Đang xử lý lượt trước. Vui lòng thử lại." });
+      return;
+    }
+    activePackOperations.add(userId);
+    try {
+      await handle(req, res);
+    } finally {
+      activePackOperations.delete(userId);
+    }
+  };
+}
 
 // ── GET /api/gacha/info: Lấy thông tin pity, số dư, tỉ lệ và danh sách phần thưởng ──
 router.get("/info", async (req: Request, res: Response) => {
@@ -79,6 +99,7 @@ router.get("/info", async (req: Request, res: Response) => {
       },
       rates: GACHA_RATES,
       rewardsPool: pool,
+      heheCatPool: getHeheCatPool(allStickers),
       unlockedEmojis,
       unlockedStickers,
       stickers: allStickers.map((s) => ({
@@ -100,11 +121,22 @@ router.get("/info", async (req: Request, res: Response) => {
 });
 
 // ── POST /api/gacha/roll: Thực hiện mở 1 gói hoặc 10 gói ──
-router.post("/roll", async (req: Request, res: Response) => {
+router.post("/roll", withPackLock(async (req: Request, res: Response) => {
   try {
     const userId = req.user!.userId;
     const count = Number(req.body.count) === 10 ? 10 : 1;
     const cost = count === 10 ? GACHA_COST_X10 : GACHA_COST_X1;
+
+    if (req.body.banner === HEHE_CAT_BANNER) {
+      const result = await rollHeheCatPack(userId, count);
+      if (result.status === 200) notifyWalletChanged(userId);
+      res.status(result.status).json(result.data);
+      return;
+    }
+    if (req.body.banner !== undefined && req.body.banner !== "booster") {
+      res.status(400).json({ error: "Gói thẻ không tồn tại." });
+      return;
+    }
 
     const user = await prisma.user.findUnique({
       where: { id: userId },
@@ -308,7 +340,7 @@ router.post("/roll", async (req: Request, res: Response) => {
     console.error("Gacha roll error:", err);
     res.status(500).json({ error: err.message || "Lỗi khi mở gói thẻ bài" });
   }
-});
+}));
 
 // ── POST /api/gacha/claim-puzzle: Đổi quà hiện vật sau khi ghép đủ 4 mảnh ──
 router.post("/claim-puzzle/:rewardId", async (req: Request, res: Response) => {
@@ -420,7 +452,7 @@ router.get("/gem-shop", authenticate, async (req: Request, res: Response) => {
 });
 
 // POST /api/gacha/gem-shop/buy/:stickerId: Mua sticker bằng gems
-router.post("/gem-shop/buy/:stickerId", authenticate, async (req: Request, res: Response) => {
+router.post("/gem-shop/buy/:stickerId", authenticate, withPackLock(async (req: Request, res: Response) => {
   try {
     const userId = req.user!.userId;
     const stickerId = String(req.params.stickerId);
@@ -446,7 +478,7 @@ router.post("/gem-shop/buy/:stickerId", authenticate, async (req: Request, res: 
   } catch (err: any) {
     res.status(500).json({ error: err.message || "Failed to buy sticker" });
   }
-});
+}));
 
 // ─────────────────────────────────────────────────────────────────────────
 // ADMIN / TEACHER CRUD QUẢN LÝ QUÀ HIỆN VẬT & DUYỆT ĐỔI QUÀ

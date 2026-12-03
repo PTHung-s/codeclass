@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { compileRobotProgram, type ConsoleState } from "./robotCpp";
+import { compileRobotProgram, normalizeRobotConsoleCode, type ConsoleState } from "./robotCpp";
 import { isRobotRunning, type RobotRoom } from "./robotArena";
 
 type RunStatus = "compiling" | "running" | "done" | "error" | "stopped";
@@ -74,6 +74,7 @@ export function startRobotRun(
     return { error: "Đang có nhiều khối chạy. Hãy đợi hoặc dừng một khối." };
   }
   const isConsole = blockId === "_console";
+  const source = isConsole ? normalizeRobotConsoleCode(code) : code;
   if (isConsole && inProgress.some((run) => run.blockId === blockId)) return { error: "Bàn lệnh đang chạy." };
   const console = isConsole ? state.console ?? { library, lines: [], replies: [] } : null;
   if (console && (console.library !== library || console.lines.length >= 40 || console.replies.length >= 256)) {
@@ -87,7 +88,7 @@ export function startRobotRun(
   activeRuns++;
   void (async () => {
     try {
-      const program = await compileRobotProgram(code, library, input, console, signal);
+      const program = await compileRobotProgram(source, library, input, console, signal);
       try {
         if (!isRobotRunning(execution)) throw new Error("Robot không còn hoạt động.");
         for (const previous of state.runs) {
@@ -96,7 +97,7 @@ export function startRobotRun(
         run.status = "running";
         const { result, replay } = await program.play(execution, (line) => { run.output += line + "\n"; });
         if (console && !signal.aborted) {
-          state.console = { library, lines: [...console.lines, code], replies: [...console.replies, ...replay] };
+          state.console = { library, lines: [...console.lines, source], replies: [...console.replies, ...replay] };
         }
         run.result = result;
         run.status = "done";

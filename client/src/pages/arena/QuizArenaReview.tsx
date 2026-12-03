@@ -66,7 +66,7 @@ export default function QuizArenaReview() {
  const questions = wrongOnly && isParticipant ? wrongQuestions : data.questions;
 
  return (
- <div className="-m-4 min-h-[calc(100dvh-4rem)] bg-[#0B1220] p-4 md:-m-6 md:p-6">
+ <div className="dark -m-4 min-h-[calc(100dvh-4rem)] bg-[#0B1220] p-4 text-foreground [color-scheme:dark] md:-m-6 md:p-6">
  <div className="mx-auto max-w-4xl space-y-4">
  <Button variant="ghost" onClick={back} className="gap-1 hover:text-white">
  <ArrowLeft className="h-4 w-4" /> Quay lại lịch sử

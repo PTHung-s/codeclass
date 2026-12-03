@@ -25,7 +25,7 @@ export default function Layout() {
   useBalanceRewards(); // float "+N EXP"/"+N vàng" on any balance change (universal backbone)
   const isRecording = useSessionRecorder();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
-  const [robotSidebarExpanded, setRobotSidebarExpanded] = useState(false);
+  const [workspaceSidebarExpanded, setWorkspaceSidebarExpanded] = useState(false);
   // Persist desktop sidebar rail preference across reloads.
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     try {
@@ -37,7 +37,12 @@ export default function Layout() {
   const location = useLocation();
   const reduceMotion = useReducedMotion();
   const isRobotRoom = Boolean(matchPath("/robot-arena/:roomId", location.pathname));
-  const isFullBleedIde = isRobotRoom || location.pathname.startsWith("/code-lab");
+  const isVideoWatch = Boolean(matchPath("/materials/videos/:videoId", location.pathname)) && !matchPath("/materials/videos/manage", location.pathname);
+  const compactNavigation = isRobotRoom || isVideoWatch;
+  const arenaMatch = matchPath("/arena/:id", location.pathname) ?? matchPath("/quiz-arena/:id", location.pathname);
+  const arenaId = arenaMatch?.params.id?.toLowerCase();
+  const isArenaGame = !!arenaId && arenaId !== "new" && arenaId !== "history";
+  const isFullBleedPage = isRobotRoom || isArenaGame || location.pathname.startsWith("/code-lab");
   useKeyboardShortcuts(); // Enable keyboard shortcuts
 
   const toggleMobileSidebar = useCallback(() => {
@@ -63,7 +68,7 @@ export default function Layout() {
   return (
     <>
       <RecordingIndicator active={isRecording} />
-      <div className="flex h-screen overflow-hidden bg-background text-foreground transition-colors">
+      <div className={`flex overflow-hidden bg-background text-foreground transition-colors ${isArenaGame ? "h-dvh" : "h-screen"}`}>
         {/* Mobile backdrop overlay */}
         {mobileSidebarOpen && (
           <div
@@ -76,29 +81,30 @@ export default function Layout() {
         <Sidebar
           mobileOpen={mobileSidebarOpen}
           onCloseMobile={closeMobileSidebar}
-          onToggleDesktop={isRobotRoom ? () => setRobotSidebarExpanded((expanded) => !expanded) : toggleSidebarCollapse}
-          collapsed={isRobotRoom ? !robotSidebarExpanded : sidebarCollapsed}
+          onToggleDesktop={compactNavigation ? () => setWorkspaceSidebarExpanded((expanded) => !expanded) : toggleSidebarCollapse}
+          collapsed={compactNavigation ? !workspaceSidebarExpanded : sidebarCollapsed}
         />
 
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-          <div className={isRobotRoom ? "shrink-0 lg:hidden" : "contents"}>
+          <div className={compactNavigation ? "shrink-0 lg:hidden" : "contents"}>
             <Topbar onToggleMobileSidebar={toggleMobileSidebar} />
           </div>
           <main
-            {...(isFullBleedIde ? {} : { "data-app-scroll-main": true })}
+            {...(isFullBleedPage ? {} : { "data-app-scroll-main": true })}
             className={
-              isFullBleedIde
+              isFullBleedPage
                 ? "min-h-0 flex-1 overflow-hidden bg-background p-0 transition-colors"
+                : isVideoWatch ? "min-h-0 flex-1 overflow-auto bg-background px-3 py-2 transition-colors md:px-4 md:py-3"
                 : "min-h-0 flex-1 overflow-auto bg-background p-4 pb-20 transition-colors md:p-6 md:pb-20 lg:p-8 lg:pb-20"
             }
           >
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={location.pathname}
-                className={isFullBleedIde ? "h-full" : undefined}
-                initial={reduceMotion || isFullBleedIde ? { opacity: 0 } : { opacity: 0, y: 6 }}
+                className={isFullBleedPage ? "h-full" : undefined}
+                initial={reduceMotion || isFullBleedPage ? { opacity: 0 } : { opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={reduceMotion || isFullBleedIde ? { opacity: 0 } : { opacity: 0, y: -4 }}
+                exit={reduceMotion || isFullBleedPage ? { opacity: 0 } : { opacity: 0, y: -4 }}
                 transition={{ duration: reduceMotion ? 0.1 : 0.18, ease: [0.22, 1, 0.36, 1] }}
               >
                 <ErrorBoundary key={location.pathname}>
@@ -110,7 +116,7 @@ export default function Layout() {
         </div>
 
         {/* AIChatWidget đã ẩn — học sinh exploit */}
-        <PeerChatWidget compactLauncher={isRobotRoom} />
+        <PeerChatWidget compactLauncher={compactNavigation} />
         <ToastContainer />
         <FloatingRewardContainer />
         <PerfOverlay />

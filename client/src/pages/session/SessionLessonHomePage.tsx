@@ -16,6 +16,7 @@ import { Button } from "../../components/ui/button";
 import { Card, CardContent } from "../../components/ui/card";
 import { Badge } from "../../components/ui/badge";
 import { cn } from "../../lib/utils";
+import { videoHref } from "../materials/learningVideos";
 
 function LessonItem({
   title,
@@ -171,6 +172,8 @@ export default function SessionLessonHomePage() {
             </div>
           ) : null}
           <div className="space-y-3 p-4">
+            {(data.learningVideos ?? []).map((video: { id: string; title: string }) => <LessonItem key={video.id}
+              title={video.title} description="Video bài học" icon={<Play className="size-4" />} onClick={() => navigate(videoHref(video.id))} />)}
             {lesson.readingContent ? (
               <LessonItem
                 title="Bài đọc"

@@ -158,6 +158,8 @@ function RoomScreen({ roomId, userId, student }: { roomId: string; userId: strin
           {room.observer && <span className="shrink-0 text-muted-foreground" title="Quan sát"><Eye className="size-3.5" aria-label="Quan sát" /></span>}
         </div>
         <div className="flex shrink-0 items-center gap-1">
+          {robot && <span className="shrink-0 font-medium text-xs text-teal-700 dark:text-teal-400">Robot #{robot.id}</span>}
+          {robot?.position && <code className="shrink-0 text-xs text-muted-foreground">x={robot.position.col} y={robot.position.row}</code>}
           {room.practice ? <Button variant="outline" size="sm" disabled={reset.isPending || roomQuery.isError} onClick={() => reset.mutate()}><RotateCcw /> Đặt lại</Button>
             : <Button variant="ghost" size="icon-sm" aria-label="Chép liên kết" title="Chép liên kết" onClick={() => void share()}><Link2 /></Button>}
           {room.status === "lobby" && student && !robot && <Button size="sm" disabled={action.isPending} onClick={() => action.mutate("join")}>Tham gia</Button>}
@@ -201,7 +203,7 @@ function RobotWorkspace({ room, robot, userId }: { room: Room; robot: Player; us
       <Button size="sm" variant={view === "code" ? "secondary" : "ghost"} aria-pressed={view === "code"} aria-controls="robot-code" onClick={() => setView("code")}><Code2 /> Code</Button>
     </div>
     <div ref={panes} className="robot-workspace min-h-0 flex-1" data-view={view} style={{ "--robot-map-share": `${mapShare}%` } as CSSProperties}>
-      <RobotMapPanel room={room} robot={robot} />
+      <RobotMapPanel room={room} />
       <div className="robot-divider" role="separator" tabIndex={0} aria-label="Độ rộng bản đồ" aria-controls="robot-map" aria-orientation="vertical"
         aria-valuemin={minMapShare} aria-valuemax={maxMapShare} aria-valuenow={mapShare} aria-valuetext={`${mapShare}%`}
         onPointerDown={(event) => { if (event.button === 0) event.currentTarget.setPointerCapture(event.pointerId); }}
@@ -218,11 +220,10 @@ function RobotWorkspace({ room, robot, userId }: { room: Room; robot: Player; us
   </>;
 }
 
-function RobotMapPanel({ room, robot }: { room: Room; robot?: Player }) {
+function RobotMapPanel({ room }: { room: Room }) {
   return <section id="robot-map" aria-label="Bản đồ" className="robot-map-panel flex min-h-0 min-w-0 flex-1 flex-col">
     <div className="flex min-h-9 shrink-0 items-center gap-2 border-b bg-card px-2.5 text-xs">
       <span className="shrink-0 font-medium">Bản đồ</span>
-      {robot?.position && <code className="shrink-0 text-muted-foreground">[{robot.position.row}][{robot.position.col}]</code>}
       <div className="flex min-w-0 flex-1 items-center gap-2.5 overflow-x-auto whitespace-nowrap py-1.5" aria-label="Robot trong phòng" tabIndex={room.players.length > 0 ? 0 : undefined}>
         {room.players.map((player) => <span key={player.id} className={cn("inline-flex shrink-0 items-center gap-1", !player.alive && "text-muted-foreground line-through")}>
           <span className={cn("size-1.5 rounded-full", player.id === room.self ? "bg-teal-600 dark:bg-teal-400" : "bg-slate-400")} />
@@ -231,7 +232,7 @@ function RobotMapPanel({ room, robot }: { room: Room; robot?: Player }) {
         {room.players.length === 0 && <span className="text-muted-foreground">Chưa có học sinh</span>}
       </div>
     </div>
-    {room.practice && room.status === "playing" && <p className="shrink-0 px-2.5 py-1.5 text-xs text-muted-foreground">Chạm Robot tập, rồi gán <code className="text-foreground">map[1][4] = 0</code>.</p>}
+    {room.practice && room.status === "playing" && <p className="shrink-0 px-2.5 py-1.5 text-xs text-muted-foreground">Dùng <code className="text-foreground">robotx++;</code> để đi từng ô tới Robot tập.</p>}
     {(room.status !== "lobby" || room.observer) && <div className="robot-map-area min-h-0 flex-1"><RobotBoard room={room} /></div>}
   </section>;
 }

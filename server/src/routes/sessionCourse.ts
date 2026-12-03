@@ -13,6 +13,7 @@ import { createVideoProcessingToken, notifySessionVideoCompression } from "../se
 import { enqueueStorageCleanup, runStorageCleanup } from "../services/storageCleanup";
 import { recordSkillEvidenceBatch, fromSessionQuizAttempt } from "../services/skillEvidence";
 import { SKILL_SEEDS } from "../utils/skillGraph";
+import { visibleLearningVideos } from "../services/learningVideos";
 
 const router = Router();
 
@@ -189,7 +190,7 @@ router.get("/lesson/:lessonId", authenticate, async (req: Request, res: Response
       return;
     }
     const lesson = access.lesson;
-    const [codeFiles, materials, quiz, progress, allLessons] = await Promise.all([
+    const [codeFiles, materials, quiz, progress, allLessons, learningVideos] = await Promise.all([
       prisma.sessionCodeFile.findMany({ where: { lessonId }, orderBy: { orderIndex: "asc" } }),
       prisma.sessionMaterial.findMany({ where: { lessonId } }),
       prisma.sessionQuiz.findUnique({ where: { lessonId } }),
@@ -198,6 +199,10 @@ router.get("/lesson/:lessonId", authenticate, async (req: Request, res: Response
         where: { courseId: lesson.courseId, status: "published" },
         orderBy: { orderIndex: "asc" },
         select: { id: true, orderIndex: true, title: true },
+      }),
+      prisma.learningVideo.findMany({
+        where: { ...visibleLearningVideos(req.user!.userId, req.user!.role), lessons: { some: { id: lessonId } } },
+        select: { id: true, youtubeId: true, title: true }, orderBy: { title: "asc" },
       }),
     ]);
 
@@ -241,6 +246,7 @@ router.get("/lesson/:lessonId", authenticate, async (req: Request, res: Response
           }
         : null,
       allLessons,
+      learningVideos,
     });
   } catch (err) {
     console.error("session lesson error:", err);

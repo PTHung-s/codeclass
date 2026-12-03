@@ -5,18 +5,7 @@ import { cn } from "../../lib/utils";
 import { Button } from "../ui/button";
 import type { ArenaPhase } from "../../lib/arenaTypes";
 
-/**
- * The dark full-bleed frame every arena phase renders inside.
- *
- * `-m-4 md:-m-6` cancels the padding `<main>` applies in Layout.tsx. Without it,
- * `h-[calc(100dvh-4rem)]` makes this taller than its container by exactly that
- * padding, which is what produced two nested scrollbars and clipped the bottom
- * of the match. Every other full-height page in the app does the same thing
- * (CodeLab, ChatPage, HelpDetail) — this is the house pattern, not a hack.
- *
- * Nothing inside may grow the shell: children live in `min-h-0` flex children
- * and scroll themselves.
- */
+/** Each phase fits the space left below the app header and owns its scrolling. */
 export function ArenaShell({
   title,
   icon,
@@ -60,7 +49,7 @@ export function ArenaShell({
   const pct = timed ? Math.max(0, Math.min(100, (remainingSeconds / Math.max(total, 1)) * 100)) : 0;
 
   return (
-    <div className="-m-4 flex h-[calc(100dvh-4rem)] flex-col overflow-hidden bg-[#0B1220] text-slate-100 md:-m-6">
+    <div className="dark flex h-full min-h-0 flex-col overflow-hidden bg-[#0B1220] text-slate-100 [color-scheme:dark]">
       <header className="flex shrink-0 items-center gap-2 border-b border-slate-800 bg-[#0E1728] px-2 py-2 sm:px-3">
         <Button
           variant="ghost"
@@ -153,7 +142,10 @@ export function ArenaShell({
         `order-first`. Desktop: work area + a fixed 18rem rail. Both children are
         `min-h-0` so their own scrollers run instead of stretching the shell.
       */}
-      <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_18rem]">
+      <div className={cn(
+        "flex min-h-0 flex-1 flex-col",
+        rightPanel && "lg:grid lg:grid-cols-[minmax(0,1fr)_18rem]",
+      )}>
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">{children}</div>
         {rightPanel}
       </div>

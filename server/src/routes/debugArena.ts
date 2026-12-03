@@ -11,9 +11,10 @@ router.use(authenticate);
 
 const isStaff = (role: string) => ["teacher", "admin", "teaching_assistant"].includes(role);
 
-function presentMatchForViewer<T extends { players?: Array<{ user?: any }>; createdBy?: any }>(match: T, role: string): T {
+function presentMatchForViewer<T extends { title: string; mode: string; arenaType: string; players?: Array<{ user?: any }>; createdBy?: any }>(match: T, role: string): T {
   return {
     ...match,
+    title: arenaService.getArenaDisplayTitle(match),
     createdBy: presentUserForViewer(match.createdBy, role),
     players: match.players?.map((player) => ({ ...player, user: presentUserForViewer(player.user, role) })),
   } as T;
@@ -159,7 +160,7 @@ router.get("/history/practice", async (req: Request, res: Response) => {
       },
       orderBy: { createdAt: "desc" },
     });
-    res.json(items);
+    res.json(items.map((item) => ({ ...item, title: arenaService.getArenaDisplayTitle(item) })));
   } catch (err: any) {
     console.error("practice history error:", err);
     res.status(500).json({ error: "Không thể tải lịch sử luyện tập." });
@@ -216,7 +217,7 @@ router.get("/:id/review", async (req: Request, res: Response) => {
     res.json({
       match: {
         id: match.id,
-        title: match.title,
+        title: arenaService.getArenaDisplayTitle(match),
         mode: match.mode,
         arenaType: match.arenaType,
         createdAt: match.createdAt,

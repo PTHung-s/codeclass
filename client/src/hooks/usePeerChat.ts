@@ -10,6 +10,7 @@ export interface ChatMessage {
   avatarUrl?: string | null;
   text: string;
   stickerUrl?: string | null;
+  stickerEffect?: "gold" | "aurora" | "nebula";
   isSticker?: boolean;
   imageUrl?: string | null;
   isImage?: boolean;

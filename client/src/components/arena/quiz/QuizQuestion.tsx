@@ -112,13 +112,13 @@ export function QuizQuestion({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="shrink-0 border-b border-slate-800 bg-[#0E1728] px-3 py-2.5">
-        <div className="flex items-start justify-between gap-3">
+      <div className="shrink-0 border-b border-slate-800 bg-[#0E1728]">
+        <div className="mx-auto flex max-w-5xl items-start justify-between gap-3 px-3 py-2.5 sm:px-4">
           <div className="min-w-0">
             <p className="text-[11px] font-semibold uppercase tracking-wide text-blue-300">
               Câu {q.orderIndex + 1}/{state.match.questionCount}
             </p>
-            <h2 className="truncate text-base font-extrabold text-slate-50">{q.title}</h2>
+            <h2 className="break-words text-base font-bold text-slate-50">{q.title}</h2>
           </div>
           <span className="shrink-0 rounded-full bg-slate-800 px-2 py-1 text-[10px] font-semibold text-slate-300">
             Độ khó {Number(q.effectiveDifficulty || q.difficulty || 3).toFixed(2)}
@@ -127,13 +127,13 @@ export function QuizQuestion({
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-3xl space-y-3 px-3 py-3 sm:px-4">
-          <div className="rounded-2xl border border-slate-800 bg-[#0E1728] p-3 sm:p-4">
-            <ArenaMarkdown content={q.statement} className="text-slate-200" />
+        <div className="mx-auto max-w-5xl space-y-2.5 px-3 py-3 sm:px-4">
+          <div className="rounded-xl border border-slate-800 bg-[#0E1728] p-3">
+            <ArenaMarkdown content={q.statement} />
           </div>
 
           {isPlayer ? (
-            <div className="grid gap-2.5">
+            <div className="grid gap-2 lg:grid-cols-2">
               {(q.options || []).map((option, index) => (
                 <button
                   key={`${q.id}-${index}`}
@@ -144,7 +144,7 @@ export function QuizQuestion({
                   data-quiz-option
                   onClick={() => choose(index)}
                   className={cn(
-                    "flex items-start gap-3 rounded-xl border px-3 py-2.5 text-left transition",
+                    "flex min-w-0 items-start gap-2.5 rounded-xl border px-3 py-2.5 text-left transition",
                     selected === index
                       ? "border-blue-400/70 bg-blue-500/15"
                       : "border-slate-800 bg-[#0E1728] hover:border-slate-700 hover:bg-slate-800/60",
@@ -161,7 +161,7 @@ export function QuizQuestion({
                   >
                     {LETTERS[index]}
                   </span>
-                  <ArenaMarkdown content={option} className="flex-1 text-slate-200" />
+                  <ArenaMarkdown content={option} className="flex-1 self-center" />
                 </button>
               ))}
             </div>
@@ -175,19 +175,21 @@ export function QuizQuestion({
       </div>
 
       {isPlayer && (
-        <div className="flex shrink-0 items-center justify-between gap-3 border-t border-slate-800 bg-[#0E1728] px-3 py-2">
-          <span className="min-w-0 flex-1 truncate text-xs text-slate-400">
-            {submitMu.isPending ? "Đang nộp…" : message || (effLocked ? "Đã chốt đáp án" : state.remainingSeconds <= 0 ? "Hết giờ" : <span className="hidden sm:inline">1–4 chọn · Enter chốt</span>)}
-          </span>
-          <Button
-            onClick={submit}
-            disabled={selected === null || effLocked || state.remainingSeconds <= 0}
-            aria-keyshortcuts="Enter"
-            size="sm"
-            className="shrink-0 gap-1 bg-blue-600 hover:bg-blue-500"
-          >
-            <Send className="h-4 w-4" /> Chốt đáp án
-          </Button>
+        <div className="shrink-0 border-t border-slate-800 bg-[#0E1728]">
+          <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-3 py-2 sm:px-4">
+            <span className="min-w-0 flex-1 truncate text-xs text-slate-400">
+              {submitMu.isPending ? "Đang nộp…" : message || (effLocked ? "Đã chốt đáp án" : state.remainingSeconds <= 0 ? "Hết giờ" : <span className="hidden sm:inline">1–4 chọn · Enter chốt</span>)}
+            </span>
+            <Button
+              onClick={submit}
+              disabled={selected === null || effLocked || state.remainingSeconds <= 0}
+              aria-keyshortcuts="Enter"
+              size="sm"
+              className="shrink-0 gap-1 bg-blue-600 hover:bg-blue-500"
+            >
+              <Send className="h-4 w-4" /> Chốt đáp án
+            </Button>
+          </div>
         </div>
       )}
     </div>

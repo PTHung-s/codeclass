@@ -30,6 +30,8 @@ function lazyRetry<T extends ComponentType<any>>(importFn: () => Promise<{ defau
 // Heavy / infrequently visited pages — code-split out of the initial bundle.
 const CourseList = lazyRetry(() => import("./pages/courses/CourseList"));
 const MaterialList = lazyRetry(() => import("./pages/materials/MaterialList"));
+const VideoLibrary = lazyRetry(() => import("./pages/materials/VideoLibrary"));
+const VideoManager = lazyRetry(() => import("./pages/materials/VideoManager"));
 const MaterialDetail = lazyRetry(() => import("./pages/materials/MaterialDetail"));
 const GameHub = lazyRetry(() => import("./pages/games/GameHub"));
 const RobotArena = lazyRetry(() => import("./pages/games/robot/RobotArena"));
@@ -43,7 +45,7 @@ const QuizArenaReview = lazyRetry(() => import("./pages/arena/QuizArenaReview"))
 const Settings = lazyRetry(() => import("./pages/settings/Settings"));
 const QuizPage = lazyRetry(() => import("./pages/lessons/QuizPage"));
 const Leaderboard = lazyRetry(() => import("./pages/leaderboard/Leaderboard"));
-const ChecklistPage = lazyRetry(() => import("./pages/checklist/ChecklistPage"));
+const RoadmapPage = lazyRetry(() => import("./pages/checklist/RoadmapPage"));
 const BugReportList = lazyRetry(() => import("./pages/bug-reports/BugReportList"));
 const BugReportForm = lazyRetry(() => import("./pages/bug-reports/BugReportForm"));
 const BugReportDetail = lazyRetry(() => import("./pages/bug-reports/BugReportDetail"));
@@ -75,7 +77,6 @@ const CourseForm = lazyRetry(() => import("./pages/courses/CourseForm"));
 const CourseCurriculum = lazyRetry(() => import("./pages/courses/CourseCurriculum"));
 const CourseTrackingTab = lazyRetry(() => import("./pages/courses/tracking/CourseTrackingTab"));
 const ProblemList = lazyRetry(() => import("./pages/problems/ProblemList"));
-const CpRoadmapPage = lazyRetry(() => import("./pages/problems/CpRoadmapPage"));
 const ProblemDetail = lazyRetry(() => import("./pages/problems/ProblemDetail"));
 const PublicParentPortal = lazyRetry(() => import("./pages/public/PublicParentPortal"));
 const ProblemForm = lazyRetry(() => import("./pages/problems/ProblemForm"));
@@ -189,7 +190,7 @@ export default function App() {
             </ProtectedRoute>
           } />
           <Route path="problems" element={<ProblemList />} />
-          <Route path="problems/roadmap" element={<CpRoadmapPage />} />
+          <Route path="problems/roadmap" element={<Navigate to="/checklist" replace />} />
           <Route path="problems/new" element={
             <ProtectedRoute roles={["admin", "teacher", "teaching_assistant"]}>
               <ProblemForm />
@@ -202,6 +203,9 @@ export default function App() {
             </ProtectedRoute>
           } />
           <Route path="materials" element={<MaterialList />} />
+          <Route path="materials/videos" element={<VideoLibrary />} />
+          <Route path="materials/videos/:videoId" element={<VideoLibrary />} />
+          <Route path="materials/videos/manage" element={<ProtectedRoute roles={["admin", "teacher", "teaching_assistant"]}><VideoManager /></ProtectedRoute>} />
           <Route path="materials/:id" element={<MaterialDetail />} />
           <Route path="games" element={<GameHub />} />
           <Route path="robot-arena" element={<RobotArena />} />
@@ -322,7 +326,7 @@ export default function App() {
               <GamificationSettings />
             </ProtectedRoute>
           } />
-          <Route path="checklist" element={<ChecklistPage />} />
+          <Route path="checklist" element={<RoadmapPage />} />
           <Route path="bug-reports" element={<BugReportList />} />
           <Route path="teacher/skill-heatmap" element={
             <ProtectedRoute roles={["teacher", "admin", "teaching_assistant"]}>

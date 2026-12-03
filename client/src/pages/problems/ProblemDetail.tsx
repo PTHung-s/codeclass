@@ -1211,10 +1211,10 @@ export default function ProblemDetail() {
           </div>
           <button
             type="button"
-            onClick={() => navigate("/problems/roadmap")}
+            onClick={() => navigate("/checklist")}
             className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-border py-1.5 text-[11px] font-medium text-primary hover:bg-muted/40"
           >
-            <Compass className="h-3.5 w-3.5" /> Mở Lộ trình CP 4 Tầng
+            <Compass className="h-3.5 w-3.5" /> Mở lộ trình
           </button>
         </div>
       )}

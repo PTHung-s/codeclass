@@ -21,7 +21,8 @@ interface Version extends Block {
 interface Project { blocks: Block[]; library: string; versions: Version[] }
 interface ChainRun { blocks: Block[]; library: string; step: number; runId: string; input: number }
 
-const starter = "// Xem ô ngay bên phải\ncout << map[row()][col() + 1] << endl;\nmove(RIGHT);";
+const previousStarter = "// Xem ô ngay bên phải\ncout << map[row()][col() + 1] << endl;\nmove(RIGHT);";
+const starter = "robotx++;";
 const freshProject = (): Project => ({ blocks: [{ id: "start", name: "Khối đầu tiên", code: starter }], library: "", versions: [] });
 const active = (run: RobotRun) => run.status === "compiling" || run.status === "running";
 const editorOptions = { minimap: { enabled: false }, fontSize: 13, lineHeight: 20, padding: { top: 6, bottom: 6 }, scrollBeyondLastLine: false, automaticLayout: true };
@@ -32,7 +33,9 @@ const statusLabels: Record<string, string> = {
 function loadProject(key: string): Project {
   try {
     const data = JSON.parse(localStorage.getItem(key) || "null") as Project | null;
-    if (data?.blocks?.length && Array.isArray(data.versions) && typeof data.library === "string") return data;
+    if (data?.blocks?.length && Array.isArray(data.versions) && typeof data.library === "string") {
+      return { ...data, blocks: data.blocks.map((block) => block.code === previousStarter ? { ...block, code: starter } : block) };
+    }
   } catch { /* use a fresh workspace */ }
   return freshProject();
 }
@@ -197,7 +200,7 @@ export default function RobotEditor({ room, userId, canRun }: { room: Room; user
             <Button type="button" size="sm" variant={consoleMode ? "secondary" : "ghost"} aria-pressed={consoleMode} onClick={() => setMode("console")}>Bàn lệnh</Button>
           </div>
           <div className="flex min-w-32 flex-1 items-center gap-1">
-            {consoleMode ? <Input className="h-8 min-w-0 flex-1 font-mono" aria-label="Nhập một dòng C++" placeholder="map[row()][col() + 1]" value={line} maxLength={1000} onChange={(event) => setLine(event.target.value)} /> : <>
+            {consoleMode ? <Input className="h-8 min-w-0 flex-1 font-mono" aria-label="Nhập một dòng C++" placeholder="robotx++" value={line} maxLength={1000} onChange={(event) => setLine(event.target.value)} /> : <>
               <select aria-label="Chọn khối" className="h-8 min-w-0 flex-1 rounded-md border bg-card px-2 text-sm" value={block.id} onChange={(event) => setSelected(event.target.value)}>
                 {project.blocks.map(({ id, name }) => <option key={id} value={id}>{name || "Khối chưa đặt tên"}{room.runs.some((run) => run.blockId === id && active(run)) ? " •" : ""}</option>)}
               </select>
@@ -313,9 +316,9 @@ export default function RobotEditor({ room, userId, canRun }: { room: Room; user
                 </div>
               </TabsContent>
               <TabsContent value="reference" className="space-y-1.5 text-xs text-muted-foreground">
-                <p><code>row(), col(), id(), map[r][c]</code> · Ô trống 0, tường -1, ngoài tầm nhìn <code>UNKNOWN</code>.</p>
-                <p><code>move(UP)</code> · Mỗi bước 0,5 giây. Sau khi chạm đối thủ, <code>map[r][c] = 0</code> để hạ robot.</p>
-                <p>Dùng dấu <code>;</code> cho câu lệnh. Bỏ dấu <code>;</code> để in một biểu thức trong bàn lệnh.</p>
+                <p><code>robotid</code> là số robot. <code>robotx</code> là cột, <code>roboty</code> là hàng.</p>
+                <p><code>robotx++;</code> đi phải một ô. <code>roboty--;</code> đi lên một ô. Bước vào ô đối thủ để hạ robot đó.</p>
+                <p><code>map[roboty][robotx]</code> đọc ô hiện tại. Ô trống là 0, tường là -1, ngoài tầm nhìn là <code>UNKNOWN</code>.</p>
                 <p>Đặt hàm dùng chung trong thư viện. Dùng <code>return</code> và <code>input</code> để truyền số nguyên giữa các khối.</p>
               </TabsContent>
             </Tabs>

@@ -10,13 +10,13 @@ import {
   BookOpen,
   Bug,
   CalendarCheck,
+  Clapperboard,
   ChevronDown,
   ChevronRight,
   ClipboardCheck,
   ClipboardList,
   Code,
   Coins,
-  Compass,
   Database,
   DollarSign,
   FileEdit,
@@ -49,7 +49,12 @@ interface LinkItem {
   pinned?: boolean;
 }
 
+const videoLibraryLink: LinkItem = { to: "/materials/videos", icon: Clapperboard, label: "Thư viện video", pinned: true };
 const studentReportLink: LinkItem = { to: "/student-reports", icon: FileChartColumn, label: "Phiếu báo cáo", pinned: true };
+
+function navLinkEndsAtBase(to: string, pathname: string) {
+  return to === "/dashboard" || (to === "/materials" && /^\/materials\/videos(?:\/|$)/.test(pathname));
+}
 
 const teacherLinks: LinkItem[] = [
   { to: "/dashboard", icon: LayoutDashboard, label: "Bảng tin", pinned: true },
@@ -58,8 +63,8 @@ const teacherLinks: LinkItem[] = [
   { to: "/assignments", icon: ClipboardCheck, label: "Bài tập", pinned: true },
   { to: "/code-lab", icon: Terminal, label: "Code Lab", pinned: true },
   { to: "/problems", icon: Code, label: "Thư viện đề", pinned: true },
-  { to: "/problems/roadmap", icon: Compass, label: "Lộ trình CP" },
   { to: "/materials", icon: FileText, label: "Tài nguyên" },
+  videoLibraryLink,
   { to: "/checklist", icon: Map, label: "Lộ trình" },
   { to: "/meet", icon: Video, label: "Meeting" },
   { to: "/exams", icon: ClipboardList, label: "Phòng thi", pinned: true },
@@ -88,8 +93,8 @@ const studentLinks: LinkItem[] = [
   { to: "/my-assignments", icon: ClipboardCheck, label: "Bài tập của tôi", pinned: true },
   { to: "/code-lab", icon: Terminal, label: "Code Lab", pinned: true },
   { to: "/problems", icon: Code, label: "Luyện tập", pinned: true },
-  { to: "/problems/roadmap", icon: Compass, label: "Lộ trình CP" },
   { to: "/materials", icon: FileText, label: "Tài liệu" },
+  videoLibraryLink,
   { to: "/checklist", icon: Map, label: "Lộ trình" },
   { to: "/meet", icon: Video, label: "Meeting" },
   { to: "/exams", icon: ClipboardList, label: "Phòng thi", pinned: true },
@@ -111,8 +116,8 @@ const adminLinks: LinkItem[] = [
   { to: "/assignments", icon: ClipboardCheck, label: "Bài tập", pinned: true },
   { to: "/code-lab", icon: Terminal, label: "Code Lab", pinned: true },
   { to: "/problems", icon: Code, label: "Thư viện đề", pinned: true },
-  { to: "/problems/roadmap", icon: Compass, label: "Lộ trình CP" },
   { to: "/materials", icon: FileText, label: "Tài nguyên" },
+  videoLibraryLink,
   { to: "/checklist", icon: Map, label: "Lộ trình" },
   { to: "/meet", icon: Video, label: "Meeting" },
   { to: "/exams", icon: ClipboardList, label: "Phòng thi", pinned: true },
@@ -142,7 +147,7 @@ const navigationSections = [
     id: "learning",
     label: "Học tập",
     collapsible: true,
-    routes: ["/courses", "/assignments", "/my-assignments", "/code-lab", "/problems", "/problems/roadmap", "/materials", "/checklist", "/meet"],
+    routes: ["/courses", "/assignments", "/my-assignments", "/code-lab", "/problems", "/materials", videoLibraryLink.to, "/checklist", "/meet"],
   },
   {
     id: "classroom",
@@ -289,8 +294,8 @@ function ExpandedSidebar({
           if (sectionLinks.length === 0) return null;
 
           const hasActiveRoute = sectionLinks.some((link) =>
-            link.to === "/dashboard"
-              ? location.pathname === "/dashboard"
+            navLinkEndsAtBase(link.to, location.pathname)
+              ? location.pathname === link.to
               : location.pathname.startsWith(link.to),
           );
           const isClosed = section.collapsible && collapsedSections[section.id] && !hasActiveRoute;
@@ -325,7 +330,7 @@ function ExpandedSidebar({
                       <NavLink
                         key={link.to}
                         to={link.to}
-                        end={link.to === "/dashboard"}
+                        end={navLinkEndsAtBase(link.to, location.pathname)}
                         onClick={onCloseMobile}
                         className={({ isActive }) =>
                           cn(
@@ -390,7 +395,7 @@ function CollapsedRail({
   const visibleLinks = links.filter(
     (link) =>
       link.pinned ||
-      (link.to === "/dashboard" ? location.pathname === "/dashboard" : location.pathname.startsWith(link.to)),
+      (navLinkEndsAtBase(link.to, location.pathname) ? location.pathname === link.to : location.pathname.startsWith(link.to)),
   );
 
   return (
@@ -424,7 +429,7 @@ function CollapsedRail({
           <NavLink
             key={link.to}
             to={link.to}
-            end={link.to === "/dashboard"}
+            end={navLinkEndsAtBase(link.to, location.pathname)}
             title={link.label}
             className={({ isActive }) =>
               cn(

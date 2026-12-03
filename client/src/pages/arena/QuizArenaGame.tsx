@@ -103,7 +103,7 @@ export default function QuizArenaGame() {
       <ArenaShell
         title={state.match.title}
         icon={<Sparkles className="h-3.5 w-3.5 text-blue-400" />}
-        subtitle={`${isPlayer ? "🎮 Người chơi" : isStaff ? "👨‍🏫 Host" : "👁 Khán giả"} · Câu ${questionNo}/${state.match.questionCount}`}
+        subtitle={<>{isPlayer ? "Người chơi" : isStaff ? "Chủ phòng" : "Khán giả"}{questionNo > 0 && phase !== "question" && ` · Câu ${questionNo}/${state.match.questionCount}`}</>}
         backTo={BACK}
         connected={connected}
         phase={phase}
