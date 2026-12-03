@@ -43,6 +43,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { cn, getAnimalAvatarUrl, getAvatarBgColor } from "../../lib/utils";
 import { DailyStudyPlanCard } from "../../components/skills/DailyStudyPlanCard";
 import { StudentName } from "../../components/ui/StudentName";
+import { DashboardQuizCard } from "./DashboardQuizCard";
 
 export default function Dashboard() {
   const { user } = useAuthContext();
@@ -181,6 +182,7 @@ function StudentDashboard() {
       <div className="grid gap-4 lg:grid-cols-12">
         {/* Left: Skill Profile */}
         <div className="space-y-4 lg:col-span-8">
+          {user?.id && <DashboardQuizCard key={user.id} userId={user.id} />}
           <SkillProfileSection userId={user?.id || ""} />
         </div>
 

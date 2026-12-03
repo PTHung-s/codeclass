@@ -29,6 +29,7 @@ export type SkillEvidenceSource =
   | "challenge"
   | "code_duel"
   | "exam"
+  | "dashboard_quiz"
   | "meeting_quiz";
 
 export interface SkillEvidenceInput {

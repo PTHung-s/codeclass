@@ -1,7 +1,10 @@
 import { Router, Request, Response } from "express";
+import { z } from "zod";
 import { authenticate } from "../middleware/auth";
+import { requireRole } from "../middleware/rbac";
 import prisma from "../utils/prisma";
 import { vnStartOfWeek } from "../utils/vnTime";
+import { answerDashboardQuiz, nextDashboardQuiz } from "../services/dashboardQuiz";
 import {
   ACTIVE_SUBMISSION_TYPES,
   assignmentItemInclude,
@@ -11,6 +14,41 @@ import {
 } from "../services/assignmentService";
 
 const router = Router();
+const dashboardAnswer = z.object({
+  id: z.string().min(1).max(128),
+  ticket: z.string().regex(/^[a-f0-9]{64}$/),
+  option: z.number().int().min(0),
+});
+
+router.get("/quiz", authenticate, requireRole("student"), async (req, res) => {
+  try {
+    res.set("Cache-Control", "no-store");
+    res.json({ question: await nextDashboardQuiz(req.user!.userId) });
+  } catch (err) {
+    console.error("[dashboard-quiz] load", err);
+    res.status(500).json({ error: "Không tải được câu hỏi." });
+  }
+});
+
+router.post("/quiz/answer", authenticate, requireRole("student"), async (req, res) => {
+  const input = dashboardAnswer.safeParse(req.body);
+  if (!input.success) {
+    res.status(400).json({ error: "Đáp án không hợp lệ." });
+    return;
+  }
+  try {
+    res.set("Cache-Control", "no-store");
+    const result = await answerDashboardQuiz(req.user!.userId, input.data);
+    if (!result) {
+      res.status(409).json({ error: "Câu hỏi đã thay đổi. Hãy tải lại câu hỏi." });
+      return;
+    }
+    res.json(result);
+  } catch (err) {
+    console.error("[dashboard-quiz] answer", err);
+    res.status(500).json({ error: "Chưa nhận được kết quả. Hãy thử lại." });
+  }
+});
 
 function safeJsonParse(value?: string | null, fallback: any = null) {
   if (!value) return fallback;
