@@ -390,6 +390,7 @@ export async function evaluateAssignmentsForStudents(
   assignments: RawAssignmentForEval[],
   studentIds: string[],
   now: Date = new Date(),
+  before?: Date,
 ): Promise<Map<string, AggregatedAssignmentProgress>> {
   const result = new Map<string, AggregatedAssignmentProgress>();
   if (!assignments.length || !studentIds.length) return result;
@@ -412,21 +413,21 @@ export async function evaluateAssignmentsForStudents(
   const [problemSubs, quizAttempts, lessonProgresses] = await Promise.all([
     problemIds.size > 0
       ? prisma.problemSubmission.findMany({
-          where: { problemId: { in: [...problemIds] }, studentId: { in: studentIds } },
+          where: { problemId: { in: [...problemIds] }, studentId: { in: studentIds }, createdAt: before ? { lt: before } : undefined },
           select: { id: true, problemId: true, studentId: true, passed: true, createdAt: true },
           orderBy: { createdAt: "asc" },
         })
       : Promise.resolve([]),
     quizIds.size > 0
       ? prisma.quizAttempt.findMany({
-          where: { quizId: { in: [...quizIds] }, userId: { in: studentIds } },
+          where: { quizId: { in: [...quizIds] }, userId: { in: studentIds }, createdAt: before ? { lt: before } : undefined },
           select: { id: true, quizId: true, userId: true, score: true, totalQuestions: true, passed: true, createdAt: true },
           orderBy: { createdAt: "asc" },
         })
       : Promise.resolve([]),
     lessonIds.size > 0
       ? prisma.lessonProgress.findMany({
-          where: { lessonId: { in: [...lessonIds] }, userId: { in: studentIds } },
+          where: { lessonId: { in: [...lessonIds] }, userId: { in: studentIds }, completedAt: before ? { lt: before } : undefined },
           select: { lessonId: true, userId: true, completedAt: true },
         })
       : Promise.resolve([]),

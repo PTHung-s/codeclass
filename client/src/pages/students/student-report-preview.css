@@ -1,0 +1,97 @@
+.student-report-paper {
+  margin-inline: auto;
+  padding: clamp(0.8rem, 4vw, 2rem);
+  border: 1px solid #d4d4d4;
+  background: #fff;
+  color: #171717;
+  font: 0.875rem / 1.45 Arial, sans-serif;
+  overflow-wrap: anywhere;
+  color-scheme: light;
+}
+
+.student-report-paper h1 {
+  margin: 0 0 0.7em;
+  font-size: 1.55em;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.student-report-paper h2 {
+  margin: 1.1em 0 0.35em;
+  font-size: 1.08em;
+  font-weight: 700;
+}
+
+.student-report-paper p {
+  margin: 0.35em 0;
+}
+
+.student-report-paper table {
+  width: 100%;
+  margin: 0.45em 0;
+  border-collapse: collapse;
+}
+
+.student-report-paper th,
+.student-report-paper td {
+  padding: 0.32em 0.55em;
+  border: 1px solid #bbb;
+  text-align: left;
+  vertical-align: top;
+}
+
+.student-report-paper th:first-child,
+.student-report-paper td:first-child {
+  width: 36%;
+}
+
+@media print {
+  @page student-report {
+    size: A4;
+    margin: 15mm;
+  }
+
+  html:has(.student-report-preview),
+  body:has(.student-report-preview) {
+    height: auto !important;
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+
+  body:has(.student-report-preview) > :not(:has(.student-report-preview)),
+  body > :has(> .student-report-preview) > :not(.student-report-preview),
+  .student-report-preview [data-slot="dialog-close"] {
+    display: none !important;
+  }
+
+  .student-report-preview,
+  .student-report-preview-scroll {
+    position: static !important;
+    display: block !important;
+    width: auto !important;
+    max-width: none !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    transform: none !important;
+  }
+
+  .student-report-paper {
+    page: student-report;
+    padding: 0;
+    border: 0;
+    font-size: 10.5pt;
+  }
+
+  .student-report-paper h1,
+  .student-report-paper h2 {
+    break-after: avoid;
+  }
+
+  .student-report-paper tr {
+    break-inside: avoid;
+  }
+}

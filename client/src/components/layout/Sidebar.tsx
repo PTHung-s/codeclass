@@ -20,6 +20,7 @@ import {
   Database,
   DollarSign,
   FileEdit,
+  FileChartColumn,
   FileText,
   Gamepad2,
   LayoutDashboard,
@@ -48,8 +49,11 @@ interface LinkItem {
   pinned?: boolean;
 }
 
+const studentReportLink: LinkItem = { to: "/student-reports", icon: FileChartColumn, label: "Phiếu báo cáo", pinned: true };
+
 const teacherLinks: LinkItem[] = [
   { to: "/dashboard", icon: LayoutDashboard, label: "Bảng tin", pinned: true },
+  studentReportLink,
   { to: "/courses", icon: BookOpen, label: "Khóa học", pinned: true },
   { to: "/assignments", icon: ClipboardCheck, label: "Bài tập", pinned: true },
   { to: "/code-lab", icon: Terminal, label: "Code Lab", pinned: true },
@@ -79,6 +83,7 @@ const teacherLinks: LinkItem[] = [
 
 const studentLinks: LinkItem[] = [
   { to: "/dashboard", icon: LayoutDashboard, label: "Bảng tin", pinned: true },
+  studentReportLink,
   { to: "/courses", icon: BookOpen, label: "Khóa học", pinned: true },
   { to: "/my-assignments", icon: ClipboardCheck, label: "Bài tập của tôi", pinned: true },
   { to: "/code-lab", icon: Terminal, label: "Code Lab", pinned: true },
@@ -101,6 +106,7 @@ const studentLinks: LinkItem[] = [
 
 const adminLinks: LinkItem[] = [
   { to: "/dashboard", icon: LayoutDashboard, label: "Bảng tin", pinned: true },
+  studentReportLink,
   { to: "/courses", icon: BookOpen, label: "Khóa học", pinned: true },
   { to: "/assignments", icon: ClipboardCheck, label: "Bài tập", pinned: true },
   { to: "/code-lab", icon: Terminal, label: "Code Lab", pinned: true },
@@ -131,7 +137,7 @@ const adminLinks: LinkItem[] = [
 ];
 
 const navigationSections = [
-  { id: "overview", label: "Tổng quan", collapsible: false, routes: ["/dashboard"] },
+  { id: "overview", label: "Tổng quan", collapsible: false, routes: ["/dashboard", studentReportLink.to] },
   {
     id: "learning",
     label: "Học tập",

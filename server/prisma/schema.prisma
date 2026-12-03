@@ -9,6 +9,9 @@ datasource db {
 
 model User {
   id                                            String                @id @default(uuid())
+  learningReportFeedback                        StudentReportFeedback[] @relation("ReportStudent")
+  learningReportEdits                           StudentReportFeedback[] @relation("ReportEditor")
+  learningReportPublications                    StudentReportFeedback[] @relation("ReportPublisher")
   fullName                                      String                @map("full_name")
   nickname                                      String?               @map("nickname")
   email                                         String                @unique
@@ -142,6 +145,27 @@ model User {
   meetingQuizSubmissions                        MeetingQuizSubmission[]
 
   @@map("users")
+}
+
+model StudentReportFeedback {
+  studentId     String    @map("student_id")
+  period        String
+  periodKey     String    @map("period_key")
+  draft         String
+  published     String?
+  publishedAt   DateTime? @map("published_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  updatedById   String?   @map("updated_by_id")
+  publishedById String?   @map("published_by_id")
+  revision      Int       @default(1)
+
+  student     User  @relation("ReportStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  updatedBy   User? @relation("ReportEditor", fields: [updatedById], references: [id], onDelete: SetNull)
+  publishedBy User? @relation("ReportPublisher", fields: [publishedById], references: [id], onDelete: SetNull)
+
+  @@id([studentId, period, periodKey])
+  @@index([period, periodKey])
+  @@map("student_report_feedback")
 }
 
 model Course {

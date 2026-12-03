@@ -1,5 +1,6 @@
 import { isSafeBackupFilename, selectBackupsToPrune } from "../dbBackupService";
 import { formatWeeklyParentReport } from "../weeklyReportService";
+import { studentReportPeriod } from "../studentReportPeriod";
 
 let pass = 0;
 let fail = 0;
@@ -92,6 +93,27 @@ check("includes attendance stats", report.includes("2/2 buổi (100%)"));
 check("includes assignment completion and overdue title", report.includes("3/4 bài (75%)") && report.includes("Vòng lặp for"));
 check("includes latest exam score", report.includes("Kiểm tra giữa kỳ") && report.includes("8.5/10"));
 check("includes strongest and weakest skills", report.includes("Biến & kiểu dữ liệu") && report.includes("Vòng lặp (48%"));
+
+console.log("\n── Report periods in Vietnam time ──");
+const reportNow = new Date("2027-01-03T17:15:00.000Z");
+const currentWeek = studentReportPeriod("week", undefined, reportNow);
+check(
+  "starts the new week at midnight in Vietnam even when UTC is still Sunday",
+  currentWeek?.key === "2027-01-04" && currentWeek.nextAnchor === null && currentWeek.until.getTime() === reportNow.getTime(),
+);
+const pastWeek = studentReportPeriod("week", "2027-01-02", reportNow);
+check(
+  "keeps the same week key across calendar years and excludes the next week",
+  pastWeek?.key === "2026-12-28" && pastWeek.endDay === "2027-01-03" && pastWeek.nextAnchor === "2027-01-04" &&
+    pastWeek.until.toISOString() === "2027-01-03T17:00:00.000Z",
+);
+const pastMonth = studentReportPeriod("month", "2026-12-16", reportNow);
+check(
+  "uses true month boundaries and rejects invalid or future dates",
+  pastMonth?.key === "2026-12-01" && pastMonth.endDay === "2026-12-31" && pastMonth.nextAnchor === "2027-01-01" &&
+    !studentReportPeriod("month", "2026-02-30", reportNow) && !studentReportPeriod("week", "2027-01-05", reportNow),
+);
+check("uses one stable key for the lifetime report", studentReportPeriod("overall", undefined, reportNow)?.key === "overall");
 
 console.log(`\ndbBackupAndReport tests: ${pass} passed, ${fail} failed.`);
 if (fail > 0) process.exit(1);

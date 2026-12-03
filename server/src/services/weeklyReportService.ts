@@ -1,5 +1,6 @@
 import prisma from "../utils/prisma";
 import { getStreak } from "../utils/xpLedger";
+import { vnDayKey } from "../utils/vnTime";
 import { getSkillStates } from "./skillMastery";
 import {
   ACTIVE_SUBMISSION_TYPES,
@@ -36,10 +37,11 @@ export interface WeeklyReportPayload {
     };
     practice: {
       problemsSolvedInPeriod: number;
+      submissionsInPeriod?: number;
       lessonsCompletedInPeriod: number;
       quizzesAttemptedInPeriod: number;
       quizzesPassedInPeriod: number;
-      latestExam: { title: string; scoreText: string } | null;
+      latestExam: { title: string; scoreText: string; studentScoreText?: string } | null;
     };
     skills: {
       strongest: Array<{ skillId: string; name: string; mastery: number }>;
@@ -165,12 +167,27 @@ export async function buildStudentWeeklyReport(studentId: string, daysInput = 7)
     select: { id: true, fullName: true, nickname: true, email: true },
   });
   if (!student) return null;
+  const metrics = await collectStudentReportMetrics(studentId, toDate, fromDate);
 
+  const basePayload = { days, fromDate: fromDate.toISOString(), toDate: toDate.toISOString(), student, metrics };
+  return { ...basePayload, reportText: formatWeeklyParentReport(basePayload) };
+}
+
+export async function collectStudentReportMetrics(
+  studentId: string,
+  toDate: Date,
+  fromDate: Date | null,
+  calendar?: { studentView: boolean },
+): Promise<WeeklyReportPayload["metrics"]> {
+  const within = { gte: fromDate ?? undefined, ...(calendar ? { lt: toDate } : { lte: toDate }) };
   const [
     attendanceRows,
+    dailyRows,
     assignedLinks,
     solvedSubsInPeriod,
+    submissionsInPeriod,
     lessonsInPeriod,
+    sessionLessonsInPeriod,
     quizzesInPeriod,
     latestExamAttempt,
     streak,
@@ -179,10 +196,14 @@ export async function buildStudentWeeklyReport(studentId: string, daysInput = 7)
     prisma.attendanceRecord.findMany({
       where: {
         studentId,
-        session: { sessionDate: { gte: fromDate, lte: toDate } },
+        session: { sessionDate: within },
       },
-      select: { status: true },
+      select: { status: true, session: { select: { sessionDate: true } } },
     }),
+    calendar ? prisma.dailyCheckIn.findMany({
+      where: { studentId, date: within, status: { in: ["present", "late", "absent", "excused"] } },
+      select: { date: true, status: true },
+    }) : Promise.resolve([]),
     prisma.assignmentStudent.findMany({
       where: {
         studentId,
@@ -193,20 +214,22 @@ export async function buildStudentWeeklyReport(studentId: string, daysInput = 7)
       },
     }),
     prisma.problemSubmission.findMany({
-      where: { studentId, passed: true, createdAt: { gte: fromDate, lte: toDate } },
+      where: { studentId, passed: true, createdAt: within },
       select: { problemId: true },
       distinct: ["problemId"],
     }),
-    prisma.lessonProgress.count({
-      where: { userId: studentId, completedAt: { gte: fromDate, lte: toDate } },
-    }),
+    calendar ? prisma.problemSubmission.count({ where: { studentId, createdAt: within } }) : Promise.resolve(undefined),
+    prisma.lessonProgress.count({ where: { userId: studentId, completedAt: within } }),
+    calendar ? prisma.userSessionProgress.count({
+      where: { userId: studentId, completedAt: { not: null, ...within } },
+    }) : Promise.resolve(0),
     prisma.quizAttempt.findMany({
-      where: { userId: studentId, createdAt: { gte: fromDate, lte: toDate } },
+      where: { userId: studentId, createdAt: within },
       select: { passed: true },
     }),
     prisma.examAttempt.findFirst({
-      where: { studentId, status: { in: ["submitted", "graded"] } },
-      include: { exam: { select: { title: true, scale: true } } },
+      where: { studentId, status: { in: ["submitted", "graded"] }, submittedAt: calendar ? within : undefined },
+      select: { totalScore: true, maxScore: true, gradeStatus: true, exam: { select: { title: true, showResults: true, showReview: true } } },
       orderBy: { submittedAt: "desc" },
     }),
     getStreak(studentId).catch(() => 0),
@@ -217,17 +240,37 @@ export async function buildStudentWeeklyReport(studentId: string, daysInput = 7)
   let late = 0;
   let absent = 0;
   let excused = 0;
-  for (const r of attendanceRows) {
-    if (r.status === "present") present++;
-    else if (r.status === "late") late++;
-    else if (r.status === "absent") absent++;
-    else if (r.status === "excused") excused++;
+  const finalized = new Map<string, string>();
+  if (calendar) {
+    // The current attendance flow stores one record per student and date.
+    // If legacy records also exist for that day, the current record wins.
+    const priority = ["present", "late", "excused", "absent"];
+    for (const row of attendanceRows) {
+      const key = vnDayKey(row.session.sessionDate);
+      const existing = finalized.get(key);
+      if (priority.includes(row.status) && (!existing || priority.indexOf(row.status) < priority.indexOf(existing))) {
+        finalized.set(key, row.status);
+      }
+    }
+    for (const row of dailyRows) finalized.set(vnDayKey(row.date), row.status);
+  }
+  const statuses = calendar ? finalized.values() : attendanceRows.map((row) => row.status);
+  for (const status of statuses) {
+    if (status === "present") present++;
+    else if (status === "late") late++;
+    else if (status === "absent") absent++;
+    else if (status === "excused") excused++;
   }
   const held = present + late + absent + excused;
   const attendanceRate = held > 0 ? Math.round(((present + late) / held) * 100) : null;
 
-  const assignments = assignedLinks.map((l) => l.assignment);
-  const progressMap = await evaluateAssignmentsForStudents(assignments, [studentId], toDate);
+  const assignments = assignedLinks.filter((link) => {
+    if (!calendar) return true;
+    const published = link.assignment.publishDate ?? link.assignment.createdAt;
+    const assignedAt = Math.max(link.createdAt.getTime(), published.getTime());
+    return (!fromDate || assignedAt >= fromDate.getTime()) && assignedAt < toDate.getTime();
+  }).map((link) => link.assignment);
+  const progressMap = await evaluateAssignmentsForStudents(assignments, [studentId], toDate, calendar ? toDate : undefined);
 
   let passedAssignments = 0;
   let lateCount = 0;
@@ -253,46 +296,38 @@ export async function buildStudentWeeklyReport(studentId: string, daysInput = 7)
     .slice(0, 3)
     .map((s) => ({ skillId: s.skillId, name: s.name, mastery: s.mastery, dueForReview: !!s.dueForReview }));
 
+  const examScoreText = latestExamAttempt?.totalScore != null
+    ? `${Math.round(latestExamAttempt.totalScore * 10) / 10}${latestExamAttempt.maxScore != null ? `/${Math.round(latestExamAttempt.maxScore * 10) / 10}` : ""}`
+    : latestExamAttempt?.gradeStatus === "needs_review" ? "chờ chấm" : "đã nộp";
+  const studentScoreText = latestExamAttempt?.exam.showResults || latestExamAttempt?.exam.showReview
+    ? examScoreText
+    : "Chưa công bố điểm";
   const latestExam = latestExamAttempt
     ? {
         title: latestExamAttempt.exam.title,
-        scoreText:
-          latestExamAttempt.totalScore != null
-            ? `${Math.round(latestExamAttempt.totalScore * 10) / 10}${latestExamAttempt.maxScore != null ? `/${Math.round(latestExamAttempt.maxScore * 10) / 10}` : ""}`
-            : latestExamAttempt.gradeStatus === "needs_review"
-              ? "chờ chấm"
-              : "đã nộp",
+        scoreText: calendar?.studentView ? studentScoreText : examScoreText,
+        ...(calendar ? { studentScoreText } : {}),
       }
     : null;
 
-  const basePayload: Omit<WeeklyReportPayload, "reportText"> = {
-    days,
-    fromDate: fromDate.toISOString(),
-    toDate: toDate.toISOString(),
-    student,
-    metrics: {
-      streak,
-      attendance: { held, present, late, absent, excused, rate: attendanceRate },
-      assignments: {
-        total: assignments.length,
-        passed: passedAssignments,
-        lateCount,
-        overdueCount: overdueTitles.length,
-        overdueTitles,
-      },
-      practice: {
-        problemsSolvedInPeriod: solvedSubsInPeriod.length,
-        lessonsCompletedInPeriod: lessonsInPeriod,
-        quizzesAttemptedInPeriod: quizzesInPeriod.length,
-        quizzesPassedInPeriod: quizzesInPeriod.filter((q) => q.passed).length,
-        latestExam,
-      },
-      skills: { strongest, weakest },
-    },
-  };
-
   return {
-    ...basePayload,
-    reportText: formatWeeklyParentReport(basePayload),
+    streak,
+    attendance: { held, present, late, absent, excused, rate: attendanceRate },
+    assignments: {
+      total: assignments.length,
+      passed: passedAssignments,
+      lateCount,
+      overdueCount: overdueTitles.length,
+      overdueTitles,
+    },
+    practice: {
+      problemsSolvedInPeriod: solvedSubsInPeriod.length,
+      ...(submissionsInPeriod !== undefined ? { submissionsInPeriod } : {}),
+      lessonsCompletedInPeriod: lessonsInPeriod + sessionLessonsInPeriod,
+      quizzesAttemptedInPeriod: quizzesInPeriod.length,
+      quizzesPassedInPeriod: quizzesInPeriod.filter((q) => q.passed).length,
+      latestExam,
+    },
+    skills: { strongest, weakest },
   };
 }
