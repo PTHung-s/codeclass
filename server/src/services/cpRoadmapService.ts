@@ -69,13 +69,13 @@ const TIER_DEFS: Array<{
     tierKey: "tier1",
     label: "Tầng 1 — Nền tảng thi đấu",
     subtitle: "Số học, Sàng nguyên tố, Prefix Sum, Map/Set, Xâu cơ bản, Sắp xếp & Tham lam",
-    packPrefixes: ["01-", "02-", "03-", "04-"],
+    packPrefixes: ["01-", "02-", "03-", "04-", "20-", "21-", "22-", "23-", "24-"],
   },
   {
     tierKey: "tier2",
     label: "Tầng 2 — Kỹ thuật lõi",
     subtitle: "Nhị phân trên đáp án, Hai con trỏ, Stack/Queue/Heap, Đệ quy/Quay lui, Bitmask & Ad-hoc",
-    packPrefixes: ["05-", "06-", "07-", "10-", "11-"],
+    packPrefixes: ["05-", "06-", "07-", "10-", "11-", "25-", "26-", "27-", "28-", "29-"],
   },
   {
     tierKey: "tier3",

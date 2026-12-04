@@ -174,8 +174,8 @@ def dijkstra(n, adj):
   assert.ok(staff, "Expected staff account in DB");
   const roadmap = await buildCpRoadmap(staff.id, staff.role);
   check(
-    "roadmap covers all 4 tiers and all 190 pack problems",
-    roadmap.tiers.length === 4 && roadmap.summary.totalPackProblems === 190,
+    "roadmap covers all 4 tiers and all 290 pack problems",
+    roadmap.tiers.length === 4 && roadmap.summary.totalPackProblems === 290,
   );
 
   console.log("\n── 5. Problem Bank Limits & Neighbors ──");

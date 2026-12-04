@@ -1,0 +1,1282 @@
+[
+  {
+    "stem": "Kết quả in ra màn hình của đoạn mã Python sau là gì?\n\n```python\ns = \"algorithm\"\nprint(s[1:6:2][::-1])\n```",
+    "options": [
+      "iol",
+      "loi",
+      "rgl",
+      "lgr"
+    ],
+    "answerIndex": 0,
+    "explanation": "`s[1:6:2]` lấy các ký tự tại chỉ số 1 ('l'), 3 ('o'), 5 ('i') tạo thành `\"loi\"`. Sau đó `[::-1]` đảo ngược thành `\"iol\"`.",
+    "codeLanguage": "python",
+    "testsSkill": "py.string",
+    "difficultyBand": "easy",
+    "difficultyAuthored": 2,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Đoạn mã Python sau in ra gì?\n\n```python\na = [10, 20, 30, 40, 50]\nprint(a[-1:1])\n```",
+    "options": [
+      "[50, 40, 30]",
+      "[]",
+      "[50, 10, 20]",
+      "IndexError"
+    ],
+    "answerIndex": 1,
+    "explanation": "Chỉ số `-1` tương ứng vị trí 4, còn điểm dừng `1` nằm bên trái vị trí 4. Với bước nhảy mặc định `+1` (tiến về phải), lát cắt không đi qua phần tử nào nên trả về list rỗng `[]`.",
+    "codeLanguage": "python",
+    "testsSkill": "py.list",
+    "difficultyBand": "medium",
+    "difficultyAuthored": 3,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Kết quả của đoạn mã Python sau là gì?\n\n```python\ns = \"abcdef\"\nprint(s[4:1:-1])\n```",
+    "options": [
+      "fed",
+      "edcb",
+      "edc",
+      "dcb"
+    ],
+    "answerIndex": 2,
+    "explanation": "Với bước nhảy `-1`, lát cắt bắt đầu từ chỉ số 4 ('e') đi lùi về chỉ số 2 ('c') và dừng trước chỉ số 1 ('b'), thu được `\"edc\"`.",
+    "codeLanguage": "python",
+    "testsSkill": "py.string",
+    "difficultyBand": "easy",
+    "difficultyAuthored": 2,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Đoạn mã Python sau in ra kết quả nào?\n\n```python\nnums = [1, 2, 3]\nprint(nums[10:20], nums[2:100])\n```",
+    "options": [
+      "IndexError",
+      "[] [1, 2, 3]",
+      "None [3]",
+      "[] [3]"
+    ],
+    "answerIndex": 3,
+    "explanation": "Trong Python, slicing vượt quá độ dài list không gây `IndexError`; nó tự động kẹp về biên hợp lệ, nên `nums[10:20]` là `[]` và `nums[2:100]` là `[3]`.",
+    "codeLanguage": "python",
+    "testsSkill": "py.list",
+    "difficultyBand": "easy",
+    "difficultyAuthored": 2,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Kết quả in ra của đoạn mã Python sau là gì?\n\n```python\nprint(-7 // 3, -7 % 3)\n```",
+    "options": [
+      "-3 2",
+      "-2 -1",
+      "-2 1",
+      "-3 -1"
+    ],
+    "answerIndex": 0,
+    "explanation": "Phép chia nguyên `//` trong Python làm tròn xuống (floor) về phía âm vô cực: `-7 // 3 = -3`. Vì `(-3) * 3 + 2 = -7`, phép dư `-7 % 3` cho kết quả `2` (cùng dấu với số chia `3`).",
+    "codeLanguage": "python",
+    "testsSkill": "py.operators",
+    "difficultyBand": "medium",
+    "difficultyAuthored": 3,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Đoạn mã Python sau in ra gì?\n\n```python\nprint(7 // -3, 7 % -3)\n```",
+    "options": [
+      "-2 1",
+      "-3 -2",
+      "-2 -1",
+      "-3 2"
+    ],
+    "answerIndex": 1,
+    "explanation": "`7 / -3 = -2.333...`, làm tròn xuống thành `-3`. Khi đó `7 - (-3) * (-3) = -2`, nên `7 % -3` bằng `-2`.",
+    "codeLanguage": "python",
+    "testsSkill": "py.operators",
+    "difficultyBand": "medium",
+    "difficultyAuthored": 3,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Kết quả in ra của đoạn mã Python sau là gì?\n\n```python\ndef add_item(x, bucket=[]):\n    bucket.append(x)\n    return bucket\n\nprint(add_item(1))\nprint(add_item(2))\n```",
+    "options": [
+      "[1]\\n[2]",
+      "[1, 2]\\n[1, 2]",
+      "[1]\\n[1, 2]",
+      "TypeError"
+    ],
+    "answerIndex": 2,
+    "explanation": "Giá trị mặc định `bucket=[]` chỉ được tạo **một lần duy nhất** khi định nghĩa hàm `def`. Lần gọi thứ hai dùng lại chính list đã có `[1]`, nên kết quả là `[1]` rồi `[1, 2]`.",
+    "codeLanguage": "python",
+    "testsSkill": "py.function",
+    "difficultyBand": "medium",
+    "difficultyAuthored": 3,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Đoạn mã Python sau in ra gì?\n\n```python\ngrid = [[0] * 2] * 3\ngrid[0][1] = 5\nprint(grid)\n```",
+    "options": [
+      "[[0, 5], [0, 0], [0, 0]]",
+      "[[0, 0], [0, 5], [0, 0]]",
+      "[[5, 0], [5, 0], [5, 0]]",
+      "[[0, 5], [0, 5], [0, 5]]"
+    ],
+    "answerIndex": 3,
+    "explanation": "Phép nhân `[[0] * 2] * 3` tạo ra 3 tham chiếu cùng trỏ tới **một** list con duy nhất. Do đó sửa `grid[0][1]` sẽ làm cả 3 hàng đều thành `[0, 5]`.",
+    "codeLanguage": "python",
+    "testsSkill": "py.list",
+    "difficultyBand": "medium",
+    "difficultyAuthored": 3,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Kết quả in ra của đoạn mã Python sau là gì?\n\n```python\na = [[1, 2], [3, 4]]\nb = a[:]\nb[0][0] = 99\nb[1] = [7, 8]\nprint(a)\n```",
+    "options": [
+      "[[99, 2], [3, 4]]",
+      "[[99, 2], [7, 8]]",
+      "[[1, 2], [3, 4]]",
+      "[[1, 2], [7, 8]]"
+    ],
+    "answerIndex": 0,
+    "explanation": "`b = a[:]` chỉ tạo bản sao nông (shallow copy). `b[0]` vẫn trỏ chung list `[1, 2]` với `a[0]` nên `b[0][0] = 99` làm `a[0]` đổi theo; còn `b[1] = [7, 8]` gán lại tham chiếu mới cho `b[1]` nên `a[1]` giữ nguyên.",
+    "codeLanguage": "python",
+    "testsSkill": "py.list",
+    "difficultyBand": "medium",
+    "difficultyAuthored": 3,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Đoạn mã Python sau in ra gì?\n\n```python\nfor i in range(3):\n    if i == 5:\n        break\nelse:\n    print(\"Done\")\n```",
+    "options": [
+      "Không in gì cả",
+      "Done",
+      "Done (in 3 lần)",
+      "SyntaxError"
+    ],
+    "answerIndex": 1,
+    "explanation": "Khối `else` của vòng lặp `for` chỉ chạy khi vòng lặp kết thúc bình thường mà **không** gặp `break`. Vì `i == 5` không bao giờ xảy ra, `\"Done\"` được in ra một lần.",
+    "codeLanguage": "python",
+    "testsSkill": "py.for_range",
+    "difficultyBand": "easy",
+    "difficultyAuthored": 2,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Kết quả của đoạn mã Python sau là gì?\n\n```python\nfor x in [2, 4, 5, 6]:\n    if x % 2 != 0:\n        print(x, end=\" \")\n        break\nelse:\n    print(\"All even\")\n```",
+    "options": [
+      "5 All even",
+      "All even",
+      "5",
+      "2 4 5"
+    ],
+    "answerIndex": 2,
+    "explanation": "Khi gặp `x = 5`, điều kiện `5 % 2 != 0` đúng, chương trình in `5` rồi thoát vòng lặp bằng `break`. Do thoát bởi `break`, khối `else` bị bỏ qua.",
+    "codeLanguage": "python",
+    "testsSkill": "py.for_iter",
+    "difficultyBand": "easy",
+    "difficultyAuthored": 2,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Đoạn mã Python sau in ra gì?\n\n```python\nn = 3\nwhile n > 0:\n    n -= 1\n    if n == 1:\n        continue\nelse:\n    print(\"Finished\", n)\n```",
+    "options": [
+      "Vòng lặp vô hạn",
+      "Finished 1",
+      "Không in gì cả",
+      "Finished 0"
+    ],
+    "answerIndex": 3,
+    "explanation": "`continue` chỉ bỏ qua phần còn lại của lần lặp hiện tại, không phải `break`. Vòng `while` chạy đến khi `n == 0` rồi kết thúc bình thường nên khối `else` chạy và in `Finished 0`.",
+    "codeLanguage": "python",
+    "testsSkill": "py.loop_while",
+    "difficultyBand": "medium",
+    "difficultyAuthored": 3,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Điều gì xảy ra khi chạy đoạn mã Python sau?\n\n```python\nx = 10\ndef f():\n    print(x)\n    x = 20\nf()\n```",
+    "options": [
+      "UnboundLocalError",
+      "In ra 20",
+      "In ra 10",
+      "In ra None"
+    ],
+    "answerIndex": 0,
+    "explanation": "Vì trong thân hàm `f()` có phép gán `x = 20`, Python coi `x` là biến cục bộ (local) trong toàn bộ hàm `f()`. Lệnh `print(x)` đứng trước khi `x` được gán giá trị nên gây ra `UnboundLocalError`.",
+    "codeLanguage": "python",
+    "testsSkill": "py.function",
+    "difficultyBand": "medium",
+    "difficultyAuthored": 3,
+    "questionType": "debug"
+  },
+  {
+    "stem": "Kết quả in ra của đoạn mã Python sau là gì?\n\n```python\nx = 5\ndef change(x):\n    x = x + 10\n    return x\n\ny = change(x)\nprint(x, y)\n```",
+    "options": [
+      "15 15",
+      "5 15",
+      "5 5",
+      "UnboundLocalError"
+    ],
+    "answerIndex": 1,
+    "explanation": "Tham số `x` trong hàm `change(x)` là biến cục bộ; `x = x + 10` chỉ thay đổi biến cục bộ và trả về `15`, không làm thay đổi biến toàn cục `x = 5`.",
+    "codeLanguage": "python",
+    "testsSkill": "py.function",
+    "difficultyBand": "easy",
+    "difficultyAuthored": 2,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Kết quả in ra của đoạn mã Python sau là gì?\n\n```python\nres = [i * 2 for i in range(5) if i % 2 == 1]\nprint(res)\n```",
+    "options": [
+      "[0, 2, 4, 6, 8]",
+      "[1, 3]",
+      "[2, 6]",
+      "[2, 4, 6]"
+    ],
+    "answerIndex": 2,
+    "explanation": "`range(5)` sinh ra `0, 1, 2, 3, 4`. Lọc các số lẻ `i % 2 == 1` được `1` và `3`, nhân đôi lên thành `[2, 6]`.",
+    "codeLanguage": "python",
+    "testsSkill": "py.list",
+    "difficultyBand": "easy",
+    "difficultyAuthored": 2,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Đoạn mã Python sau in ra gì?\n\n```python\na = [x if x > 0 else 0 for x in [-2, 3, -1, 4]]\nprint(a)\n```",
+    "options": [
+      "[3, 4]",
+      "SyntaxError",
+      "[-2, 3, -1, 4]",
+      "[0, 3, 0, 4]"
+    ],
+    "answerIndex": 3,
+    "explanation": "Biểu thức điều kiện `x if x > 0 else 0` đứng trước `for` sẽ biến đổi mọi phần tử (thay số âm bằng `0`) chứ không lọc bỏ phần tử, nên kết quả là `[0, 3, 0, 4]`.",
+    "codeLanguage": "python",
+    "testsSkill": "py.list",
+    "difficultyBand": "easy",
+    "difficultyAuthored": 2,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Kết quả của đoạn mã Python sau là gì?\n\n```python\nmat = [[1, 2], [3, 4]]\nflat = [x for row in mat for x in row]\nprint(flat)\n```",
+    "options": [
+      "[1, 2, 3, 4]",
+      "[[1, 2], [3, 4]]",
+      "[1, 3, 2, 4]",
+      "NameError"
+    ],
+    "answerIndex": 0,
+    "explanation": "Trong list comprehension nhiều vòng `for`, vòng lặp viết trước (`for row in mat`) là vòng ngoài, vòng viết sau (`for x in row`) là vòng trong, nên trải phẳng mảng theo từng hàng thành `[1, 2, 3, 4]`.",
+    "codeLanguage": "python",
+    "testsSkill": "py.list",
+    "difficultyBand": "medium",
+    "difficultyAuthored": 3,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Đoạn mã Python sau in ra kết quả nào?\n\n```python\nd = {1: \"one\", True: \"yes\", 1.0: \"float\"}\nprint(len(d), d[1])\n```",
+    "options": [
+      "3 one",
+      "1 float",
+      "3 float",
+      "1 one"
+    ],
+    "answerIndex": 1,
+    "explanation": "Trong Python, `1 == True == 1.0` và cả ba có cùng giá trị băm (`hash(1) == hash(True) == hash(1.0)`). Khi đưa vào `dict`, chúng dùng chung một khóa duy nhất, giá trị sau ghi đè giá trị trước nên `len(d) == 1` và `d[1] == \"float\"`.",
+    "codeLanguage": "python",
+    "testsSkill": "algo.dict_basics",
+    "difficultyBand": "medium",
+    "difficultyAuthored": 3,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Kết quả in ra của đoạn mã Python sau là gì?\n\n```python\ns = {0, False, 1, True, 2}\nprint(len(s))\n```",
+    "options": [
+      "5",
+      "4",
+      "3",
+      "2"
+    ],
+    "answerIndex": 2,
+    "explanation": "Vì `0 == False` (cùng hash) và `1 == True` (cùng hash), tập hợp `s` chỉ giữ lại 3 phần tử phân biệt tương ứng với `0`, `1`, và `2`.",
+    "codeLanguage": "python",
+    "testsSkill": "algo.set_basics",
+    "difficultyBand": "medium",
+    "difficultyAuthored": 3,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Đoạn mã Python sau gặp lỗi gì và vì sao?\n\n```python\ns = set()\ns.add([1, 2])\n```",
+    "options": [
+      "Chạy bình thường, s chứa [1, 2]",
+      "KeyError vì phần tử chưa tồn tại",
+      "ValueError vì list không phải số",
+      "TypeError: unhashable type: 'list'"
+    ],
+    "answerIndex": 3,
+    "explanation": "Phần tử của `set` (và khóa của `dict`) bắt buộc phải hashable (bất biến). `list` là kiểu khả biến (mutable) nên không có hàm băm và gây `TypeError: unhashable type: 'list'`.",
+    "codeLanguage": "python",
+    "testsSkill": "algo.set_basics",
+    "difficultyBand": "easy",
+    "difficultyAuthored": 2,
+    "questionType": "debug"
+  },
+  {
+    "stem": "Điều gì xảy ra khi chạy đoạn mã Python sau?\n\n```python\nt = (1, [2, 3])\nd = {t: \"ok\"}\n```",
+    "options": [
+      "TypeError vì tuple chứa list bên trong nên không hashable",
+      "Tạo dict thành công",
+      "SyntaxError tại dấu ngoặc tròn",
+      "Tuple tự động chuyển list thành tuple con"
+    ],
+    "answerIndex": 0,
+    "explanation": "Một `tuple` chỉ hashable khi **mọi** phần tử bên trong nó đều hashable. Vì `t` chứa `[2, 3]` (một `list`), `hash(t)` sẽ báo `TypeError`.",
+    "codeLanguage": "python",
+    "testsSkill": "algo.dict_basics",
+    "difficultyBand": "medium",
+    "difficultyAuthored": 3,
+    "questionType": "concept"
+  },
+  {
+    "stem": "Kết quả in ra của đoạn mã Python sau là gì?\n\n```python\nprint(0 or \"Python\" and [] or \"CS1\")\n```",
+    "options": [
+      "True",
+      "CS1",
+      "[]",
+      "False"
+    ],
+    "answerIndex": 1,
+    "explanation": "`and` có độ ưu tiên cao hơn `or`: `\"Python\" and []` trả về `[]` (falsy). Sau đó `0 or [] or \"CS1\"` trả về giá trị truthy đầu tiên là `\"CS1\"`.",
+    "codeLanguage": "python",
+    "testsSkill": "py.operators",
+    "difficultyBand": "medium",
+    "difficultyAuthored": 3,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Đoạn mã Python sau in ra gì?\n\n```python\nprint(1 < 3 > 2, 1 < 2 == True)\n```",
+    "options": [
+      "True True",
+      "False True",
+      "True False",
+      "False False"
+    ],
+    "answerIndex": 2,
+    "explanation": "Python xâu chuỗi phép so sánh: `1 < 3 > 2` tương đương `(1 < 3) and (3 > 2)` là `True`. Còn `1 < 2 == True` tương đương `(1 < 2) and (2 == True)`, mà `2 == True` là `False` nên kết quả là `False`.",
+    "codeLanguage": "python",
+    "testsSkill": "py.branching",
+    "difficultyBand": "medium",
+    "difficultyAuthored": 3,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Kết quả in ra của đoạn mã Python sau là gì?\n\n```python\na = [1, 2]\nb = a\na += [3]\nprint(a, b)\n```",
+    "options": [
+      "[1, 2, 3] [1, 2]",
+      "TypeError",
+      "[1, 2] [1, 2, 3]",
+      "[1, 2, 3] [1, 2, 3]"
+    ],
+    "answerIndex": 3,
+    "explanation": "Với `list`, toán tử `+=` gọi `__iadd__` để sửa trực tiếp tại chỗ (tương tự `extend`). Vì `b` và `a` cùng trỏ tới một đối tượng list, cả hai đều thành `[1, 2, 3]`.",
+    "codeLanguage": "python",
+    "testsSkill": "py.list",
+    "difficultyBand": "medium",
+    "difficultyAuthored": 3,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Kết quả in ra của đoạn mã Python sau là gì?\n\n```python\na = [1, 2]\nb = a\na = a + [3]\nprint(a, b)\n```",
+    "options": [
+      "[1, 2, 3] [1, 2]",
+      "[1, 2, 3] [1, 2, 3]",
+      "[1, 2] [1, 2]",
+      "TypeError"
+    ],
+    "answerIndex": 0,
+    "explanation": "Biểu thức `a + [3]` tạo ra một `list` mới hoàn toàn rồi gán biến `a` trỏ tới list mới đó. Biến `b` vẫn trỏ tới list cũ `[1, 2]`.",
+    "codeLanguage": "python",
+    "testsSkill": "py.list",
+    "difficultyBand": "easy",
+    "difficultyAuthored": 2,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Đoạn mã Python sau in ra gì?\n\n```python\ns = \"abacodeba\"\nprint(s.strip(\"ab\"))\n```",
+    "options": [
+      "codeba",
+      "code",
+      "acode",
+      "abacode"
+    ],
+    "answerIndex": 1,
+    "explanation": "`strip(\"ab\")` xóa mọi ký tự thuộc tập `{'a', 'b'}` ở hai đầu chuỗi cho đến khi gặp ký tự không thuộc tập đó (không phải xóa chuỗi con `\"ab\"`). Ở đầu xóa `'a','b','a'`, ở cuối xóa `'b','a'`, còn lại `\"code\"`.",
+    "codeLanguage": "python",
+    "testsSkill": "py.string",
+    "difficultyBand": "medium",
+    "difficultyAuthored": 3,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Kết quả in ra của đoạn mã Python sau là gì?\n\n```python\ns = \"a  b \"\nprint(len(s.split()), len(s.split(\" \")))\n```",
+    "options": [
+      "2 2",
+      "2 3",
+      "2 4",
+      "3 4"
+    ],
+    "answerIndex": 2,
+    "explanation": "`s.split()` (không đối số) gộp các khoảng trắng liên tiếp và bỏ khoảng trắng đầu/cuối nên cho `['a', 'b']` (độ dài 2). `s.split(\" \")` tách đúng tại từng dấu cách nên cho `['a', '', 'b', '']` (độ dài 4).",
+    "codeLanguage": "python",
+    "testsSkill": "py.string",
+    "difficultyBand": "medium",
+    "difficultyAuthored": 3,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Đoạn mã Python sau in ra gì?\n\n```python\nnums = [1, 2, 3, 4]\nfor x in nums:\n    if x % 2 == 0:\n        nums.remove(x)\nprint(nums)\n```",
+    "options": [
+      "RuntimeError",
+      "[1, 3, 4]",
+      "[1, 2, 3]",
+      "[1, 3]"
+    ],
+    "answerIndex": 3,
+    "explanation": "Lần lượt: `x=1` giữ; `x=2` bị xóa nên `nums` thành `[1, 3, 4]` và phần tử `3` dịch về chỉ số 1, khiến vòng lặp nhảy qua `3` và xét tiếp `x=4` rồi xóa `4`, còn `[1, 3]`.",
+    "codeLanguage": "python",
+    "testsSkill": "py.for_iter",
+    "difficultyBand": "medium",
+    "difficultyAuthored": 3,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Vì sao đoạn mã sau KHÔNG xóa hết số chẵn trong `nums`?\n\n```python\nnums = [2, 4, 5, 6]\nfor x in nums:\n    if x % 2 == 0:\n        nums.remove(x)\nprint(nums)\n```",
+    "options": [
+      "Khi xóa phần tử ở chỉ số 0, phần tử 4 dịch sang chỉ số 0 và bị vòng lặp nhảy qua",
+      "Vì remove() chỉ xóa số lẻ",
+      "Vì vòng lặp for chỉ chạy 2 lần",
+      "Vì nums.remove(x) trả về None"
+    ],
+    "answerIndex": 0,
+    "explanation": "Khi `2` ở chỉ số 0 bị xóa, `4` dịch lên chỉ số 0, còn con trỏ của `for` tăng lên chỉ số 1 (tức `5`), nên `4` bị bỏ sót và kết quả là `[4, 5]`.",
+    "codeLanguage": "python",
+    "testsSkill": "py.debug",
+    "difficultyBand": "medium",
+    "difficultyAuthored": 3,
+    "questionType": "debug"
+  },
+  {
+    "stem": "Kết quả in ra của đoạn mã Python sau là gì?\n\n```python\nd = {\"a\": 0}\nprint(d.get(\"a\", 5), d.get(\"b\", 5), \"b\" in d)\n```",
+    "options": [
+      "5 5 False",
+      "0 5 False",
+      "0 5 True",
+      "5 5 True"
+    ],
+    "answerIndex": 1,
+    "explanation": "Khóa `\"a\"` có tồn tại với giá trị `0` nên `d.get(\"a\", 5)` trả về `0`. Khóa `\"b\"` không tồn tại nên trả về giá trị mặc định `5`, và `d.get()` không thêm `\"b\"` vào `d`.",
+    "codeLanguage": "python",
+    "testsSkill": "algo.dict_basics",
+    "difficultyBand": "easy",
+    "difficultyAuthored": 2,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Đoạn mã Python sau in ra gì?\n\n```python\nprint(list(range(5, 1)))\nprint(list(range(5, 1, -2)))\n```",
+    "options": [
+      "[5, 4, 3, 2]\\n[5, 3]",
+      "[]\\n[5, 3, 1]",
+      "[]\\n[5, 3]",
+      "[5, 4, 3, 2, 1]\\n[5, 3]"
+    ],
+    "answerIndex": 2,
+    "explanation": "`range(5, 1)` có bước nhảy mặc định `+1`, nhưng điểm đầu `5 >= 1` nên rỗng `[]`. `range(5, 1, -2)` giảm mỗi bước 2 đơn vị từ `5` và dừng trước `1`, cho `[5, 3]`.",
+    "codeLanguage": "python",
+    "testsSkill": "py.for_range",
+    "difficultyBand": "easy",
+    "difficultyAuthored": 2,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Kết quả in ra của đoạn mã Python sau là gì?\n\n```python\nprint(int(-3.9), round(2.5), round(3.5))\n```",
+    "options": [
+      "-4 3 4",
+      "-4 2 4",
+      "-3 3 4",
+      "-3 2 4"
+    ],
+    "answerIndex": 3,
+    "explanation": "`int(-3.9)` cắt phần thập phân về 0 nên bằng `-3`. Hàm `round()` trong Python 3 dùng làm tròn tới số chẵn gần nhất (banker's rounding) khi ở chính giữa `.5`: `round(2.5) == 2`, `round(3.5) == 4`.",
+    "codeLanguage": "python",
+    "testsSkill": "py.var_cast",
+    "difficultyBand": "medium",
+    "difficultyAuthored": 3,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Đoạn mã Python sau in ra kết quả nào?\n\n```python\nprint(bool(\"False\"), bool(\"\"), bool([0]))\n```",
+    "options": [
+      "True False True",
+      "True False False",
+      "False False False",
+      "False False True"
+    ],
+    "answerIndex": 0,
+    "explanation": "Mọi chuỗi không rỗng (kể cả `\"False\"`) và mọi list không rỗng (kể cả `[0]`) đều là truthy (`True`). Chỉ chuỗi rỗng `\"\"` mới là `False`.",
+    "codeLanguage": "python",
+    "testsSkill": "py.var_types",
+    "difficultyBand": "easy",
+    "difficultyAuthored": 2,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Kết quả in ra của đoạn mã Python sau là gì?\n\n```python\nprint(1, 2, 3, sep=\"-\", end=\"!\")\nprint(4)\n```",
+    "options": [
+      "1-2-3! 4",
+      "1-2-3!4",
+      "1 2 3!4",
+      "1-2-3\\n!4"
+    ],
+    "answerIndex": 1,
+    "explanation": "Tham số `sep=\"-\"` nối các đối số bằng dấu `-`, còn `end=\"!\"` thay ký tự xuống dòng mặc định bằng `!`, nên `4` được in ngay sau `!` trên cùng một dòng.",
+    "codeLanguage": "python",
+    "testsSkill": "py.io",
+    "difficultyBand": "easy",
+    "difficultyAuthored": 2,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Đoạn mã Python sau in ra gì?\n\n```python\na, *b, c = [10, 20, 30, 40]\nprint(a, b, c)\n```",
+    "options": [
+      "10 20 [30, 40]",
+      "10 (20, 30) 40",
+      "10 [20, 30] 40",
+      "ValueError"
+    ],
+    "answerIndex": 2,
+    "explanation": "Giải nén mở rộng `*b` luôn gom các phần tử ở giữa thành một `list`, nên `a = 10`, `b = [20, 30]`, `c = 40`.",
+    "codeLanguage": "python",
+    "testsSkill": "py.list",
+    "difficultyBand": "easy",
+    "difficultyAuthored": 2,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Kết quả in ra của đoạn mã Python sau là gì?\n\n```python\na = [1, 2, 3, 4]\nb = [10, 20]\nprint(list(zip(a, b)))\n```",
+    "options": [
+      "[(1, 10), (2, 20), (3, None), (4, None)]",
+      "[(1, 10), (2, 20), (3, 0), (4, 0)]",
+      "ValueError",
+      "[(1, 10), (2, 20)]"
+    ],
+    "answerIndex": 3,
+    "explanation": "Hàm `zip()` dừng ngay khi iterable ngắn nhất (`b`) hết phần tử, nên chỉ tạo được 2 cặp `[(1, 10), (2, 20)]`.",
+    "codeLanguage": "python",
+    "testsSkill": "py.for_iter",
+    "difficultyBand": "easy",
+    "difficultyAuthored": 2,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Đoạn mã Python sau in ra gì?\n\n```python\nfor idx, ch in enumerate(\"hi\", start=1):\n    print(idx, ch, sep=\":\", end=\" \")\n```",
+    "options": [
+      "1:h 2:i",
+      "0:h 1:i",
+      "1:hi",
+      "TypeError"
+    ],
+    "answerIndex": 0,
+    "explanation": "`enumerate(\"hi\", start=1)` đánh số bắt đầu từ `1`, tạo các cặp `(1, 'h')` và `(2, 'i')`, in ra `1:h 2:i`.",
+    "codeLanguage": "python",
+    "testsSkill": "py.for_iter",
+    "difficultyBand": "easy",
+    "difficultyAuthored": 2,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Kết quả in ra của đoạn mã Python sau là gì?\n\n```python\nn = 1205\nres = 0\nwhile n > 0:\n    res = res * 10 + n % 10\n    n //= 10\nprint(res)\n```",
+    "options": [
+      "521",
+      "5021",
+      "1205",
+      "8"
+    ],
+    "answerIndex": 1,
+    "explanation": "Vòng lặp tách từng chữ số từ phải sang trái (`5`, `0`, `2`, `1`) và ghép thành số đảo ngược `5021`.",
+    "codeLanguage": "python",
+    "testsSkill": "py.num_digit",
+    "difficultyBand": "easy",
+    "difficultyAuthored": 2,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Đoạn mã Python sau in ra giá trị nào?\n\n```python\ntotal = 0\nfor i in range(1, 7):\n    if i % 2 == 0:\n        continue\n    total += i\nprint(total)\n```",
+    "options": [
+      "21",
+      "12",
+      "9",
+      "16"
+    ],
+    "answerIndex": 2,
+    "explanation": "`range(1, 7)` gồm `1, 2, 3, 4, 5, 6`. `continue` bỏ qua các số chẵn, nên `total` cộng các số lẻ `1 + 3 + 5 = 9`.",
+    "codeLanguage": "python",
+    "testsSkill": "py.num_calc",
+    "difficultyBand": "easy",
+    "difficultyAuthored": 2,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Kết quả in ra của đoạn mã Python sau là gì?\n\n```python\ndef f(n):\n    if n <= 1:\n        return 1\n    return n + f(n - 2)\n\nprint(f(5))\n```",
+    "options": [
+      "15",
+      "RecursionError",
+      "8",
+      "9"
+    ],
+    "answerIndex": 3,
+    "explanation": "`f(5) = 5 + f(3) = 5 + 3 + f(1) = 5 + 3 + 1 = 9`. Trường hợp cơ sở `n <= 1` trả về `1`.",
+    "codeLanguage": "python",
+    "testsSkill": "algo.recursion_basics",
+    "difficultyBand": "easy",
+    "difficultyAuthored": 2,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Khi gọi `f(4)` trong đoạn mã sau, chuyện gì xảy ra?\n\n```python\ndef f(n):\n    if n == 1:\n        return 1\n    return n + f(n - 2)\n\nprint(f(4))\n```",
+    "options": [
+      "RecursionError (đệ quy vô hạn)",
+      "In ra 7",
+      "In ra 6",
+      "In ra 4"
+    ],
+    "answerIndex": 0,
+    "explanation": "`f(4)` gọi `f(2)` rồi `f(0)` rồi `f(-2)`..., đi qua và bỏ lỡ điều kiện dừng `n == 1`, dẫn tới đệ quy vô hạn và lỗi `RecursionError`.",
+    "codeLanguage": "python",
+    "testsSkill": "algo.recursion_basics",
+    "difficultyBand": "medium",
+    "difficultyAuthored": 3,
+    "questionType": "debug"
+  },
+  {
+    "stem": "Đoạn mã Python sau gặp lỗi gì?\n\n```python\ns = \"hello\"\ns[0] = \"H\"\nprint(s)\n```",
+    "options": [
+      "In ra Hello",
+      "TypeError: 'str' object does not support item assignment",
+      "IndexError",
+      "ValueError"
+    ],
+    "answerIndex": 1,
+    "explanation": "Chuỗi (`str`) trong Python là kiểu bất biến (immutable), không thể gán lại trực tiếp ký tự qua chỉ số `s[0] = \"H\"`.",
+    "codeLanguage": "python",
+    "testsSkill": "py.string",
+    "difficultyBand": "easy",
+    "difficultyAuthored": 2,
+    "questionType": "debug"
+  },
+  {
+    "stem": "Kết quả in ra của đoạn mã Python sau là gì?\n\n```python\nprint(-2 ** 2, (-2) ** 2)\n```",
+    "options": [
+      "4 4",
+      "-4 -4",
+      "-4 4",
+      "4 -4"
+    ],
+    "answerIndex": 2,
+    "explanation": "Toán tử lũy thừa `**` có độ ưu tiên cao hơn dấu trừ một ngôi `-`. Vì vậy `-2 ** 2` được hiểu là `-(2 ** 2) = -4`, còn `(-2) ** 2 = 4`.",
+    "codeLanguage": "python",
+    "testsSkill": "py.operators",
+    "difficultyBand": "medium",
+    "difficultyAuthored": 3,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Đoạn mã Python sau in ra gì?\n\n```python\nprint(2 ** 3 ** 2)\n```",
+    "options": [
+      "64",
+      "256",
+      "36",
+      "512"
+    ],
+    "answerIndex": 3,
+    "explanation": "Toán tử `**` kết hợp từ phải sang trái: `2 ** (3 ** 2) = 2 ** 9 = 512`, không phải `(2 ** 3) ** 2 = 64`.",
+    "codeLanguage": "python",
+    "testsSkill": "py.operators",
+    "difficultyBand": "medium",
+    "difficultyAuthored": 3,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Kết quả in ra của đoạn mã Python sau là gì?\n\n```python\na = [3, 1, 2]\nb = a.sort()\nprint(b, a)\n```",
+    "options": [
+      "None [1, 2, 3]",
+      "[1, 2, 3] [1, 2, 3]",
+      "[1, 2, 3] [3, 1, 2]",
+      "None [3, 1, 2]"
+    ],
+    "answerIndex": 0,
+    "explanation": "Phương thức `a.sort()` sắp xếp trực tiếp trên list `a` (in-place) và trả về `None`. Nếu muốn tạo list mới đã sắp xếp mà giữ nguyên `a`, cần dùng `sorted(a)`.",
+    "codeLanguage": "python",
+    "testsSkill": "algo.sorting_basics",
+    "difficultyBand": "easy",
+    "difficultyAuthored": 2,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Đoạn mã Python sau in ra gì?\n\n```python\nwords = [\"cat\", \"a\", \"bear\", \"dog\"]\nprint(sorted(words, key=len))\n```",
+    "options": [
+      "['a', 'bear', 'cat', 'dog']",
+      "['a', 'cat', 'dog', 'bear']",
+      "['bear', 'cat', 'dog', 'a']",
+      "['a', 'dog', 'cat', 'bear']"
+    ],
+    "answerIndex": 1,
+    "explanation": "`sorted()` sắp xếp ổn định (Timsort) theo độ dài tăng dần: `'a'` (1), `'cat'` (3), `'dog'` (3), `'bear'` (4); hai từ cùng độ dài giữ nguyên thứ tự ban đầu.",
+    "codeLanguage": "python",
+    "testsSkill": "algo.sorting_basics",
+    "difficultyBand": "easy",
+    "difficultyAuthored": 2,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Kết quả in ra của đoạn mã Python sau là gì?\n\n```python\na = [2, 4, 1, 5]\npref = [0]\nfor x in a:\n    pref.append(pref[-1] + x)\nprint(pref[3] - pref[1])\n```",
+    "options": [
+      "10",
+      "6",
+      "5",
+      "7"
+    ],
+    "answerIndex": 2,
+    "explanation": "Mảng tổng tiền tố `pref` là `[0, 2, 6, 7, 12]`. Hiệu `pref[3] - pref[1] = 7 - 2 = 5`, chính là tổng đoạn `a[1..2] = 4 + 1`.",
+    "codeLanguage": "python",
+    "testsSkill": "algo.prefix_sum",
+    "difficultyBand": "easy",
+    "difficultyAuthored": 2,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Đoạn mã tìm kiếm nhị phân sau có thể bị lỗi gì khi chạy với `arr = [1, 3, 5]`, `target = 5`?\n\n```python\ndef bsearch(arr, target):\n    l, r = 0, len(arr) - 1\n    while l < r:\n        mid = (l + r) // 2\n        if arr[mid] == target:\n            return mid\n        elif arr[mid] < target:\n            l = mid + 1\n        else:\n            r = mid - 1\n    return -1\n```",
+    "options": [
+      "Không có lỗi nào, trả về đúng 2",
+      "Gây IndexError tại arr[mid]",
+      "Vòng lặp vô hạn",
+      "Trả về -1 thay vì 2 vì điều kiện vòng lặp phải là l <= r"
+    ],
+    "answerIndex": 3,
+    "explanation": "Khi `l` tiến tới `2` và `r` là `2`, điều kiện `l < r` sai nên vòng lặp thoát trước khi kiểm tra `arr[2] == 5`, trả về nhầm `-1`.",
+    "codeLanguage": "python",
+    "testsSkill": "algo.binary_search",
+    "difficultyBand": "medium",
+    "difficultyAuthored": 3,
+    "questionType": "debug"
+  },
+  {
+    "stem": "So sánh độ phức tạp thời gian trung bình của phép kiểm tra `x in data` trong hai trường hợp sau:\n\n```python\ndata_list = list(range(n))\ndata_set = set(range(n))\n```",
+    "options": [
+      "Với data_list là O(n), với data_set là O(1)",
+      "Cả hai đều là O(log n)",
+      "Cả hai đều là O(1)",
+      "Với data_list là O(log n), với data_set là O(n)"
+    ],
+    "answerIndex": 0,
+    "explanation": "`list` phải duyệt tuần tự từng phần tử nên `x in data_list` tốn `O(n)`. `set` dùng bảng băm (hash table) nên tra cứu trung bình tốn `O(1)`.",
+    "codeLanguage": "python",
+    "testsSkill": "algo.complexity_estimate",
+    "difficultyBand": "easy",
+    "difficultyAuthored": 2,
+    "questionType": "concept"
+  },
+  {
+    "stem": "Độ phức tạp thời gian tệ nhất của đoạn mã nối chuỗi `n` lần sau là bao nhiêu (với `n` lớn)?\n\n```python\ns = \"\"\nfor i in range(n):\n    s = s + \"a\"\n```",
+    "options": [
+      "O(1)",
+      "O(n^2)",
+      "O(n log n)",
+      "O(n)"
+    ],
+    "answerIndex": 1,
+    "explanation": "Do `str` là bất biến, mỗi lần `s + \"a\"` có thể phải cấp phát và sao chép lại toàn bộ chuỗi hiện có (`1 + 2 + ... + n`), dẫn đến độ phức tạp `O(n^2)` (nên dùng `\".join(...)` để đạt `O(n)`).",
+    "codeLanguage": "python",
+    "testsSkill": "algo.complexity_estimate",
+    "difficultyBand": "medium",
+    "difficultyAuthored": 3,
+    "questionType": "concept"
+  },
+  {
+    "stem": "Kết quả in ra của đoạn mã Python sau là gì?\n\n```python\na = [1, 2, 3]\nb = [1, 2, 3]\nprint(a == b, a is b)\n```",
+    "options": [
+      "True True",
+      "False True",
+      "True False",
+      "False False"
+    ],
+    "answerIndex": 2,
+    "explanation": "`==` so sánh giá trị nội dung (`True`), còn `is` so sánh hai biến có cùng trỏ tới một đối tượng trong bộ nhớ hay không (`False` vì `a` và `b` là hai list riêng biệt).",
+    "codeLanguage": "python",
+    "testsSkill": "py.var_types",
+    "difficultyBand": "easy",
+    "difficultyAuthored": 2,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Đoạn mã Python sau in ra gì?\n\n```python\nx = 15\nif x > 5:\n    print(\"A\", end=\" \")\nelif x > 10:\n    print(\"B\", end=\" \")\nelse:\n    print(\"C\", end=\" \")\n```",
+    "options": [
+      "A B",
+      "A B C",
+      "B",
+      "A"
+    ],
+    "answerIndex": 3,
+    "explanation": "Trong chuỗi `if / elif / else`, ngay khi nhánh đầu tiên `x > 5` đúng, chương trình thực thi nhánh đó (`A`) và bỏ qua toàn bộ các nhánh `elif`, `else` phía sau.",
+    "codeLanguage": "python",
+    "testsSkill": "py.branching",
+    "difficultyBand": "easy",
+    "difficultyAuthored": 2,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Kết quả của đoạn mã Python 3 sau là gì?\n\n```python\nx = 100\na = [x for x in range(3)]\nprint(x)\n```",
+    "options": [
+      "100",
+      "3",
+      "2",
+      "NameError"
+    ],
+    "answerIndex": 0,
+    "explanation": "Trong Python 3, biến lặp `x` bên trong list comprehension có phạm vi riêng, không ghi đè biến `x = 100` ở bên ngoài.",
+    "codeLanguage": "python",
+    "testsSkill": "py.list",
+    "difficultyBand": "medium",
+    "difficultyAuthored": 3,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Đoạn mã Python sau in ra gì?\n\n```python\nx = 100\nfor x in range(3):\n    pass\nprint(x)\n```",
+    "options": [
+      "100",
+      "2",
+      "3",
+      "NameError"
+    ],
+    "answerIndex": 1,
+    "explanation": "Khác với list comprehension, vòng lặp `for` thông thường không tạo phạm vi mới; sau khi duyệt `0, 1, 2`, biến `x` giữ giá trị cuối cùng là `2`.",
+    "codeLanguage": "python",
+    "testsSkill": "py.for_range",
+    "difficultyBand": "easy",
+    "difficultyAuthored": 2,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Kết quả in ra của đoạn mã Python sau là gì?\n\n```python\nfreq = {}\nfor ch in \"abca\":\n    freq[ch] = freq.get(ch, 0) + 1\nprint(freq[\"a\"], len(freq))\n```",
+    "options": [
+      "1 3",
+      "2 4",
+      "2 3",
+      "KeyError"
+    ],
+    "answerIndex": 2,
+    "explanation": "Chuỗi `\"abca\"` có 3 ký tự phân biệt (`a`, `b`, `c`), trong đó `'a'` xuất hiện 2 lần, nên `freq[\"a\"] == 2` và `len(freq) == 3`.",
+    "codeLanguage": "python",
+    "testsSkill": "algo.dict_basics",
+    "difficultyBand": "easy",
+    "difficultyAuthored": 2,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Kết quả in ra màn hình của đoạn mã C++ sau là gì?\n\n```cpp\nint i = 5;\nint a = i++;\nint b = ++i;\ncout << a << \" \" << b << \" \" << i;\n```",
+    "options": [
+      "5 6 6",
+      "5 6 7",
+      "6 7 7",
+      "5 7 7"
+    ],
+    "answerIndex": 3,
+    "explanation": "`i++` (hậu tố) trả về giá trị cũ `5` cho `a` rồi mới tăng `i` lên `6`. Sau đó `++i` (tiền tố) tăng `i` lên `7` rồi mới trả về `7` cho `b`. Kết quả là `5 7 7`.",
+    "codeLanguage": "cpp",
+    "testsSkill": "cpp.op_assign",
+    "difficultyBand": "easy",
+    "difficultyAuthored": 2,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Đoạn mã C++ sau in ra kết quả nào?\n\n```cpp\ncout << 7 / 2 << \" \" << -7 / 2 << \" \" << 7 / 2.0;\n```",
+    "options": [
+      "3 -3 3.5",
+      "3 -4 3.5",
+      "3.5 -3.5 3.5",
+      "3 -3 3"
+    ],
+    "answerIndex": 0,
+    "explanation": "Trong C++, chia hai số nguyên (`int / int`) cắt bỏ phần thập phân về phía 0: `7 / 2 = 3` và `-7 / 2 = -3`. Khi có ít nhất một số thực (`2.0`), phép chia thực cho `3.5`.",
+    "codeLanguage": "cpp",
+    "testsSkill": "cpp.op_arith",
+    "difficultyBand": "easy",
+    "difficultyAuthored": 2,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Vì sao đoạn mã C++ sau có thể in ra giá trị sai (tràn số) dù biến `res` có kiểu `long long`?\n\n```cpp\nint a = 100000, b = 100000;\nlong long res = a * b;\ncout << res;\n```",
+    "options": [
+      "Vì long long chỉ chứa được tối đa 10^9",
+      "Vì phép nhân a * b thực hiện ở kiểu int (bị tràn) trước khi gán sang long long",
+      "Vì cout không in được kiểu long long",
+      "Vì thiếu dấu ; sau cout"
+    ],
+    "answerIndex": 1,
+    "explanation": "`a` và `b` đều là `int`, nên `a * b` được tính bằng số nguyên 32-bit (`10^10` vượt quá `2^31 - 1`), gây tràn số trước khi ép sang `long long`. Cần viết `1LL * a * b`.",
+    "codeLanguage": "cpp",
+    "testsSkill": "cpp.type_num",
+    "difficultyBand": "medium",
+    "difficultyAuthored": 3,
+    "questionType": "debug"
+  },
+  {
+    "stem": "Kết quả in ra của đoạn mã C++ sau là gì?\n\n```cpp\nvoid modify(int x, int &y) {\n    x += 10;\n    y += 10;\n}\nint main() {\n    int a = 5, b = 5;\n    modify(a, b);\n    cout << a << \" \" << b;\n}\n```",
+    "options": [
+      "15 15",
+      "5 5",
+      "5 15",
+      "15 5"
+    ],
+    "answerIndex": 2,
+    "explanation": "`x` truyền theo giá trị (pass-by-value) nên chỉ sửa bản sao; `y` truyền theo tham chiếu (`int &y`) nên sửa trực tiếp biến `b`. Kết quả in ra `5 15`.",
+    "codeLanguage": "cpp",
+    "testsSkill": "cpp.func_ref",
+    "difficultyBand": "easy",
+    "difficultyAuthored": 2,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Đoạn mã C++ sau in ra gì?\n\n```cpp\nint x = 5;\nif (x = 0) {\n    cout << \"Zero\";\n} else {\n    cout << \"Other: \" << x;\n}\n```",
+    "options": [
+      "Zero",
+      "Other: 5",
+      "Lỗi biên dịch",
+      "Other: 0"
+    ],
+    "answerIndex": 3,
+    "explanation": "`x = 0` là phép gán (không phải so sánh `==`), gán `x` thành `0` và trả về giá trị `0` (tương đương `false`). Nhánh `else` chạy và in ra `Other: 0`.",
+    "codeLanguage": "cpp",
+    "testsSkill": "cpp.op_compare",
+    "difficultyBand": "medium",
+    "difficultyAuthored": 3,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Điều kiện `if (1 < x < 5)` trong C++ sai ở đâu khi `x = 10`?\n\n```cpp\nint x = 10;\nif (1 < x < 5) {\n    cout << \"In range\";\n}\n```",
+    "options": [
+      "1 < x cho kết quả true (1), sau đó 1 < 5 vẫn đúng nên in \"In range\"",
+      "Gây lỗi biên dịch vì C++ không cho viết hai dấu <",
+      "So sánh từ phải sang trái thành x < 5 là false",
+      "Không sai, không in gì cả"
+    ],
+    "answerIndex": 0,
+    "explanation": "C++ không xâu chuỗi so sánh như Python. `(1 < 10)` cho `true` (giá trị `1`), rồi `1 < 5` lại là `true`! Phải viết `if (1 < x && x < 5)`.",
+    "codeLanguage": "cpp",
+    "testsSkill": "cpp.op_logic",
+    "difficultyBand": "medium",
+    "difficultyAuthored": 3,
+    "questionType": "debug"
+  },
+  {
+    "stem": "Kết quả in ra của đoạn mã C++ sau là gì?\n\n```cpp\nint x = 3;\nif (x > 10);\n    cout << \"Hello\";\n```",
+    "options": [
+      "Không in gì cả",
+      "Hello",
+      "Lỗi biên dịch",
+      "10"
+    ],
+    "answerIndex": 1,
+    "explanation": "Dấu `;` ngay sau `if (x > 10);` tạo thành một câu lệnh rỗng cho nhánh `if`. Lệnh `cout << \"Hello\";` nằm ngoài `if` nên luôn được thực thi.",
+    "codeLanguage": "cpp",
+    "testsSkill": "cpp.if_basic",
+    "difficultyBand": "easy",
+    "difficultyAuthored": 2,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Đoạn mã C++ sau in ra gì?\n\n```cpp\nint a = 1, b = 0;\nif (a == 0)\n    if (b == 0)\n        cout << \"A\";\nelse\n    cout << \"B\";\n```",
+    "options": [
+      "A",
+      "B",
+      "Không in gì cả",
+      "AB"
+    ],
+    "answerIndex": 2,
+    "explanation": "Quy tắc dangling else trong C++: `else` luôn gắn với `if` gần nhất chưa có `else` (tức `if (b == 0)`). Vì `a == 0` sai ngay từ ngoài, cả khối trong bị bỏ qua và không in gì.",
+    "codeLanguage": "cpp",
+    "testsSkill": "cpp.if_basic",
+    "difficultyBand": "medium",
+    "difficultyAuthored": 3,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Kết quả in ra của đoạn mã C++ sau là gì?\n\n```cpp\nint a = 0, b = 5;\nif (a != 0 && ++b > 5) {\n    cout << \"Yes \";\n}\ncout << b;\n```",
+    "options": [
+      "Yes 6",
+      "6",
+      "Yes 5",
+      "5"
+    ],
+    "answerIndex": 3,
+    "explanation": "Do đánh giá tắt (short-circuit) của `&&`, khi vế trái `a != 0` đã là `false`, vế phải `++b > 5` không được thực thi. Vì vậy `b` vẫn giữ nguyên là `5`.",
+    "codeLanguage": "cpp",
+    "testsSkill": "cpp.op_logic",
+    "difficultyBand": "easy",
+    "difficultyAuthored": 2,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Đoạn mã C++ sau in ra kết quả nào?\n\n```cpp\nint x = 2;\nswitch (x) {\n    case 1: cout << \"1\";\n    case 2: cout << \"2\";\n    case 3: cout << \"3\"; break;\n    default: cout << \"D\";\n}\n```",
+    "options": [
+      "23",
+      "2",
+      "23D",
+      "123"
+    ],
+    "answerIndex": 0,
+    "explanation": "Nhảy vào `case 2` in `2`, nhưng vì thiếu `break;` nên luồng chạy rơi tiếp (fallthrough) xuống `case 3` in `3` rồi mới gặp `break;` và thoát.",
+    "codeLanguage": "cpp",
+    "testsSkill": "cpp.switch",
+    "difficultyBand": "easy",
+    "difficultyAuthored": 2,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Kết quả in ra của đoạn mã C++ sau là gì?\n\n```cpp\nchar c = 'a' + 2;\nint d = '7' - '0';\ncout << c << \" \" << d;\n```",
+    "options": [
+      "a2 7",
+      "c 7",
+      "99 7",
+      "c 55"
+    ],
+    "answerIndex": 1,
+    "explanation": "`'a' + 2` cho mã ASCII của `'c'` (kiểu `char` nên in ra `c`). `'7' - '0'` lấy hiệu mã ASCII hai ký tự số, cho số nguyên `7`.",
+    "codeLanguage": "cpp",
+    "testsSkill": "cpp.type_char",
+    "difficultyBand": "easy",
+    "difficultyAuthored": 2,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Đoạn mã C++ sau in ra gì?\n\n```cpp\nbool ok = (5 > 3);\ncout << ok << \" \" << !ok;\n```",
+    "options": [
+      "true false",
+      "5 0",
+      "1 0",
+      "True False"
+    ],
+    "answerIndex": 2,
+    "explanation": "Mặc định `cout` in giá trị kiểu `bool` dưới dạng số nguyên `1` (cho `true`) và `0` (cho `false`), trừ khi dùng `boolalpha`.",
+    "codeLanguage": "cpp",
+    "testsSkill": "cpp.type_bool",
+    "difficultyBand": "easy",
+    "difficultyAuthored": 2,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Lỗi nào tồn tại trong đoạn mã C++ sau?\n\n```cpp\nint a[5] = {10, 20, 30, 40, 50};\nfor (int i = 0; i <= 5; i++) {\n    cout << a[i] << \" \";\n}\n```",
+    "options": [
+      "Mảng chỉ được khởi tạo 4 phần tử",
+      "Không có lỗi nào",
+      "Vòng lặp for phải dùng ++i thay vì i++",
+      "Truy cập ngoài biên mảng tại a[5] (chỉ số hợp lệ chỉ từ 0 đến 4)"
+    ],
+    "answerIndex": 3,
+    "explanation": "Mảng kích thước `5` có các chỉ số hợp lệ là `0, 1, 2, 3, 4`. Điều kiện `i <= 5` khiến vòng lặp đọc `a[5]` nằm ngoài vùng nhớ của mảng (hành vi không xác định).",
+    "codeLanguage": "cpp",
+    "testsSkill": "cpp.array_basic",
+    "difficultyBand": "easy",
+    "difficultyAuthored": 2,
+    "questionType": "debug"
+  },
+  {
+    "stem": "Phát biểu nào đúng về giá trị ban đầu của mảng `g` và mảng `l` trong đoạn mã C++ sau?\n\n```cpp\nint g[5];\nint main() {\n    int l[5];\n}\n```",
+    "options": [
+      "g được tự động khởi tạo bằng 0, còn l chứa giá trị rác (chưa khởi tạo)",
+      "Cả g và l đều được tự động gán bằng 0",
+      "l được tự động khởi tạo bằng 0, còn g chứa giá trị rác",
+      "Cả hai đều gây lỗi biên dịch"
+    ],
+    "answerIndex": 0,
+    "explanation": "Biến/mảng toàn cục (`g`) được khởi tạo mặc định bằng `0`, còn biến/mảng cục bộ (`l`) không khởi tạo sẽ chứa giá trị rác trong bộ nhớ.",
+    "codeLanguage": "cpp",
+    "testsSkill": "cpp.array_basic",
+    "difficultyBand": "medium",
+    "difficultyAuthored": 3,
+    "questionType": "concept"
+  },
+  {
+    "stem": "Kết quả in ra của đoạn mã C++ sau là gì?\n\n```cpp\nint x = 10;\n{\n    int x = 20;\n    cout << x << \" \";\n}\ncout << x;\n```",
+    "options": [
+      "20 20",
+      "20 10",
+      "10 10",
+      "Lỗi biên dịch vì khai báo trùng tên x"
+    ],
+    "answerIndex": 1,
+    "explanation": "Biến `int x = 20` bên trong khối `{}` che khuất (shadow) biến `x` bên ngoài trong phạm vi khối đó. Ra khỏi khối, `x` bên ngoài vẫn là `10`.",
+    "codeLanguage": "cpp",
+    "testsSkill": "cpp.scope",
+    "difficultyBand": "easy",
+    "difficultyAuthored": 2,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Đoạn mã C++ sau in ra gì?\n\n```cpp\nvoid counter() {\n    static int c = 0;\n    c++;\n    cout << c << \" \";\n}\nint main() {\n    counter(); counter(); counter();\n}\n```",
+    "options": [
+      "1 1 1",
+      "0 1 2",
+      "1 2 3",
+      "Lỗi biên dịch"
+    ],
+    "answerIndex": 2,
+    "explanation": "Biến cục bộ `static` chỉ khởi tạo một lần duy nhất và giữ nguyên giá trị giữa các lần gọi hàm, nên 3 lần gọi in ra `1 2 3`.",
+    "codeLanguage": "cpp",
+    "testsSkill": "cpp.scope",
+    "difficultyBand": "medium",
+    "difficultyAuthored": 3,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Kết quả in ra của đoạn mã C++ sau là gì?\n\n```cpp\nvoid printRev(int n) {\n    if (n == 0) return;\n    cout << n << \" \";\n    printRev(n - 1);\n}\nint main() { printRev(3); }\n```",
+    "options": [
+      "1 2 3",
+      "0 1 2 3",
+      "3 2 1 0",
+      "3 2 1"
+    ],
+    "answerIndex": 3,
+    "explanation": "Lệnh `cout << n` nằm trước lời gọi đệ quy `printRev(n - 1)`, nên in từ `3` giảm dần về `1`; khi `n == 0` thì dừng.",
+    "codeLanguage": "cpp",
+    "testsSkill": "algo.recursion_basics",
+    "difficultyBand": "easy",
+    "difficultyAuthored": 2,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Kết quả in ra của đoạn mã C++ sau là gì?\n\n```cpp\nvoid printAsc(int n) {\n    if (n == 0) return;\n    printAsc(n - 1);\n    cout << n << \" \";\n}\nint main() { printAsc(3); }\n```",
+    "options": [
+      "1 2 3",
+      "3 2 1",
+      "0 1 2 3",
+      "Không in gì cả"
+    ],
+    "answerIndex": 0,
+    "explanation": "Lời gọi đệ quy chạy trước rồi mới `cout << n` khi quay lui từ ngăn xếp, nên các số được in theo thứ tự tăng dần `1 2 3`.",
+    "codeLanguage": "cpp",
+    "testsSkill": "algo.recursion_basics",
+    "difficultyBand": "easy",
+    "difficultyAuthored": 2,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Độ phức tạp thời gian của đoạn mã C++ sau theo `n` là bao nhiêu?\n\n```cpp\nfor (int i = 0; i < n; i++) {\n    for (int j = 1; j < n; j *= 2) {\n        cnt++;\n    }\n}\n```",
+    "options": [
+      "O(n)",
+      "O(n log n)",
+      "O(n^2)",
+      "O(log n)"
+    ],
+    "answerIndex": 1,
+    "explanation": "Vòng ngoài chạy `n` lần. Vòng trong nhân đôi `j` mỗi bước nên chỉ chạy `O(log n)` lần. Tổng độ phức tạp là `O(n log n)`.",
+    "codeLanguage": "cpp",
+    "testsSkill": "algo.complexity_estimate",
+    "difficultyBand": "medium",
+    "difficultyAuthored": 3,
+    "questionType": "concept"
+  },
+  {
+    "stem": "Vòng lặp `while` sau chạy bao nhiêu bước xấp xỉ khi `n = 1024`?\n\n```cpp\nint steps = 0;\nwhile (n > 1) {\n    n /= 2;\n    steps++;\n}\n```",
+    "options": [
+      "1024",
+      "512",
+      "10",
+      "11"
+    ],
+    "answerIndex": 2,
+    "explanation": "Mỗi bước `n` giảm đi một nửa (`1024 -> 512 -> ... -> 1`), tương ứng với `log2(1024) = 10` bước.",
+    "codeLanguage": "cpp",
+    "testsSkill": "cpp.loop_while",
+    "difficultyBand": "easy",
+    "difficultyAuthored": 2,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Chuyện gì có thể xảy ra nếu `s` là chuỗi rỗng `\"\"` trong đoạn mã C++ sau?\n\n```cpp\nstring s = \"\";\nfor (int i = 0; i <= s.length() - 1; i++) {\n    cout << s[i];\n}\n```",
+    "options": [
+      "Vòng lặp không chạy lần nào",
+      "In ra khoảng trắng",
+      "Lỗi biên dịch vì string không có hàm length()",
+      "s.length() - 1 bị tràn số nguyên không dấu (unsigned underflow) thành số rất lớn"
+    ],
+    "answerIndex": 3,
+    "explanation": "`s.length()` trả về kiểu `size_t` (số nguyên không dấu). Khi `s` rỗng, `0 - 1` tràn thành `SIZE_MAX` (rất lớn), khiến vòng lặp chạy vượt biên và gây lỗi bộ nhớ.",
+    "codeLanguage": "cpp",
+    "testsSkill": "cpp.string_ops",
+    "difficultyBand": "medium",
+    "difficultyAuthored": 3,
+    "questionType": "debug"
+  },
+  {
+    "stem": "Kết quả in ra của đoạn mã C++ sau là gì?\n\n```cpp\nstring s = \"abcdef\";\ncout << s.substr(2, 3);\n```",
+    "options": [
+      "cde",
+      "c",
+      "cd",
+      "bcde"
+    ],
+    "answerIndex": 0,
+    "explanation": "Trong C++, `s.substr(pos, len)` lấy từ vị trí `pos = 2` ('c') với **độ dài** `len = 3` ký tự (khác với `[2:3]` trong Python), nên kết quả là `\"cde\"`.",
+    "codeLanguage": "cpp",
+    "testsSkill": "cpp.string_ops",
+    "difficultyBand": "easy",
+    "difficultyAuthored": 2,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Kết quả in ra của đoạn mã C++ sau là gì?\n\n```cpp\nint cnt = 0;\nfor (int i = 0; i < 3; i++) {\n    for (int j = 0; j < 3; j++) {\n        if (j == 1) break;\n        cnt++;\n    }\n}\ncout << cnt;\n```",
+    "options": [
+      "1",
+      "3",
+      "6",
+      "9"
+    ],
+    "answerIndex": 1,
+    "explanation": "Lệnh `break` chỉ thoát khỏi vòng lặp `j` bên trong chứ không thoát vòng `i`. Với mỗi `i` (3 lần), vòng `j` chỉ tăng `cnt` một lần tại `j = 0` rồi dừng tại `j = 1`, nên `cnt = 3`.",
+    "codeLanguage": "cpp",
+    "testsSkill": "cpp.loop_nested",
+    "difficultyBand": "easy",
+    "difficultyAuthored": 2,
+    "questionType": "trace_output"
+  },
+  {
+    "stem": "Trong C++, sau khi đọc số bằng `cin >> n;`, gọi ngay `getline(cin, s);` thường đọc phải chuỗi rỗng. Nguyên nhân là gì?\n\n```cpp\nint n; string s;\ncin >> n;\ngetline(cin, s);\n```",
+    "options": [
+      "getline() không hoạt động với kiểu string",
+      "cin >> n xóa toàn bộ bộ đệm nhập",
+      "cin >> n để lại ký tự xuống dòng '\\n' trong bộ đệm, nên getline() đọc ngay dòng trống đó",
+      "Biến s chưa được cấp phát kích thước"
+    ],
+    "answerIndex": 2,
+    "explanation": "`cin >> n` dừng trước ký tự trắng/`'\\n'` và để lại `'\\n'` trong luồng nhập. `getline()` gặp `'\\n'` ngay lập tức nên kết thúc và trả về chuỗi rỗng; cần dùng `cin.ignore()` trước.",
+    "codeLanguage": "cpp",
+    "testsSkill": "cpp.io_in",
+    "difficultyBand": "medium",
+    "difficultyAuthored": 3,
+    "questionType": "concept"
+  },
+  {
+    "stem": "Kết quả in ra của đoạn mã C++ sau là gì?\n\n```cpp\nint a = 0, b = 1;\ncout << (!a && b) << \" \" << !(a && b);\n```",
+    "options": [
+      "0 0",
+      "1 0",
+      "0 1",
+      "1 1"
+    ],
+    "answerIndex": 3,
+    "explanation": "`!` có độ ưu tiên cao hơn `&&`: `!a && b` là `(!0) && 1 = 1 && 1 = 1`. Còn `!(a && b)` là `!(0 && 1) = !0 = 1`. Cả hai đều in ra `1`.",
+    "codeLanguage": "cpp",
+    "testsSkill": "cpp.op_precedence",
+    "difficultyBand": "easy",
+    "difficultyAuthored": 2,
+    "questionType": "trace_output"
+  }
+]

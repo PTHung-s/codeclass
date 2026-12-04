@@ -1,0 +1,720 @@
+{
+  "schemaVersion": 1,
+  "packId": "23-basic-strings-formatting",
+  "title": "Tầng 1: Xâu ký tự & Chuẩn hóa dữ liệu",
+  "tier": "Tầng 1 — Nền tảng",
+  "description": "10 bài xử lý xâu ký tự cơ bản đến trung bình: chuẩn hóa khoảng trắng & họ tên, đếm từ, thống kê nguyên âm/phụ âm, mã hóa Caesar, kiểm tra anagram, giải mã RLE, chuyển đổi camelCase/snake_case, thống kê tần suất từ và tính giá trị biểu thức số học.",
+  "problemCount": 10,
+  "problems": [
+    {
+      "slug": "cp23-normalize-whitespace-case",
+      "title": "Chuẩn hóa họ tên và khoảng trắng",
+      "shortDescription": "Xóa khoảng trắng thừa và viết hoa chữ cái đầu mỗi từ (Title Case) cho $T$ dòng xâu.",
+      "statement": "Cho $T$ dòng văn bản, mỗi dòng gồm các từ chỉ chứa chữ cái tiếng Anh (`'a'..'z'`, `'A'..'Z'`) và các khoảng trắng (`' '`).\n\nHãy **chuẩn hóa** từng dòng theo quy tắc sau:\n1. Loại bỏ toàn bộ khoảng trắng ở đầu và cuối dòng.\n2. Giữa hai từ liên tiếp chỉ giữ lại **đúng 1 khoảng trắng**.\n3. Với mỗi từ, viết hoa chữ cái đầu tiên và viết thường toàn bộ các chữ cái còn lại (Title Case).\n\n### Dữ liệu vào\n- Dòng đầu tiên chứa số nguyên dương $T$ ($1 \\le T \\le 100$).\n- $T$ dòng tiếp theo, mỗi dòng là một xâu $S$ ($1 \\le |S| \\le 1000$, có ít nhất một chữ cái).\n\n### Dữ liệu ra\n- Gồm $T$ dòng, mỗi dòng in ra xâu đã được chuẩn hóa.\n\n### Ràng buộc\n- $1 \\le T \\le 100$, $1 \\le |S| \\le 1000$.\n\n### Giải thích ví dụ\n- `\"   ngUYen   vAn   aN  \"` sau khi bỏ khoảng trắng thừa và chuẩn hóa từng từ trở thành `\"Nguyen Van An\"`.",
+      "difficulty": "easy",
+      "estimatedTime": 10,
+      "skillId": "cpp.string_basic",
+      "tags": [
+        "xâu",
+        "chuẩn hóa",
+        "tầng 1"
+      ],
+      "sampleInput": "3\n   ngUYen   vAn   aN  \n  tRAN   thi   bICH\nle   hoang   nam   ",
+      "sampleOutput": "Nguyen Van An\nTran Thi Bich\nLe Hoang Nam",
+      "requirementsText": "Time: 1s\nMemory: 256MB\nNguồn: CodeClass CP Pack — Xâu ký tự & Chuẩn hóa\nĐộ phức tạp kỳ vọng: O(sum(|S|)).",
+      "hints": "**Gợi ý 1:** Tách xâu theo khoảng trắng để thu được danh sách các từ (trong Python dùng `line.split()`, trong C++ dùng `stringstream`).\n\n**Gợi ý 2:** Với mỗi từ `w`, biến `w[0]` thành chữ hoa và các ký tự từ `w[1]` trở đi thành chữ thường.\n\n**Gợi ý 3:** Nối các từ đã chuẩn hóa bằng đúng một ký tự `' '`.",
+      "teacherSolution": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    int T;\n    if (!(cin >> T)) return 0;\n    string line;\n    getline(cin, line);\n    while (T--) {\n        getline(cin, line);\n        stringstream ss(line);\n        string word;\n        bool first = true;\n        while (ss >> word) {\n            for (size_t i = 0; i < word.size(); ++i) {\n                unsigned char ch = static_cast<unsigned char>(word[i]);\n                if (i == 0) word[i] = static_cast<char>(toupper(ch));\n                else word[i] = static_cast<char>(tolower(ch));\n            }\n            if (!first) cout << ' ';\n            cout << word;\n            first = false;\n        }\n        cout << '\\n';\n    }\n    return 0;\n}\n/* === CODECLASS_PYTHON_SOLUTION === */\nimport sys\n\n\ndef solve() -> None:\n    lines = sys.stdin.read().splitlines()\n    if not lines:\n        return\n    t = int(lines[0].strip())\n    out = []\n    for i in range(1, t + 1):\n        line = lines[i] if i < len(lines) else \"\"\n        words = line.split()\n        norm = [w[0].upper() + w[1:].lower() for w in words]\n        out.append(\" \".join(norm))\n    sys.stdout.write(\"\\n\".join(out) + \"\\n\")\n\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "testCases": [
+        {
+          "input": "3\n   ngUYen   vAn   aN  \n  tRAN   thi   bICH\nle   hoang   nam   \n",
+          "output": "Nguyen Van An\nTran Thi Bich\nLe Hoang Nam",
+          "hidden": false
+        },
+        {
+          "input": "2\n  a  B  c  \n   CODECLASS   vietNAM  \n",
+          "output": "A B C\nCodeclass Vietnam",
+          "hidden": false
+        },
+        {
+          "input": "4\nA\n   z   \n  xY  zW \n    hello    \n",
+          "output": "A\nZ\nXy Zw\nHello",
+          "hidden": true
+        },
+        {
+          "input": "3\n  mot   hai  ba  \n  nguyen   van   A\n   PHAM  MINH   TUAN   \n",
+          "output": "Mot Hai Ba\nNguyen Van A\nPham Minh Tuan",
+          "hidden": true
+        },
+        {
+          "input": "3\n  alpha   BETA   gamma  \n   x   y   z   \n  singleword  \n",
+          "output": "Alpha Beta Gamma\nX Y Z\nSingleword",
+          "hidden": true
+        },
+        {
+          "input": "14\n  nmUGBSOH  cI   oaExk WIXIib   \n  pBiruiEiNK   XlJT     ZZXNn    QBWTlAYXUa XBXieOvR     \n   WZHI  YnFiqJB \n    cop  gtthME    ReGIfdcI    WDyjPwHI am    Zbil     Fc    UiemZJU  MEGs  \nasR   WpttcFzA     IjzDUaMGA    FHqdfuBc  \nTwoz    jnyDRo brGafQix     s d  dvBse    pYiWxVSeba  tmPGrBZGXh     iRtZmHvtbv    MBxoM  \n JaqJfn   jIVx P     Scwhxzf tNUHs  Oq    puvxaZho \n   j jxMQDjSV    RsHT     UWU   TXlQUiggXy    Z   BxJaY SFuCDv     \n  SsCD   DLQfefX   RjZN HPzdZI  iZqJfw   tG   vXzocdfYe   IZC    rWyAx zxxwNxLQc  ZDzxOOTMB   \n  EGk     CGChsufHWh    edt \n   uaWv RtfB     ONCC OFdbPY    bmSjoayfGs  LnTMe     XVnoBQ  \n  KDBlWKEerN     nfwuCkXUBj \n  Okcd   \n  IgWs     qsZsHjt    esnR    KIrcJTh  jExpvvIihf    kutQGh    GXKfVtU     KYkkSBy  GZ  VUuoAVPJ     \n",
+          "output": "Nmugbsoh Ci Oaexk Wixiib\nPbiruieink Xljt Zzxnn Qbwtlayxua Xbxieovr\nWzhi Ynfiqjb\nCop Gtthme Regifdci Wdyjpwhi Am Zbil Fc Uiemzju Megs\nAsr Wpttcfza Ijzduamga Fhqdfubc\nTwoz Jnydro Brgafqix S D Dvbse Pyiwxvseba Tmpgrbzgxh Irtzmhvtbv Mbxom\nJaqjfn Jivx P Scwhxzf Tnuhs Oq Puvxazho\nJ Jxmqdjsv Rsht Uwu Txlquiggxy Z Bxjay Sfucdv\nSscd Dlqfefx Rjzn Hpzdzi Izqjfw Tg Vxzocdfye Izc Rwyax Zxxwnxlqc Zdzxootmb\nEgk Cgchsufhwh Edt\nUawv Rtfb Oncc Ofdbpy Bmsjoayfgs Lntme Xvnobq\nKdblwkeern Nfwuckxubj\nOkcd\nIgws Qszshjt Esnr Kircjth Jexpvviihf Kutqgh Gxkfvtu Kykksby Gz Vuuoavpj",
+          "hidden": true
+        },
+        {
+          "input": "13\n    nWwv Yt  iKxL \n    WpY    IbIxDFq   hrFVrhNnuc     AjNZpaH IkISvL  WUfq   \n eJoNLagX XnOFHEN    mmbBRLq     TdwHlBJjZQ  h    YjlqiOvuU   EivA    RuJ  SJXaYcm     awudMmfUhg   \nipXIgTtEta   PRtJpAk     rDIqXGvB     Sxm   BVwMQXTzh     LaKUeT    kpP aHbhcjXX   eemdXAL  pcV  cPbWgQ     GprLkju \ngFBr O   XqsKSJF     q  z \n    GGpVDT GodEPYUKbv oWsl     RBMoXQy G wM   TNS     ULv    ZqI  \n    u   R    MntDRTJgv    JX    uXRACamBSF     sjJEiD   ma F    MJFUsGS  \n    dPIahkWOv e  \n   PxgZEi  pz    gTR     WyREvl    \nOgDcBLYAYn RVYNMDLFC     FnoITLhWJy  JTjJ     bbqXDqb LDVmhu  Q     kCBfhL    AZuF    Izs     jlvdJSlSqz   \n jfSHgycnx  paFpg  mDPepPEbo \n   wZTNES  gtEsvPlgS  CARimJA  FaX yTPFAUUl VsepyYFNL     D    O aknHfNY qWRbuoy    hklBBy \nASUQI  MCHyrXf NCN     SkuFJBmUDN    kpPIX    RM  TJZo    RYsFMaVZ     QeIeDrXCz  H   jURT bfxxkf  \n",
+          "output": "Nwwv Yt Ikxl\nWpy Ibixdfq Hrfvrhnnuc Ajnzpah Ikisvl Wufq\nEjonlagx Xnofhen Mmbbrlq Tdwhlbjjzq H Yjlqiovuu Eiva Ruj Sjxaycm Awudmmfuhg\nIpxigtteta Prtjpak Rdiqxgvb Sxm Bvwmqxtzh Lakuet Kpp Ahbhcjxx Eemdxal Pcv Cpbwgq Gprlkju\nGfbr O Xqsksjf Q Z\nGgpvdt Godepyukbv Owsl Rbmoxqy G Wm Tns Ulv Zqi\nU R Mntdrtjgv Jx Uxracambsf Sjjeid Ma F Mjfusgs\nDpiahkwov E\nPxgzei Pz Gtr Wyrevl\nOgdcblyayn Rvynmdlfc Fnoitlhwjy Jtjj Bbqxdqb Ldvmhu Q Kcbfhl Azuf Izs Jlvdjslsqz\nJfshgycnx Pafpg Mdpeppebo\nWztnes Gtesvplgs Carimja Fax Ytpfauul Vsepyyfnl D O Aknhfny Qwrbuoy Hklbby\nAsuqi Mchyrxf Ncn Skufjbmudn Kppix Rm Tjzo Rysfmavz Qeiedrxcz H Jurt Bfxxkf",
+          "hidden": true
+        },
+        {
+          "input": "17\n H  bsehWmix    yPndM     \n    vdx ZVoqWlv   aDFAQShp  fmKgigW  TNDvVMvyS  \n    Z pdqeqkI OYKSPScz    mpCE  xonxagcLu   nJM     DbBEa    \ninN GIXG  iVo    e   BxXZGJUM  PiXs \n gYaGhDVA  vcmvZIpSC     \nyekAREa   UdVIPWPUZA  Ws OILD   MMGKFeSOQ   WjNt    PXT  nO     ID  rcX   m     \n   MBRR    WJxTmSlZu   Gc nqHePvSwiF \n   oXn    XKelmNytN    p DPOeusK     \nWfCtzsV tYEMnqBI  Kt PVxH ULdG   \neuMMjt   ZlgL     XN     iALHeIgUEE     \n  WCvBth \n    fq OYZOxPWFGU    YjjMPSc    kfDwqDmQ   t    KQwEjJM  SLrVYRWJ mNYA    YbdfBDXsfG    \nAZGbgvc     T   kevZKQrJ    JEsDHf ZzlGR  XYlHtw D     \n    UrCcU    PTcT     l  Tyru   ARo    \n yhgt ZTVZsa nLKqcUrJ   \n   YW     bm mjQAXZn ojsaRF   MpbhRwOp    ofiwNKt   LONqAS     \n GoeaavAa     DblNc   WA zRTsKBsuN     RubPxqNW     \n",
+          "output": "H Bsehwmix Ypndm\nVdx Zvoqwlv Adfaqshp Fmkgigw Tndvvmvys\nZ Pdqeqki Oykspscz Mpce Xonxagclu Njm Dbbea\nInn Gixg Ivo E Bxxzgjum Pixs\nGyaghdva Vcmvzipsc\nYekarea Udvipwpuza Ws Oild Mmgkfesoq Wjnt Pxt No Id Rcx M\nMbrr Wjxtmslzu Gc Nqhepvswif\nOxn Xkelmnytn P Dpoeusk\nWfctzsv Tyemnqbi Kt Pvxh Uldg\nEummjt Zlgl Xn Ialheiguee\nWcvbth\nFq Oyzoxpwfgu Yjjmpsc Kfdwqdmq T Kqwejjm Slrvyrwj Mnya Ybdfbdxsfg\nAzgbgvc T Kevzkqrj Jesdhf Zzlgr Xylhtw D\nUrccu Ptct L Tyru Aro\nYhgt Ztvzsa Nlkqcurj\nYw Bm Mjqaxzn Ojsarf Mpbhrwop Ofiwnkt Lonqas\nGoeaavaa Dblnc Wa Zrtskbsun Rubpxqnw",
+          "hidden": true
+        },
+        {
+          "input": "11\nRbOFzQv  YYBmI     kKXKuMAO  bmZxvJ  xuQ \n  HEDRZHQw    sKwwWTMT D    fxrPIgbid   LkZqbY    RUc   CB    \n    WcAEt    \n   o    TbNnlBMDsb     KSx  f ynGM VvjnlOtTp  \n UgxGAYjE     CRT    BqTT     J    W   fWWTKV   c   \ncHcvhQXcd  c   XwwpKf WqR    \n AxFvknYNJi  rXzz    lBy    w   z  GbL    nIhftG    BztyWXqCqY   ukLNLvg  CeyNwlihkw  a vbWSLnTgL  \n    TqF  WlOd    i   MZoYycHs uLxsppa  EFc     owjWU wiGQ     niXm    FH     hkwDpDz R  \n    bjDfRvQ  UtThsxYLU   G   QUdVoj   gvViyCP     ZSset     a   GHx   HbMyUGa     ISwwPgKZzT  AvLYThO     \nhOxAX   JmAhJMNX   EmpxofgEPe     dOLAG   b     yBnXHXSdRj    Rzp   M     hM    Biem   XaIBOjWTXC \n   Sllx x     BWSUDbhvkO     VWWOSIUI  nak dqY     mDUuwDBTU   hdLGMO   xQ q     f    Jdb \n",
+          "output": "Rbofzqv Yybmi Kkxkumao Bmzxvj Xuq\nHedrzhqw Skwwwtmt D Fxrpigbid Lkzqby Ruc Cb\nWcaet\nO Tbnnlbmdsb Ksx F Yngm Vvjnlottp\nUgxgayje Crt Bqtt J W Fwwtkv C\nChcvhqxcd C Xwwpkf Wqr\nAxfvknynji Rxzz Lby W Z Gbl Nihftg Bztywxqcqy Uklnlvg Ceynwlihkw A Vbwslntgl\nTqf Wlod I Mzoyychs Ulxsppa Efc Owjwu Wigq Nixm Fh Hkwdpdz R\nBjdfrvq Utthsxylu G Qudvoj Gvviycp Zsset A Ghx Hbmyuga Iswwpgkzzt Avlytho\nHoxax Jmahjmnx Empxofgepe Dolag B Ybnxhxsdrj Rzp M Hm Biem Xaibojwtxc\nSllx X Bwsudbhvko Vwwosiui Nak Dqy Mduuwdbtu Hdlgmo Xq Q F Jdb",
+          "hidden": true
+        },
+        {
+          "input": "7\n    aulO EE   esJAfH  WyVCXaoV  r  pBR TKTic  zEQhp    BqOhHEbG  Jmbo     \n   sV    IeuIN  QC  viSBfCaczU  tKeJST     NyUYlDh  FSzZz \n    gXD wspTs   MX    CCKOCCJaD   YTornrXrne \n  F    HFVfG    P     \n m \n fhhmryMR   MCO     hg   vUoCauSov   dHaQDBWoeN    fqCESQUQPY  qyBw    \n  Kd    \n",
+          "output": "Aulo Ee Esjafh Wyvcxaov R Pbr Tktic Zeqhp Bqohhebg Jmbo\nSv Ieuin Qc Visbfcaczu Tkejst Nyuyldh Fszzz\nGxd Wspts Mx Cckoccjad Ytornrxrne\nF Hfvfg P\nM\nFhhmrymr Mco Hg Vuocausov Dhaqdbwoen Fqcesquqpy Qybw\nKd",
+          "hidden": true
+        }
+      ]
+    },
+    {
+      "slug": "cp23-word-count-longest",
+      "title": "Đếm từ và tìm từ dài nhất",
+      "shortDescription": "Đếm số lượng từ và tìm từ có độ dài lớn nhất trên mỗi dòng văn bản.",
+      "statement": "Cho $T$ dòng văn bản, mỗi dòng gồm các từ (là dãy liên tiếp các ký tự khác khoảng trắng, chỉ gồm chữ cái và chữ số) cách nhau bởi một hoặc nhiều khoảng trắng.\n\nVới mỗi dòng, hãy cho biết:\n1. Tổng số từ xuất hiện trên dòng đó.\n2. Từ có độ dài lớn nhất. Nếu có nhiều từ cùng đạt độ dài lớn nhất, hãy chọn **từ xuất hiện đầu tiên**.\n\n### Dữ liệu vào\n- Dòng đầu tiên chứa số nguyên dương $T$ ($1 \\le T \\le 100$).\n- $T$ dòng tiếp theo, mỗi dòng là một xâu $S$ ($1 \\le |S| \\le 1000$, có ít nhất 1 từ).\n\n### Dữ liệu ra\n- Gồm $T$ dòng, mỗi dòng in ra số nguyên là số lượng từ và từ dài nhất, cách nhau bởi một khoảng trắng.\n\n### Ràng buộc\n- $1 \\le T \\le 100$, $1 \\le |S| \\le 1000$.\n\n### Giải thích ví dụ\n- Dòng `\"lap trinh thi dau\"` có `4` từ, từ dài nhất đầu tiên là `\"trinh\"` (độ dài 5).",
+      "difficulty": "easy",
+      "estimatedTime": 10,
+      "skillId": "py.string",
+      "tags": [
+        "xâu",
+        "đếm từ",
+        "tầng 1"
+      ],
+      "sampleInput": "3\nlap trinh thi dau\n  python   va   cpp  \ncodeclass",
+      "sampleOutput": "4 trinh\n3 python\n1 codeclass",
+      "requirementsText": "Time: 1s\nMemory: 256MB\nNguồn: CodeClass CP Pack — Xâu ký tự & Chuẩn hóa\nĐộ phức tạp kỳ vọng: O(sum(|S|)).",
+      "hints": "**Gợi ý 1:** Tách dòng thành danh sách các từ.\n\n**Gợi ý 2:** Duyệt từ trái sang phải, chỉ cập nhật từ dài nhất khi `len(w) > len(best)` (dấu `>` nghiêm ngặt giúp giữ lại từ đầu tiên khi bằng độ dài).",
+      "teacherSolution": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    int T;\n    if (!(cin >> T)) return 0;\n    string line;\n    getline(cin, line);\n    while (T--) {\n        getline(cin, line);\n        stringstream ss(line);\n        string word, best;\n        int cnt = 0;\n        while (ss >> word) {\n            cnt++;\n            if (word.size() > best.size()) {\n                best = word;\n            }\n        }\n        cout << cnt << ' ' << best << '\\n';\n    }\n    return 0;\n}\n/* === CODECLASS_PYTHON_SOLUTION === */\nimport sys\n\n\ndef solve() -> None:\n    lines = sys.stdin.read().splitlines()\n    if not lines:\n        return\n    t = int(lines[0].strip())\n    out = []\n    for i in range(1, t + 1):\n        line = lines[i] if i < len(lines) else \"\"\n        words = line.split()\n        best = \"\"\n        for w in words:\n            if len(w) > len(best):\n                best = w\n        out.append(f\"{len(words)} {best}\")\n    sys.stdout.write(\"\\n\".join(out) + \"\\n\")\n\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "testCases": [
+        {
+          "input": "3\nlap trinh thi dau\n  python   va   cpp  \ncodeclass\n",
+          "output": "4 trinh\n3 python\n1 codeclass",
+          "hidden": false
+        },
+        {
+          "input": "2\nmot hai ba bon\n  abc   def   ghi  \n",
+          "output": "4 mot\n3 abc",
+          "hidden": false
+        },
+        {
+          "input": "4\nx\na bb ccc\nddd cc b a\n  hello   world  2026  \n",
+          "output": "1 x\n3 ccc\n4 ddd\n3 hello",
+          "hidden": true
+        },
+        {
+          "input": "3\n  first   second   third   fourth  \n  same   size   word   here  \n  longestwordhere   a   b  \n",
+          "output": "4 second\n4 same\n3 longestwordhere",
+          "hidden": true
+        },
+        {
+          "input": "7\nsQypgF   jKh9Ix \n FCYMIo    6L zp0vvGTg  GNWwykq28mg diwxKPqCtpp    DS3jGtI    4  lo9 Zg2WE  y2NJd    dABS9Ek 2hqY0 6UDdzRdzs5G   IYAYNj  4TdUKIrM0QPKPg    69MGnyvK   \n  grh   i9sBMYaWS0ipV6R    hMCsDh9I   Uk7PWts   P9bKHO8z    N   6    b 45in5M6a    x5raCPw41cfq 4dE9V5jUzzaki   8iyM4ex   rSaT    gkxi3dpUOFlV7m  l0lhIy1D7Y93 PSw w rDKCdcEverUPq7H  ASJn3k    MrAH\n   3Bdw04eVE   Er483jedy G3Gaz2YJB   e9 hB2xZdl7Mm  RxnJJ  \n  WLQM  c2q2Cazt8aJR    p  2  Yn3PAdLUruu  LuzpX10    ZU gKmdgBDhaen    0DeeYsS  tQ4Um   OrGGOHfyZ2    7Vx44rftVPAQi  uKPdvKX0Yd   qAgep4jnbfnm   BFCPM3DC9Ivugs   U8IBnCxxWgVJkbw  SyWrLn8zhs \n9 HDevh79ZBvSkMzk  zfLJm1Fgcho  30072lvkxKZa12  MCA9ypZL 2md4yzQnY   RbNmmxsPj1cYElm  sYk8eenX XTVoYORkPIYWzBz O4aq IuiB72vPQKK    oQ   vPG9sxMB   PO6eBbUE34ThHx    X7TDvXD mLNYR5lbHR31F RLJyeCMsu46  FEotsYMOCGKx   jsb   4xQcWw  \n   9rFlq6yipRy cqH2O \n",
+          "output": "2 sQypgF\n16 4TdUKIrM0QPKPg\n20 i9sBMYaWS0ipV6R\n6 hB2xZdl7Mm\n17 U8IBnCxxWgVJkbw\n20 HDevh79ZBvSkMzk\n2 9rFlq6yipRy",
+          "hidden": true
+        },
+        {
+          "input": "23\n Cxg8    lI2W0713   LzQBo6bawZ   LeRoPbguUXolUo3  Q   iOC  PIM5DQ6G   6  dZEh2a    JYQIUWWr \nGpOUxDYK5  jzCHuh   B s8riNFwP1TB9Qh2   jYQdNtTLd8 MGarGr8CKD   l py8Gv9PM WiLkv    QEAeElcZC    7O02VBfs   HDeAsEPPhpgBKBh K3v   ONQoeOU  sHkV4hTYwl6  3nX4zG1TTp   \n tRirfeYlt   ZcbPslegTwFS   G7e4J1uuH3  6YKF12C3e6VYI9    YDy1sNvz87jF81a  IiIshC8VYNEJNQj  lW WAEYZ7ZwVPlK1Ud    wTaGVHorBqQdk VgS   2J6H4kpcqp   0Dtj  z691WwZEChTdSXO   rSd vwV EUsgLc  nA   CxQnGgj8NjdW    F7RUFfSGEyoaJNY\n  a5Si8ofMqpUWhoD  ifvo    DrCEI5   W   8ictBJ60fBx03  DXCI  o6hUM00smFw  94Xf FyUeOZi2aTuUoR   8uNgn8  \n  w6tIYFTy    JLwQnxpJ  IF2hqyy   XK  1UxYtABGUA1eYz ttPjsXJPN9  Rq0n3   9M  bwJfw0   svXMy  \n   9HU4lcS8V79s 0lNLaQO7    BYS5U x0akPW   vT6DH372E7fYy63  WL  ACaBT1sC28Q3   loqS8x  cCKHUf   VVzk   l   8    WUgmbBt0 AHucmTE51Wp od3xJTAhOqAN4    gvxJSqAQ0hyJb   \neBiNIt7NbeDS  X   zGqe7mcZCWSwB  VSKT4899C1   IP4Gg7ucGYrnln jfZ1YeHri 8fSim7AgULF9fo    4j0EKn00hzbI AtR9kO  EDAVNR trDmm  dK10oizxo bETCc0G \n   8JUI  Atrq    YPev5N  Kspu726  M8uMPdh0F  QqG   e51c7awkO    QhPc    u8666jDhXWo    Mono8igE   \nKtFNUqxa  gcdN0K5   U49nZUS86T   r    9PDm9iHWJ    nf    DoZCi3VRlZY7  ef59pxF   tQcfOZd7i\n  bhyDOVHQPs5    K  3Ovq6Hq00x8Mqg   lbKNAFOY   UEao7pjTHqmfI   uu9k2  AWY  mgAIzIwvMuw80   UuWtsuTfcV2 TfapNr    t   RNNObFEjc    tmrpCOGFDg HbWslORwwLRNZ    Ot   \n   PUXewir7 Ywsb4U9YTG  NnP5vXU0e fZ1VCT  YnGmHKoxCMBwjc \n  b   6OA7w3sm  gPA4YHkbNcdOaPQ   4XNKG2BnV lNaQfPKQ2s0kum    yrV8k69ZBOIocD   uRYMCkdLx  QW6oXUVABnOl  \n  T VuDlAhWvf 51k    hcvk1Sii8 3b4Z4XqgIA7Af   o9ZJZ4uoCHZ op1hJPerVI  unrLvHxSpA9   t7Stm08sgzNpbKJ  HuEl   z3w8gA  SW7vOC0XMieUsq lgnSOMtLrpIE QDsw7L   N56yWmYBCU   \n  RcRJTki5KHq  JkzDax4  VLQtQAQVfOz9 zXI4sBc2a9eHk   J K0VMiHzAvW3osKS   YCmRUAE    i4JWcdF5FH    gM7rHL6a8ew  nWSPHXs EDmmacwlcIJ ydraRUKacFDyq9V    TGU4xutnYFaAW\n  M   qlhHzW3CBPs    ZVhRGBsizlWBB5  Md06tOMeNqFvph    l79QtJKniwuo    PaOL9c    8ndz2    0yp0gMN   7tzi0UYxr   dAsts19RBfW SzmM7aUrcYo pOUrpkRKGI6 w0BCQ4hV4HI hIe5    7VQ7tNA5f9XI   IS3n   ZEDXcBwOZcHD  Xwt8CR7Leyhnua BH7HRvLQF \nzAwjCI67GGAD4 rlCFn7Y  wUMs  MB15w  IR3  UBa5ISOjoPsPj8p    AervSZtyZq  nBRA5e   Nd2a 0pFy7kW270Bq   nCxSBIx  QwEIHcMA8a W99   cW8ofG    VChf\n DKZtK   Mr   t9D1    2XV   fqnB6FPA0uB   MVPTn   qOtVZR8   FD4bp  1Qh gPCjptG  Spv5Je  zCC19JkLqgTsh\n   QLvhDC 2   \n  Lk2Bhg1jz9wnxsT    Iphnn    9j  zV3OAD1Ic   n8Y961lNF8Oj   U9Yq0QwGcmQxG r   ZccG K    C5TM7B  oL8N8Nsrn4b9iT   \n  ISvX6nWyC3xoyw    vAqdC4v 3oSqXBNVvEzGr4h GFjiLDUPs CAb   ZRPdiUZN   fWmepZ    TYiKBJWVlhD   W2FLvUHpENEy 1M4   CJTiY3x    SBpzEt LgSSIXxvBoUJaW  W9fnUK  \n rtT2Nx   xXkUV   sROH7KPJMfwCst   eGwMo8iDuOJGt  88k  a4JRgc4qxcg x lsPsH7wP   Csqqke   zp9blLSPix7Cjb    5MM   c7mTl  3    UXgG q2Br1p  yUwVUrK   r2Nm  \n   70Ic2  Ed71AYeFt3v    PD   rc0   l8Stw   EplOHQc    9CwORia    0XQx8WzXIJ  goFlRT    e3vvisdmO6ex   \nlCjwGSDY68Kqij  rhgzEuMzn   FxoqsCLmUN    Z139  xG4Ois   9IbphFa   DZ5   1jZ 4d  9cBNkAEMPqLvvp   DqOB3Wk   IXI    HtiUU411L  Frqhkp1iXDLwa   tKMeuZ5uDT  \n",
+          "output": "10 LeRoPbguUXolUo3\n16 s8riNFwP1TB9Qh2\n19 YDy1sNvz87jF81a\n10 a5Si8ofMqpUWhoD\n10 1UxYtABGUA1eYz\n16 vT6DH372E7fYy63\n13 IP4Gg7ucGYrnln\n10 u8666jDhXWo\n9 DoZCi3VRlZY7\n15 3Ovq6Hq00x8Mqg\n5 YnGmHKoxCMBwjc\n8 gPA4YHkbNcdOaPQ\n15 t7Stm08sgzNpbKJ\n13 K0VMiHzAvW3osKS\n19 ZVhRGBsizlWBB5\n15 UBa5ISOjoPsPj8p\n12 zCC19JkLqgTsh\n2 QLvhDC\n11 Lk2Bhg1jz9wnxsT\n14 3oSqXBNVvEzGr4h\n17 sROH7KPJMfwCst\n10 e3vvisdmO6ex\n15 lCjwGSDY68Kqij",
+          "hidden": true
+        },
+        {
+          "input": "8\ntk54 5x96  dyf   kCBgWUrY85yTE F\n CeyxDmGgm  3oZ6WhG T9CDfkvq  WwAjIVEKpou2i4    K1GS1RKHv   2Noltj6VjjPWCAx 0D  qw2ruC3  n04wp6    vThb2kQz  EABKeWs    1uEcwaGCIuIs   vO5C2FunkMYBTZ6  g4jVHlHetrx0936    FF   NZCK3    girn0OaRy0\n d    R0tS0Lr aPh6jPJdSxmM   S3ZXM4bPRH  tLsEfnoS3Ba3mD   FVv0nG0P4t    AKR    28CSAZ70WGZ    pTzt153foMnUBNC   4 R mSwM780xqhBJ carq0   dK6UB  \ne TjOu   CeBR6VXfihLGC5q   Fg8JSsTqLsslyme s\n8AF6u00xwze    z   42aRfQTAO2Xs    jBdbOnyzDsC2   WJ945z   SkO    YaqoJSxP1gGL8    1PBSoeTM   F07Dyw   r7DL2SW2Fga  z   IdrsY1QfnGzHJwM    lo  G0zq   HjBtAi9iKYjXWS 38hMhB5 3PO  Ve36OK0 0N2OzUJ pzHz   \n   veiB8Mnbwi  v8 dUV4aammQ   qa1ZnA4o 8EueWwS0 P    hVfCy24f  J6Z  Dn7Dt2PxU6 \n   mRZsN9t6lb3CT   jlWwvbDJQqx5rT   nC0oMaP0cnl  rzb2I7   \n  SHnEJsIye   bdggVjzz    Vgw6VvM JD19UjlaUxx6 FYzIUiNahut1n    iAv96Gz   sxxqVw3lb B  r56qMcm    OVW  wCbhnE9  \n",
+          "output": "5 kCBgWUrY85yTE\n17 2Noltj6VjjPWCAx\n14 pTzt153foMnUBNC\n5 CeBR6VXfihLGC5q\n20 IdrsY1QfnGzHJwM\n9 veiB8Mnbwi\n4 jlWwvbDJQqx5rT\n11 FYzIUiNahut1n",
+          "hidden": true
+        },
+        {
+          "input": "5\n  D2Hmqcz16M wshIcnrq1rASB9    LDQGW  EAEp2   qPRxFPVUl1yXfy   xv    1k    4DGziT5KHC    002LjgT58 Sg8mN   RRdGCsfxvz8e0C  ci47NwU   \n  OXcTR9T4PDg    VBdd7qUF3WgEy  U1Aa   \n   fE7He0NekzwWNW   xtYLTnL15   liFRJbxbuljc  Bhs1WGDR0V9Q Jj4YH  4X3kCwBrh    Z08RMt    6A  nJMHyHFA  TptXR    NN8A    3SXIlHfhdVP  uY   qYNwjx0    y   ZTC3QFGNq7 PQFeK    o1aA89w5M    2ofCkhmsO2RYD \n   9JsqOwQ   0yxv9q9Xa2 jx   47sMIxgRt4p4E    lDn7zQREyO 8lc z LJYcAOm23  8l6n  jFSR 4   SrgndfQx55U9  atZ3Z3mxq6hb   MFN GBJM PFLsUYX23d8SO  \n qfA8B   sE2bJ    6xOjoY3Ex    UJ   kZcU6e   mkOqPT   upyko0T2BYIU    vnL6v    e2lAs3IA1Qz6   s60pRb9JpoRFWG  wQqGsspn    rSlU3hWc QPliDxd   eAd5RfLYT   Gzs5BbL6PbW  Mu VyJq\n",
+          "output": "12 wshIcnrq1rASB9\n3 VBdd7qUF3WgEy\n19 fE7He0NekzwWNW\n16 47sMIxgRt4p4E\n17 s60pRb9JpoRFWG",
+          "hidden": true
+        },
+        {
+          "input": "17\n  R2at  lM78dzJl8utS  aJZDh9M    5uQkiDes    ePViu8R7   cJqvEQ4Jl    OrEmiRXEb4CM    FGa6  ko2itOFufYR SnYE7fpgwP    X H1EJa L6oPDKVfA    1CqEj5Bg8u   PFG7aC3  qAyiYAqrqk \n7k A  ePgjnOVZ \n VLeb8mk1 FCrrf16vKs7wINZ   dLSAq  R l MRVs iNiR6dZg   RhfC4CjxxLeJ5G   3HP2o9WXyvUC1Q    XurSA7M27DG3n7b QCfYS5z  p1ELRa2U1IB Np  FnAVKcdy6c47BJt  \nAzV0cdK \n  mdWVTfbg    iDDMVLvw \nO8 \n 1TDFOj1Pfa0 YocqdXfNvplzx2    0LZ8Ovon  RvSqRkU   zkYBNiZyDnP   p1ok9 a   wgRzhh  RW    GXN3cR5 TA4xvR78  NH5ZsUuVQy LTpybq9gDa5wfWD   d7b8KIVHr In54FqttNNdg5hD    68qzFz6  XT    ddMltIeDFZBHR \nlZ8   nJwu   C1Gg XH2umGqXMcopVX    c w6CQ9MLxZfZO8EM q9r YdeQ4ifvlWG4J  fcrP 6DMx    HO1vna35byUmhRB  Jz11sZe1  34hADDSfXyxD    xaiGXqHU nEIPLrDX2  d   H8KiJLTEVHRQcxS  xdKT6du    dEH7Lqq0Jdwk  LdfLDmdW35g\n   ocSsXLBzleCKQw7   VQ   J   au1gru5mZV3sW0  \n RrhalSU0J  NQFmM  P  Frg1k4EGz    QUnrb   kj2Jeogviiux   B4IUawosb  yz3IVaZR3\n sQ3ib07FP5J  es764la1Suj5d  ldUTS7   I28y\nCcRB8    vVgVprLOErmEPrz    kgy1ZEMN7  FlYqw2rNj Li7G5xZqyqxzZ qsT    ZibUaK   Rtc 68LpgZct  k  hVjKXR65I    AgqqzVNykfe WHHBucuV 56ywNmdIRfO5RLI   TzYH   a8NOZji7EOYTAa \n  F    XzmvFtq858sQ5i hv89ZHU7hBqyq7   tHr  ay8WsrcQo1a   \n   ik  ilUMhSWFCdaF4e    E9gAIUugNcaN    KNVt   5uZHC5frxHFh80x SDaJCkFfXCgj   XVAFTxLwPH    1TbADvlma5sj 7WDnDFc9mXl   S1dteRYhV    7eLgVpJ  EqI82    F1 1uXl  KkFwGJGfb    gxEH0T0    QbL94ggGzg3 nLx7tacEtfc   lO6FOANBIQ  \nKPb\ne0AG3p0d72   SSnEH  dTAlzIjKt  FaP 73TRtEXL IL9DWUeh qZk2Ik  \n   G  15fTyyQnz U2C  oVipj9f4xG 3  Q9xK  Ugil   PwqCae   Dq20bdyaWB3gi   7g  A8IFxPMLkZcO    AZRZ   YZaKwyMBtrYx  YeKtYZyPjcQckB    wJBXM BSll \n",
+          "output": "16 lM78dzJl8utS\n3 ePgjnOVZ\n14 FCrrf16vKs7wINZ\n1 AzV0cdK\n2 mdWVTfbg\n1 O8\n18 LTpybq9gDa5wfWD\n20 w6CQ9MLxZfZO8EM\n4 ocSsXLBzleCKQw7\n8 kj2Jeogviiux\n4 es764la1Suj5d\n16 vVgVprLOErmEPrz\n5 XzmvFtq858sQ5i\n19 5uZHC5frxHFh80x\n1 KPb\n7 e0AG3p0d72\n16 YeKtYZyPjcQckB",
+          "hidden": true
+        },
+        {
+          "input": "10\n   kpIt4qXpPsgVAk y6lI0Sc r1cEFgTl0    nfqzUTDkvx75G  Ei0V1E  TmX   \nnWpAT20    SncogE 4  cYFFCKnRauDf   Yu L4q  6vStIaIix xF3dNOC52ILPB   2xHThK  HMJQRSo O1SeyvBHAu    EUoCCkt \n  7cv36v    tkBmeIU  cyA0xM  sLLrQ    4J   \n  NlcCS9uLp nM19  923L    Ck1hNf  IJTVLU3wPk  8PXLi    6pjxnYLyF Q O7    mGf4R  \n 0c1miWlpTAbjPUY   7UQX8RigFTRG  4WSaq   ux nOO379Sd  a Z1X 2IARQGf2C6 FTjRfvEkW  C   fspXdxgw3    FrXu9myheZoWd  nH  GH5ewn2ghvlOjSz    w  CnN5J3vAP3Figj LXT6N0UGoA9   9ivoQ   \n   TxvwNA1ced0K   2X8TbS95T72c7 7mrxGB6pzha574y  e5dIeWVf0yM0kkL    aBDrP    z8tze   sGSkjKfJasv   I6zsU0cuxG   FP95Ypr    2dimYN2o0B1k0  x4Flk  YVSdGm4\n BgFfCjv   Hmc7qAfSupZjr8Q   RM7F1pOtx9 FSb84    wUHV    7nca6TjB9k \n  6mVkBYhNWIy2C   xIAKEQn    tJr  5bOaxLOfX8Y  M1x3WJYLXYG riS  BXuyVKyL 3pmRDAPBE\nG8p9Tb7kpIsE J7vw 8IBLxdj \n   HR70bAohJwZzl  2ePRLSVuxNi   YET7Oyf0y   8Iyr1Z   pbTMxrsxC    MjbFndO    1SJC5  u  we55mx  g4l4B 5  mrS   vuLtM12vCoH  DfOJJPU6  j6dfHPp4    G5uAg1N9   \n",
+          "output": "6 kpIt4qXpPsgVAk\n12 xF3dNOC52ILPB\n5 tkBmeIU\n10 IJTVLU3wPk\n18 0c1miWlpTAbjPUY\n12 7mrxGB6pzha574y\n6 Hmc7qAfSupZjr8Q\n8 6mVkBYhNWIy2C\n3 G8p9Tb7kpIsE\n16 HR70bAohJwZzl",
+          "hidden": true
+        }
+      ]
+    },
+    {
+      "slug": "cp23-vowel-consonant-digits-stats",
+      "title": "Thống kê nguyên âm, phụ âm và chữ số",
+      "shortDescription": "Đếm số nguyên âm, phụ âm, chữ số và ký tự khác trong mỗi dòng xâu.",
+      "statement": "Cho $T$ dòng xâu ký tự $S$ (có thể chứa chữ cái tiếng Anh, chữ số, khoảng trắng và dấu câu).\n\nVới mỗi dòng, hãy thống kê 4 giá trị:\n1. Số lượng **nguyên âm** (`a, e, i, o, u`, không phân biệt hoa thường).\n2. Số lượng **phụ âm** (các chữ cái tiếng Anh còn lại).\n3. Số lượng **chữ số** (`0` đến `9`).\n4. Số lượng **ký tự khác** (khoảng trắng, dấu câu, ký hiệu đặc biệt).\n\n### Dữ liệu vào\n- Dòng đầu tiên chứa số nguyên dương $T$ ($1 \\le T \\le 100$).\n- $T$ dòng tiếp theo, mỗi dòng chứa xâu $S$ ($1 \\le |S| \\le 1000$).\n\n### Dữ liệu ra\n- Gồm $T$ dòng, mỗi dòng in ra 4 số nguyên theo đúng thứ tự: `nguyên_âm phụ_âm chữ_số ký_tự_khác`.\n\n### Ràng buộc\n- $1 \\le T \\le 100$, $1 \\le |S| \\le 1000$.\n\n### Giải thích ví dụ\n- `\"Hello World 2026!\"` có 3 nguyên âm (`e, o, o`), 7 phụ âm (`H, l, l, W, r, l, d`), 4 chữ số (`2, 0, 2, 6`) và 3 ký tự khác (2 khoảng trắng và `!`).",
+      "difficulty": "easy",
+      "estimatedTime": 10,
+      "skillId": "cpp.string_basic",
+      "tags": [
+        "xâu",
+        "thống kê",
+        "tầng 1"
+      ],
+      "sampleInput": "3\nHello World 2026!\naeiouAEIOU\n12345 @#$%",
+      "sampleOutput": "3 7 4 3\n10 0 0 0\n0 0 5 5",
+      "requirementsText": "Time: 1s\nMemory: 256MB\nNguồn: CodeClass CP Pack — Xâu ký tự & Chuẩn hóa\nĐộ phức tạp kỳ vọng: O(sum(|S|)).",
+      "hints": "**Gợi ý 1:** Duyệt từng ký tự `ch` trong xâu.\n\n**Gợi ý 2:** Kiểm tra lần lượt: nếu là chữ số (`0..9`), nếu là chữ cái (chuyển về chữ thường rồi kiểm tra thuộc `{a, e, i, o, u}` hay không), còn lại tăng biến đếm ký tự khác.",
+      "teacherSolution": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    int T;\n    if (!(cin >> T)) return 0;\n    string line;\n    getline(cin, line);\n    while (T--) {\n        getline(cin, line);\n        int vowels = 0, consonants = 0, digits = 0, others = 0;\n        for (unsigned char uc : line) {\n            char c = static_cast<char>(uc);\n            if (isdigit(uc)) {\n                digits++;\n            } else if (isalpha(uc)) {\n                char lo = static_cast<char>(tolower(uc));\n                if (lo == 'a' || lo == 'e' || lo == 'i' || lo == 'o' || lo == 'u') {\n                    vowels++;\n                } else {\n                    consonants++;\n                }\n            } else {\n                others++;\n            }\n        }\n        cout << vowels << ' ' << consonants << ' ' << digits << ' ' << others << '\\n';\n    }\n    return 0;\n}\n/* === CODECLASS_PYTHON_SOLUTION === */\nimport sys\n\n\ndef solve() -> None:\n    lines = sys.stdin.read().splitlines()\n    if not lines:\n        return\n    t = int(lines[0].strip())\n    vowel_set = set(\"aeiouAEIOU\")\n    out = []\n    for i in range(1, t + 1):\n        line = lines[i] if i < len(lines) else \"\"\n        v = c = d = o = 0\n        for ch in line:\n            if \"0\" <= ch <= \"9\":\n                d += 1\n            elif (\"a\" <= ch <= \"z\") or (\"A\" <= ch <= \"Z\"):\n                if ch in vowel_set:\n                    v += 1\n                else:\n                    c += 1\n            else:\n                o += 1\n        out.append(f\"{v} {c} {d} {o}\")\n    sys.stdout.write(\"\\n\".join(out) + \"\\n\")\n\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "testCases": [
+        {
+          "input": "3\nHello World 2026!\naeiouAEIOU\n12345 @#$%\n",
+          "output": "3 7 4 3\n10 0 0 0\n0 0 5 5",
+          "hidden": false
+        },
+        {
+          "input": "2\nCodeClass CP!\n   \n",
+          "output": "3 8 0 2\n0 0 0 3",
+          "hidden": false
+        },
+        {
+          "input": "4\na\nz\n0\n!\n",
+          "output": "1 0 0 0\n0 1 0 0\n0 0 1 0\n0 0 0 1",
+          "hidden": true
+        },
+        {
+          "input": "3\nThe quick brown fox jumps over 13 lazy dogs.\nABCDEFGHIJKLMNOPQRSTUVWXYZ\n0123456789.,;:!?\n",
+          "output": "10 23 2 9\n5 21 0 0\n0 0 10 6",
+          "hidden": true
+        },
+        {
+          "input": "8\nJlZN-r+A\n) pF;e4Q+&%@Ra@OvyIf&M).\n5V 3* jhuIgaUXifOe-u0eu;OO$mdjrT8=3j9rJjT#B0W^6LPT*fp#UWg%oYwkX,ohgR\n6Z=Of_B7;O^L5w*7EME+;ci0)v6pkgvvu!wV+Q8ZnrL!Yn&Nxly-!wg5&Y_) \n =nmX;Qt$@uoFw;_$1ia;ijJHmbHz\nEdBL!\nTF+0Y$L&XYmOfpDiX4ie7gZPqtV:s,,XcsiDBQHQ1%jg)CZ!Ydml1iO7YN*d^u:I#aPNvuvY%YPD85\n@xn+:7dannBs+rS2E-DHGjyspk#XiIF%DL\n",
+          "output": "1 5 0 2\n4 8 1 11\n15 32 8 13\n6 29 8 18\n5 14 1 9\n1 3 0 1\n11 45 8 14\n4 21 2 7",
+          "hidden": true
+        },
+        {
+          "input": "13\nLgnU%QAKna2(NMo-j2lo%8MTxmk$BDmL+bQ#.EsEls6ClQYQ2G37S(--jXHby9RIDgI=NR2;F\nBxC UjBVJ866+lYcj&=1.zkb.\n(Z2jD tmCAX;=w4t5AptBWYA^JE(nTgP#qUId4\nr=6vzKH%E8LUNCy KeA8wpumLXC_iueT5oXzVw-3FfYp:vZ4%dU3,*6qT9 ug=yypgJTN=DD\nNX&#NrJr_-HWk9gr%ywNKFd8BE++lC2Z4oyxQ&mgJsfWgqB3-Iml=y4f14sj9X+2KNq\nTisS0SW-0*1*HnQHzCE1K)Yaj(ue+JyOYGjmInt+o!x8Nb-ktCDk_p)Qz Ic;YH%YM3B!6&p18\n@D=KrDBBKIC,Acb8d2k4F-*v^AC$3o8v5vO%MWfB7lo,(tqzLhjy)N)1%0.C;X&d48s^K;\n2IYPQL$j7:FSwUvLYRu2dyLX.MXAiQdh6(C3AEodQUoEjKXD1j:Mf6a#*HQy8s JD:AeiN,#@Y\n!7%$ksEQcq_twPnUn&fR(Sb0PSoaFyiLKhYYqncDfZN\nfD(9CW9af^@9lerD-D3Il9do@s #fS^E$s\noQxr#Uicrta;LHU#,s&E)#;@bv5$%D=,lG_:ZBnSu@\noo* Ma0UbkNvZ60_THt:#+a=BIJAV_Hp+iluC!tTjKmM2X8t1bPBx7WClO7,Gt#Zv8xVUNdki$^E \nZd,v^5l%^6Qom(-b=pdQkat\n",
+          "output": "9 42 9 13\n1 14 4 6\n6 21 4 7\n11 40 9 12\n3 43 10 11\n9 40 9 16\n6 35 11 18\n15 39 8 12\n5 30 2 6\n5 15 5 9\n7 18 1 16\n13 40 9 15\n2 12 2 7",
+          "hidden": true
+        },
+        {
+          "input": "21\n@9^Mao2wHUr&Our$*Ds&=q D31vT@.-TKsvtnR.$ 15qH4(TxVapHLFy:hNWVV,M.ViPN-c;\nZaK.frRWv4aXr:zZws46lu\nWd,\nsW+8q RmNPW&SHf+J,xs;LL-n5X\nvQkSg%+J*D;(n\n$;&9CgBmpWe,dzd39+%4J%xy3N9S,hx*N$fyl2+Kft_6;pc*Y:s;XHv\nBFI&Nk8I+Bltu=-jO*lbHb9uA^9VAgUoI0@b9J$HIm= R+A8vg1pp^kfRuQ\nE;G&D1y8PM0D:s,gEmt=\n1-ufV-:jgelJZsWV2k*M,rqv+fZ11:7&fT_3#m\nlS= X c&jpZ7c*_2:u\n&1!-E&:@IUs=@8L*U.*3o,t^9$LACgI,wMccU,9!u:$v33KZp()_Ir_ga2i79CTz2lL::8YgQN%$vrke\n08Nzo#B,%IE,HrW@jiUq G#:yzVfx3CQK&6@!w3f1okpLr:72B61IqP5SYWzEdw\nQh%=d(&x4aFF.SI:74f$aX8p6 JXnBGo0Ol9i1Rapr^^!^.X)GZvdA7vDGq3T^Mko@xR0M9d\nN^*gg,t7\ne(*=Vpm6lOT:q$ijxCdw&k5\n(@z TP30yuQD0ib,z1d-2ys9yJlI\ntFcdYbuAGC&bI#mz7cAFK\nIe8f(Nh(3AL:VG8;ORKDSXL9At*Qyggpa5cL)lcax*j%7Zcx\n2D9zf:MJ.r*vfVx=tFYFA22awyf9!TsBD_.rrWZ\n4d57jj35XmW\njd6KJ#eB=eV0Jz#FN!cj6n$xr=$p0L6\n",
+          "output": "7 38 7 20\n3 14 3 2\n0 2 0 1\n0 18 2 7\n0 8 0 5\n1 30 8 16\n13 27 7 12\n2 10 3 5\n2 20 6 10\n1 8 2 7\n13 28 12 27\n8 32 11 12\n9 35 12 16\n0 4 1 3\n3 12 2 6\n3 14 6 5\n4 14 1 2\n7 27 6 8\n2 25 5 7\n0 6 5 0\n2 17 5 7",
+          "hidden": true
+        },
+        {
+          "input": "10\nBb=3BtF#ncr*YBz(pFFeE&-c^TF*$PR818*n f(Qp,ns4egr%$TA@)0B-aESGC_P#*IiWlwA+mzm\n@ME#oS%0q2WKqxU!hHffVUcbc53\n;)G*)MCgqeFcnlrow;i,Z1vFJS%96zYu7Eb%*A4\nZqe;Gp !oct_Esi3=JY;o*&c-%DV4RTsPGgeoH(chPpoJBt,lz M+u2UT5I)IIqsGKe:sFh0eN\n1epvES98LCSkN%w(ew6O*#TizcjJXKSxco9e-9ZHZlYmaf-a%2)8K;QhLLPMBByd6C)zwa\nft Tt*uZ^5@2:QS19d2r#Ti:uzjPcvVSt\nd.YNC;RKK+\n^fPOI.3&Q8bW:2R%p0J7jytWwp7@eQz%4a;nNZdpGk*sG YQMorq^MoA$XUd)Z6V:B&-1\n&Et9p\n5mv@lk_c3nB&S7ARcFm%p#0rg-^6=TptK!pL6^-+9CFIO(&O5epr^bn:tO)X!3+!piN(y\n",
+          "output": "9 39 6 22\n4 15 4 4\n6 19 5 9\n15 38 5 16\n10 41 9 10\n3 18 5 7\n0 7 0 3\n8 36 9 16\n1 2 1 1\n7 32 9 21",
+          "hidden": true
+        },
+        {
+          "input": "12\nu#jIC^KJ\nL#x8ff1lviHWq^M_7o1=75E0aemKw19wd Uw98kG3DUKz4fVLJLUR@rhrhI$d^,!1\n%f4C.&\nvVmLJ$0YyX^)E-G0M,b;Sv&7;W&f\n-$(w&2HQ5#RX&Jd aIBvN40sB-\n,96L@5eMF*7;L4-Pdh0ZGMtMz.fMHJJR(YhS,d2OMxTPPrh9 ZubizD#KGj0!$\nA7nE(c A&sRK6E7ngjCk(FBCjl_JU!ugS^Uf,!dP;;O=ZHQi;&WC_w OxH:*WOj\nGF9WwDi )+m&HlD9p;fXl1BoZ0zUrWrN wOR_yd4.#z3eiIYJ0xm msXFJH-s2USp_sl\n.rFLeUc(.LZdUGlq!P!J-&zxW;i:sNT%co@P3,ew%X,@zI-__)N#5m4TjR!jME0\niqn-ur0c=z =\nlx\n^znDtAJQ5M#@FF 9=NXLfL*tke$hT7#=LxiZ0%9t2qg!e1ooz:%\n",
+          "output": "2 4 0 2\n9 32 14 10\n0 2 1 3\n1 15 3 9\n2 12 4 8\n4 37 9 12\n11 31 3 18\n8 40 8 12\n8 30 4 21\n2 5 1 4\n0 2 0 0\n6 25 7 13",
+          "hidden": true
+        },
+        {
+          "input": "15\n5sxp\n l1@ NPW5N\nzb6lTmP*w9WLm11#!l5i.g-9wipr.vnpfIfo3  I1P;WjlY9S8SJMH^7v$*r-D%sY=R$7k IU5\nlkVrN-*sALDL_tJnLvp1kK9@Ef:tUyE$v:RUeB3 #woh\n!Wm;n-\n3whAirFGWPQW)Hba.VwkgIzO;$.^x.=_qCL%l(JNHk:nlD8NL$gye5HRz,F@A^:3Ao+MGt*HeEIFL\nCGTy,.G(T5:Mc#M^9mG\n_G_7h=,f$4T0HhDPI KOT,Wd)+iD&xO-)qVK:7aDUIXQdKblK*xu9\n^&Ri0hs4TE_izkC@.7Xcy0mjJ+DQlhfrmq4ztvm IOTFHPc^2(_$:p^Q@!E7b,E8n#(8-$G\nTp+8O39Ln PMikRq&Sz@uE13Yp 7be,+rMYs3D6a+!bYoBnb5\n+sha$y2.zY)Xv;=M9pbbNC:6zLd@OZF$kfFN0LT2F=nBiont(D;q%v\nLa^F_dms$Tcl%b+kdw+0os7k%l@F*1i\n((j5RzP#8hKMUhpZIt%BY!$N\nS1chDbVRklShkqEJt!6.x\n73ZPn(42 sb=uD*gI-BmSNpY!qBO\n",
+          "output": "0 3 1 0\n0 5 2 3\n7 37 13 17\n7 25 3 9\n0 3 0 3\n12 42 4 19\n0 11 2 6\n8 26 5 14\n7 35 9 20\n7 24 9 9\n4 32 5 13\n3 16 3 9\n2 14 2 6\n1 16 2 2\n3 15 4 6",
+          "hidden": true
+        }
+      ]
+    },
+    {
+      "slug": "cp23-caesar-cipher-shift",
+      "title": "Mã hóa và giải mã dịch vòng Caesar",
+      "shortDescription": "Thực hiện mã hóa (dịch phải $K$ bước) hoặc giải mã (dịch trái $K$ bước) trên bảng chữ cái tiếng Anh.",
+      "statement": "Mật mã Caesar dịch chuyển mỗi chữ cái tiếng Anh trong thông điệp đi $K$ vị trí theo vòng tròn bảng chữ cái (26 chữ cái).\n\nCho $T$ truy vấn, mỗi truy vấn gồm chế độ (`E` là mã hóa — dịch sang phải $K$ bước; `D` là giải mã — dịch sang trái $K$ bước), số nguyên không âm $K$, và một dòng văn bản $S$.\n\nQuy tắc biến đổi:\n- Chỉ dịch chuyển các chữ cái tiếng Anh `'a'..'z'` và `'A'..'Z'`, giữ nguyên kiểu chữ hoa/thường.\n- Các ký tự không phải chữ cái (khoảng trắng, chữ số, dấu câu) giữ nguyên.\n\n### Dữ liệu vào\n- Dòng đầu tiên chứa số nguyên dương $T$ ($1 \\le T \\le 100$).\n- Tiếp theo là $T$ bộ test, mỗi bộ test gồm 2 dòng:\n  - Dòng 1: ký tự `E` hoặc `D` và số nguyên $K$ ($0 \\le K \\le 10^9$).\n  - Dòng 2: xâu văn bản $S$ ($1 \\le |S| \\le 1000$).\n\n### Dữ liệu ra\n- Gồm $T$ dòng, mỗi dòng in ra xâu kết quả tương ứng.\n\n### Ràng buộc\n- $1 \\le T \\le 100$, $0 \\le K \\le 10^9$, $1 \\le |S| \\le 1000$.\n\n### Giải thích ví dụ\n- `E 3` với `\"Hello, World! 2026\"` cho ra `\"Khoor, Zruog! 2026\"`. Dịch ngược `D 3` trên kết quả sẽ thu lại xâu ban đầu.",
+      "difficulty": "easy",
+      "estimatedTime": 12,
+      "skillId": "cpp.string_ops",
+      "tags": [
+        "xâu",
+        "mã hóa",
+        "tầng 1"
+      ],
+      "sampleInput": "3\nE 3\nHello, World! 2026\nD 3\nKhoor, Zruog! 2026\nE 26\nAbc Xyz",
+      "sampleOutput": "Khoor, Zruog! 2026\nHello, World! 2026\nAbc Xyz",
+      "requirementsText": "Time: 1s\nMemory: 256MB\nNguồn: CodeClass CP Pack — Xâu ký tự & Chuẩn hóa\nĐộ phức tạp kỳ vọng: O(sum(|S|)).",
+      "hints": "**Gợi ý 1:** Vì bảng chữ cái có 26 ký tự, ta lấy `shift = K % 26`.\n\n**Gợi ý 2:** Nếu chế độ là `'D'` (dịch trái), ta có thể quy về dịch phải `shift = (26 - shift) % 26` để dùng chung một công thức `(pos + shift) % 26`.",
+      "teacherSolution": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    int T;\n    if (!(cin >> T)) return 0;\n    while (T--) {\n        char mode;\n        long long k;\n        cin >> mode >> k;\n        string line;\n        getline(cin, line); // consume rest of line (space or newline)\n        getline(cin, line);\n        int shift = static_cast<int>(k % 26);\n        if (mode == 'D') shift = (26 - shift) % 26;\n        for (char &ch : line) {\n            if (ch >= 'a' && ch <= 'z') {\n                ch = static_cast<char>('a' + (ch - 'a' + shift) % 26);\n            } else if (ch >= 'A' && ch <= 'Z') {\n                ch = static_cast<char>('A' + (ch - 'A' + shift) % 26);\n            }\n        }\n        cout << line << '\\n';\n    }\n    return 0;\n}\n/* === CODECLASS_PYTHON_SOLUTION === */\nimport sys\n\n\ndef solve() -> None:\n    lines = sys.stdin.read().splitlines()\n    if not lines:\n        return\n    t = int(lines[0].strip())\n    out = []\n    idx = 1\n    for _ in range(t):\n        parts = lines[idx].split()\n        mode = parts[0]\n        k = int(parts[1])\n        text = lines[idx + 1] if idx + 1 < len(lines) else \"\"\n        idx += 2\n        shift = k % 26\n        if mode == \"D\":\n            shift = (26 - shift) % 26\n        res = []\n        for ch in text:\n            if \"a\" <= ch <= \"z\":\n                res.append(chr(97 + (ord(ch) - 97 + shift) % 26))\n            elif \"A\" <= ch <= \"Z\":\n                res.append(chr(65 + (ord(ch) - 65 + shift) % 26))\n            else:\n                res.append(ch)\n        out.append(\"\".join(res))\n    sys.stdout.write(\"\\n\".join(out) + \"\\n\")\n\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "testCases": [
+        {
+          "input": "3\nE 3\nHello, World! 2026\nD 3\nKhoor, Zruog! 2026\nE 26\nAbc Xyz\n",
+          "output": "Khoor, Zruog! 2026\nHello, World! 2026\nAbc Xyz",
+          "hidden": false
+        },
+        {
+          "input": "2\nE 1\nxyz XYZ\nD 5\nFgh 123!\n",
+          "output": "yza YZA\nAbc 123!",
+          "hidden": false
+        },
+        {
+          "input": "4\nE 0\nNo Change!\nD 0\nStill Same 99\nE 1000000000\nBig Shift\nD 1000000000\nNus Etuft\n",
+          "output": "No Change!\nStill Same 99\nNus Eturf\nBig Shith",
+          "hidden": true
+        },
+        {
+          "input": "15\nD 521685560\nwi1D\nD 636737323\n7B?pxrIQQvG.YF7zsl2\nE 53551946\nN5QcMKxeP KFwos4VGfATs82s6McU?a52\nE 235177383\nprU\nE 357370181\nYM.EMrO0JxbzMIy6,WiTRWeePQf8di?4s4eUCBtXbKT.1R\nD 927586507\nVLHnCREM9Rb d!Qw4Y\nD 205202799\nry.spTC5LJz1BP\nD 325415428\nzGqS!ofWnz\nD 468543972\nkh-UB60-e.0WrVrdnM,UQ6ESOA5pRP-\nE 439737195\njWeer4pKItHHO8RFEgRSiFu1D!sih34g3DiFlrfc\nE 111663305\n-kU7yYVagGAUNAN o u-x!aPlgl-xg01d1PsMR-6zCka0zuO,sFVtHOe,,?\nE 98236019\n?.EMmErqWPlhy4iWz2X9\nD 620344191\nmq8DPPWcx3fTF4Z,yraUXVKS?zq9BK52LdVgpH ymvrrRG0AL56\nE 49315683\neMT.oz1us3vx1O3Jpgky8Fa,pC4K0?ckNH\nD 499934493\nrGr8p0TFCFH,pb?CEz60 AEvLx6Y\n",
+          "output": "qc1X\n7A?owqHPPuF.XE7yrk2\nT5WiSQdkV QLcuy4BMlGZy82y6SiA?g52\noqT\nXL.DLqN0IwayLHx6,VhSQVddOPe8ch?4r4dTBAsWaJS.1Q\nSIEkZOBJ9Oy a!Nt4V\nip.jgKT5CAq1SG\nzGqS!ofWnz\nkh-UB60-e.0WrVrdnM,UQ6ESOA5pRP-\nkXffs4qLJuIIP8SGFhSTjGv1E!tji34h3EjGmsgd\n-xH7lLIntTNHANA b h-k!nCyty-kt01q1CfZE-6mPxn0mhB,fSIgUBr,,?\n?.PXxPcbHAwsj4tHk2I9\nnr8EQQXdy3gUG4A,zsbVYWLT?ar9CL52MeWhqI znwssSH0BM56\nfNU.pa1vt3wy1P3Kqhlz8Gb,qD4L0?dlOI\nyNy8w0AMJMO,wi?JLg60 HLcSe6F",
+          "hidden": true
+        },
+        {
+          "input": "5\nE 2347963\n2WFe7lU5bWY JRtonF E0AcuNT 2T-DRkswM8UrqNbzBor.RBwbQeK\nE 719424795\nRZvt ?Kze,hd!II8b-\nD 650249011\nTx6i?xg XZFGOo1emveOU8\nD 597783998\n9k\nD 189902362\nm-QZvtKI-d34kt241l89VjbUZ,vK\n",
+          "output": "2DMl7sB5iDF QYavuM L0HjbUA 2A-KYrzdT8ByxUigIvy.YIdiXlR\nCKge ?Vkp,so!TT8m-\nKo6z?ox OQWXFf1vdmvFL8\n9e\nm-QZvtKI-d34kt241l89VjbUZ,vK",
+          "hidden": true
+        },
+        {
+          "input": "18\nE 426414215\n7Ct11CNeTGeRK!?CdrYrj9dW9NZ\nE 859222168\nHZisUFNkhzrndYq3U6o 6CSrNSvmzvSWR1\nD 495502943\n0,Fk?lPtAAKBAC.rdL5bQyaLF\nE 374098706\n0P4,qntfxjO8i95mO41YxK nt!l6OceWhJUR\nE 876371841\nmhyep7nOi\nD 222739908\nOHXbGpG??QtSqS1MU2DK55unl8!n0Jh6WAyeSozHvWVweXMDk\nD 246079866\nzB\nE 896523506\n6! 9UeILM!?6CWcc?7Vu9UHiK\nE 573101650\nbTHC9pt-qB!XRxSH4DV1qbW.x.a7yfSGeURBMt5wPF3\nD 389135447\nU9P 6?YotNuNScOUWVxc\nD 692166219\nNtKGkzrfw.!hl3oY5YTMe\nD 789354408\nt,!ELfCf\nD 121878465\nzGv,YInZc-6v6zDRa.sraiwG2S9GKXoK\nD 734122188\n58ZmGB28Nj W9HZBzWHgu7RI!-RJ5e3y-cLzrFbH0u,fG2B3ZWi \nD 473416850\njeSzsUx.ZyRwhpFRwq20K?D\nE 267498987\n1wkTp!oxpUeaVH9DFo!e7boCobUIm32agnZ,PeRCngNHaX?lxKtNyK9qKJ\nD 998894805\nW? 4ctYl2cCeDoBt1IKs87\nE 79370933\nJ-yazzT\n",
+          "output": "7Vm11VGxMZxKD!?VwkRkc9wP9GS\nTLueGRZwtldzpKc3G6a 6OEdZEhylhEID1\n0,Sx?yCgNNXONP.eqY5oDlnYS\n0J4,khnzrdI8c95gI41SrE hn!f6IwyQbDOL\ntoflw7uVp\nATJnSbS??CfEcE1YG2PW55gzx8!z0Vt6IMkqEalThIHiqJYPw\ntV\n6! 9CmQTU!?6KEkk?7Dc9CPqS\nfXLG9tx-uF!BVbWL4HZ1ufA.b.e7cjWKiYVFQx5aTJ3\nV9Q 6?ZpuOvOTdPVXWyd\nWcTPtiaof.!qu3xH5HCVn\nv,!GNhEh\nsZo,RBgSv-6o6sWKt.lktbpZ2L9ZDQhD\n58FsMH28Tp C9NFHfCNma7XO!-XP5k3e-iRfxLhN0a,lM2H3FCo \nzuIpiKn.PoHmxfVHmg20A?T\n1lzIe!dmeJtpKW9SUd!t7qdRdqJXb32pvcO,EtGRcvCWpM?amZiCnZ9fZY\nX? 4duZm2dDfEpCu1JLt87\nO-dfeeY",
+          "hidden": true
+        },
+        {
+          "input": "5\nE 205831753\n1uNY1Eq4hBngq\nE 212428928\nDnEG1zoazY4WqhjFvshbA48W1bg,g4X,\nE 483960575\nZsR3Ghuif2gJGbGfEeHVzLaQnaaGSpKWD7Lzt6plDistHaAXhsjvMk\nD 36100522\n1!R16X-QB2Pa\nE 896170674\nLg9X1,5OpyLDg0u9 woNUPbRP4!Yad6,4xhg?!\n",
+          "output": "1rKV1Bn4eYkdn\nNxOQ1jykjI4GartPfcrlK48G1lq,q4H,\nGzY3Nobpm2nQNiNmLlOCgShXuhhNZwRDK7Sga6wsKpzaOhHEozqcTr\n1!B16H-AL2Zk\nHc9T1,5KluHZc0q9 skJQLxNL4!Uwz6,4tdc?!",
+          "hidden": true
+        },
+        {
+          "input": "13\nE 940150764\n I5HVCWPykf6IORq2gh9mUQHpA0r6NGnXHKHnELLqnN9MK7nsyLVc225If\nD 37997816\n3,ALDwY,LrrM\nE 72895825\nzGdjooh,mUk0ZqX7r8Tj PeO\nD 216041976\nt3hFdPO l2!nG2coqmpYD8i41mqYGf1wrNhoil1 5p-9\nE 651621012\nkx4rsVCA9EeODt-YTcpl2WfxW4lN5WVk-uRWuoGTg29TfoGsGn?4vUh0Es\nE 871097599\nfx\nD 199490354\nhYQFXVm2YS2XkNluFTdyGtDm9lGWx-I NK,vB!WEDqsAy\nE 70124229\niHQ2GJA-ZYpXOHAQ,4\nE 930454630\njXE1y!?E1x.p nkOMOdD-e e-sFzCePkQm?F3yD9zK!8i.ODnLljm-0b,O\nE 513725135\n.E7TMVytur0GSsROmh4yb?W26P1ZXBPC IGKa8OQz!tBjBPVwfX80pWoa7bF\nD 641728708\nP?JTKo6Vwylt!fVoLza7Cb25 KDWZndI0B\nE 67577591\nU0t-GWBl-e-RGO69\nD 45617744\nsxIVg60bXaWL0oGKso7p1mMJCtoZaXmy68A.64a\n",
+          "output": " C5BPWQJsez6CILk2ab9gOKBjU0l6HAhRBEBhYFFkhH9GE7hmsFPw225Cz\n3,OZRkM,ZffA\noVsyddw,bJz0OfM7g8Iy EtD\nz3nLjVU r2!tM2iuwsvEJ8o41swEMl1cxTnuor1 5v-9\nan4hiLSQ9UuETj-OJsfb2MvnM4bD5MLa-kHMkeWJw29JveWiWd?4lKx0Ui\nas\njASHZXo2AU2ZmPnwHVfaIvFo9nIYz-K PM,xD!YGFsuCa\nbAJ2ZCT-SRiQHATJ,4\nxLS1m!?S1l.d byCACrR-s s-gTnQsDyEa?T3mR9nY!8w.CRbZzxa-0p,C\n.F7UNWzuvs0HTtSPni4zc?X26Q1AYCQD JHLb8PRa!uCkCQWxgY80qXpb7cG\nF?ZJAe6Lmobj!vLeBpq7Sr25 ATMPdtY0R\nX0w-JZEo-h-UJR69\nchSFq60lHkGV0yQUcy7z1wWTMdyJkHwi68K.64k",
+          "hidden": true
+        },
+        {
+          "input": "15\nE 431743753\nbDrKC0aUz!\nD 69623816\ngYxRusKVCS,5Pnv7UCRqL3Qx,EjwcdzK9-Vc7ml,P1N5x 7Iu8uJh97Od\nD 960992762\nkbr7tEENFh1 Cieky.rZ !N!gSr.TXdqYmlW2cF\nE 772578624\n88nY!7oixJOUTgjgRm,ME2O,qnqk4heV5S\nE 946016163\nY?xNYyTlAFij-uur0?A76EGtbZghBV2MUjuxOC9bUY6TGD7JbU!\nD 154164111\nfVhQhVOe3,F?pthnwIxu3nzQv60Za\nE 220574799\nKsd!35JVODa9zkMr9eaTjjRyz.N7aRu6Oi90WS\nD 196901783\nBxgd,pBjS3ZD3dsle1Nlkc8\nD 170728972\nXdFnDnu\nE 718111988\nrdTnp0Qa3nhREkmz59,yak9iAK,372Iyxo5mcz z!p5B1gzLW\nE 4901353\n1XTIlxcGzGHbr5KeK\nE 105155419\nHn9irN?slU3iBcSHy9iA1KoY9nMrNkaB.r!xG2iTmUL!7zqAHm7BCLn2\nD 137519660\nwRMIHbIA?6svS1-6kTfZpr.2fP48tvOgubOE0t0wn6i .KMWXFX\nE 126301614\n5fb5dF azDGu SE-\nE 119106182\nk,7X5F4?0KBhgDhe67J\n",
+          "output": "aCqJB0zTy!\neWvPsqITAQ,5Nlt7SAPoJ3Ov,ChuabxI9-Ta7kj,N1L5v 7Gs8sHf97Mb\nizp7rCCLDf1 Agciw.pX !L!eQp.RVboWkjU2aD\n88zK!7aujVAGFsvsDy,YQ2A,czcw4tqH5E\nZ?yOZzUmBGjk-vvs0?B76FHucAhiCW2NVkvyPD9cVZ6UHE7KcV!\niYkTkYRh3,I?swkqzLax3qcTy60Cd\nNvg!35MYRGd9cnPu9hdWmmUbc.Q7dUx6Rl90ZV\nOktq,cOwF3MQ3qfyr1Ayxp8\nZfHpFpw\nnzPjl0Mw3jdNAgiv59,uwg9eWG,372Eutk5iyv v!l5X1cvHS\n1MIXamrVoVWqg5ZtZ\nMs9nwS?xqZ3nGhXMd9nF1PtD9sRwSpfG.w!cL2nYrZQ!7evFMr7GHQs2\neZUQPjQI?6adA1-6sBnHxz.2nX48bdWocjWM0b0ev6q .SUEFNF\n5pl5nP kjNQe CO-\nk,7X5F4?0KBhgDhe67J",
+          "hidden": true
+        },
+        {
+          "input": "6\nE 225407989\nkLuzpcC5hvuMVkRSX3pGU1UhXfCnStrUC f576V5M 6uG6nx,5K,QNgV1K\nD 438994118\n6bLve6PHAOfasA5sAUb\nE 441474798\nr4o\nD 483418259\nocDW.gnDT.XUJeoBRHtzmhIR27SE.oOcZYmkYvO3KlQD\nE 755593828\nWpUIwN507X2JwY.. LU0r.c!bRPXbgM0mUVLpfnHGiicCrL7DP\nD 607110838\nw?J5yyvpJLdYjPPrb8T\n",
+          "output": "lMvaqdD5iwvNWlSTY3qHV1ViYgDoTusVD g576W5N 6vH6oy,5L,ROhW1L\n6xHra6LDWKbwoW5oWQx\np4m\npdEX.hoEU.YVKfpCSIuaniJS27TF.pPdAZnlZwP3LmRE\nYrWKyP507Z2LyA.. NW0t.e!dTRZdiO0oWXNrhpJIkkeEtN7FR\na?N5ccztNPhCnTTvf8X",
+          "hidden": true
+        }
+      ]
+    },
+    {
+      "slug": "cp23-anagram-sentence-check",
+      "title": "Kiểm tra hai câu là Anagram",
+      "shortDescription": "Kiểm tra hai câu văn bản có phải là hoán vị chữ cái của nhau khi bỏ qua hoa/thường và ký tự không phải chữ cái.",
+      "statement": "Hai câu văn bản $A$ và $B$ được coi là **anagram** của nhau nếu sau khi loại bỏ mọi ký tự không phải chữ cái tiếng Anh (khoảng trắng, chữ số, dấu câu) và chuyển toàn bộ chữ cái về chữ thường, tần suất xuất hiện của từng chữ cái `'a'..'z'` trong hai câu là giống hệt nhau.\n\nCho $T$ cặp câu $A, B$. Hãy kiểm tra từng cặp xem chúng có phải là anagram của nhau hay không.\n\n### Dữ liệu vào\n- Dòng đầu tiên chứa số nguyên dương $T$ ($1 \\le T \\le 100$).\n- Tiếp theo là $T$ cặp dòng, mỗi cặp gồm dòng chứa câu $A$ và dòng chứa câu $B$ ($1 \\le |A|, |B| \\le 1000$).\n\n### Dữ liệu ra\n- Gồm $T$ dòng, in `YES` nếu hai câu là anagram, ngược lại in `NO`.\n\n### Ràng buộc\n- $1 \\le T \\le 100$, $1 \\le |A|, |B| \\le 1000$.\n\n### Giải thích ví dụ\n- `\"Dormitory\"` và `\"Dirty room!!\"` sau khi lọc chữ cái thường đều có cùng tập chữ cái `{d, i, m, o, o, r, r, t, y}` nên in `YES`.",
+      "difficulty": "easy",
+      "estimatedTime": 12,
+      "skillId": "py.string",
+      "tags": [
+        "xâu",
+        "anagram",
+        "tầng 1"
+      ],
+      "sampleInput": "3\nDormitory\nDirty room!!\nThe eyes\nThey see.\nHello World\nHello Word",
+      "sampleOutput": "YES\nYES\nNO",
+      "requirementsText": "Time: 1s\nMemory: 256MB\nNguồn: CodeClass CP Pack — Xâu ký tự & Chuẩn hóa\nĐộ phức tạp kỳ vọng: O(sum(|A| + |B|) + 26T).",
+      "hints": "**Gợi ý 1:** Tạo mảng đếm `cnt` kích thước 26 khởi tạo bằng 0.\n\n**Gợi ý 2:** Duyệt $A$: mỗi chữ cái (chuyển về thường) tăng `cnt[c - 'a']` lên 1. Duyệt $B$: mỗi chữ cái giảm `cnt[c - 'a']` đi 1.\n\n**Gợi ý 3:** Hai câu là anagram khi và chỉ khi mọi phần tử của `cnt` đều bằng 0.",
+      "teacherSolution": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    int T;\n    if (!(cin >> T)) return 0;\n    string a, b;\n    getline(cin, a);\n    while (T--) {\n        getline(cin, a);\n        getline(cin, b);\n        array<int, 26> cnt{};\n        for (unsigned char uc : a) {\n            if (isalpha(uc)) cnt[tolower(uc) - 'a']++;\n        }\n        for (unsigned char uc : b) {\n            if (isalpha(uc)) cnt[tolower(uc) - 'a']--;\n        }\n        bool ok = true;\n        for (int x : cnt) {\n            if (x != 0) {\n                ok = false;\n                break;\n            }\n        }\n        cout << (ok ? \"YES\" : \"NO\") << '\\n';\n    }\n    return 0;\n}\n/* === CODECLASS_PYTHON_SOLUTION === */\nimport sys\n\n\ndef solve() -> None:\n    lines = sys.stdin.read().splitlines()\n    if not lines:\n        return\n    t = int(lines[0].strip())\n    out = []\n    idx = 1\n    for _ in range(t):\n        a = lines[idx] if idx < len(lines) else \"\"\n        b = lines[idx + 1] if idx + 1 < len(lines) else \"\"\n        idx += 2\n        cnt = [0] * 26\n        for ch in a:\n            if \"a\" <= ch <= \"z\":\n                cnt[ord(ch) - 97] += 1\n            elif \"A\" <= ch <= \"Z\":\n                cnt[ord(ch) - 65] += 1\n        for ch in b:\n            if \"a\" <= ch <= \"z\":\n                cnt[ord(ch) - 97] -= 1\n            elif \"A\" <= ch <= \"Z\":\n                cnt[ord(ch) - 65] -= 1\n        out.append(\"YES\" if all(x == 0 for x in cnt) else \"NO\")\n    sys.stdout.write(\"\\n\".join(out) + \"\\n\")\n\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "testCases": [
+        {
+          "input": "3\nDormitory\nDirty room!!\nThe eyes\nThey see.\nHello World\nHello Word\n",
+          "output": "YES\nYES\nNO",
+          "hidden": false
+        },
+        {
+          "input": "2\nAstronomer\nMoon starer!\nCode Class\nClass Code 2026\n",
+          "output": "YES\nYES",
+          "hidden": false
+        },
+        {
+          "input": "4\n!!!\n...\nA b c\nc B a\naa bb\na b c\nListen\nSilent\n",
+          "output": "YES\nYES\nNO\nYES",
+          "hidden": true
+        },
+        {
+          "input": "10\nuIobcrdSQ.Y1u3Jk1oBmz3Usawpf.erZIf,e\nrAudikp!w.ZmYOujSE.S!R3zBf.f1oieUBcq \nvN.NbmOMJmvidpBo,wyP GDt\nyNjtpMG,P!Dw!b,vmDoM,ivO2Bn\nN!q.T3a3xMtWdGdjaSm\ndmWgSMqADjT1Tn,Ax\nC SlBbys,m3EjjX u.Q,ldL1A\nJG!iMxvnbWRh.y1dGY3sg R\nrjyxssA2EnS.t3hBj rWg,CV!hgU3u,D3lB,\nkfie TSmp3EUoa,cs1mWIaWfq3a vLeX \nnaEcb.bkCHkrwww1jQky2sp \nYbSkcePwhak!cWRknWq2Bj,\nD2JEPPaD2a3ytIqSc U1bdSljUY2DXVpizdaMWy1KnrhQ\nlkwB,Tddfkp3Ub,P,LrcEg ZxkMx2ZBjbfE,T!oYfqf Ffd\nNab3a3N!cebyQmj2nJwh1uWj2WfVIq\nqNN a.q jb!hmWcjeiy2N vfWA wUb!j\ntaGhv!s!uq,uwkk\nqsN3ZDDDh1PS.zT \nQAa3UcbDez wx!YvmWoq Pa1VWki2\ne2cTuj itHei T,Vj1h.ZzuL WJmHE\n",
+          "output": "YES\nYES\nYES\nNO\nNO\nYES\nNO\nYES\nNO\nNO",
+          "hidden": true
+        },
+        {
+          "input": "19\nu.qOeqoT2dNkFk!VY!N m3XRn!bQ LJkxx.O,s3Wqdueez\nX,oE1QxDoxvJ uN1S!nekOW.y qe2u,mkrtQf1KlQb,n3d3Z!\nZkhanQW gYxq!ZQns.XFZgk3U1oFSd.C3Iuvtfn\nXnGuNQqsyF.KsFZ!gcnzVi3x1hFtk a qo.Z3d.Uw!\noD1xaEOHxs.On.MQ dKS yEDhp2liurK\nl1i2rHK!mNkoHDDO!d2oq2seaeXupYsx1\nwSr.siKKusMHk,jJ2eVFo jy1RaM!J\nCpH3P2vO1siI Q,jho!H2G2BJom1icyX!z.\nxid1waGEXwAc2e KompdACw\nv nsGW.rU2rJ2slFwsLm1Kx1eK\ntv,YRIj!\nPywkby\nvDiyjq,vcoRR!Fii3DOFb3o!R.Sauq\nHlCqok.j1nGrdNuvEko!tLdx3p3Ri\nWvU FSsb2jd1ODnX3rg\nemP3kzX.Hn.udo1DhuS\nBBqigr!hK,y!W,b I3t1o C2bfRKNbtnhAOhu\nS3D!vi2shdx1rq3ca1j3X2R,TYMTigedkmjfc2\nJgOqdgYAoi,XOi1swj3huM,FuK\nIqoiHf Ux3MJwu!OYgkgDs,O ja\nC1wo,pWclarSQQ3LefR1jsplQigXIPcZDC.\npad1iR,CGj!I2RqqFx!Sp2e pzLQwS1cclL.oWc.\nxco1dhRy jHtVhB3fPjkKW2l,bfuPZH3U.\nc1xh2utbUt.zcxprp1JeMlxtx,gT.YiUU\ncPwLZw2aTFs3y\nlauHQrdcIt,T\nLAqWfyJ2U2Lp3tB!vfvU3t,i1u,Z3ijrmlXOihiEFhq\nTB eujzptIlq.fFqVLOIXriu!l!h,MJVW1AUihfy!\nATg cU,tbyll2d3c,ydKGU3EhqrrUc\nhu Yu,gAllegDtdKuytc2R,QCcR!b!\nqoMVmz!D xrK.v2ellNgQxC,jjhcO1oQ1iljouitqqcJl,d\nMpopbdf2q!O,c!keBzdeXW mOhx3Rr.ozKUqCv,la3ItvdB1I\nD,KTLCJoB.gsLBF2rTH\nIQuActcaDW!vav.x1t3j\nHc1wki.d.CLfFS!xedl2RNn pY,c1xstUW,c!ZxuSS2p!\ns,dU,cckEi3C XfNlTPZw!UfpRS,WsCXdNl!ysh.x\nl!hKWkSu\nHwuSk k.l\n",
+          "output": "YES\nYES\nYES\nNO\nNO\nNO\nNO\nNO\nNO\nYES\nYES\nNO\nNO\nYES\nYES\nNO\nNO\nYES\nYES",
+          "hidden": true
+        },
+        {
+          "input": "15\nkZmjVodoZjEXSY.cA1XJdvz.HN\nvnONwPM.f1Me!oso!lX.B1CrmzcNn\nXyiE1B3NaAg.sdwvt,wuJCwqJrFv!gvxVvFjkbZSf\nJvwQ2s1gRz3Vx.NA XvdFjvWfc,TAbiE yv F guKJWbS\ndEtx2d.T.\nUa,mGkd\nHb2FBd,G,q1dO.EW2G kL PStLO YMK3\nKh,Yo1QgEdOFds.GM2tb.blkp Lw!\ng3mx,InirWaM3L,z\nZgl3I2IMwRNX2aM\nL,umxR3xkKdNf,M,rh2y1rqVy3Yt!xl!oGYel.x,a!CXzF f\nx.Xeg1dS,kyIk,PL2fqRSGyfp1ua,qZa,onj3ml Ngryh\nTIEbvZ2EX uiv1MoxzO1GwycboJkwDGb,nm2yvVP2fcCrH\nZGdPDzWiUnFA.gmyXysw!NUb1H.d,PuG1lnCndE,OD!Ifs3j\nLaHj!Vw3cdgDKa a2d3uFFineJoPa1pe\ndNK2ihl3CjaFDpJA Oafa,dgUpeVW e.\nMwsEVU.RmrdcD.N\nmrwCn2dsEr!MuVD\nTsy,Ri.yj2u N FoI,dL,M bv1jZCBiQut,I\nbc3Y1Ji,l fUnTtM3riB,vjy2SZuiod qi\noZm S2rAV3kt\nam!VkOS3rzt!\nk,pNNSj2uoGGab\nO!KnjabN3Ggus,p\ny1INT,gh1G2Ic!pbpg ec1wydW!EToT pgfLYypjn\nL!ipyh bSdIsxzsdb!cFIcwG3ul!m!ZX!J2O!UTt3m\nlcZmZ2wDRY GMOSK.z H\nmLom3h3ydrGZZsz3c2wK\nJLsxB2u2pBAirdWk\nKr3IdpsaxBjw2blU\n",
+          "output": "NO\nYES\nNO\nYES\nYES\nNO\nNO\nYES\nYES\nYES\nYES\nYES\nNO\nYES\nYES",
+          "hidden": true
+        },
+        {
+          "input": "15\nCuDmu.HF3d\nDuDH3u.MC.f\nRQ,ic,Px.i,ELs,E J1diqjhwMqebuI3BWL2x3Pcksuryj\nIbRlECXC.ulrSIebHDsj2QX QipIWe1Uqm1jPwKj Y\nbJ!ogoDZq1jOMid,zX3FFO!NcbmAM!nCrVV,je\nf!onoV3Idmg,nMQZCOrva,Cdxjz2oE MJfBJB2\nuHr,ghNqOSfc1\nehje,sltbw!lt3\nET2jeGyk3enYrFwymALoouQ1OXVFNumLCW2Yjppo,r2rZE2\nTh.m.Xi2E1NUwilSxwT1hSmu1w2E.GBbi1yzd!o2LxBIknicLfj\nrYw,S3GNgmazgdjmj!H2nK2X!DxY3fr.D1klxbc\nydVD!GCAe2knFYmpmIncegDXkz3mFRlEb\nE ScdgKyhQoQlhtHv3m!k,\nwy!NSBnKEiqH!gwtaWU S3\nfaIxbwgyap!i!j.SznsuO.Fd1L2Kg,ohH3ktksJk \nh1TgypsXXCsUmjaRAtoXx2SrF2WAA K1N.kKvR\nnjpmWNdcB2Xhvhfpp xwMg3l1BEG jt3KsMe.\nDxNvs gpcE3B MjLEhJHWn3gpMk3T PfwmxB\nbIlZqOuu2v3xjMmyvaEirtzhWL\nxs3n gtosCRznpc ggcs3SGadJ3Pp\nujLEbjn2ais FV1vkmpb2a3vNEaoW3ztw T,F\nn s!nH2pQB3YdUPwqGAtzNw3c,GwFQ p PssI.\na1hhf2LrOUVcyXbmqGy,Lcv3t3l\nR.tvvxoYYhMCbh!LclLUa3qgf\nqMYz2Yk.ouktyrfO3fcpm,cTjqXHTvoQjGYW3\njPlm3bnx3IMXs,QyKO3wSkeVbs!ma2mzX.Oiy2X3a\nY,Ae Qin1mFqGr.k\niR.kqm.Fqne1a1g2y\nxohFDQj\nbNR.vuwA\n",
+          "output": "YES\nYES\nYES\nNO\nNO\nNO\nNO\nNO\nYES\nNO\nNO\nYES\nNO\nYES\nNO",
+          "hidden": true
+        },
+        {
+          "input": "17\nHLRcdmhpXxJBu!Ha\ng.BMjykDEAHap,N2E!e,\nYvr3sVXLLI,y2xPN1Y,eaxSmgKMkdQSnBxfi3\nTkMod!FqOBGOxiZG1eHu.k,GXG1WV zl OImmE\nlqzPMrla\nz.lRqmapl \nHhmmPnBFo\nNzbpXtvmZ\ntRp!r,rys.HSb.mpNoLur\nrM3R SlbpsrhO.RP Utyn\nvGVRnMcT\nylMDHQTz\nZ2U.tl,k3nlM2\naqfnSYTj\nx.M3mg2wH WXPf\nGCe,K i!WVKWM\navxExy,O1A.iMppJaVQl.F2tz.YOa JrHqvel!\nMjgsvXy2lseVeA3GRv.HzJpAjx3S1TBgbMx3\nxX X1ORm,OoAzYV3pxIWVjt3Krn HQ\nB.bbh,V3q rMfk2sw!NlqI!xxr1E.kJLl\ny2Adp.h1\nKor1ag\nRPiUbtywojBiS3pCHoxZyF3j!ZXvcLO\nu JSryhL,yF2CxciI,BwZjBopVpo!zxoT2\nnxliDsXlLYRpRS2i.jocB\ncx!nXS.iI sOrDlb3ljLRYP\nN!iJSpHwGE2cq3X2E S3WRBogi2vDpMw!NqGKDOw\ncW.i WD!xJeS1pOnr3o2Gk.wsn!gqq1DeigWvMbP,h\npkrh3wlX2Kq3gbnK2snLit!cjf YG2AyiX!H2ZH2\nbkiL3yxNAw T,kHpL2jrChYIQfx.gk.sZ3g1hN1\nG2HWwWGXy3Z2iMYb1TYqOzrRri\ngHotBMWXzZ wrryi gwQ1i1rYy \nl!RTNcYeLxh\nCNwarmR!Zgn\n",
+          "output": "NO\nNO\nYES\nNO\nYES\nNO\nNO\nNO\nNO\nNO\nNO\nYES\nYES\nYES\nYES\nYES\nNO",
+          "hidden": true
+        },
+        {
+          "input": "7\nbwWCtro!U!Geuq1Me\nge!mC1WeToW1Bq,U3ru1\nGkkU,b.Cy2WPEF3SNSj,tV ejKu1po.t!J\nCQ3iV dpdoO.vlYB P1ndxZRqGVbTg\nl3M1sobl!xyBMXnD.OwGdgaXU2aMRrvY K FyHe.pY\nOXYy or3yDbmkV,unWGyLd1aMLxpsemHrbFgax\nNGaOh2ZiniB,zDh,g1V1r1yNkTW3BlKH1d TbTU1vuyB3v2X dtm \naF.xcEx ZPMf3flL2zEqogMuu3o,drR.X CYcM.MVvyxv lSf\nrMiMQJT2F!djpo!QEHxe\nORJi2ME3h1DqjM.xTEqfP\nBz!n,yUOuma2op\nNbUOZomYu pA\nBRynXWbRDFxga3HBPnKFBI K2z\nQS2cMc.dAA!ujy2cOovLj!CCHB!Bw,\n",
+          "output": "YES\nNO\nYES\nNO\nYES\nYES\nNO",
+          "hidden": true
+        },
+        {
+          "input": "6\nwppL!mKio2v!zd lnGh1mEG.x.nAjDpb2F1i K.pjFP3\nd1IM.qiqktxpaJAbKNw!pB!fzqp.T W3tqQEFgh2\nt Phb1xetf.J1nI.BfbkLsuv\nv3IP1lxBJBH,u1StFTE1FNbk\nQ3jAY sxyImBj.LTroWiDYioPJrIao2Vo3Q\nq.IO.wyBjA!YaOyQvPOsR,jjIOmtrXILdi\nO3FtCNZ1u\na1xvsA Hh\nYJ!sfmEPi,kEkQho xN,u!kczP.H,Q3WbV2zXkOgdc.wf.viTaA2\npzHwicfe!vbkeoNkjai1AoT2czyKGDvH XWqxPu1SKMqf\nPdoOjsD3kL\nLooDJpDks3\n",
+          "output": "NO\nYES\nYES\nNO\nYES\nYES",
+          "hidden": true
+        }
+      ]
+    },
+    {
+      "slug": "cp23-rle-decode-string",
+      "title": "Giải mã xâu Run-Length Encoding",
+      "shortDescription": "Khôi phục xâu gốc từ biểu diễn nén Run-Length Encoding dạng `<ký_tự><số_lần>`.",
+      "statement": "Một xâu ký tự chỉ gồm các chữ cái tiếng Anh được nén theo phương pháp **Run-Length Encoding (RLE)**: mỗi nhóm ký tự giống nhau liên tiếp được viết thành `<ký_tự><số_lần>`, trong đó `<số_lần>` là một số nguyên dương.\n\nVí dụ: `\"aaabbc\"` được nén thành `\"a3b2c1\"`; `\"XXXXXXXXXXY\"` được nén thành `\"X10Y1\"`.\n\nCho $T$ xâu đã nén, hãy giải mã để thu lại xâu gốc ban đầu.\n\n### Dữ liệu vào\n- Dòng đầu tiên chứa số nguyên dương $T$ ($1 \\le T \\le 100$).\n- $T$ dòng tiếp theo, mỗi dòng là một xâu RLE hợp lệ có độ dài không quá $500$ (tổng độ dài xâu gốc của mỗi test không quá $5000$).\n\n### Dữ liệu ra\n- Gồm $T$ dòng, mỗi dòng in ra xâu gốc sau khi giải mã.\n\n### Ràng buộc\n- $1 \\le T \\le 100$, độ dài xâu nén $\\le 500$, độ dài xâu giải mã $\\le 5000$.\n\n### Giải thích ví dụ\n- `\"a1b12a2\"` giải mã thành `a` (1 lần) + `bbbbbbbbbbbb` (12 lần) + `aa` (2 lần) = `\"abbbbbbbbbbbbaa\"`.",
+      "difficulty": "easy",
+      "estimatedTime": 12,
+      "skillId": "cpp.string_ops",
+      "tags": [
+        "xâu",
+        "giải mã",
+        "tầng 1"
+      ],
+      "sampleInput": "3\na3b2c1\nX10Y1\na1b12a2",
+      "sampleOutput": "aaabbc\nXXXXXXXXXXY\nabbbbbbbbbbbbaa",
+      "requirementsText": "Time: 1s\nMemory: 256MB\nNguồn: CodeClass CP Pack — Xâu ký tự & Chuẩn hóa\nĐộ phức tạp kỳ vọng: O(sum(|output|)).",
+      "hints": "**Gợi ý 1:** Lưu ý `<số_lần>` có thể có nhiều chữ số (ví dụ `X10`, `b12`), không chỉ 1 chữ số.\n\n**Gợi ý 2:** Dùng con trỏ `i`: đọc ký tự `ch = s[i]`, tăng `i`, sau đó dùng vòng `while` đọc liên tiếp các chữ số để ghép thành số nguyên `cnt`, rồi nối `cnt` lần ký tự `ch` vào kết quả.",
+      "teacherSolution": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    int T;\n    if (!(cin >> T)) return 0;\n    while (T--) {\n        string s;\n        cin >> s;\n        string res;\n        size_t i = 0;\n        while (i < s.size()) {\n            char ch = s[i++];\n            int cnt = 0;\n            while (i < s.size() && isdigit(static_cast<unsigned char>(s[i]))) {\n                cnt = cnt * 10 + (s[i] - '0');\n                i++;\n            }\n            res.append(cnt, ch);\n        }\n        cout << res << '\\n';\n    }\n    return 0;\n}\n/* === CODECLASS_PYTHON_SOLUTION === */\nimport sys\n\n\ndef solve() -> None:\n    data = sys.stdin.read().split()\n    if not data:\n        return\n    t = int(data[0])\n    out = []\n    for idx in range(1, t + 1):\n        s = data[idx]\n        res = []\n        i = 0\n        n = len(s)\n        while i < n:\n            ch = s[i]\n            i += 1\n            cnt = 0\n            while i < n and \"0\" <= s[i] <= \"9\":\n                cnt = cnt * 10 + (ord(s[i]) - 48)\n                i += 1\n            res.append(ch * cnt)\n        out.append(\"\".join(res))\n    sys.stdout.write(\"\\n\".join(out) + \"\\n\")\n\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "testCases": [
+        {
+          "input": "3\na3b2c1\nX10Y1\na1b12a2\n",
+          "output": "aaabbc\nXXXXXXXXXXY\nabbbbbbbbbbbbaa",
+          "hidden": false
+        },
+        {
+          "input": "2\nz5\nA2b3C4\n",
+          "output": "zzzzz\nAAbbbCCCC",
+          "hidden": false
+        },
+        {
+          "input": "4\na1\nZ100\na1b1c1d1\nM12N3M4\n",
+          "output": "a\nZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ\nabcd\nMMMMMMMMMMMMNNNMMMM",
+          "hidden": true
+        },
+        {
+          "input": "20\ne19Q17e28Y7\nW45D11E39\nw4K25m7e1J12z16r32y26N8I42\nL49j45m28M42Z30K36B28a43X47o19e10b14G44j22A4\nB22x7j45A10v39Y19B45O16R17e7b44C24u5U3A50\nQ36S38U28v26Y35K6x7m24X9l25o40M22Q1p17a11S8o29I49\nA27c48S43G38J28Y25O42C26s25d22W45K42m13m6Y20O14W38\nl43y26\ne40t11v20p21M22d15L2o49T48d36p23c17j42M28R33v43n8F41\nq21F36v41V15b38h4p2c4w4e20z6I33\nH47k3W7I19t42V44v46O6f25d40K33Q48E14B19m4J42s17\nj21j42D3k13\nO3n18d15P36F29\nM38J20J14\nV42E35y33B13q14r11f26B41h39k45m13c12o3a43h48b1F2X37H8\ny49Q30f21c10N39M11G49J13a4e29m22\nT23e35u11\nc45T37q29A32o8p11\nt17D13Q50N46k29J49C31i11r32h8S43\nB1k49i6v13T49A38c48j38N6Z37P9p24\n",
+          "output": "eeeeeeeeeeeeeeeeeeeQQQQQQQQQQQQQQQQQeeeeeeeeeeeeeeeeeeeeeeeeeeeeYYYYYYY\nWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWDDDDDDDDDDDEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE\nwwwwKKKKKKKKKKKKKKKKKKKKKKKKKmmmmmmmeJJJJJJJJJJJJzzzzzzzzzzzzzzzzrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrryyyyyyyyyyyyyyyyyyyyyyyyyyNNNNNNNNIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII\nLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjmmmmmmmmmmmmmmmmmmmmmmmmmmmmMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKBBBBBBBBBBBBBBBBBBBBBBBBBBBBaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXoooooooooooooooooooeeeeeeeeeebbbbbbbbbbbbbbGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGjjjjjjjjjjjjjjjjjjjjjjAAAA\nBBBBBBBBBBBBBBBBBBBBBBxxxxxxxjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjAAAAAAAAAAvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvYYYYYYYYYYYYYYYYYYYBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBOOOOOOOOOOOOOOOORRRRRRRRRRRRRRRRReeeeeeebbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbCCCCCCCCCCCCCCCCCCCCCCCCuuuuuUUUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\nQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSUUUUUUUUUUUUUUUUUUUUUUUUUUUUvvvvvvvvvvvvvvvvvvvvvvvvvvYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYKKKKKKxxxxxxxmmmmmmmmmmmmmmmmmmmmmmmmXXXXXXXXXlllllllllllllllllllllllllooooooooooooooooooooooooooooooooooooooooMMMMMMMMMMMMMMMMMMMMMMQpppppppppppppppppaaaaaaaaaaaSSSSSSSSoooooooooooooooooooooooooooooIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII\nAAAAAAAAAAAAAAAAAAAAAAAAAAAccccccccccccccccccccccccccccccccccccccccccccccccSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGJJJJJJJJJJJJJJJJJJJJJJJJJJJJYYYYYYYYYYYYYYYYYYYYYYYYYOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOCCCCCCCCCCCCCCCCCCCCCCCCCCsssssssssssssssssssssssssddddddddddddddddddddddWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKmmmmmmmmmmmmmmmmmmmYYYYYYYYYYYYYYYYYYYYOOOOOOOOOOOOOOWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW\nlllllllllllllllllllllllllllllllllllllllllllyyyyyyyyyyyyyyyyyyyyyyyyyy\neeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeetttttttttttvvvvvvvvvvvvvvvvvvvvpppppppppppppppppppppMMMMMMMMMMMMMMMMMMMMMMdddddddddddddddLLoooooooooooooooooooooooooooooooooooooooooooooooooTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTddddddddddddddddddddddddddddddddddddpppppppppppppppppppppppcccccccccccccccccjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjMMMMMMMMMMMMMMMMMMMMMMMMMMMMRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvnnnnnnnnFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF\nqqqqqqqqqqqqqqqqqqqqqFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvVVVVVVVVVVVVVVVbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbhhhhppccccwwwweeeeeeeeeeeeeeeeeeeezzzzzzIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII\nHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHkkkWWWWWWWIIIIIIIIIIIIIIIIIIIttttttttttttttttttttttttttttttttttttttttttVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvOOOOOOfffffffffffffffffffffffffddddddddddddddddddddddddddddddddddddddddKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQEEEEEEEEEEEEEEBBBBBBBBBBBBBBBBBBBmmmmJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJsssssssssssssssss\njjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjDDDkkkkkkkkkkkkk\nOOOnnnnnnnnnnnnnnnnnndddddddddddddddPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPFFFFFFFFFFFFFFFFFFFFFFFFFFFFF\nMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJ\nVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyBBBBBBBBBBBBBqqqqqqqqqqqqqqrrrrrrrrrrrffffffffffffffffffffffffffBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkmmmmmmmmmmmmmccccccccccccoooaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaahhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhbFFXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXHHHHHHHH\nyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQfffffffffffffffffffffccccccccccNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNMMMMMMMMMMMGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGJJJJJJJJJJJJJaaaaeeeeeeeeeeeeeeeeeeeeeeeeeeeeemmmmmmmmmmmmmmmmmmmmmm\nTTTTTTTTTTTTTTTTTTTTTTTeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeuuuuuuuuuuu\ncccccccccccccccccccccccccccccccccccccccccccccTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTqqqqqqqqqqqqqqqqqqqqqqqqqqqqqAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAooooooooppppppppppp\ntttttttttttttttttDDDDDDDDDDDDDQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNkkkkkkkkkkkkkkkkkkkkkkkkkkkkkJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCiiiiiiiiiiirrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrhhhhhhhhSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS\nBkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkiiiiiivvvvvvvvvvvvvTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAccccccccccccccccccccccccccccccccccccccccccccccccjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjNNNNNNZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZPPPPPPPPPpppppppppppppppppppppppp",
+          "hidden": true
+        },
+        {
+          "input": "16\nI25V2i31g7q41E8Q38\nF26F44n33D33i25J21K42a46W48K2Y34l46\na9q48I34m39N38q26x10D38X38y42P47Y7p45c5g48l24D31D14K34\nK23J14E26m12T10Z17T15\nC17C17Z25p39B5F35C8r14b41v22u5B3w46m40K4M14x26\no32V1S16Y17\nM32B42A42b10Y5Y11S17p1c49l1j5r37q11C41L27\nl23M36s15Z27a2G7V33M34\nC47x31a11m43F29s18B32v9s41K37a49m7J8\nv24n37h36Y4C29h46h24A36V1e18l41Y49I33r2h19W34v45B20\nx28K44c25o14F47e19g36m43c31P27q19B38V28g4\nv2f50X27\nB45d10c44I45f49V31f18b15f22T8W22R19J41\nI2G9h2I44G3d33B36M41e17\nE24K4r45m46e45Q19D50F30d9e10f1u47R34Y38\nx15R35o32c48f35\n",
+          "output": "IIIIIIIIIIIIIIIIIIIIIIIIIVViiiiiiiiiiiiiiiiiiiiiiiiiiiiiiigggggggqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqEEEEEEEEQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ\nFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDiiiiiiiiiiiiiiiiiiiiiiiiiJJJJJJJJJJJJJJJJJJJJJKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWKKYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYllllllllllllllllllllllllllllllllllllllllllllll\naaaaaaaaaqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIImmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNqqqqqqqqqqqqqqqqqqqqqqqqqqxxxxxxxxxxDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPYYYYYYYpppppppppppppppppppppppppppppppppppppppppppppcccccggggggggggggggggggggggggggggggggggggggggggggggggllllllllllllllllllllllllDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK\nKKKKKKKKKKKKKKKKKKKKKKKJJJJJJJJJJJJJJEEEEEEEEEEEEEEEEEEEEEEEEEEmmmmmmmmmmmmTTTTTTTTTTZZZZZZZZZZZZZZZZZTTTTTTTTTTTTTTT\nCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCZZZZZZZZZZZZZZZZZZZZZZZZZpppppppppppppppppppppppppppppppppppppppBBBBBFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFCCCCCCCCrrrrrrrrrrrrrrbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbvvvvvvvvvvvvvvvvvvvvvvuuuuuBBBwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmKKKKMMMMMMMMMMMMMMxxxxxxxxxxxxxxxxxxxxxxxxxx\nooooooooooooooooooooooooooooooooVSSSSSSSSSSSSSSSSYYYYYYYYYYYYYYYYY\nMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAbbbbbbbbbbYYYYYYYYYYYYYYYYSSSSSSSSSSSSSSSSSpcccccccccccccccccccccccccccccccccccccccccccccccccljjjjjrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrqqqqqqqqqqqCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCLLLLLLLLLLLLLLLLLLLLLLLLLLL\nlllllllllllllllllllllllMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMsssssssssssssssZZZZZZZZZZZZZZZZZZZZZZZZZZZaaGGGGGGGVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM\nCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxaaaaaaaaaaammmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmFFFFFFFFFFFFFFFFFFFFFFFFFFFFFssssssssssssssssssBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBvvvvvvvvvsssssssssssssssssssssssssssssssssssssssssKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaammmmmmmJJJJJJJJ\nvvvvvvvvvvvvvvvvvvvvvvvvnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhYYYYCCCCCCCCCCCCCCCCCCCCCCCCCCCCChhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVeeeeeeeeeeeeeeeeeelllllllllllllllllllllllllllllllllllllllllYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIrrhhhhhhhhhhhhhhhhhhhWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvBBBBBBBBBBBBBBBBBBBB\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKcccccccccccccccccccccccccooooooooooooooFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFeeeeeeeeeeeeeeeeeeeggggggggggggggggggggggggggggggggggggmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmcccccccccccccccccccccccccccccccPPPPPPPPPPPPPPPPPPPPPPPPPPPqqqqqqqqqqqqqqqqqqqBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBVVVVVVVVVVVVVVVVVVVVVVVVVVVVgggg\nvvffffffffffffffffffffffffffffffffffffffffffffffffffXXXXXXXXXXXXXXXXXXXXXXXXXXX\nBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBddddddddddccccccccccccccccccccccccccccccccccccccccccccIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIfffffffffffffffffffffffffffffffffffffffffffffffffVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVffffffffffffffffffbbbbbbbbbbbbbbbffffffffffffffffffffffTTTTTTTTWWWWWWWWWWWWWWWWWWWWWWRRRRRRRRRRRRRRRRRRRJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJ\nIIGGGGGGGGGhhIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIGGGdddddddddddddddddddddddddddddddddBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMeeeeeeeeeeeeeeeee\nEEEEEEEEEEEEEEEEEEEEEEEEKKKKrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeQQQQQQQQQQQQQQQQQQQDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFdddddddddeeeeeeeeeefuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY\nxxxxxxxxxxxxxxxRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRooooooooooooooooooooooooooooooooccccccccccccccccccccccccccccccccccccccccccccccccfffffffffffffffffffffffffffffffffff",
+          "hidden": true
+        },
+        {
+          "input": "13\nd6l22H10g11M44b47G20Z40w29H20R2h3\nD44A6f4J20Y39y50O36c4i15a42S49X34E14J30C30U15C38a38\nb43\nt3g46\nW39R16H21k9a41R23E26e41\nP26y31i12r36g5Q4k10X23C9R17N18Y5\np44F19\nA8g45L39e32V15F49i10T29d11S1Q15S15g43S29N8d33C9n29\nF28P20j23a9w31h42D40o11F47L16b22\nr1g25v13q29s7s35W38K16P25U27m7h20P29P22\nx48X20w26Y39n31w32q43B28Z50x50l41Z42t37w11s3o43y11o18\nJ21t41T37e15\nu15r42q5b25b30\n",
+          "output": "ddddddllllllllllllllllllllllHHHHHHHHHHgggggggggggMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbGGGGGGGGGGGGGGGGGGGGZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZwwwwwwwwwwwwwwwwwwwwwwwwwwwwwHHHHHHHHHHHHHHHHHHHHRRhhh\nDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDAAAAAAffffJJJJJJJJJJJJJJJJJJJJYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOcccciiiiiiiiiiiiiiiaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXEEEEEEEEEEEEEEJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCUUUUUUUUUUUUUUUCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\ntttgggggggggggggggggggggggggggggggggggggggggggggg\nWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWRRRRRRRRRRRRRRRRHHHHHHHHHHHHHHHHHHHHHkkkkkkkkkaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaRRRRRRRRRRRRRRRRRRRRRRREEEEEEEEEEEEEEEEEEEEEEEEEEeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\nPPPPPPPPPPPPPPPPPPPPPPPPPPyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyiiiiiiiiiiiirrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrgggggQQQQkkkkkkkkkkXXXXXXXXXXXXXXXXXXXXXXXCCCCCCCCCRRRRRRRRRRRRRRRRRNNNNNNNNNNNNNNNNNNYYYYY\nppppppppppppppppppppppppppppppppppppppppppppFFFFFFFFFFFFFFFFFFF\nAAAAAAAAgggggggggggggggggggggggggggggggggggggggggggggLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeVVVVVVVVVVVVVVVFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFiiiiiiiiiiTTTTTTTTTTTTTTTTTTTTTTTTTTTTTdddddddddddSQQQQQQQQQQQQQQQSSSSSSSSSSSSSSSgggggggggggggggggggggggggggggggggggggggggggSSSSSSSSSSSSSSSSSSSSSSSSSSSSSNNNNNNNNdddddddddddddddddddddddddddddddddCCCCCCCCCnnnnnnnnnnnnnnnnnnnnnnnnnnnnn\nFFFFFFFFFFFFFFFFFFFFFFFFFFFFPPPPPPPPPPPPPPPPPPPPjjjjjjjjjjjjjjjjjjjjjjjaaaaaaaaawwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDoooooooooooFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFLLLLLLLLLLLLLLLLbbbbbbbbbbbbbbbbbbbbbb\nrgggggggggggggggggggggggggvvvvvvvvvvvvvqqqqqqqqqqqqqqqqqqqqqqqqqqqqqssssssssssssssssssssssssssssssssssssssssssWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWKKKKKKKKKKKKKKKKPPPPPPPPPPPPPPPPPPPPPPPPPUUUUUUUUUUUUUUUUUUUUUUUUUUUmmmmmmmhhhhhhhhhhhhhhhhhhhhPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxXXXXXXXXXXXXXXXXXXXXwwwwwwwwwwwwwwwwwwwwwwwwwwYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqBBBBBBBBBBBBBBBBBBBBBBBBBBBBZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxlllllllllllllllllllllllllllllllllllllllllZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZtttttttttttttttttttttttttttttttttttttwwwwwwwwwwwsssoooooooooooooooooooooooooooooooooooooooooooyyyyyyyyyyyoooooooooooooooooo\nJJJJJJJJJJJJJJJJJJJJJtttttttttttttttttttttttttttttttttttttttttTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTeeeeeeeeeeeeeee\nuuuuuuuuuuuuuuurrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrqqqqqbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "hidden": true
+        },
+        {
+          "input": "7\no28D8s11p38j34N49I28E31M4R29s20m49f4\nY18h42S12t27e15X46t5d40\nk8u40W9\nY19M17L20G35b5P8\na39c4N30d18u9R47G48F7\nn49j23G31L25K14d39C50J10Y11i25o22l36W21A34V4Q45K24E6j35s27\nh32K10V28X19t37\n",
+          "output": "ooooooooooooooooooooooooooooDDDDDDDDsssssssssssppppppppppppppppppppppppppppppppppppppjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNIIIIIIIIIIIIIIIIIIIIIIIIIIIIEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEMMMMRRRRRRRRRRRRRRRRRRRRRRRRRRRRRssssssssssssssssssssmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmffff\nYYYYYYYYYYYYYYYYYYhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhSSSSSSSSSSSSttttttttttttttttttttttttttteeeeeeeeeeeeeeeXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXtttttdddddddddddddddddddddddddddddddddddddddd\nkkkkkkkkuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuWWWWWWWWW\nYYYYYYYYYYYYYYYYYYYMMMMMMMMMMMMMMMMMLLLLLLLLLLLLLLLLLLLLGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGbbbbbPPPPPPPP\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaccccNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNdddddddddddddddddduuuuuuuuuRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGFFFFFFF\nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnjjjjjjjjjjjjjjjjjjjjjjjGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGLLLLLLLLLLLLLLLLLLLLLLLLLKKKKKKKKKKKKKKdddddddddddddddddddddddddddddddddddddddCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCJJJJJJJJJJYYYYYYYYYYYiiiiiiiiiiiiiiiiiiiiiiiiioooooooooooooooooooooollllllllllllllllllllllllllllllllllllWWWWWWWWWWWWWWWWWWWWWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVVVVQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQKKKKKKKKKKKKKKKKKKKKKKKKEEEEEEjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjsssssssssssssssssssssssssss\nhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhKKKKKKKKKKVVVVVVVVVVVVVVVVVVVVVVVVVVVVXXXXXXXXXXXXXXXXXXXttttttttttttttttttttttttttttttttttttt",
+          "hidden": true
+        },
+        {
+          "input": "20\nt19p5L12X39O45p27B44G28w5W47L5G47V19f4i23U33e29\nD29\nZ41k13l21s49h49k28F46Z13G10r2e35T6\nr12q4L31S30G43\nj13T46O17R41e39b3t19u12R36E32R7U18x21\nY10J37n5c50U48Z13T29P43D46A9E6Z14B22X43w19q40G33\nx47U41T17I41X4b11U10f9G17c46K19a50I17F14X45P6e17A31M4A48\nZ15\ne1X27i22w49\nh13O10v48F40T2B32p13N21\nu2I27p5I11K45e33q11A32A18R46m33K10u22X29D49\nw35W3I43S26G30B49R12m25u20V39\nR21C1i25X44Q36G48A2C10\ny43a45L41g48h22U15V11k40f40y18Z18o41m6M43D11k5N37\nt10t9r14h4w45\nw7H6j43k45w27m38L21p7Y15g22T49p20Q22f11E35Y15\nW36Q6Z31b19D8C12r31W45C42T9X34J39\np39i45x13G11c19I39p17C45s9w19\nZ19\nX12i30h30q40\n",
+          "output": "tttttttttttttttttttpppppLLLLLLLLLLLLXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOpppppppppppppppppppppppppppBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBGGGGGGGGGGGGGGGGGGGGGGGGGGGGwwwwwWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWLLLLLGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGVVVVVVVVVVVVVVVVVVVffffiiiiiiiiiiiiiiiiiiiiiiiUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUeeeeeeeeeeeeeeeeeeeeeeeeeeeee\nDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\nZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZkkkkkkkkkkkkklllllllllllllllllllllssssssssssssssssssssssssssssssssssssssssssssssssshhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhkkkkkkkkkkkkkkkkkkkkkkkkkkkkFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFZZZZZZZZZZZZZGGGGGGGGGGrreeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeTTTTTT\nrrrrrrrrrrrrqqqqLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG\njjjjjjjjjjjjjTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTOOOOOOOOOOOOOOOOORRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRReeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeebbbtttttttttttttttttttuuuuuuuuuuuuRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRREEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEERRRRRRRUUUUUUUUUUUUUUUUUUxxxxxxxxxxxxxxxxxxxxx\nYYYYYYYYYYJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJnnnnnccccccccccccccccccccccccccccccccccccccccccccccccccUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUZZZZZZZZZZZZZTTTTTTTTTTTTTTTTTTTTTTTTTTTTTPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDAAAAAAAAAEEEEEEZZZZZZZZZZZZZZBBBBBBBBBBBBBBBBBBBBBBXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXwwwwwwwwwwwwwwwwwwwqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG\nxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUTTTTTTTTTTTTTTTTTIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIXXXXbbbbbbbbbbbUUUUUUUUUUfffffffffGGGGGGGGGGGGGGGGGccccccccccccccccccccccccccccccccccccccccccccccKKKKKKKKKKKKKKKKKKKaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaIIIIIIIIIIIIIIIIIFFFFFFFFFFFFFFXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXPPPPPPeeeeeeeeeeeeeeeeeAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMMMMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\nZZZZZZZZZZZZZZZ\neXXXXXXXXXXXXXXXXXXXXXXXXXXXiiiiiiiiiiiiiiiiiiiiiiwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww\nhhhhhhhhhhhhhOOOOOOOOOOvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFTTBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBpppppppppppppNNNNNNNNNNNNNNNNNNNNN\nuuIIIIIIIIIIIIIIIIIIIIIIIIIIIpppppIIIIIIIIIIIKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeqqqqqqqqqqqAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAARRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmKKKKKKKKKKuuuuuuuuuuuuuuuuuuuuuuXXXXXXXXXXXXXXXXXXXXXXXXXXXXXDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\nwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwWWWIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIISSSSSSSSSSSSSSSSSSSSSSSSSSGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBRRRRRRRRRRRRmmmmmmmmmmmmmmmmmmmmmmmmmuuuuuuuuuuuuuuuuuuuuVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV\nRRRRRRRRRRRRRRRRRRRRRCiiiiiiiiiiiiiiiiiiiiiiiiiXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGAACCCCCCCCCC\nyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLgggggggggggggggggggggggggggggggggggggggggggggggghhhhhhhhhhhhhhhhhhhhhhUUUUUUUUUUUUUUUVVVVVVVVVVVkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkffffffffffffffffffffffffffffffffffffffffyyyyyyyyyyyyyyyyyyZZZZZZZZZZZZZZZZZZooooooooooooooooooooooooooooooooooooooooommmmmmMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMDDDDDDDDDDDkkkkkNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN\ntttttttttttttttttttrrrrrrrrrrrrrrhhhhwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww\nwwwwwwwHHHHHHjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkwwwwwwwwwwwwwwwwwwwwwwwwwwwmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmLLLLLLLLLLLLLLLLLLLLLpppppppYYYYYYYYYYYYYYYggggggggggggggggggggggTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTppppppppppppppppppppQQQQQQQQQQQQQQQQQQQQQQfffffffffffEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEYYYYYYYYYYYYYYY\nWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWQQQQQQZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZbbbbbbbbbbbbbbbbbbbDDDDDDDDCCCCCCCCCCCCrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCTTTTTTTTTXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJ\npppppppppppppppppppppppppppppppppppppppiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiixxxxxxxxxxxxxGGGGGGGGGGGcccccccccccccccccccIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIpppppppppppppppppCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCssssssssswwwwwwwwwwwwwwwwwww\nZZZZZZZZZZZZZZZZZZZ\nXXXXXXXXXXXXiiiiiiiiiiiiiiiiiiiiiiiiiiiiiihhhhhhhhhhhhhhhhhhhhhhhhhhhhhhqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq",
+          "hidden": true
+        },
+        {
+          "input": "13\nV22s9I8K24U30T44X10N36j43x24w16G14C31D41\nJ21X13f42g6E29u22\nO3U14F20u12z33Z26f27T2r37p40X33V19B40i21g48j7j4G39\nq37r25A3b47v38i30a16B50L29G29T18t22I33c46C4I2o2d35r46s33\nX12G28C16\nm24o22m1E6B10T25u26X20D43p30b39F34D20h27E25x41e36f4S8r18\nL40R42i38P5m20\na48z33L10j35N2g17G32D24R41r50g35D35X23v7\nt16R15\nu30f33B26C38Q50M37r5\nD24P10A22j35J13N27h26b16J16f45\nd10q33F43X24K45H47X27z26y15t25V41m5u15p26M42M3l50\nf48C12c31S34i11q29I6G19r24s43o3V28Z14A31W17w41l43\n",
+          "output": "VVVVVVVVVVVVVVVVVVVVVVsssssssssIIIIIIIIKKKKKKKKKKKKKKKKKKKKKKKKUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTXXXXXXXXXXNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjxxxxxxxxxxxxxxxxxxxxxxxxwwwwwwwwwwwwwwwwGGGGGGGGGGGGGGCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD\nJJJJJJJJJJJJJJJJJJJJJXXXXXXXXXXXXXffffffffffffffffffffffffffffffffffffffffffggggggEEEEEEEEEEEEEEEEEEEEEEEEEEEEEuuuuuuuuuuuuuuuuuuuuuu\nOOOUUUUUUUUUUUUUUFFFFFFFFFFFFFFFFFFFFuuuuuuuuuuuuzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzZZZZZZZZZZZZZZZZZZZZZZZZZZfffffffffffffffffffffffffffTTrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrppppppppppppppppppppppppppppppppppppppppXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXVVVVVVVVVVVVVVVVVVVBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBiiiiiiiiiiiiiiiiiiiiiggggggggggggggggggggggggggggggggggggggggggggggggjjjjjjjjjjjGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGG\nqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqrrrrrrrrrrrrrrrrrrrrrrrrrAAAbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvviiiiiiiiiiiiiiiiiiiiiiiiiiiiiiaaaaaaaaaaaaaaaaBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBLLLLLLLLLLLLLLLLLLLLLLLLLLLLLGGGGGGGGGGGGGGGGGGGGGGGGGGGGGTTTTTTTTTTTTTTTTTTttttttttttttttttttttttIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIccccccccccccccccccccccccccccccccccccccccccccccCCCCIIoodddddddddddddddddddddddddddddddddddrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrsssssssssssssssssssssssssssssssss\nXXXXXXXXXXXXGGGGGGGGGGGGGGGGGGGGGGGGGGGGCCCCCCCCCCCCCCCC\nmmmmmmmmmmmmmmmmmmmmmmmmoooooooooooooooooooooomEEEEEEBBBBBBBBBBTTTTTTTTTTTTTTTTTTTTTTTTTuuuuuuuuuuuuuuuuuuuuuuuuuuXXXXXXXXXXXXXXXXXXXXDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDppppppppppppppppppppppppppppppbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFDDDDDDDDDDDDDDDDDDDDhhhhhhhhhhhhhhhhhhhhhhhhhhhEEEEEEEEEEEEEEEEEEEEEEEEExxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeffffSSSSSSSSrrrrrrrrrrrrrrrrrr\nLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiPPPPPmmmmmmmmmmmmmmmmmmmm\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaazzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzLLLLLLLLLLjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjNNgggggggggggggggggGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGGDDDDDDDDDDDDDDDDDDDDDDDDRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRRrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrgggggggggggggggggggggggggggggggggggDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDXXXXXXXXXXXXXXXXXXXXXXXvvvvvvv\nttttttttttttttttRRRRRRRRRRRRRRR\nuuuuuuuuuuuuuuuuuuuuuuuuuuuuuufffffffffffffffffffffffffffffffffBBBBBBBBBBBBBBBBBBBBBBBBBBCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMrrrrr\nDDDDDDDDDDDDDDDDDDDDDDDDPPPPPPPPPPAAAAAAAAAAAAAAAAAAAAAAjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjJJJJJJJJJJJJJNNNNNNNNNNNNNNNNNNNNNNNNNNNhhhhhhhhhhhhhhhhhhhhhhhhhhbbbbbbbbbbbbbbbbJJJJJJJJJJJJJJJJfffffffffffffffffffffffffffffffffffffffffffff\nddddddddddqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFXXXXXXXXXXXXXXXXXXXXXXXXKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHXXXXXXXXXXXXXXXXXXXXXXXXXXXzzzzzzzzzzzzzzzzzzzzzzzzzzyyyyyyyyyyyyyyytttttttttttttttttttttttttVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVmmmmmuuuuuuuuuuuuuuuppppppppppppppppppppppppppMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMllllllllllllllllllllllllllllllllllllllllllllllllll\nffffffffffffffffffffffffffffffffffffffffffffffffCCCCCCCCCCCCcccccccccccccccccccccccccccccccSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSiiiiiiiiiiiqqqqqqqqqqqqqqqqqqqqqqqqqqqqqIIIIIIGGGGGGGGGGGGGGGGGGGrrrrrrrrrrrrrrrrrrrrrrrrsssssssssssssssssssssssssssssssssssssssssssoooVVVVVVVVVVVVVVVVVVVVVVVVVVVVZZZZZZZZZZZZZZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWWWWWWWWWWWWWWWWWwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwlllllllllllllllllllllllllllllllllllllllllll",
+          "hidden": true
+        },
+        {
+          "input": "8\nw15e30r41\nh36g47K8X12X40d31T10I40P41S11u5E8\nR20m45j2c13T19a47b23j43R8j13o43M30h3q32a5u15\nT30\na10B29c4B48F25S2r34p23Y12w12S23J45H2i45B41M6l29\nk22Q25r40W33h35q49s29e5h21d22p17I44F28\no28V47J10P29Z36F46U5f19E25V31W49\nZ50L7I13L7V23Z25b37f44c46Z7\n",
+          "output": "wwwwwwwwwwwwwwweeeeeeeeeeeeeeeeeeeeeeeeeeeeeerrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr\nhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhgggggggggggggggggggggggggggggggggggggggggggggggKKKKKKKKXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXdddddddddddddddddddddddddddddddTTTTTTTTTTIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPSSSSSSSSSSSuuuuuEEEEEEEE\nRRRRRRRRRRRRRRRRRRRRmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmjjcccccccccccccTTTTTTTTTTTTTTTTTTTaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjjRRRRRRRRjjjjjjjjjjjjjoooooooooooooooooooooooooooooooooooooooooooMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMhhhqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqaaaaauuuuuuuuuuuuuuu\nTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT\naaaaaaaaaaBBBBBBBBBBBBBBBBBBBBBBBBBBBBBccccBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBFFFFFFFFFFFFFFFFFFFFFFFFFSSrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrpppppppppppppppppppppppYYYYYYYYYYYYwwwwwwwwwwwwSSSSSSSSSSSSSSSSSSSSSSSJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJJHHiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBMMMMMMlllllllllllllllllllllllllllll\nkkkkkkkkkkkkkkkkkkkkkkQQQQQQQQQQQQQQQQQQQQQQQQQrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqssssssssssssssssssssssssssssseeeeehhhhhhhhhhhhhhhhhhhhhddddddddddddddddddddddpppppppppppppppppIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIFFFFFFFFFFFFFFFFFFFFFFFFFFFF\nooooooooooooooooooooooooooooVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVJJJJJJJJJJPPPPPPPPPPPPPPPPPPPPPPPPPPPPPZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFUUUUUfffffffffffffffffffEEEEEEEEEEEEEEEEEEEEEEEEEVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW\nZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZLLLLLLLIIIIIIIIIIIIILLLLLLLVVVVVVVVVVVVVVVVVVVVVVVZZZZZZZZZZZZZZZZZZZZZZZZZbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbffffffffffffffffffffffffffffffffffffffffffffccccccccccccccccccccccccccccccccccccccccccccccZZZZZZZ",
+          "hidden": true
+        }
+      ]
+    },
+    {
+      "slug": "cp23-camel-snake-case-convert",
+      "title": "Chuyển đổi qua lại camelCase và snake_case",
+      "shortDescription": "Tự động nhận diện định dạng biến `snake_case` hoặc `camelCase` và chuyển sang định dạng còn lại.",
+      "statement": "Trong lập trình, tên biến thường tuân theo một trong hai quy ước phổ biến:\n- `snake_case`: các từ viết thường hoàn toàn, phân tách nhau bởi dấu gạch dưới `_` (ví dụ: `hello_world`, `get_user_id_2`).\n- `camelCase`: từ đầu tiên viết thường, các từ tiếp theo viết hoa chữ cái đầu tiên và viết liền nhau không có dấu `_` (ví dụ: `helloWorld`, `maxValueCount`).\n\nCho $T$ tên biến hợp lệ thuộc một trong hai dạng trên (nếu có `_` thì là `snake_case`, ngược lại là `camelCase`; không có `_` ở đầu/cuối hay hai dấu `_` liên tiếp). Hãy chuyển mỗi tên biến sang quy ước còn lại.\n\n*Lưu ý:* Nếu một từ trong `snake_case` bắt đầu bằng chữ số (như `2` trong `get_user_id_2`), khi chuyển sang `camelCase` chỉ cần bỏ dấu `_` và giữ nguyên chữ số đó (`getUserId2`).\n\n### Dữ liệu vào\n- Dòng đầu tiên chứa số nguyên dương $T$ ($1 \\le T \\le 200$).\n- $T$ dòng tiếp theo, mỗi dòng chứa một tên biến có độ dài từ $1$ đến $200$.\n\n### Dữ liệu ra\n- Gồm $T$ dòng, mỗi dòng in ra tên biến sau khi chuyển đổi.\n\n### Ràng buộc\n- $1 \\le T \\le 200$, $1 \\le |S| \\le 200$.\n\n### Giải thích ví dụ\n- `hello_world` $\\to$ `helloWorld`\n- `helloWorld` $\\to$ `hello_world`\n- `single` (không có `_`, không có chữ hoa) $\\to$ `single`",
+      "difficulty": "medium",
+      "estimatedTime": 15,
+      "skillId": "cpp.string_ops",
+      "tags": [
+        "xâu",
+        "định dạng",
+        "tầng 1"
+      ],
+      "sampleInput": "4\nhello_world\nhelloWorld\nget_user_id_2\nmaxValueCount",
+      "sampleOutput": "helloWorld\nhello_world\ngetUserId2\nmax_value_count",
+      "requirementsText": "Time: 1s\nMemory: 256MB\nNguồn: CodeClass CP Pack — Xâu ký tự & Chuẩn hóa\nĐộ phức tạp kỳ vọng: O(sum(|S|)).",
+      "hints": "**Gợi ý 1:** Kiểm tra xem xâu có chứa ký tự `'_'` hay không để phân biệt `snake_case` và `camelCase`.\n\n**Gợi ý 2:** Từ `snake_case` sang `camelCase`: dùng cờ `capNext`. Gặp `'_'` thì bật `capNext = true`; gặp ký tự khác thì viết hoa nếu `capNext` đang bật và ký tự là chữ cái thường, rồi tắt cờ.\n\n**Gợi ý 3:** Từ `camelCase` sang `snake_case`: duyệt từng ký tự, nếu gặp chữ cái in hoa `ch` thì thêm `'_'` rồi thêm chữ thường của `ch`.",
+      "teacherSolution": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    int T;\n    if (!(cin >> T)) return 0;\n    while (T--) {\n        string s;\n        cin >> s;\n        string res;\n        if (s.find('_') != string::npos) {\n            bool capNext = false;\n            for (char ch : s) {\n                if (ch == '_') {\n                    capNext = true;\n                } else {\n                    if (capNext && ch >= 'a' && ch <= 'z') {\n                        res.push_back(static_cast<char>(toupper(static_cast<unsigned char>(ch))));\n                    } else {\n                        res.push_back(ch);\n                    }\n                    capNext = false;\n                }\n            }\n        } else {\n            for (char ch : s) {\n                if (ch >= 'A' && ch <= 'Z') {\n                    res.push_back('_');\n                    res.push_back(static_cast<char>(tolower(static_cast<unsigned char>(ch))));\n                } else {\n                    res.push_back(ch);\n                }\n            }\n        }\n        cout << res << '\\n';\n    }\n    return 0;\n}\n/* === CODECLASS_PYTHON_SOLUTION === */\nimport sys\n\n\ndef solve() -> None:\n    data = sys.stdin.read().split()\n    if not data:\n        return\n    t = int(data[0])\n    out = []\n    for idx in range(1, t + 1):\n        s = data[idx]\n        if \"_\" in s:\n            parts = s.split(\"_\")\n            res = [parts[0]]\n            for p in parts[1:]:\n                if p:\n                    if \"a\" <= p[0] <= \"z\":\n                        res.append(p[0].upper() + p[1:])\n                    else:\n                        res.append(p)\n            out.append(\"\".join(res))\n        else:\n            res = []\n            for ch in s:\n                if \"A\" <= ch <= \"Z\":\n                    res.append(\"_\")\n                    res.append(ch.lower())\n                else:\n                    res.append(ch)\n            out.append(\"\".join(res))\n    sys.stdout.write(\"\\n\".join(out) + \"\\n\")\n\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "testCases": [
+        {
+          "input": "4\nhello_world\nhelloWorld\nget_user_id_2\nmaxValueCount\n",
+          "output": "helloWorld\nhello_world\ngetUserId2\nmax_value_count",
+          "hidden": false
+        },
+        {
+          "input": "3\nsingle\nmy_var\nisValidFlag\n",
+          "output": "single\nmyVar\nis_valid_flag",
+          "hidden": false
+        },
+        {
+          "input": "4\na_b_c_d\naBCD\nuser_2_name\nhttp2Request\n",
+          "output": "aBCD\na_b_c_d\nuser2Name\nhttp2_request",
+          "hidden": true
+        },
+        {
+          "input": "15\nzwkn_qzx_vrzmkbs_rlfhvjj_qtc\niksv\ntewxvocRjj\njw\nvxlt_lzdmsd_tuxq_gug_vtpa_loj\nnpcxb_qz_cdefhl_vrc_pmqb\niky_gm\ntmmlh\ncpqpzkiFjtajwdCCKxtmWhn\nlwIlbdsoOxpehxqTkseTlxwmBvbitkm\neczZolvcjAwjanhpPL\njer\nhvkiajSzltz\nwg\nkoytSifvpkFpnF\n",
+          "output": "zwknQzxVrzmkbsRlfhvjjQtc\niksv\ntewxvoc_rjj\njw\nvxltLzdmsdTuxqGugVtpaLoj\nnpcxbQzCdefhlVrcPmqb\nikyGm\ntmmlh\ncpqpzki_fjtajwd_c_c_kxtm_whn\nlw_ilbdso_oxpehxq_tkse_tlxwm_bvbitkm\necz_zolvcj_awjanhp_p_l\njer\nhvkiaj_szltz\nwg\nkoyt_sifvpk_fpn_f",
+          "hidden": true
+        },
+        {
+          "input": "6\niooj_avy\naq_u_wwy_o_t_hqi\njuyktGyGuSsitHipmWwglv\np_kletq_nszwgm_nwkbwz\nrdd_qymhsbs_aappv_puqsq\nwinsae_rjzuoo_stjht\n",
+          "output": "ioojAvy\naqUWwyOTHqi\njuykt_gy_gu_ssit_hipm_wwglv\npKletqNszwgmNwkbwz\nrddQymhsbsAappvPuqsq\nwinsaeRjzuooStjht",
+          "hidden": true
+        },
+        {
+          "input": "27\nhwhTfucztSalvmxv\ndTmeJiifMfrdBubc\ngycyiiGwirzkMehuon\nthm\ncnavxk_hubkv_s_gy_wfallmj\nigutlQhEgtmdYyxbsvOvrycqp\nlgolw\njlPsZmgnruAl\nfljfukLqcaaxo\nrdrfbxm_jdd_kszglf\nakwrj_o_qwvz_nq_ilfngu_f\ndpslyrQvxnIBodthrn\nbjdbkml_bjsim_rczo_urcha_triml_mc\nnucryh_v_n_gphr_zqiejud\nrengep_glkw_je_ffaiof_ysnmy_aphuqdt\nd_xb_q_qngum\noXwrnlZdeehpd\nikOprrx\nzqnxaps\nb_lrfvcq_nq_gdbkhd\nhgu_q_o_pgo_yulmc_utzhxe\nlGxufktVjehmG\nckhuxpf_sysocl_kuerutn_gucbce\nk_yr_zwbcigb\nx_ddp_sbohgiz_afx\nwcq_sqz_f_kmimmd_zj_cxz\ncjpHmYgmnbLsqPxn\n",
+          "output": "hwh_tfuczt_salvmxv\nd_tme_jiif_mfrd_bubc\ngycyii_gwirzk_mehuon\nthm\ncnavxkHubkvSGyWfallmj\nigutl_qh_egtmd_yyxbsv_ovrycqp\nlgolw\njl_ps_zmgnru_al\nfljfuk_lqcaaxo\nrdrfbxmJddKszglf\nakwrjOQwvzNqIlfnguF\ndpslyr_qvxn_i_bodthrn\nbjdbkmlBjsimRczoUrchaTrimlMc\nnucryhVNGphrZqiejud\nrengepGlkwJeFfaiofYsnmyAphuqdt\ndXbQQngum\no_xwrnl_zdeehpd\nik_oprrx\nzqnxaps\nbLrfvcqNqGdbkhd\nhguQOPgoYulmcUtzhxe\nl_gxufkt_vjehm_g\nckhuxpfSysoclKuerutnGucbce\nkYrZwbcigb\nxDdpSbohgizAfx\nwcqSqzFKmimmdZjCxz\ncjp_hm_ygmnb_lsq_pxn",
+          "hidden": true
+        },
+        {
+          "input": "17\nwkjIgzde\nfvw_hzrv_ty\nuxf\nnkeq\nwvjbehjLamhdCEgmfmvD\nolhz_wxow_vtpylx\ndOwFb\nnunsofWkpqv\nmdj_ekk_vuyjzzz\nzjocuCbOw\ncYgipTbksys\nfzniUlkgfePakoFjmvdyLnrblSuf\nvccet_alivi_kqrdk\nveeym_upo\nrugjrvd_zbfbg_akevia_zs_l_b\nkevkcCqGordb\nt_gwdfsdi_mnmyrem_rrvp\n",
+          "output": "wkj_igzde\nfvwHzrvTy\nuxf\nnkeq\nwvjbehj_lamhd_c_egmfmv_d\nolhzWxowVtpylx\nd_ow_fb\nnunsof_wkpqv\nmdjEkkVuyjzzz\nzjocu_cb_ow\nc_ygip_tbksys\nfzni_ulkgfe_pako_fjmvdy_lnrbl_suf\nvccetAliviKqrdk\nveeymUpo\nrugjrvdZbfbgAkeviaZsLB\nkevkc_cq_gordb\ntGwdfsdiMnmyremRrvp",
+          "hidden": true
+        },
+        {
+          "input": "14\nyhknp_xmdio_npmdsi\nlvyJggxikoBDgyWdbAja\nfdvj_jrgb_tqj_xhhbzw_tg\npfnffkcCriowgIghzvkGdlbuv\nsnmwao\nuzexq_kmqdrwf_kpn_tcg_ip\nihaaos\nwattutx_bhtrg\nfCcksfcp\nq_x_eimc_wvz\nuczf_iv_uj_cu_azsxvi_aknczs\nxojtcwtDkdA\nxeuax_cj_rwwi\nj\n",
+          "output": "yhknpXmdioNpmdsi\nlvy_jggxiko_b_dgy_wdb_aja\nfdvjJrgbTqjXhhbzwTg\npfnffkc_criowg_ighzvk_gdlbuv\nsnmwao\nuzexqKmqdrwfKpnTcgIp\nihaaos\nwattutxBhtrg\nf_ccksfcp\nqXEimcWvz\nuczfIvUjCuAzsxviAknczs\nxojtcwt_dkd_a\nxeuaxCjRwwi\nj",
+          "hidden": true
+        },
+        {
+          "input": "11\nhu\nunhbefb_mfqbxce\nrdvmbz\nhwk\nabWxfExvLaEsobfvUc\nrtpex\nlmvbjk_cuxzpbu_mkp_ia\njajqdgBcaeMmdwrcWI\ntqJofwu\nu_ks\nvfb_wkugxp_yabow\n",
+          "output": "hu\nunhbefbMfqbxce\nrdvmbz\nhwk\nab_wxf_exv_la_esobfv_uc\nrtpex\nlmvbjkCuxzpbuMkpIa\njajqdg_bcae_mmdwrc_w_i\ntq_jofwu\nuKs\nvfbWkugxpYabow",
+          "hidden": true
+        },
+        {
+          "input": "13\nqptojkkFwjSshgqufIdh\nvtqza\njlpvyxuPatxbebDedl\nwsklxyc_p\nftzqzZsmzuUpfgp\nmojcrcy_kvfztk\nwnjawgsGjcrfHfiULHu\njdhcFrm\npaCblryoeKverm\nalysUifAbjev\nunxjqDlcKNvrynjRB\nm_dzrszfk_zxsp_pchfcss\nfu\n",
+          "output": "qptojkk_fwj_sshgquf_idh\nvtqza\njlpvyxu_patxbeb_dedl\nwsklxycP\nftzqz_zsmzu_upfgp\nmojcrcyKvfztk\nwnjawgs_gjcrf_hfi_u_l_hu\njdhc_frm\npa_cblryoe_kverm\nalys_uif_abjev\nunxjq_dlc_k_nvrynj_r_b\nmDzrszfkZxspPchfcss\nfu",
+          "hidden": true
+        }
+      ]
+    },
+    {
+      "slug": "cp23-simple-arithmetic-expr-eval",
+      "title": "Tính giá trị biểu thức số học đơn giản",
+      "shortDescription": "Đọc xâu biểu thức chứa số nguyên không âm, các phép `+`, `-`, `*` và khoảng trắng, tính giá trị đúng thứ tự ưu tiên.",
+      "statement": "Cho $T$ xâu biểu thức số học hợp lệ chỉ gồm:\n- Các số nguyên không âm.\n- Ba phép toán `+` (cộng), `-` (trừ), `*` (nhân).\n- Các khoảng trắng tùy ý (có thể xuất hiện ở bất kỳ đâu giữa số và toán tử, hoặc không có khoảng trắng).\n\nHãy tính giá trị của từng biểu thức theo đúng thứ tự ưu tiên toán học (**nhân `*` thực hiện trước cộng `+` và trừ `-`**; các phép cùng mức ưu tiên thực hiện từ trái sang phải).\n\n### Dữ liệu vào\n- Dòng đầu tiên chứa số nguyên dương $T$ ($1 \\le T \\le 100$).\n- $T$ dòng tiếp theo, mỗi dòng là một biểu thức có độ dài từ $1$ đến $1000$.\n\n### Dữ liệu ra\n- Gồm $T$ dòng, mỗi dòng in ra một số nguyên là giá trị của biểu thức tương ứng.\n\n### Ràng buộc\n- $1 \\le T \\le 100$, $1 \\le |S| \\le 1000$.\n- Mọi giá trị trung gian và kết quả cuối cùng đều nằm trong phạm vi số nguyên 64-bit có dấu (`long long`, $[-2^{63}, 2^{63}-1]$).\n\n### Giải thích ví dụ\n- `2 + 3 * 4` $= 2 + 12 = 14$.\n- `10 - 2 * 3 + 4` $= 10 - 6 + 4 = 8$.",
+      "difficulty": "medium",
+      "estimatedTime": 20,
+      "skillId": "cpp.string_ops",
+      "tags": [
+        "xâu",
+        "biểu thức",
+        "tầng 1"
+      ],
+      "sampleInput": "3\n2 + 3 * 4\n10 - 2 * 3 + 4\n100 * 0 + 5 - 12",
+      "sampleOutput": "14\n8\n-7",
+      "requirementsText": "Time: 1s\nMemory: 256MB\nNguồn: CodeClass CP Pack — Xâu ký tự & Chuẩn hóa\nĐộ phức tạp kỳ vọng: O(sum(|S|)).",
+      "hints": "**Gợi ý 1:** Bỏ qua khoảng trắng khi phân tích xâu.\n\n**Gợi ý 2:** Duy trì `total` (tổng các hạng tử đã chốt), `current_term` (hạng tử tích đang tính dở), và toán tử đứng trước số hiện tại `op` (khởi tạo `'+'`).\n\n**Gợi ý 3:** Khi đọc xong một số `num` và gặp toán tử mới (hoặc hết xâu): nếu `op == '+'` thì `total += current_term; current_term = num`; nếu `op == '-'` thì `total += current_term; current_term = -num`; nếu `op == '*'` thì `current_term *= num`. Cuối cùng cộng nốt `current_term` vào `total`.",
+      "teacherSolution": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    int T;\n    if (!(cin >> T)) return 0;\n    string line;\n    getline(cin, line);\n    while (T--) {\n        getline(cin, line);\n        long long total = 0;\n        long long currentTerm = 0;\n        long long num = 0;\n        char op = '+';\n        bool hasTerm = false;\n\n        for (size_t i = 0; i <= line.size(); ++i) {\n            char ch = (i < line.size()) ? line[i] : '+';\n            if (ch == ' ') continue;\n            if (ch >= '0' && ch <= '9') {\n                num = num * 10 + (ch - '0');\n                hasTerm = true;\n            } else {\n                if (op == '+') {\n                    total += currentTerm;\n                    currentTerm = num;\n                } else if (op == '-') {\n                    total += currentTerm;\n                    currentTerm = -num;\n                } else if (op == '*') {\n                    currentTerm *= num;\n                }\n                op = ch;\n                num = 0;\n            }\n        }\n        if (hasTerm) total += currentTerm;\n        cout << total << '\\n';\n    }\n    return 0;\n}\n/* === CODECLASS_PYTHON_SOLUTION === */\nimport sys\n\n\ndef solve() -> None:\n    lines = sys.stdin.read().splitlines()\n    if not lines:\n        return\n    t = int(lines[0].strip())\n    out = []\n    for i in range(1, t + 1):\n        line = lines[i] if i < len(lines) else \"\"\n        total = 0\n        current_term = 0\n        num = 0\n        op = \"+\"\n        for ch in line + \"+\":\n            if ch == \" \":\n                continue\n            if \"0\" <= ch <= \"9\":\n                num = num * 10 + (ord(ch) - 48)\n            else:\n                if op == \"+\":\n                    total += current_term\n                    current_term = num\n                elif op == \"-\":\n                    total += current_term\n                    current_term = -num\n                elif op == \"*\":\n                    current_term *= num\n                op = ch\n                num = 0\n        total += current_term\n        out.append(str(total))\n    sys.stdout.write(\"\\n\".join(out) + \"\\n\")\n\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "testCases": [
+        {
+          "input": "3\n2 + 3 * 4\n10 - 2 * 3 + 4\n100 * 0 + 5 - 12\n",
+          "output": "14\n8\n-7",
+          "hidden": false
+        },
+        {
+          "input": "2\n7 + 8 - 3 * 2\n42\n",
+          "output": "9\n42",
+          "hidden": false
+        },
+        {
+          "input": "4\n0\n1*2*3*4\n5 - 10 * 2 + 3 * 3\n1000000 * 1000000 - 1\n",
+          "output": "0\n24\n-6\n999999999999",
+          "hidden": true
+        },
+        {
+          "input": "19\n37+ 4827  +5429 * 49 +  1215  -  1025  +  1304  -  6969  *68 -4843 + 2572  *70*  6\n44 +  9654 * 77+ 6759 *  92*  76  * 49 *  72+6495+ 3564\n6*39\n203  +3782 *28 -7456\n918  -  6001  - 9107 -  8196+ 2240\n77* 94+7532 -  1801\n809  *58  +4071\n435*  30 -  1869\n58 *  90 -7746  +5084*17\n768  -  4534 +  9878 *  32  *9 *32 *18  -8340+  5188 - 6633\n239- 282  -  7848\n886 *97+3521  * 40 *  96 +7077  - 3515* 61+ 687*98-5807  -  5760\n991 - 8305*  56 +  3767  +9266 + 383  + 1355\n884 +2023 * 87 -  8898+9024 -2199 *48 -5173*  75  *44\n971 -323*2 -  1545+  6250 -6430+  9884+  1147  -7544 * 64 +  9605+ 3278-9183\n750 * 26  +  7387\n837  + 83-4765+7008+  9032 -  5304 -  3367 +7572 -256\n721 * 47\n385- 1916* 43 -82  -  6299  *11 + 356 *76 -9968 +3022 +  3534  *76 + 8070+  5176\n",
+          "output": "873884\n166730251445\n234\n98643\n-20146\n12969\n50993\n11181\n83902\n1638628113\n-7891\n13455003\n-449318\n-16999441\n-469485\n26887\n10840\n33887\n150566",
+          "hidden": true
+        },
+        {
+          "input": "17\n206 * 27 *95+8-6108 + 1287  *78+  584\n92  *0 +  664  + 7736\n84  -  6671  +  6335-7012  -9976+  7098 +8040 +5832* 62*  11  +5936 +  9511 *  16 - 8138 +  8238\n155- 9597 * 98-1165+ 4382 +1171 +6423 *4 *  68 * 15*78  + 3400  + 1491\n967  +7929*44  +  6161  - 9705  -  8916 +5616  + 6775- 7547+9055\n581 - 5263 *  6\n224  *  0-  8596\n748 +3719\n893+  9811 *  82\n813 -4709+ 2514*  40 * 48*  91\n706  +  8898* 16\n74+ 2038* 85 * 44- 3102  - 7347 * 43  -3534 *24+  8314 -7489\n273\n798 -  3690  - 6519*99\n987  + 5311  *87 *  39 *  13  *20+  587 -  4120* 84-640 * 81  + 8536\n498*  55+1357 - 3698 - 1394 +  4512\n382\n",
+          "output": "623260\n8400\n4133534\n2043124448\n351282\n-30997\n-8596\n4467\n805395\n439242184\n143074\n7219180\n273\n-648273\n4684870170\n28167\n382",
+          "hidden": true
+        },
+        {
+          "input": "13\n325+ 1227 +  304 +  9566+8121 +3841\n212 * 89\n687  *  52 *80-  2095 *  87  - 6735- 7177 + 8440+ 3288  *  67+  6622\n576  +5013 *27 -7480 * 79-  1264 * 79*19 -7836 +  9592+  6005-  2780  * 33  - 7771\n526\n453+ 2328  +  3742\n742- 2655 + 1496 *33\n319 +5139  -  9852- 5351 *45 -  1860  -8331* 68  * 80+8387* 40+  246- 7975*57*  75\n617*  67-3153 -  8804 * 87  *74  *57-9922  -2088*  74\n730-1058 -  5487  +  8533 -2589 -2404+ 4731  - 5130  +  9402*23+4431 + 1713*31  -  3448\n144*89\n129 * 87\n618- 4085* 76  -1190\n",
+          "output": "23384\n18868\n2897101\n-2444007\n526\n6523\n47455\n-79325088\n-3230894912\n267658\n12816\n11223\n-311032",
+          "hidden": true
+        },
+        {
+          "input": "24\n278  - 648 + 8608+  4021  +  2385  *  96+  159  - 310  * 9  +504-5087\n722\n712  +  5236 * 93*85  *  40\n795-940  +  287  -1986+ 3094 *83  *  26\n52  + 9454  * 63\n706* 43  +  9169 + 9942  *  35  * 6*  85  +  7238* 56\n987  *81+5776\n658+ 4570  +2357  +2726  * 95  -7040+4716+768+3326  -  1098  * 75-6268 -5189 -2278\n163*73  *  96*51  +9198 +  6081 +2856  -773  -  6152 *94  -  9414 +  4217  -570+ 3570  - 1495\n250 +3719  -  7520* 65 *64 -  6746  *54  - 9613 *  66 + 997 * 18\n491\n406-9662 * 64  -3341\n302- 736\n280 *87+  6503  * 63 - 7252 -  3071* 1- 3992 -8378+ 8736-  8675  +  6291 *50-4692\n715 -7576\n512-232* 56-  1571  * 40+765-3630  * 94+ 9734+  4052  - 3029 *  36\n992*84 * 81*17  *  19* 51 +  295-  3571 +  6317  +  2173-  6467  *  96 +  5322*  86 -  6166\n525* 43-4805-  5267 *  15* 2  +  3557  -9539  * 73 -4146+  9105 - 5947-9325\n556+  8833  *  64 - 9754- 4658 -1274 +  4461\n4 -9194 +  2246+  8709*32*  80*  13\n943 -  5560 +  5934 + 98 - 7184*20  + 4229*  81 +7461 -  2480 - 4881  *76\n650*  71  -  9471 - 7761 *  83  *  17+  3868  *  57 *18+3934\n560  +2379* 25 *  71 *16  - 1410-  6691 -  9836\n372+ 4311  + 5999- 8140  +  4503+1679  - 8885\n",
+          "output": "234005\n722\n1655623912\n6675008\n595654\n177909555\n85723\n172240\n57692886\n-32260027\n491\n-621303\n-434\n721275\n-6861\n-511033\n111185469572\n-843343\n554643\n289828576\n-165691\n-6941590\n67546223\n-161",
+          "hidden": true
+        },
+        {
+          "input": "20\n108\n723+ 4832  + 5789  - 3812 *  19 * 40- 7128  -  8290\n288  +7346  -  1127 *  61 +  8252- 3107  * 91  -  5363 *87-9382 +2764  +3052  - 6645  *98\n64 +4009  -6589 *60*  5 -2587 +1881\n185  *16*58 -1361  *  29+9708  *  51- 4136  *25+ 3907-  5153 - 4992\n950 -4516*40+  8722*  42+  7690-7378-  840* 48  +  830  *  5*  36\n944  -  3934  +  1476  +  9358-8783 *  43 *67  - 4182*  50  +  4765- 7618-5042\n752- 3237*14 *  73  +1263 -3727  +  6268+  2518 -1806  + 2000 +  4\n712\n271  -  8943*  11  * 39+5266+  2432  + 8941 - 945*  19*45\n768 - 9675\n709+  7134 *95\n332+ 7948 - 893+  9105  + 5494 + 3545  -9531 *47-  2958+ 3649-  5394\n454  - 1120  *80\n671 *  100*  79- 3695 -  3583 + 3578  +  1611  + 8287+ 190*66 * 54  -  8553  *  42\n648  *87\n187 +  866 -6161-  9604\n882- 6303 - 9814+6296-5686\n626\n505- 4042  + 6679+9574+  9786  + 4268  +  5117\n",
+          "output": "108\n-2901194\n-1456955\n-1973333\n517681\n296026\n-25512974\n-3300942\n712\n-4627612\n-8907\n678439\n-427129\n-89146\n5625032\n56376\n-14712\n-14625\n626\n31887",
+          "hidden": true
+        },
+        {
+          "input": "7\n395* 27  *75  -5255 *69-  6808  +  2547\n471+ 6141+5530*  77-  6382 *12  -6893 *  24\n253 * 56-  9092 + 4227 *  50 +  8006  -2769 * 52  *86  -  2926  - 7063 *  31  *72 -1438 *  29\n318-510 - 4744- 4306 + 9324 +  1532*15 *  75 +8614  -  8466+ 8932\n633* 11 *20 *  19  -  8583+  9748+  3984+8292  -  5125+ 1210 * 49\n181 -  2615  +5326-107 -6294 - 9090+ 5284 * 74 * 29+  6366*  9*  90 *73\n26 * 36 -  8311  + 3528\n",
+          "output": "433019\n190406\n-27967780\n1732662\n2713546\n387748445\n-3847",
+          "hidden": true
+        },
+        {
+          "input": "14\n794\n865  *84*  64 -  8013*  75  + 6864 * 89*  73* 15- 8863* 58\n851  - 2408  * 69 -875* 70  +  8959  - 1777  *54+ 6198 +  8023*  42  +  9373\n592*  26\n434  -2424-8790  +  2645+  7693+  6431  +9405-1225\n31\n486  +  8652  *1* 82  -  1372 *  2-2333 *  90*70  -  4039 * 19-  8608-  355  +5155 * 29\n695+1335 -  9210  -4347\n478  +4561 -  6885  - 7524\n960 *96*95  +4741*  11  * 76  +3901  *  57+ 6224 *56  +  5868 +  2871  * 30\n159 *  25 + 9773 *87  - 1784 + 6499 - 627- 1144+2506-6379-  3739 - 5541- 3491  -  895\n213\n352 *67\n500\n",
+          "output": "794\n672466331\n38987\n15392\n14169\n31\n-13926903\n-11527\n-9370\n13381575\n839631\n213\n23584\n500",
+          "hidden": true
+        }
+      ]
+    },
+    {
+      "slug": "cp23-word-frequency-top-k",
+      "title": "Thống kê tần suất từ trong đoạn văn",
+      "shortDescription": "Tách từ không phân biệt hoa/thường (bỏ dấu câu), đếm tần suất và in ra $K$ từ xuất hiện nhiều nhất.",
+      "statement": "Cho $T$ bộ test. Mỗi bộ test gồm một số nguyên dương $K$ và một dòng văn bản $S$ chứa các chữ cái tiếng Anh, khoảng trắng và dấu câu (`. , ! ? ; : -`).\n\nMột **từ** được định nghĩa là một dãy liên tiếp cực đại các chữ cái tiếng Anh (`'a'..'z'`, `'A'..'Z'`), không phân biệt chữ hoa hay chữ thường (tất cả được quy về chữ thường).\n\nHãy thống kê số lần xuất hiện của từng từ khác nhau trong $S$, sắp xếp theo thứ tự:\n1. **Số lần xuất hiện giảm dần**.\n2. Nếu hai từ có cùng số lần xuất hiện, từ **nhỏ hơn theo thứ tự từ điển** đứng trước.\n\nIn ra tối đa $K$ từ đứng đầu danh sách (nếu số từ khác nhau ít hơn $K$ thì in toàn bộ). Giữa hai bộ test liên tiếp in một dòng `---`.\n\n### Dữ liệu vào\n- Dòng đầu tiên chứa số nguyên dương $T$ ($1 \\le T \\le 50$).\n- Tiếp theo là $T$ bộ test, mỗi bộ test gồm 2 dòng:\n  - Dòng 1: số nguyên dương $K$ ($1 \\le K \\le 100$).\n  - Dòng 2: xâu văn bản $S$ ($1 \\le |S| \\le 2000$, có ít nhất 1 từ).\n\n### Dữ liệu ra\n- Với mỗi bộ test, in ra các cặp `từ tần_suất` trên từng dòng. Giữa hai bộ test liên tiếp in dòng `---`.\n\n### Ràng buộc\n- $1 \\le T \\le 50$, $1 \\le K \\le 100$, $1 \\le |S| \\le 2000$.\n\n### Giải thích ví dụ\n- Trong `\"Code, code! Learn to code well.\"`: `code` xuất hiện 3 lần; `learn`, `to`, `well` mỗi từ 1 lần. Với $K = 2$, hai từ đứng đầu là `code 3` và `learn 1` (do `learn < to < well`).",
+      "difficulty": "medium",
+      "estimatedTime": 20,
+      "skillId": "py.string",
+      "tags": [
+        "xâu",
+        "đếm từ",
+        "tầng 1"
+      ],
+      "sampleInput": "2\n2\nCode, code! Learn to code well.\n3\nBanana apple, apple! Cherry banana?",
+      "sampleOutput": "code 3\nlearn 1\n---\napple 2\nbanana 2\ncherry 1",
+      "requirementsText": "Time: 1s\nMemory: 256MB\nNguồn: CodeClass CP Pack — Xâu ký tự & Chuẩn hóa\nĐộ phức tạp kỳ vọng: O(sum(|S| log |S|)).",
+      "hints": "**Gợi ý 1:** Không nên dùng `split()` trực tiếp vì dấu câu có thể dính vào từ (như `code,`). Hãy duyệt từng ký tự: nếu là chữ cái thì chuyển thường và ghép vào từ hiện tại; nếu không phải chữ cái thì kết thúc từ hiện tại (nếu không rỗng) và đưa vào `map`/`dict`.\n\n**Gợi ý 2:** Chuyển `map`/`dict` thành danh sách các cặp `(từ, tần_suất)` rồi sắp xếp với khóa `(-tần_suất, từ)`.",
+      "teacherSolution": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    int T;\n    if (!(cin >> T)) return 0;\n    while (T--) {\n        int K;\n        cin >> K;\n        string line;\n        getline(cin, line);\n        getline(cin, line);\n\n        map<string, int> freq;\n        string cur;\n        for (unsigned char uc : line) {\n            if (isalpha(uc)) {\n                cur.push_back(static_cast<char>(tolower(uc)));\n            } else if (!cur.empty()) {\n                freq[cur]++;\n                cur.clear();\n            }\n        }\n        if (!cur.empty()) freq[cur]++;\n\n        vector<pair<string, int>> items(freq.begin(), freq.end());\n        sort(items.begin(), items.end(), [](const auto &a, const auto &b) {\n            if (a.second != b.second) return a.second > b.second;\n            return a.first < b.first;\n        });\n\n        int lim = min(K, static_cast<int>(items.size()));\n        for (int i = 0; i < lim; ++i) {\n            cout << items[i].first << ' ' << items[i].second << '\\n';\n        }\n        if (T > 0) cout << \"---\\n\";\n    }\n    return 0;\n}\n/* === CODECLASS_PYTHON_SOLUTION === */\nimport sys\n\n\ndef solve() -> None:\n    lines = sys.stdin.read().splitlines()\n    if not lines:\n        return\n    t = int(lines[0].strip())\n    out = []\n    idx = 1\n    for tc in range(t):\n        k = int(lines[idx].strip())\n        text = lines[idx + 1] if idx + 1 < len(lines) else \"\"\n        idx += 2\n        freq = {}\n        cur = []\n        for ch in text:\n            if (\"a\" <= ch <= \"z\") or (\"A\" <= ch <= \"Z\"):\n                cur.append(ch.lower())\n            elif cur:\n                w = \"\".join(cur)\n                freq[w] = freq.get(w, 0) + 1\n                cur = []\n        if cur:\n            w = \"\".join(cur)\n            freq[w] = freq.get(w, 0) + 1\n\n        items = sorted(freq.items(), key=lambda x: (-x[1], x[0]))\n        for w, c in items[:k]:\n            out.append(f\"{w} {c}\")\n        if tc + 1 < t:\n            out.append(\"---\")\n    sys.stdout.write(\"\\n\".join(out) + \"\\n\")\n\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "testCases": [
+        {
+          "input": "2\n2\nCode, code! Learn to code well.\n3\nBanana apple, apple! Cherry banana?\n",
+          "output": "code 3\nlearn 1\n---\napple 2\nbanana 2\ncherry 1",
+          "hidden": false
+        },
+        {
+          "input": "1\n5\nOne two one, two three; ONE!\n",
+          "output": "one 3\ntwo 2\nthree 1",
+          "hidden": false
+        },
+        {
+          "input": "3\n1\nZebra ant zebra ant\n10\nAlpha beta gamma\n2\nHi, hi! Bye...\n",
+          "output": "ant 2\n---\nalpha 1\nbeta 1\ngamma 1\n---\nhi 2\nbye 1",
+          "hidden": true
+        },
+        {
+          "input": "6\n3\nHash; tree; hash! tree - algo, string? algo, loop string! String, tree, string String tree; loop? loop! data? GRAPH. array array, string - \n3\nSTRING Algo String; Tree - Sort - tree! STRING; string hash, SORT - Sort; Tree. algo? TREE graph. Hash? tree - tree algo - loop! hash \n1\nData! code - Algo? string? data. LOOP SORT, string; algo algo Data - Hash - tree - hash, Hash? Loop, Loop. \n6\ndata. array - string sort? tree, hash Array, Loop code! CODE tree - hash. algo? array, hash, tree Sort! array; sort string - GRAPH, hash. array? sort - Data? string! tree. \n2\nhash; Graph? Algo, Data? string - sort STRING; Hash? code, TREE; tree array, Data - CODE. Algo data! Array. code; Code - code. Code; ARRAY? Hash hash. string! Algo. Hash string; Graph. tree. hash - loop! Data - sort? HASH! \n3\nsort? hash? algo, ALGO, loop tree, array? \n",
+          "output": "string 6\ntree 4\nloop 3\n---\ntree 6\nstring 4\nalgo 3\n---\nalgo 3\n---\narray 5\nhash 4\nsort 4\ntree 4\nstring 3\ncode 2\n---\nhash 7\ncode 6\n---\nalgo 2\narray 1\nhash 1",
+          "hidden": true
+        },
+        {
+          "input": "10\n4\ngraph loop, code - Tree Array, CODE. GRAPH, Hash, hash. loop - Sort, loop Code, tree. graph; tree. sort Hash, graph - SORT - LOOP - graph! code! Algo graph - HASH, sort! Code, data - sort! Graph; Code - Tree; tree - hash. Tree, ALGO tree data - \n3\nSort? algo tree? HASH? graph - string. Graph sort, string! string; array; graph - sort Hash - data - Code - tree! algo, sort! Code? \n1\nhash - algo, Sort? Loop! hash code sort! loop? \n3\nData. loop sort? code ALGO? HASH. algo. string? Sort algo, array \n5\nstring. algo. tree! hash - Loop; array graph! string, STRING array? Loop TREE - string, Code Loop! CODE! array, Loop? sort - Data? Data! \n4\ncode, graph, String! String, Hash - Sort. Code, Loop? String! algo. Data, code! \n5\ntree DATA Loop Code! algo - DATA - Sort. String? code - array Array; tree, string Graph! sort? data. tree? graph, graph? Algo; Loop - data? Loop - DATA \n5\nstring. graph array; tree; data! tree. array. tree. sort HASH? tree - array - \n5\nsort! Algo, Array! Graph tree? \n3\nloop; array! code, Array! hash - graph? string - hash loop! Hash! SORT, array! Algo! Algo; array; String! graph? ALGO? Graph, sort Code, array Array? data, graph. tree? array - \n",
+          "output": "graph 7\ntree 7\ncode 6\nhash 5\n---\nsort 4\ngraph 3\nstring 3\n---\nhash 2\n---\nalgo 3\nsort 2\narray 1\n---\nloop 4\nstring 4\narray 3\ncode 2\ndata 2\n---\ncode 3\nstring 3\nalgo 1\ndata 1\n---\ndata 5\ngraph 3\nloop 3\ntree 3\nalgo 2\n---\ntree 4\narray 3\ndata 1\ngraph 1\nhash 1\n---\nalgo 1\narray 1\ngraph 1\nsort 1\ntree 1\n---\narray 7\ngraph 4\nalgo 3",
+          "hidden": true
+        },
+        {
+          "input": "6\n5\nCode? SORT? graph; data, array! string; sort. Tree! hash; graph graph, String - loop; tree, sort; data - algo! data. Sort. tree. data code; array. string? algo; Algo? hash, string! string - algo. Data? ALGO, data? graph! code - loop, tree? tree - data; \n6\ngraph - array! sort - Graph - tree. Sort. algo! tree? Loop - hash, Code? String! graph? data Loop. Loop? TREE. algo! Hash; hash - string - string? string - string; hash array, Sort Sort; sort; graph SORT - sort, string String; array? tree. \n1\nLoop? algo Hash? loop? Array - CODE. STRING ARRAY? Data? STRING; hash string - ALGO? tree! data; algo - Hash; array; sort? sort. code? Algo, Hash! array Graph; \n3\nalgo! code? loop. sort; code! SORT - array! code - tree! loop code, array? code? Graph sort, ARRAY - code - Algo; Algo; Loop Code data, hash - algo. Tree. loop! sort Loop - String? code String, array? GRAPH; Data! loop - \n6\nDATA; algo. Loop. tree! code. data, Sort - code - loop? data Tree. GRAPH - loop? code, loop! array \n5\nloop? data? data, Data, code loop; Sort, algo. tree! \n",
+          "output": "data 7\nalgo 5\nstring 5\ntree 5\ngraph 4\n---\nsort 7\nstring 7\ngraph 4\nhash 4\ntree 4\narray 3\n---\nalgo 4\n---\ncode 8\nloop 6\nalgo 4\n---\nloop 4\ncode 3\ndata 3\ntree 2\nalgo 1\narray 1\n---\ndata 3\nloop 2\nalgo 1\ncode 1\nsort 1",
+          "hidden": true
+        },
+        {
+          "input": "8\n3\nTree? Array Algo, Hash graph - TREE - Algo? array; hash, array! array! TREE, Loop, Algo, Algo! graph. code? Graph; array! code - Data! tree, data, Hash - tree! STRING? tree - data; array; HASH? Data algo Graph? graph - algo! Loop; data graph - loop. Sort \n5\nAlgo, array - String; Loop. graph LOOP tree; data, Algo! Loop, CODE. Tree; tree; graph. \n6\nGraph; Hash - hash sort. data; Graph sort! hash; Data algo. data! Data - Tree. loop Hash. sort - Tree - array? Graph! graph. data Algo - Tree - Sort. CODE loop ALGO. graph, loop hash, graph; Tree. hash. Graph. CODE; Graph? DATA, code! loop loop - \n6\ngraph tree! sort, tree? algo? loop; algo? data, STRING? data code. \n3\nTree. hash; Tree; algo. algo, sort, hash? code - SORT. tree - LOOP. graph; code Loop! loop - loop! loop, String; graph, data, Data tree. graph; Code - Tree, String; tree? algo. code; loop; Algo; DATA! array! array code Algo, String! Algo! Graph algo. \n3\nstring! Hash? sort, string - tree, loop, array! Code! Algo string. sort SORT graph, string - code! GRAPH! algo; code. loop - Code, Loop Graph; SORT string - graph; data loop! String - Sort? hash, Algo Tree, array? string; Code hash? \n1\ntree? GRAPH; Graph? SORT, Data Tree? array. hash - Tree, Hash; String. data, Sort tree! Algo? array - Tree, Hash; loop! DATA Code. algo Data Data - \n6\nCode. loop? loop tree? Data Graph; Code, ALGO - sort. Graph, algo; array. string. array, Hash, string? Data, hash, TREE; data sort, hash Data; loop? data - \n",
+          "output": "algo 6\narray 6\ngraph 6\n---\nloop 3\ntree 3\nalgo 2\ngraph 2\narray 1\n---\ngraph 8\ndata 6\nhash 6\nloop 5\nsort 4\ntree 4\n---\nalgo 2\ndata 2\ntree 2\ncode 1\ngraph 1\nloop 1\n---\nalgo 7\nloop 6\ntree 6\n---\nstring 7\ncode 5\nsort 5\n---\ndata 5\n---\ndata 5\nhash 3\nloop 3\nalgo 2\narray 2\ncode 2",
+          "hidden": true
+        },
+        {
+          "input": "5\n4\nCode! graph - code - tree, tree! Array. code - code - STRING graph! sort string, Sort, tree; HASH code; code tree - Sort. sort. array? Algo, LOOP? Tree? sort? Array Loop; \n4\nsort - code, sort - graph? array sort! Sort string! graph? graph! array; string; data! sort - Graph hash; code - hash; hash \n1\nsort - hash Array Graph algo Graph; Sort. graph data. Array, TREE! \n3\nstring, ALGO! hash - array; sort! loop string; string - sort - loop; Data, tree. hash, Hash, Sort string; code. loop! Array - loop! array? \n3\nalgo - sort; Tree! graph? hash hash, algo! code, Data. Data. String; tree, string. graph - array CODE; algo? code, graph. graph; Sort! algo - string. data! loop sort, STRING! data String! Loop, STRING. Tree, hash - \n",
+          "output": "code 6\nsort 5\ntree 5\narray 3\n---\nsort 5\ngraph 4\nhash 3\narray 2\n---\ngraph 3\n---\nloop 4\nstring 4\narray 3\n---\nstring 6\nalgo 4\ndata 4",
+          "hidden": true
+        },
+        {
+          "input": "2\n1\ncode Data! Sort? DATA algo. Algo string TREE? tree Algo? STRING? tree! data - Hash, code, sort; TREE; Hash. graph CODE Tree, SORT! Sort, graph, Hash, code; String! algo? Array - Sort graph, string - string; DATA LOOP, array - Algo - Graph code. \n6\narray hash, Algo, Hash! algo! sort - graph? sort. Hash - data graph - ALGO loop. graph - Algo? DATA - \n",
+          "output": "algo 5\n---\nalgo 4\ngraph 3\nhash 3\ndata 2\nsort 2\narray 1",
+          "hidden": true
+        },
+        {
+          "input": "6\n6\nAlgo TREE, Loop. Array, array! String? tree. data? Data; hash. data Array! Graph? hash? hash. array? graph - \n5\nCode. data - HASH. SORT! code; STRING Code loop, HASH, Code! Tree. Array! string? code - algo. graph, sort. algo. CODE! Algo. String - code! Sort; algo; Array; loop. algo! algo - graph, sort, Tree array - hash - graph. tree. Graph. code? String \n2\nsort; sort - GRAPH; graph - HASH? tree, sort? HASH? algo? data, Array? array tree; code, \n5\nSTRING, Sort Tree GRAPH - data? string; Algo. Graph; hash data - code! graph. array hash Sort! code. data? Array hash! ARRAY; Algo; Hash, tree! hash? hash, hash? LOOP; array! graph Sort \n1\nalgo? STRING code Array; Data - DATA. data! CODE; array; tree? data; loop, Hash? hash? graph - sort, TREE, Graph; tree; graph? string. algo; string - graph? code! Loop. sort; graph! graph Data - \n3\nloop, Sort? DATA. sort, Loop! Array? graph. Array, Array data, Hash. Array code - Graph? string, Sort, loop; graph; Tree; Sort. algo? array, Array - data? array - graph - \n",
+          "output": "array 4\ndata 3\nhash 3\ngraph 2\ntree 2\nalgo 1\n---\ncode 8\nalgo 6\ngraph 4\nsort 4\nstring 4\n---\nsort 3\narray 2\n---\nhash 7\narray 4\ngraph 4\ndata 3\nsort 3\n---\ngraph 6\n---\narray 7\ngraph 4\nsort 4",
+          "hidden": true
+        }
+      ]
+    },
+    {
+      "slug": "cp23-parentheses-arithmetic-eval",
+      "title": "Tính giá trị biểu thức có dấu ngoặc đơn",
+      "shortDescription": "Phân tích và tính giá trị biểu thức số học có số nguyên không âm, `+`, `-`, `*`, dấu ngoặc `(` `)` và khoảng trắng.",
+      "statement": "Cho $T$ xâu biểu thức số học hợp lệ gồm:\n- Các số nguyên không âm.\n- Ba phép toán `+`, `-`, `*`.\n- Cặp dấu ngoặc đơn `(` và `)` (có thể lồng nhau nhiều tầng).\n- Các khoảng trắng tùy ý.\n\nHãy tính giá trị của từng biểu thức theo đúng quy tắc ưu tiên: trong ngoặc trước, nhân `*` trước cộng/trừ `+`, `-`.\n\n### Dữ liệu vào\n- Dòng đầu tiên chứa số nguyên dương $T$ ($1 \\le T \\le 100$).\n- $T$ dòng tiếp theo, mỗi dòng là một biểu thức hợp lệ có độ dài từ $1$ đến $1000$.\n\n### Dữ liệu ra\n- Gồm $T$ dòng, mỗi dòng in ra giá trị nguyên của biểu thức tương ứng.\n\n### Ràng buộc\n- $1 \\le T \\le 100$, $1 \\le |S| \\le 1000$.\n- Mọi giá trị trung gian và kết quả cuối cùng đều nằm trong phạm vi số nguyên 64-bit có dấu (`long long`).\n\n### Giải thích ví dụ\n- `(2 + 3) * 4` $= 5 \\times 4 = 20$.\n- `10 - (2 + 3) * (4 - 1)` $= 10 - 5 \\times 3 = -5$.",
+      "difficulty": "medium",
+      "estimatedTime": 25,
+      "skillId": "cpp.string_ops",
+      "tags": [
+        "xâu",
+        "biểu thức",
+        "tầng 1"
+      ],
+      "sampleInput": "3\n(2 + 3) * 4\n10 - (2 + 3) * (4 - 1)\n((1 + 2) * (3 + 4)) - 5",
+      "sampleOutput": "20\n-5\n16",
+      "requirementsText": "Time: 1s\nMemory: 256MB\nNguồn: CodeClass CP Pack — Xâu ký tự & Chuẩn hóa\nĐộ phức tạp kỳ vọng: O(sum(|S|)).",
+      "hints": "**Gợi ý 1 (Đệ quy hạ dần — Recursive Descent):** Chia ngữ pháp thành 3 hàm:\n- `parseExpr()`: tính chuỗi cộng/trừ các `Term`.\n- `parseTerm()`: tính chuỗi nhân các `Factor`.\n- `parseFactor()`: nếu gặp `'('` thì gọi đệ quy `parseExpr()` rồi bỏ qua `')'`; ngược lại đọc một số nguyên.\n\n**Gợi ý 2:** Luôn bỏ qua khoảng trắng trước khi kiểm tra ký tự tiếp theo. Không dùng `eval()` trong môi trường thi đấu để rèn luyện kỹ năng phân tích cú pháp.",
+      "teacherSolution": "#include <bits/stdc++.h>\nusing namespace std;\n\nstruct Parser {\n    const string &s;\n    size_t pos = 0;\n\n    void skipSpaces() {\n        while (pos < s.size() && s[pos] == ' ') pos++;\n    }\n\n    long long parseExpr() {\n        long long val = parseTerm();\n        while (true) {\n            skipSpaces();\n            if (pos < s.size() && (s[pos] == '+' || s[pos] == '-')) {\n                char op = s[pos++];\n                long long rhs = parseTerm();\n                if (op == '+') val += rhs;\n                else val -= rhs;\n            } else {\n                break;\n            }\n        }\n        return val;\n    }\n\n    long long parseTerm() {\n        long long val = parseFactor();\n        while (true) {\n            skipSpaces();\n            if (pos < s.size() && s[pos] == '*') {\n                pos++;\n                val *= parseFactor();\n            } else {\n                break;\n            }\n        }\n        return val;\n    }\n\n    long long parseFactor() {\n        skipSpaces();\n        if (pos < s.size() && s[pos] == '(') {\n            pos++;\n            long long val = parseExpr();\n            skipSpaces();\n            if (pos < s.size() && s[pos] == ')') pos++;\n            return val;\n        }\n        long long num = 0;\n        while (pos < s.size() && s[pos] >= '0' && s[pos] <= '9') {\n            num = num * 10 + (s[pos++] - '0');\n        }\n        return num;\n    }\n};\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    int T;\n    if (!(cin >> T)) return 0;\n    string line;\n    getline(cin, line);\n    while (T--) {\n        getline(cin, line);\n        Parser p{line, 0};\n        cout << p.parseExpr() << '\\n';\n    }\n    return 0;\n}\n/* === CODECLASS_PYTHON_SOLUTION === */\nimport sys\n\n\nclass Parser:\n    def __init__(self, s: str) -> None:\n        self.s = s\n        self.pos = 0\n        self.n = len(s)\n\n    def skip_spaces(self) -> None:\n        while self.pos < self.n and self.s[self.pos] == \" \":\n            self.pos += 1\n\n    def parse_expr(self) -> int:\n        val = self.parse_term()\n        while True:\n            self.skip_spaces()\n            if self.pos < self.n and self.s[self.pos] in \"+-\":\n                op = self.s[self.pos]\n                self.pos += 1\n                rhs = self.parse_term()\n                val = val + rhs if op == \"+\" else val - rhs\n            else:\n                break\n        return val\n\n    def parse_term(self) -> int:\n        val = self.parse_factor()\n        while True:\n            self.skip_spaces()\n            if self.pos < self.n and self.s[self.pos] == \"*\":\n                self.pos += 1\n                val *= self.parse_factor()\n            else:\n                break\n        return val\n\n    def parse_factor(self) -> int:\n        self.skip_spaces()\n        if self.pos < self.n and self.s[self.pos] == \"(\":\n            self.pos += 1\n            val = self.parse_expr()\n            self.skip_spaces()\n            if self.pos < self.n and self.s[self.pos] == \")\":\n                self.pos += 1\n            return val\n        num = 0\n        while self.pos < self.n and \"0\" <= self.s[self.pos] <= \"9\":\n            num = num * 10 + (ord(self.s[self.pos]) - 48)\n            self.pos += 1\n        return num\n\n\ndef solve() -> None:\n    lines = sys.stdin.read().splitlines()\n    if not lines:\n        return\n    t = int(lines[0].strip())\n    out = []\n    for i in range(1, t + 1):\n        line = lines[i] if i < len(lines) else \"\"\n        out.append(str(Parser(line).parse_expr()))\n    sys.stdout.write(\"\\n\".join(out) + \"\\n\")\n\n\nif __name__ == \"__main__\":\n    solve()\n",
+      "testCases": [
+        {
+          "input": "3\n(2 + 3) * 4\n10 - (2 + 3) * (4 - 1)\n((1 + 2) * (3 + 4)) - 5\n",
+          "output": "20\n-5\n16",
+          "hidden": false
+        },
+        {
+          "input": "2\n2 * (3 + 4 * (5 - 2))\n(100)\n",
+          "output": "30\n100",
+          "hidden": false
+        },
+        {
+          "input": "4\n(((42)))\n(0 + 1) * (2 - 5)\n10 - (10 - (10 - 1))\n(1000 * 1000) + (2000 * 3000)\n",
+          "output": "42\n-3\n9\n7000000",
+          "hidden": true
+        },
+        {
+          "input": "14\n38*24 - (15+(2*(50) * 3)*49+(29))+10\n45 * (39 - 34*44 * (7))*((11 - 15 + 20)*39*((17) + 39 - (41)) * 47)\n25 - 13 * 13\n(38 - 43 * 18) + 18 + 24 - 30\n(17) + 29 * 7\n30 * (3 * 28+(42) + (17)) * 28 + 49\n(12)+1+18 - (46 - ((48)*17*(32)))\n6 * (3*((12) - 48) * 33*41)\n11 - 28 - 18 - (7+((23) + 41 * 46))\n(42+41 - 21) - 28 + (4)\n39 - (2)\n(35) + (38) * 39\n(29)*17\n46 * 36 + (38)\n",
+          "output": "-13822\n-206535841200\n-144\n-724\n220\n120169\n26097\n-876744\n-1951\n38\n37\n1517\n493\n1694",
+          "hidden": true
+        },
+        {
+          "input": "20\n(16) - 30 * 26*31\n41 + 39 * 50\n13*50 + (10+32)\n32 * 27*23\n(46) * 33 + (((9) + 16*1)+28+21) + ((17+(37) + 8 + 20)*31 - (39+11 * 6))\n(24) + ((36)+3 - 31)\n20*25*11*9\n33 + 30+41\n13 * 28\n5 + 2+11\n23 + (46)\n(4) - 25\n15 * 4+(17)\n14+35\n((38) - 5*18 * 30) + 16\n(17)*((16+37 - (28)+20)*15)\n9*47 - 31\n(43 - 23)+(((13) - (26) * (36)) - 46) * (31)\n(12+2 - 14) - 17\n49+(30 + ((1)+7 * (4))*38 * (10))\n",
+          "output": "-24164\n1991\n692\n19872\n4029\n32\n49500\n104\n364\n18\n69\n-21\n77\n49\n-2646\n11475\n392\n-30019\n-17\n11099",
+          "hidden": true
+        },
+        {
+          "input": "9\n((17 - (48)+47)+11)*5 + ((2) - 6) + 17\n33*(39 - 41)*(21) - 23\n0 * 29 - ((28) + (16) * (29))\n4 + 34 * 26\n33 + 44\n29 - 20+(((47) + (8)+(35)) + (47) + 9) * 23\n(41*33 * 10*29)*11\n6 * (21*44)*(2+5 - 40)\n(33) - (31) + (8)\n",
+          "output": "148\n-1409\n-492\n888\n77\n3367\n4316070\n-182952\n10",
+          "hidden": true
+        },
+        {
+          "input": "20\n41 - 32 - 35\n(((7) - 35)*(26 + (4)+(40)) + 39)+47\n(4) - ((50*5) + 27 - 30 - (15))+3\n8*(3+42)\n7*4 + 45 - ((34) + 43)\n(17+15*13+45) - 19 - 11\n22 * 20 - ((44 + 31) * 5+4)\n(35) + 35\n((4)*(9)) * 38\n(17) + (15) - (23)+41\n3 * 45+(24)*(38)\n31 + ((23) + (26 - 1)) - 0\n12*9\n18*25 + 11 * 30\n30 * ((28) - 16*(1 - 3 * 14) - ((22) * 30 * 45)) + (46)*49\n31 - (((39)+(20)*21+(32)) * 8)\n(20*(41 - (24) - (27) * (0)) + 44) * (1)+((13) + 22*20) * (24)\n(44) * ((49+3+14 * (31)) - ((15) + (48) + 44 * (29)) + 4 - (40+(21) - 20)) * 30+37\n0+(28)*17 * 0\n0*(((0) - (27) - 13+37) + 6 * 28)\n",
+          "output": "-26\n-1874\n-225\n360\n-4\n227\n61\n70\n1368\n50\n1047\n79\n108\n780\n-868226\n-3897\n11256\n-1174763\n0\n0",
+          "hidden": true
+        },
+        {
+          "input": "20\n12*20*((5)*((50) + 22 * (21))*((44)+3*5 - 20)*45) * 2\n41 - 6\n6 * (42 * (50)*29) * 34\n(33)+15+(8 * 24)\n24 + (8) + 26+37\n(41 + (10)) - ((35)*8) - 2*45\n50*(0+1 - 25)\n38 * 23*42 - ((29)*(42*9 * 23 + (24))+(4))\n22 + (32)\n8 + 25 * 43+36\n47+((4)+(39 - (39) * 25*10)+20 * 32)\n39+28\n(43)+((38*(47))*(44 * (40)))+(24 + 32 + 42+24) + 43\n5 - 21\n21*(0)+(37)\n25+11\n((18) + 41 - 30 + 28)+(35*(50) * 14)\n11 * 34 * 30\n(39)*27*(33 + (13 * (12)) + (35))\n((7) * (5)) - 38 + 20*43\n",
+          "output": "2156544000\n35\n12423600\n240\n95\n-319\n-1200\n-216118\n54\n1119\n-9020\n67\n3143568\n-16\n37\n36\n24557\n11220\n235872\n857",
+          "hidden": true
+        },
+        {
+          "input": "15\n39 + 6*23\n((28 * 19)*(39 - (35)*13 - 21)) - (1) - (35 + (6)*(29 * (41)*5+0) - 28)\n(21)*((32+(22) * 11+31) * 6 * 20) - 44\n23+(12) - ((45+10 + 14) + 47+((7) + (4) * (30)))\n(7)*33+(44)\n(21)*(7)\n(19) + (50)\n(4 + (33) - 4 - (29*(19) + (41)+21)) * 10\n26 * 27\n(15)*(8)+39*13\n42 - (24*2 - ((32)+(1)+37 * (3))*36)*49\n29 * 46 + (41)+(2+(35*6 + (21) * 37))\n47+(27)+(24)\n(4*(30)*28) + ((47)+27+((9) * (47)) * 32) * 21 * 50\n(42) - (32 - 39 * 18)*(18)\n",
+          "output": "177\n-268162\n768556\n-208\n275\n147\n69\n-5800\n702\n627\n251706\n2364\n98\n14293860\n12102",
+          "hidden": true
+        },
+        {
+          "input": "19\n((42)+19 + 17*18) + (25 - 21 - 37 - 37)\n10 + 42\n12 - (36)\n(29 - ((7)*(28)) + 35) * 37+(6)\n13+18*2 * 2\n36 - 40+(2) + (((23)*36 * (2)+(45)) + 0 + 2)\n(47) + (4)\n40 * (40*(26)*(13)) - 7+19\n27*4 * 44\n48 * ((24+43) - 45 - (42*(0)+9 * 32))\n8+4*35 * 45\n10+((30)+48*(44 - 4))\n43 * 40 - 2\n(47) + (5) + (36)\n(24) - (25) - (37) - 0\n((2 + 21)+(11*46 + (3))*12+12)*28*24\n((35) + (7)*(6 - 33 - 20) - (40*(1)))+33+(33+25 - 45 - 34) - 50\n13 - ((33)+(23*49) * 46)+21 * 37\n(46*(11) - (25 * 23)) - 29 * 26\n",
+          "output": "297\n52\n-24\n-4878\n85\n1701\n51\n540812\n4752\n-12768\n6308\n1960\n1718\n88\n-38\n4128096\n-372\n-51085\n-823",
+          "hidden": true
+        }
+      ]
+    }
+  ]
+}
