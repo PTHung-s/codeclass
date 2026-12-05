@@ -1,0 +1,111 @@
+import type { BlockVizScene } from "./types";
+import {
+  genIoPrint,
+  genIoInput,
+  genVarsMemory,
+  genArithmeticOps,
+  genCompareLogic,
+  genBranchIf,
+  genLoopForFilter,
+  genLoopWhile,
+  genDigitProcess,
+  genNestedLoopGrid,
+  type GeneratorFn,
+} from "./generators/generatorsBasics";
+import {
+  genArrayOps,
+  genMaxMinScan,
+  genLinearSearch,
+  genSortTrace,
+  genStringOps,
+  genFunctionCall,
+  genRecursionStack,
+  genBacktrackingTree,
+} from "./generators/generatorsData";
+import {
+  genPrefixSum1D,
+  genDiffArray,
+  genPrefixSum2D,
+  genFreqMarker,
+  genBinarySearch,
+  genTwoPointers,
+  genSlidingWindow,
+  genNumberTheory,
+  genBitmaskOps,
+  genGreedyDp,
+} from "./generators/generatorsAlgo";
+
+const REGISTRY: Record<string, GeneratorFn> = {
+  // Basics (10)
+  io_print: genIoPrint,
+  io_input: genIoInput,
+  vars_memory: genVarsMemory,
+  arithmetic_ops: genArithmeticOps,
+  compare_logic: genCompareLogic,
+  branch_if: genBranchIf,
+  loop_for_filter: genLoopForFilter,
+  loop_while: genLoopWhile,
+  digit_process: genDigitProcess,
+  nested_loop_grid: genNestedLoopGrid,
+
+  // Data structures, Functions, Recursion (8)
+  array_ops: genArrayOps,
+  max_min_scan: genMaxMinScan,
+  linear_search: genLinearSearch,
+  sort_trace: genSortTrace,
+  string_ops: genStringOps,
+  function_call: genFunctionCall,
+  recursion_stack: genRecursionStack,
+  backtracking_tree: genBacktrackingTree,
+
+  // Algorithms & CP (10)
+  prefix_sum_1d: genPrefixSum1D,
+  diff_array: genDiffArray,
+  prefix_sum_2d: genPrefixSum2D,
+  freq_marker: genFreqMarker,
+  binary_search: genBinarySearch,
+  two_pointers: genTwoPointers,
+  sliding_window: genSlidingWindow,
+  number_theory: genNumberTheory,
+  bitmask_ops: genBitmaskOps,
+  greedy_dp: genGreedyDp,
+
+  // Legacy visualization kind aliases (upgraded automatically to animated v12 scenes!)
+  prefix_sum: genPrefixSum1D,
+  "prefix-sum": genPrefixSum1D,
+  preprocessing: genPrefixSum1D,
+  two_pointers_legacy: genTwoPointers,
+  "two-pointers": genTwoPointers,
+  sliding_window_legacy: genSlidingWindow,
+  "sliding-window": genSlidingWindow,
+  variable_window: (cfg, lang) => genSlidingWindow({ ...cfg, k: cfg.k ?? 3 }, lang),
+  marker_array: (cfg, lang) => genFreqMarker({ ...cfg, mode: "marker" }, lang),
+  "marker-array": (cfg, lang) => genFreqMarker({ ...cfg, mode: "marker" }, lang),
+  frequency_array: (cfg, lang) => genFreqMarker({ ...cfg, mode: "freq" }, lang),
+  "frequency-array": (cfg, lang) => genFreqMarker({ ...cfg, mode: "freq" }, lang),
+  sieve: (cfg, lang) => genNumberTheory({ ...cfg, mode: "sieve" }, lang),
+  prime_prefix_count: (cfg, lang) =>
+    genNumberTheory({ ...cfg, mode: "sieve", title: cfg.title || "Sàng Eratosthenes & đếm nguyên tố trong đoạn" }, lang),
+  "prime-prefix": (cfg, lang) => genNumberTheory({ ...cfg, mode: "sieve" }, lang),
+};
+
+export function hasBlockVizKind(kind?: string | null): boolean {
+  if (!kind) return false;
+  return Boolean(REGISTRY[kind]);
+}
+
+export function resolveBlockVizScene(
+  kind: string,
+  config?: Record<string, any>,
+  courseLanguage?: string,
+): BlockVizScene | null {
+  const fn = REGISTRY[kind];
+  if (!fn) return null;
+  const lang: "cpp" | "python" =
+    config?.language === "cpp" || config?.language === "python"
+      ? config.language
+      : courseLanguage === "cpp" || courseLanguage === "c++" || courseLanguage === "c"
+        ? "cpp"
+        : "python";
+  return fn(config || {}, lang);
+}

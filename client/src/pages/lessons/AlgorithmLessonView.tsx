@@ -10,6 +10,7 @@ import {
   Code2, Eye, Layers3, List, Lock, Target, Menu, PlayCircle, ImageIcon,
 } from "lucide-react";
 import PythonRunner from "../../components/ui/PythonRunner";
+import { BlockStageVisualizer, resolveBlockVizScene } from "../../components/lessons/blockViz";
 import { DiffEditor } from "@monaco-editor/react";
 import { exerciseLevels, getStructuredCourseKind, type ExerciseLevelKey } from "../../lib/courseExperience";
 import {
@@ -140,10 +141,27 @@ export default function AlgorithmLessonView({ lesson, flatLessons, lessonId, cou
     return () => obs.disconnect();
   }, [lessonId, lesson?.content, isFinalSlide]);
 
-  const blockFigures = (activeBlock as any)?.stage?.figures?.length ? (activeBlock as any).stage.figures : null;
-  const stageMode = (activeBlock as any)?.stage?.mode;
+  const effectiveStage = useMemo(() => {
+    const raw = (activeBlock as any)?.stage;
+    if (raw?.mode !== "inherit") return raw;
+    const blocks = structuredLesson?.blocks || [];
+    for (let i = activeBlockIdx - 1; i >= 0; i--) {
+      const prevStage = (blocks[i] as any)?.stage;
+      if (prevStage && prevStage.mode !== "inherit") return prevStage;
+    }
+    return undefined;
+  }, [activeBlock, activeBlockIdx, structuredLesson]);
+
+  const blockFigures = effectiveStage?.figures?.length ? effectiveStage.figures : null;
+  const stageMode = effectiveStage?.mode;
+  const stageVizScene = useMemo(() => {
+    if (stageMode !== "viz" || !effectiveStage?.kind) return null;
+    return resolveBlockVizScene(effectiveStage.kind, effectiveStage.config, courseLanguage);
+  }, [stageMode, effectiveStage, courseLanguage]);
+
   const isCommonMistakes = activeBlock?.type === "common_mistakes";
-  const showCodeRunner = stageMode !== "figure" && stageMode !== "inherit";
+  const showStageViz = !stageOverride && Boolean(stageVizScene);
+  const showCodeRunner = Boolean(stageOverride) || (stageMode !== "figure" && !showStageViz);
   const derivedStage = useMemo(() => resolveStageCode(activeBlock, courseLanguage), [activeBlock, courseLanguage]);
   const stage = stageOverride ?? derivedStage;
   const stageKey = `${lessonId}-${activeBlockIdx}-${stageOverride ? `ovr${stageOverride.nonce}` : "base"}`;
@@ -171,7 +189,7 @@ export default function AlgorithmLessonView({ lesson, flatLessons, lessonId, cou
       <div className="mx-auto flex h-full max-w-[1600px] flex-col px-4 py-3 sm:px-6">
         <div className="grid min-h-0 flex-1 grid-cols-1 gap-5 lg:grid-cols-12">
 
-          {/* ═══ CỘT TRÁI — SÂN KHẤU CODE CHẠY ĐƯỢC ═══ */}
+          {/* ═══ CỘT TRÁI — SÂN KHẤU CODE / MINH HỌA ĐỘNG ═══ */}
           <div className="flex h-[60vh] min-h-0 flex-col gap-2 lg:col-span-5 lg:h-auto">
             {isCommonMistakes ? (
               /* ── Diff view cho common_mistakes ── */
@@ -179,6 +197,13 @@ export default function AlgorithmLessonView({ lesson, flatLessons, lessonId, cou
                 mistakes={(activeBlock as any).mistakes || []}
                 selectedIdx={selectedMistakeIdx}
                 language={courseLanguage}
+              />
+            ) : showStageViz && stageVizScene ? (
+              <BlockStageVisualizer
+                key={`stage-viz-${lessonId}-${activeBlockIdx}`}
+                scene={stageVizScene}
+                layout="stage"
+                onTryCode={tryCode}
               />
             ) : !showCodeRunner && blockFigures ? (
               <FigureDisplay figures={blockFigures} title={activeBlock?.title || ""} />
@@ -201,7 +226,7 @@ export default function AlgorithmLessonView({ lesson, flatLessons, lessonId, cou
                       language={courseLanguage}
                       headerExtra={stageOverride ? (
                         <button onClick={() => setStageOverride(null)} className="rounded-md border border-border px-2 py-1 text-[11px] font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
-                          ← Code của bài
+                          {stageVizScene ? "← Quay lại minh họa" : "← Code của bài"}
                         </button>
                       ) : undefined}
                     />
@@ -225,7 +250,7 @@ export default function AlgorithmLessonView({ lesson, flatLessons, lessonId, cou
               <div className="space-y-6">
                 {structuredLesson ? (
                   activeBlock && (
-                    <StructuredBlockView key={`${activeBlock.type}-${activeBlockIdx}`} block={activeBlock} id={structuredBlockId(activeBlock, activeBlockIdx)} onTryCode={tryCode} lessonId={lessonId} onSelectMistake={setSelectedMistakeIdx} />
+                    <StructuredBlockView key={`${activeBlock.type}-${activeBlockIdx}`} block={activeBlock} id={structuredBlockId(activeBlock, activeBlockIdx)} onTryCode={tryCode} lessonId={lessonId} onSelectMistake={setSelectedMistakeIdx} courseLanguage={courseLanguage} />
                   )
                 ) : lesson?.content ? (
                   <div className="lesson-content">
@@ -507,10 +532,10 @@ function LessonSheetContent({ course, flatLessons, lessonId, completedLessons, t
 }
 
 /* ─── Content blocks ─── */
-function StructuredBlockView({ block, id, onTryCode, lessonId, onSelectMistake }: { block: StructuredBlock & { figures?: Figure[] }; id: string; onTryCode: (code: string, label: string) => void; lessonId?: string; onSelectMistake?: (idx: number) => void }) {
+function StructuredBlockView({ block, id, onTryCode, lessonId, onSelectMistake, courseLanguage }: { block: StructuredBlock & { figures?: Figure[] }; id: string; onTryCode: (code: string, label: string) => void; lessonId?: string; onSelectMistake?: (idx: number) => void; courseLanguage?: string }) {
   const b = block as any;
 
-  if (block.type === "visualization") return <VisualizationCard kind={block.kind} title={block.title} config={block.config} id={id} />;
+  if (block.type === "visualization") return <VisualizationCard kind={block.kind} title={block.title} config={block.config} id={id} language={courseLanguage} onTryCode={onTryCode} />;
 
   if (block.type === "code_runner") return (
     <BlockWrapper id={id} icon={Code2} title={block.title} tone="code">
@@ -743,9 +768,19 @@ function NavCard({ direction, lesson, onClick, locked }: { direction: "prev" | "
   );
 }
 
-/* ─── Visualization (data-driven, không hardcode) ─── */
-function VisualizationCard({ kind, title, config, id }: { kind: string; title: string; config?: Record<string, any>; id?: string }) {
-  const body = useMemo(() => buildVisualization(kind, config || {}), [kind, config]);
+/* ─── Visualization (animated v12 square-block engine, data-driven) ─── */
+function VisualizationCard({ kind, title, config, id, language, onTryCode }: { kind: string; title: string; config?: Record<string, any>; id?: string; language?: string; onTryCode?: (code: string, label: string) => void }) {
+  const animatedScene = useMemo(() => resolveBlockVizScene(kind, { ...(config || {}), title: config?.title || title }, language), [kind, config, title, language]);
+  const body = useMemo(() => (animatedScene ? null : buildVisualization(kind, config || {})), [animatedScene, kind, config]);
+
+  if (animatedScene) {
+    return (
+      <section id={id} className="scroll-mt-20">
+        <BlockStageVisualizer scene={animatedScene} layout="wide" onTryCode={onTryCode} />
+      </section>
+    );
+  }
+
   return (
     <section id={id} className="scroll-mt-20 rounded-xl border border-border bg-card p-5">
       <div className="mb-4 flex items-center gap-2"><Layers3 className="h-5 w-5 text-primary"/><h2 className="text-sm font-bold text-foreground">{title || "Minh họa"}</h2></div>

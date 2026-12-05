@@ -54,7 +54,16 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### 1. Vì sao máy chấm tự động rất \"khó tính\"?\nKhi em bấm **Nộp bài**, máy chấm chạy file thực thi của em trên nhiều bộ test ẩn, rồi so sánh **từng ký tự một** giữa kết quả em in ra và đáp án chuẩn:\n\n| Dữ liệu vào (`stdin`) | Output của em | Kết quả chấm | Lý do |\n|---|---|---|---|\n| `3 5` | `8` | **AC (Đúng)** | Khớp hoàn toàn |\n| `3 5` | `Tong la 8` | **WA (Sai)** | Thừa chữ `\"Tong la \"` |\n| `3 5` | `8\\n` | **AC (Đúng)** | Dấu xuống dòng cuối thường được chấp nhận |\n\n> 💡 **Quy tắc vàng:** Chỉ in **đúng** thứ đề bài yêu cầu, tuyệt đối không trang trí thêm chữ dẫn!\n\n### 2. Chạy tay từng bước với test `a = 1000000000000, b = 2000000000000`\n1. Đọc giới hạn: đề cho $1 \\le a, b \\le 10^{18}$. Kiểu `int` chỉ chứa tối đa khoảng $2.14 \\times 10^9$ nên **không đủ**, ta bắt buộc chọn `long long` (chứa tới $\\approx 9.22 \\times 10^{18}$).\n2. `cin >> a >> b;` đọc số thứ nhất vào `a`, tự bỏ qua dấu cách/xuống dòng, rồi đọc số thứ hai vào `b`.\n3. `cout << a + b << '\\n';` tính tổng $3 \\times 10^{12}$ và in chính xác ra màn hình.\n\n### 3. Độ phức tạp\n- **Thời gian:** $O(1)$ — chỉ thực hiện đúng 1 phép cộng và 1 lần nhập/xuất.\n- **Bộ nhớ:** $O(1)$ — chỉ dùng 2 biến `long long` (16 byte).",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "io_input",
+                "config": {
+                  "varName": "n",
+                  "numVal": 10,
+                  "addVal": 5,
+                  "title": "Quy trình chấm bài: Đọc Input → Xử lý → Xuất Output khớp chính xác",
+                  "badge": "CP · Input/Output",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -140,7 +149,16 @@
               ],
               "contentMd": "- Mọi đề thi đều gồm 3 phần: Input, Output và Constraints — luôn đọc đủ 3 phần trước khi gõ phím.\n- Máy chấm đối chiếu từng ký tự: chỉ in đúng giá trị kết quả, không kèm lời dẫn hay khoảng trắng dư.\n- Khung code chuẩn luôn có `ios::sync_with_stdio(false); cin.tie(nullptr);` và dùng `long long` khi số vượt $2 \\times 10^9$.\n- ➡️ **Bài tiếp theo — Bài 2: Nhập xuất qua tệp (freopen) trong phòng thi**: Khi đi thi học sinh giỏi, dữ liệu thường không nhập từ bàn phím mà nằm trong tệp `.INP` / `.OUT` — ta sẽ học cách chuyển hướng chỉ bằng 2 dòng lệnh.",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "io_input",
+                "config": {
+                  "varName": "n",
+                  "numVal": 10,
+                  "addVal": 5,
+                  "title": "Quy trình chấm bài: Đọc Input → Xử lý → Xuất Output khớp chính xác",
+                  "badge": "CP · Input/Output",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -300,7 +318,16 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### 1. Cơ chế chuyển hướng của `freopen`\nHai dòng lệnh đặt ở **ngay đầu hàm `main()`**:\n```cpp\nfreopen(\"BAI1.INP\", \"r\", stdin);\nfreopen(\"BAI1.OUT\", \"w\", stdout);\n```\n- `\"r\"` (*read*): gắn luồng nhập chuẩn `stdin` vào tệp `BAI1.INP`. Từ đó mọi lệnh `cin` đều đọc từ tệp này.\n- `\"w\"` (*write*): gắn luồng xuất chuẩn `stdout` vào tệp `BAI1.OUT`. Mọi lệnh `cout` đều ghi thẳng vào tệp (nếu chưa có tệp, máy tự tạo mới).\n\n| Dấu hiệu trong đề | Có dùng `freopen`? | Ghi chú quan trọng |\n|---|---|---|\n| Ghi rõ `BAI1.INP` / `BAI1.OUT` | **Bắt buộc có** | Viết đúng từng chữ cái hoa/thường |\n| Ghi nhập từ bàn phím / standard input | **Không dùng** | Để nhầm `freopen` sẽ bị 0 điểm ngay |\n\n### 2. Chạy tay bài toán trên dãy `n = 6`: `[1, 5, -3, 2, -1, 3]`\nKhởi tạo `tongDuong = 0`, `demAm = 0`:\n\n| Bước `i` | Giá trị `x` | Phân loại | `tongDuong` sau bước | `demAm` sau bước |\n|---|---|---|---|---|\n| 0 | `1` | `> 0` (dương) | `0 + 1 = 1` | `0` |\n| 1 | `5` | `> 0` (dương) | `1 + 5 = 6` | `0` |\n| 2 | `-3` | `< 0` (âm) | `6` | `1` |\n| 3 | `2` | `> 0` (dương) | `6 + 2 = 8` | `1` |\n| 4 | `-1` | `< 0` (âm) | `8` | `2` |\n| 5 | `3` | `> 0` (dương) | `8 + 3 = 11` | `2` |\n\nKết thúc vòng lặp: in `11` và `2`.\n\n### 3. Độ phức tạp\n- **Thời gian:** $O(n)$ — chỉ đọc qua mỗi phần tử đúng 1 lần.\n- **Bộ nhớ:** $O(1)$ — không cần lưu cả mảng vì đọc tới đâu xử lý ngay tới đó.",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "io_input",
+                "config": {
+                  "varName": "x",
+                  "numVal": 25,
+                  "addVal": 15,
+                  "title": "Luồng nhập xuất qua tệp (freopen): đổi nguồn bàn phím sang file .INP/.OUT",
+                  "badge": "CP · File I/O",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -387,7 +414,16 @@
               ],
               "contentMd": "- Chỉ dùng `freopen(\"TENBAI.INP\", \"r\", stdin)` và `freopen(\"TENBAI.OUT\", \"w\", stdout)` khi đề chỉ định tên tệp, và luôn đặt ngay đầu `main()`.\n- Nếu đề thi dùng chuẩn bàn phím/màn hình (như hệ thống luyện tập trực tuyến), tuyệt đối không bật `freopen`.\n- Khi đếm âm/dương bằng vòng `for`, cần nhớ số `0` là trường hợp riêng, không dương cũng không âm.\n- ➡️ **Bài tiếp theo — Bài 3: Đọc ràng buộc — chọn đúng kiểu dữ liệu (int vs long long)**: Ở bài hôm nay ta đã thấy biến tổng phải dùng `long long` để không tràn; bài sau ta sẽ nắm vững cách đọc giới hạn để chọn kiểu dữ liệu chính xác ngay từ giây đầu.",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "io_input",
+                "config": {
+                  "varName": "x",
+                  "numVal": 25,
+                  "addVal": 15,
+                  "title": "Luồng nhập xuất qua tệp (freopen): đổi nguồn bàn phím sang file .INP/.OUT",
+                  "badge": "CP · File I/O",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -550,7 +586,31 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### 1. Bảng ngưỡng kiểu dữ liệu số nguyên trong C++17\n| Kiểu dữ liệu | Dung lượng | Khoảng giá trị chứa được | Khi nào dùng? |\n|---|---|---|---|\n| `int` (32-bit) | 4 byte | $-2\\,147\\,483\\,648 \\dots 2\\,147\\,483\\,647$ ($\\approx \\pm 2.14 \\times 10^9$) | Chỉ số mảng `i`, biến đếm `n <= 10^6`, số nhỏ |\n| `long long` (64-bit) | 8 byte | $\\approx -9.22 \\times 10^{18} \\dots 9.22 \\times 10^{18}$ | Phép nhân, phép cộng dồn, số $\\ge 10^9$ |\n\n### 2. Chạy tay kịch bản tràn số trên `a = 10^9, b = 10^9`\n1. **Nếu dùng `int`:**\n   - `a + b = 2 * 10^9` (vừa `int`).\n   - Nhưng `2 * (a + b) = 4 * 10^9 > 2.14 * 10^9` $\\implies$ **tràn `int`**, kết quả nhảy sang số âm!\n   - Còn `a * b = 10^{18} > 2.14 * 10^9` $\\implies$ **tràn `int`** nặng hơn nữa.\n2. **Nếu dùng `long long`:**\n   - `2 * (a + b) = 4 * 10^9 < 9.22 * 10^{18}` $\\implies$ **An toàn**.\n   - `a * b = 10^{18} < 9.22 * 10^{18}` $\\implies$ **An toàn**.\n\n### 3. Bẫy cực hiểm: `long long s = a * b;` khi `a, b` là `int`!\nC++ tính **vế phải trước** rồi mới gán vào vế trái. Nếu `a = 100000, b = 100000` đều là kiểu `int`, thì `a * b` được nhân theo kiểu `int` (ra $10^{10}$ bị tràn!) trước khi chuyển sang `long long`. Muốn không tràn: hoặc khai báo `a, b` là `long long`, hoặc viết `1LL * a * b`.\n\n### 4. Độ phức tạp\n- `long long` chạy nhanh tương đương `int` trên CPU 64-bit hiện đại, nên dùng `long long` khi nghi ngờ tràn số là thói quen cực kỳ an toàn ($O(1)$ thời gian).",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "vars_memory",
+                "config": {
+                  "mode": "types",
+                  "items": [
+                    {
+                      "name": "int",
+                      "type": "4B",
+                      "value": "≤2·10⁹"
+                    },
+                    {
+                      "name": "ll",
+                      "type": "8B",
+                      "value": "≤9·10¹⁸"
+                    },
+                    {
+                      "name": "ans",
+                      "type": "long long",
+                      "value": "10¹⁴"
+                    }
+                  ],
+                  "title": "Chọn kiểu dữ liệu theo ràng buộc: dùng long long để không bị tràn số (Overflow)",
+                  "badge": "CP · int vs long long",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -634,7 +694,31 @@
               ],
               "contentMd": "- Ngưỡng an toàn của `int` là khoảng $2.14 \\times 10^9$; vượt ngưỡng này (hoặc có phép nhân/tổng nhiều số) phải dùng `long long` ($\\approx 9.22 \\times 10^{18}$).\n- Cẩn thận bẫy `long long s = a * b;` khi `a, b` là `int`: phải đổi `a, b` sang `long long` hoặc nhân với `1LL`.\n- Không dùng hàm số thực như `pow` cho số nguyên lớn để tránh sai số và định dạng khoa học.\n- ➡️ **Bài tiếp theo — Bài 4: Nhìn ràng buộc N — ước lượng độ phức tạp và chọn thuật toán**: Ràng buộc không chỉ quyết định kiểu dữ liệu, nó còn là 'tấm bản đồ' mách cho ta biết thuật toán nào chạy kịp trong 1 giây và thuật toán nào sẽ bị TLE.",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "vars_memory",
+                "config": {
+                  "mode": "types",
+                  "items": [
+                    {
+                      "name": "int",
+                      "type": "4B",
+                      "value": "≤2·10⁹"
+                    },
+                    {
+                      "name": "ll",
+                      "type": "8B",
+                      "value": "≤9·10¹⁸"
+                    },
+                    {
+                      "name": "ans",
+                      "type": "long long",
+                      "value": "10¹⁴"
+                    }
+                  ],
+                  "title": "Chọn kiểu dữ liệu theo ràng buộc: dùng long long để không bị tràn số (Overflow)",
+                  "badge": "CP · int vs long long",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -798,7 +882,21 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### 1. Quy tắc $10^8$ phép tính mỗi giây\nMáy chấm C++ thực thi được khoảng **$10^8$ (100 triệu) phép tính đơn giản trong 1 giây**. Nhìn $N$, ta suy ngược ra độ phức tạp an toàn:\n\n| Giới hạn $N$ | Độ phức tạp an toàn | Số phép tính ước lượng | Hình dung code |\n|---|---|---|---|\n| $N \\le 500$ | $O(N^3)$ hoặc $O(N^2)$ | $\\le 1.2 \\times 10^8$ | 2–3 vòng `for` lồng nhau |\n| $N \\le 5000$ | $O(N^2)$ | $\\approx 2.5 \\times 10^7$ | 2 vòng `for` lồng nhau |\n| $N \\le 10^5$ | $O(N \\log N)$ hoặc $O(N)$ | $\\approx 1.6 \\times 10^6$ | 1 vòng `for` hoặc `sort` |\n| $N \\le 10^7$ | $O(N)$ | $\\le 10^7$ | 1 vòng `for` rất gọn |\n| $N \\le 10^{12}$ | $O(\\sqrt{N})$ hoặc $O(\\log N)$ | $\\le 10^6$ | Duyệt tới $\\sqrt{N}$ |\n| $N \\ge 10^{15}$ | $O(\\log N)$ hoặc $O(1)$ | $\\le 60$ | Công thức toán học |\n\n### 2. Chạy tay đếm ước trong $O(\\sqrt{N})$ với $n = 12$ và $n = 16$\nMỗi ước $i \\le \\sqrt{n}$ luôn đi kèm một ước đối xứng $n / i \\ge \\sqrt{n}$:\n\n| `i` | Điều kiện `i * i <= 12` | `12 % i == 0`? | Cặp ước tìm được | `dem` cộng thêm |\n|---|---|---|---|---|\n| `1` | `1 <= 12` (Đúng) | Có | `1` và `12` (`1 != 12`) | `+2` (`dem = 2`) |\n| `2` | `4 <= 12` (Đúng) | Có | `2` và `6` (`2 != 6`) | `+2` (`dem = 4`) |\n| `3` | `9 <= 12` (Đúng) | Có | `3` và `4` (`3 != 4`) | `+2` (`dem = 6`) |\n| `4` | `16 <= 12` (Sai $\\to$ Dừng) | — | — | Tổng = `6` |\n\n> ⚠️ Với số chính phương $n = 16$: tại $i = 4$, $16 / 4 = 4$ trùng chính nó (`i == n / i`), nên chỉ cộng `1` chứ không cộng `2`!\n\n### 3. Độ phức tạp\n- **Thời gian:** $O(\\sqrt{N})$ — khi $N = 10^{12}$, vòng lặp chỉ chạy $10^6$ bước (dưới 0.01 giây), thay vì $10^{12}$ bước (10.000 giây!).\n- **Bộ nhớ:** $O(1)$.",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "prefix_sum_1d",
+                "config": {
+                  "array": [
+                    3,
+                    5,
+                    2,
+                    6
+                  ],
+                  "L": 2,
+                  "R": 4,
+                  "title": "Tối ưu từ O(N·Q) xuống O(N + Q): Tiền xử lý để trả lời truy vấn trong O(1)",
+                  "badge": "CP · Độ phức tạp",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -883,7 +981,21 @@
               ],
               "contentMd": "- Máy chấm C++ xử lý khoảng $10^8$ phép tính/giây: $N \\le 5000$ dùng được $O(N^2)$, $N \\le 10^5$ cần $O(N \\log N)$ hoặc $O(N)$, $N \\le 10^{12}$ cần $O(\\sqrt{N})$, lớn hơn nữa phải $O(1)/O(\\log N)$.\n- Đếm ước trong $O(\\sqrt{N})$ luôn dùng `long long i` cho `i * i <= n` và kiểm tra `i != n / i` để không đếm đúp số chính phương.\n- Cùng một bài toán, chỉ cần đổi ràng buộc $N$ là lời giải hợp lệ có thể thay đổi hoàn toàn.\n- ➡️ **Bài tiếp theo — Bài 1: Duyệt mảng, tính tổng và đếm phần tử**: Sau khi nắm vững cách đọc đề, chọn kiểu dữ liệu và ước lượng độ phức tạp ở Chương 01, sang Chương 02 ta bắt đầu làm việc trên dãy số thực thụ — duyệt một lượt $O(N)$ để tổng hợp thông tin.",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "prefix_sum_1d",
+                "config": {
+                  "array": [
+                    3,
+                    5,
+                    2,
+                    6
+                  ],
+                  "L": 2,
+                  "R": 4,
+                  "title": "Tối ưu từ O(N·Q) xuống O(N + Q): Tiền xử lý để trả lời truy vấn trong O(1)",
+                  "badge": "CP · Độ phức tạp",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -1059,7 +1171,20 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### 1. Chạy tay trên dãy `n = 5`: `[4, 7, 2, 5, 8]` (đánh vị trí từ 1)\nHãy tưởng tượng em cầm 2 chiếc giỏ `tongChan` (cho vị trí chẵn) và `tongLe` (cho vị trí lẻ), đi từ trái sang phải đúng 1 lần:\n\n| Vị trí `i` | Giá trị `a[i]` | `i` chẵn hay lẻ? | Cộng vào đâu? | `tongChan` | `tongLe` |\n|---|---|---|---|---|---|\n| `1` | `4` | Lẻ (`1 % 2 != 0`) | `tongLe` | `0` | `4` |\n| `2` | `7` | Chẵn (`2 % 2 == 0`) | `tongChan` | `7` | `4` |\n| `3` | `2` | Lẻ | `tongLe` | `7` | `6` |\n| `4` | `5` | Chẵn | `tongChan` | `12` | `6` |\n| `5` | `8` | Lẻ | `tongLe` | `12` | `14` |\n\nHết vòng lặp: `tongChan - tongLe = 12 - 14 = -2`.\n\n### 2. Bẫy kinh điển: Vị trí `i` vs Giá trị `a[i]`\n- `i % 2 == 0` hỏi về **vị trí** (ô số 2, số 4, số 6...).\n- `a[i] % 2 == 0` hỏi về **giá trị** (con số nằm trong ô đó chia hết cho 2).\n\nTrong dãy `[6, 1, 2]`: số `6` và số `2` đều có **giá trị chẵn**, nhưng lại đứng ở **vị trí lẻ** (vị trí `1` và `3`)! Đọc đề luôn phải gạch chân xem đề hỏi *vị trí* hay *giá trị*.\n\n### 3. Độ phức tạp\n- **Thời gian:** $O(n)$ — đi qua mảng đúng 1 lần, mỗi phần tử xử lý $O(1)$.\n- **Bộ nhớ:** $O(n)$ khi lưu `vector<long long> a(n + 1)` (hoặc $O(1)$ nếu chỉ đọc biến tạm `x` rồi cộng ngay).",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "loop_for_filter",
+                "config": {
+                  "mode": "even_print",
+                  "array": [
+                    4,
+                    7,
+                    2,
+                    8
+                  ],
+                  "title": "Duyệt mảng 1 lượt O(N): lọc và xử lý từng phần tử",
+                  "badge": "CP · Duyệt & Đếm",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -1146,7 +1271,20 @@
               ],
               "contentMd": "- Một vòng `for` duy nhất $O(N)$ có thể tính nhiều tổng và biến đếm cùng lúc bằng các biến tích lũy khởi tạo bằng `0`.\n- Luôn phân biệt rõ chỉ số `i` (vị trí) với `a[i]` (giá trị) và chọn đúng quy ước đánh số `1..n` hay `0..n-1`.\n- Dùng `vector<long long>` cho mảng kích thước lớn và biến `long long` cho tổng tích lũy.\n- ➡️ **Bài tiếp theo — Bài 2: Tìm giá trị lớn nhất, nhỏ nhất và vị trí**: Ngoài việc cộng dồn và đếm khi duyệt một lượt $O(N)$, ta còn có thể 'cầm tạm' một phần tử kỷ lục để tìm giá trị lớn nhất, nhỏ nhất cùng vị trí chính xác của nó.",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "loop_for_filter",
+                "config": {
+                  "mode": "even_print",
+                  "array": [
+                    4,
+                    7,
+                    2,
+                    8
+                  ],
+                  "title": "Duyệt mảng 1 lượt O(N): lọc và xử lý từng phần tử",
+                  "badge": "CP · Duyệt & Đếm",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -1309,7 +1447,21 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### 1. Chạy tay chiến lược \"cầm tạm phần tử đầu\" trên `n = 5`: `[7, 3, 9, 2, 9]`\nTa cầm tạm phần tử đầu tiên `maxVal = a[1] = 7`, `maxPos = 1`, rồi đi so từ `i = 2` đến `n`:\n\n| `i` | `a[i]` | So sánh `a[i] > maxVal` | Cập nhật? | `maxVal` sau bước | `maxPos` sau bước |\n|---|---|---|---|---|---|\n| Khởi tạo | `a[1] = 7` | — | — | `7` | `1` |\n| `2` | `3` | `3 > 7` (Sai) | Không | `7` | `1` |\n| `3` | `9` | `9 > 7` (Đúng) | **Có** | `9` | `3` |\n| `4` | `2` | `2 > 9` (Sai) | Không | `9` | `3` |\n| `5` | `9` | `9 > 9` (Sai) | Không | `9` | `3` |\n\nKết quả: `9 3` (đúng là vị trí **đầu tiên**!).\n\n### 2. Hai nguyên tắc vàng không thể quên\n1. **Khởi tạo bằng `a[1]` (hoặc `-10^18` / `+10^18`):**\n   Nếu gán `maxVal = 0` mà dãy toàn số âm như `[-5, -2, -9]`, chẳng phần tử nào lớn hơn `0` nên code sẽ in nhầm `0` — một số không hề tồn tại trong dãy! Gán `maxVal = a[1]` miễn nhiễm hoàn toàn với mọi khoảng giá trị.\n2. **Dấu `>` vs `>=` quyết định vị trí đầu hay cuối:**\n   - Dùng `a[i] > maxVal`: khi gặp số bằng `maxVal` ở phía sau, ta **không** ghi đè $\\implies$ giữ lại vị trí **đầu tiên**.\n   - Dùng `a[i] >= maxVal`: khi gặp số bằng `maxVal` ở phía sau, ta **ghi đè** $\\implies$ thu được vị trí **cuối cùng**.\n\n### 3. Độ phức tạp\n- **Thời gian:** $O(n)$ — duyệt đúng 1 lượt.\n- **Bộ nhớ:** $O(n)$ nếu lưu mảng (hoặc $O(1)$ nếu vừa đọc vừa cập nhật).",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "max_min_scan",
+                "config": {
+                  "mode": "max",
+                  "array": [
+                    4,
+                    9,
+                    2,
+                    11,
+                    6
+                  ],
+                  "title": "Quét tìm giá trị lớn nhất và cập nhật kỷ lục trong O(N)",
+                  "badge": "CP · Max / Min",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -1396,7 +1548,21 @@
               ],
               "contentMd": "- Khởi tạo `maxVal = a[1], maxPos = 1` (hoặc `minVal = a[1]`) giúp an toàn tuyệt đối với cả dãy toàn số âm lẫn toàn số dương.\n- Dùng `>` (hoặc `<`) để giữ vị trí **đầu tiên**; dùng `>=` (hoặc `<=`) để lấy vị trí **cuối cùng**.\n- Cả hai thao tác cập nhật giá trị và vị trí phải nằm cùng trong khối `{ ... }` của `if`.\n- ➡️ **Bài tiếp theo — Bài 3: Mảng đánh dấu và mảng tần suất (Frequency Array)**: Thay vì chỉ nhớ một kỷ lục max/min cho cả dãy, bài sau ta sẽ dùng chính giá trị phần tử làm chỉ số mảng để ghi nhớ *tần suất xuất hiện của mọi giá trị* trong $O(1)$!",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "max_min_scan",
+                "config": {
+                  "mode": "max",
+                  "array": [
+                    4,
+                    9,
+                    2,
+                    11,
+                    6
+                  ],
+                  "title": "Quét tìm giá trị lớn nhất và cập nhật kỷ lục trong O(N)",
+                  "badge": "CP · Max / Min",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -1564,7 +1730,21 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### 1. Chạy tay xây dựng bảng tần suất trên `[3, 1, 3, 5, 1, 3]`\nBan đầu mọi ô `freq[0..5]` đều là `0`. Đọc từng số `x`, ta tăng `freq[x]` lên 1:\n\n| Bước đọc | Giá trị `x` | Thao tác | Trạng thái `freq[0..5]` |\n|---|---|---|---|\n| Ban đầu | — | Khởi tạo toàn 0 | `[0, 0, 0, 0, 0, 0]` |\n| Đọc `3` | `3` | `freq[3]++` | `[0, 0, 0, 1, 0, 0]` |\n| Đọc `1` | `1` | `freq[1]++` | `[0, 1, 0, 1, 0, 0]` |\n| Đọc `3` | `3` | `freq[3]++` | `[0, 1, 0, 2, 0, 0]` |\n| Đọc `5` | `5` | `freq[5]++` | `[0, 1, 0, 2, 0, 1]` |\n| Đọc `1` | `1` | `freq[1]++` | `[0, 2, 0, 2, 0, 1]` |\n| Đọc `3` | `3` | `freq[3]++` | `[0, 2, 0, 3, 0, 1]` |\n\nXong 1 lượt $O(n)$, khi nhận truy vấn `3`, `1`, `4`, ta chỉ nhìn thẳng vào ô tương ứng trong **$O(1)$**: `freq[3] = 3`, `freq[1] = 2`, `freq[4] = 0`.\n\n### 2. Mảng đánh dấu vs Mảng tần suất & Quy tắc bộ nhớ\n- **Mảng đánh dấu (`mark[x] = 1`):** chỉ cần biết `x` *có xuất hiện hay không* (kiểu `bool` hoặc `0/1`).\n- **Mảng tần suất (`freq[x]++`):** đếm *xuất hiện bao nhiêu lần*.\n- **Vì sao đặt `int freq[1000001];` bên ngoài `main()`?**\n  1. Biến toàn cục được hệ điều hành **tự động điền sẵn số `0`** ở mọi ô.\n  2. Mảng $10^6$ phần tử (`4 MB`) đặt trong `main()` có thể gây **tràn Stack** (Stack Overflow), đặt ngoài `main()` sẽ nằm ở vùng dữ liệu tĩnh rộng rãi.\n  3. Chú ý giới hạn: nếu $|a_i| \\le 10^9$ hoặc có số âm thì không thể dùng trực tiếp `freq[x]` (sẽ học `std::sort` hoặc `map` ở Chương 03).\n\n### 3. Độ phức tạp\n- **Thời gian:** $O(n + q)$ — giảm từ $10^{10}$ xuống còn $\\approx 2 \\times 10^5$ phép tính!\n- **Bộ nhớ:** $O(\\max V)$ với $\\max V = 10^6$ (~4 MB).",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "freq_marker",
+                "config": {
+                  "mode": "freq",
+                  "array": [
+                    3,
+                    1,
+                    3,
+                    2,
+                    3
+                  ],
+                  "title": "Mảng tần suất cnt[x]++: Đếm số lần xuất hiện mọi giá trị trong O(N)",
+                  "badge": "CP · Frequency Array",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -1580,6 +1760,14 @@
                   1,
                   3
                 ]
+              },
+              "stage": {
+                "mode": "code",
+                "code": "#include <bits/stdc++.h>\nusing namespace std;\n\nint freq[1000001];\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    int n;\n    cin >> n;\n    for (int i = 0; i < n; ++i) {\n        int x;\n        cin >> x;\n        freq[x]++;\n    }\n\n    int q;\n    cin >> q;\n    while (q--) {\n        int x;\n        cin >> x;\n        cout << freq[x] << '\\n';\n    }\n    return 0;\n}",
+                "stdin": "6\n3 1 3 5 1 3\n3\n3 1 4\n",
+                "expectedOutput": "3\n2\n0",
+                "editable": false,
+                "label": "Bài toán mở đầu"
               }
             },
             {
@@ -1663,7 +1851,21 @@
               ],
               "contentMd": "- Mảng tần suất dùng chính giá trị `x` làm chỉ số (`freq[x]++`) để trả lời mọi truy vấn đếm trong $O(1)$.\n- Luôn khai báo mảng cỡ lớn ở phạm vi toàn cục (`int freq[1000001];`) để tự khởi tạo `0` và không tràn stack.\n- Cẩn thận kích thước mảng phải đủ `maxVal + 1` và chỉ dùng khi giá trị không âm đủ nhỏ ($\\le 10^6$).\n- ➡️ **Bài tiếp theo — Bài 4: Tìm phần tử xuất hiện nhiều nhất trong dãy**: Khi đã có mảng `freq[]` trong tay, bài sau ta sẽ kết hợp kỹ thuật tìm max ở Bài 2 để tìm giá trị xuất hiện nhiều nhất — và xử lý khéo léo tình huống hòa điểm!",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "freq_marker",
+                "config": {
+                  "mode": "freq",
+                  "array": [
+                    3,
+                    1,
+                    3,
+                    2,
+                    3
+                  ],
+                  "title": "Mảng tần suất cnt[x]++: Đếm số lần xuất hiện mọi giá trị trong O(N)",
+                  "badge": "CP · Frequency Array",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -1825,7 +2027,21 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### 1. Hai bước rõ ràng: Đếm trước $\\to$ Chọn trên mảng tần suất\nThay vì xét lại dãy gốc, bước 2 ta duyệt **miền giá trị `v`** trên chính mảng `freq[]`. Lúc này, chỉ số `v` chính là *giá trị gốc*, còn `freq[v]` là *số lần xuất hiện*.\n\n### 2. Chạy tay tình huống hòa trên dãy `n = 4`: `[2, 4, 2, 4]`\nSau bước 1: `freq[1] = 0, freq[2] = 2, freq[3] = 0, freq[4] = 2`.\nKhởi tạo `bestCnt = 0`, `bestVal = 0`, duyệt `v` tăng dần từ `1`:\n\n| `v` | `freq[v]` | `freq[v] > bestCnt`? | `bestCnt` | `bestVal` |\n|---|---|---|---|---|\n| `1` | `0` | `0 > 0` (Sai) | `0` | `0` |\n| `2` | `2` | `2 > 0` (Đúng) | `2` | `2` |\n| `3` | `0` | `0 > 2` (Sai) | `2` | `2` |\n| `4` | `2` | `2 > 2` (Sai — hòa!) | `2` | `2` |\n\nNhờ đi theo `v` **tăng dần** và dùng dấu **`>` nghiêm ngặt**, giá trị nhỏ hơn `2` đến trước sẽ chiếm giữ kỷ lục và không bị `4` ghi đè!\n\n### 3. Mối liên hệ giữa đánh dấu và tần suất\nTrước khi đếm tần suất chi tiết, mảng đánh dấu `mark[v]` cho ta biết các giá trị nào đã xuất hiện (như hình minh họa ngay sau đây với tập giá trị `{1, 2, 3}`), còn `freq[v]` lưu thêm *độ cao* (số lần xuất hiện) để so sánh tìm cực đại.\n\n### 4. Độ phức tạp\n- **Thời gian:** $O(n + \\max V)$ với $\\max V = 10^5$ ($\\approx 2 \\times 10^5$ phép tính — cực nhanh).\n- **Bộ nhớ:** $O(\\max V)$.",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "freq_marker",
+                "config": {
+                  "mode": "freq",
+                  "array": [
+                    2,
+                    4,
+                    2,
+                    5,
+                    2
+                  ],
+                  "title": "Đếm tần suất cnt[] rồi tìm giá trị xuất hiện nhiều nhất",
+                  "badge": "CP · Mode phần tử",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -1839,6 +2055,14 @@
                   2,
                   3
                 ]
+              },
+              "stage": {
+                "mode": "code",
+                "code": "#include <bits/stdc++.h>\nusing namespace std;\n\nint freq[100005];\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    int n;\n    cin >> n;\n    for (int i = 0; i < n; ++i) {\n        int x;\n        cin >> x;\n        freq[x]++;\n    }\n\n    int bestVal = 0, bestCnt = 0;\n    for (int v = 1; v <= 100000; ++v) {\n        if (freq[v] > bestCnt) {\n            bestCnt = freq[v];\n            bestVal = v;\n        }\n    }\n    cout << bestVal << '\\n';\n    return 0;\n}",
+                "stdin": "6\n1 3 2 3 1 3\n",
+                "expectedOutput": "3",
+                "editable": false,
+                "label": "Bài toán mở đầu"
               }
             },
             {
@@ -1923,7 +2147,21 @@
               ],
               "contentMd": "- Bài toán tìm phần tử phổ biến nhất gồm 2 pha: đếm vào `freq[x]++`, rồi duyệt miền giá trị `v = 1..MAXV` để tìm `freq[v]` lớn nhất.\n- Duyệt `v` tăng dần kết hợp `freq[v] > bestCnt` tự động chọn giá trị **nhỏ nhất** khi hòa; đổi thành `>=` (và `freq[v] > 0`) nếu muốn giá trị lớn nhất.\n- Luôn duyệt `v` tới giới hạn giá trị tối đa `MAXV` của đề bài, không phải tới `n`.\n- ➡️ **Bài tiếp theo — Bài 5: Kỹ thuật mô phỏng theo từng bước đề bài**: Bốn bài vừa qua đều làm việc trên một dãy số tĩnh cho sẵn. Bài cuối Chương 02 sẽ chuyển sang bài toán trạng thái biến đổi liên tục qua từng lượt — kỹ thuật mô phỏng.",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "freq_marker",
+                "config": {
+                  "mode": "freq",
+                  "array": [
+                    2,
+                    4,
+                    2,
+                    5,
+                    2
+                  ],
+                  "title": "Đếm tần suất cnt[] rồi tìm giá trị xuất hiện nhiều nhất",
+                  "badge": "CP · Mode phần tử",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -2085,7 +2323,15 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### 1. Chạy tay từng bước (giống mở cuốn sổ ghi chép)\nThử với `s = 100, k = 35, n = 6`:\n\n| Ngày `day` | `s` trước khi đổi | `s % 2 == 0`? | Hành động | `s` sau ngày |\n|---|---|---|---|---|\n| `1` | `100` | Chẵn | `+ 35` | `135` |\n| `2` | `135` | Lẻ | `- 35` | `100` |\n| `3` | `100` | Chẵn | `+ 35` | `135` |\n| `4` | `135` | Lẻ | `- 35` | `100` |\n| `5` | `100` | Chẵn | `+ 35` | `135` |\n| `6` | `135` | Lẻ | `- 35` | `100` |\n\nChú ý hai điểm cực kỳ quan trọng:\n1. Luật đề nói **\"nếu số điểm hiện tại chẵn\"** $\\implies$ điều kiện kiểm tra là **`s % 2 == 0`**, tuyệt đối **không** phải `day % 2 == 0`!\n2. Nếu `s` rơi xuống số âm (ví dụ `s = 11, k = 35` $\\implies$ ngày 1 thành `-24`), trong C++ phép chia dư của số âm giữ dấu của số bị chia: `-3 % 2 == -1` (khác `1`!). Do đó **luôn viết `s % 2 == 0` (hoặc `s % 2 != 0`)**, không bao giờ viết `s % 2 == 1`!\n\n### 2. Độ phức tạp\n- **Thời gian:** $O(n)$ — với $n \\le 1000$ (hay $10^6$), vòng lặp mô phỏng chạy trong tích tắc.\n- **Bộ nhớ:** $O(1)$.",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "loop_while",
+                "config": {
+                  "mode": "while",
+                  "limit": 4,
+                  "title": "Mô phỏng từng bước theo đúng quy tắc đề bài",
+                  "badge": "CP · Mô phỏng",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -2170,7 +2416,15 @@
               ],
               "contentMd": "- Mô phỏng là bám sát từng chữ quy tắc đề bài để cập nhật biến trạng thái qua từng bước (`for` hoặc `while`).\n- Luôn kiểm tra chẵn/lẻ bằng `s % 2 == 0` (hoặc `!= 0`) để không sai khi số âm xuất hiện.\n- Luôn dùng `long long` nếu các bước biến đổi có khả năng đẩy giá trị trung gian vượt $2.14 \\times 10^9$.\n- ➡️ **Bài tiếp theo — Bài 1: Sắp xếp cơ bản với std::sort**: Khi dữ liệu không còn nhỏ để dùng mảng tần suất ($|a_i| \\le 10^9$), ta bước sang Chương 03 để học công cụ `std::sort` — chiếc chìa khóa mở ra hàng loạt bài toán tối ưu trên mảng.",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "loop_while",
+                "config": {
+                  "mode": "while",
+                  "limit": 4,
+                  "title": "Mô phỏng từng bước theo đúng quy tắc đề bài",
+                  "badge": "CP · Mô phỏng",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -2353,7 +2607,20 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### 1. Quy ước nửa khoảng `[first, last)` của `std::sort`\nTrong C++, mọi hàm thuật toán trên dãy đều nhận vào **vị trí bắt đầu** và **vị trí ngay sau phần tử cuối cùng**:\n\n| Kiểu lưu trữ | Chỉ số dùng | Sắp xếp tăng dần | Sắp xếp giảm dần |\n|---|---|---|---|\n| `vector<long long> a(n)` | `0 .. n-1` | `sort(a.begin(), a.end());` | `sort(a.begin(), a.end(), greater<long long>());` |\n| Mảng `a[100005]` (0-indexed) | `0 .. n-1` | `sort(a, a + n);` | `sort(a, a + n, greater<long long>());` |\n| Mảng `a[100005]` (1-indexed) | `1 .. n` | `sort(a + 1, a + n + 1);` | `sort(a + 1, a + n + 1, greater<long long>());` |\n\n### 2. Chạy tay ý nghĩa nửa khoảng trên `n = 5`: `[3, 1, 4, 1, 5]`\n- Mảng 0-indexed có các ô `a[0], a[1], a[2], a[3], a[4]`.\n- `a` trỏ tới `a[0]` (đầu đoạn); `a + 5` trỏ tới ô giả định ngay sau `a[4]`.\n- `sort(a, a + 5)` sắp xếp các phần tử `a[0..4]` thành `[1, 1, 3, 4, 5]`.\n- Nếu viết nhầm `sort(a + 1, a + n)` cho mảng 1-indexed `1..n`, phần tử `a[n]` sẽ bị **bỏ quên** không được sắp xếp!\n\n### 3. Độ phức tạp\n- **Thời gian:** $O(N \\log N)$ — với $N = 10^5$, $N \\log_2 N \\approx 1.66 \\times 10^6$ phép tính (chạy dưới 0.03 giây, ăn đứt các thuật toán sắp xếp $O(N^2)$ như Bubble Sort vốn tốn $10^{10}$ phép tính!).\n- **Bộ nhớ:** $O(N)$ lưu mảng + $O(\\log N)$ ngăn xếp đệ quy bên trong `std::sort`.",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "sort_trace",
+                "config": {
+                  "array": [
+                    7,
+                    3,
+                    9,
+                    2
+                  ],
+                  "order": "asc",
+                  "title": "Sắp xếp mảng tăng dần làm nền cho tìm kiếm và tham lam",
+                  "badge": "CP · std::sort",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -2439,7 +2706,20 @@
               ],
               "contentMd": "- `std::sort` dùng nửa khoảng `[first, last)`: `sort(a.begin(), a.end())` cho `vector` hoặc `sort(a + 1, a + n + 1)` cho mảng 1-indexed.\n- Muốn sắp xếp giảm dần, truyền `greater<T>()` khớp đúng kiểu phần tử `T` (`int` hoặc `long long`).\n- Độ phức tạp của `std::sort` là $O(N \\log N)$, chạy cực nhanh với $N \\le 10^5$.\n- ➡️ **Bài tiếp theo — Bài 2: Bài toán sau khi sắp xếp — min, max và đếm giá trị phân biệt**: Sau khi dãy đã xếp ngăn nắp, mọi phần tử giống nhau đều nằm sát cạnh nhau — nhờ đó ta giải quyết bài toán đếm giá trị phân biệt kể cả khi $|a_i| \\le 10^9$ mà mảng đếm không làm được!",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "sort_trace",
+                "config": {
+                  "array": [
+                    7,
+                    3,
+                    9,
+                    2
+                  ],
+                  "order": "asc",
+                  "title": "Sắp xếp mảng tăng dần làm nền cho tìm kiếm và tham lam",
+                  "badge": "CP · std::sort",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -2602,7 +2882,20 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### 1. Sau khi sort, dãy cho ta sẵn những gì?\nGiả sử dãy `[-5, 0, 3, -5, 1]` sau khi `sort` trở thành `[-5, -5, 0, 1, 3]`:\n- Phần tử nhỏ nhất là `a[0] = -5`; lớn nhất là `a[n - 1] = 3` (lấy trong $O(1)$).\n- Dãy có toàn số giống nhau hay không? Chỉ cần kiểm tra `a[0] == a[n - 1]`!\n- Mọi giá trị bằng nhau đứng liền nhau thành từng khối (`[-5, -5]`, `[0]`, `[1]`, `[3]`).\n\n### 2. Chạy tay đếm giá trị phân biệt trên `[1, 1, 2, 3, 3, 3, 5]`\nVì $n \\ge 1$, phần tử đầu tiên `a[0]` luôn mở ra **nhóm giá trị thứ 1** (`dem = 1`). Sau đó duyệt `i` từ `1` đến `n - 1`:\n\n| `i` | `a[i - 1]` | `a[i]` | `a[i] != a[i - 1]`? | `dem` sau bước |\n|---|---|---|---|---|\n| Khởi tạo | — | `a[0] = 1` | Nhóm đầu tiên | `1` |\n| `1` | `1` | `1` | Bằng nhau $\\to$ Bỏ qua | `1` |\n| `2` | `1` | `2` | **Đổi giá trị** $\\to$ `+1` | `2` |\n| `3` | `2` | `3` | **Đổi giá trị** $\\to$ `+1` | `3` |\n| `4` | `3` | `3` | Bằng nhau | `3` |\n| `5` | `3` | `3` | Bằng nhau | `3` |\n| `6` | `3` | `5` | **Đổi giá trị** $\\to$ `+1` | `4` |\n\nKết quả: `4` giá trị phân biệt (`1, 2, 3, 5`).\n\n### 3. Độ phức tạp\n- **Thời gian:** $O(N \\log N)$ (cho bước `sort`) + $O(N)$ (duyệt đếm) = $O(N \\log N)$.\n- **Bộ nhớ:** $O(N)$ — không phụ thuộc vào độ lớn giá trị $10^9$ hay số âm!",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "sort_trace",
+                "config": {
+                  "array": [
+                    5,
+                    2,
+                    5,
+                    1
+                  ],
+                  "order": "asc",
+                  "title": "Sau khi sắp xếp, phần tử trùng đứng liền kề giúp đếm giá trị phân biệt trong O(N)",
+                  "badge": "CP · Sau khi Sort",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -2687,7 +2980,20 @@
               ],
               "contentMd": "- Sau khi `sort`, `a[0]` là min, `a[n - 1]` là max, và các phần tử bằng nhau đứng thành từng cụm kề nhau.\n- Đếm giá trị phân biệt bằng `dem = 1` và kiểm tra `a[i] != a[i - 1]` từ `i = 1` chạy được ngay cả khi $|a_i| \\le 10^9$ hay số âm.\n- Khoảng cách nhỏ nhất giữa hai phần tử bất kỳ luôn nằm ở một cặp kề nhau sau khi sắp xếp.\n- ➡️ **Bài tiếp theo — Bài 3: Tìm cặp có tổng bằng X — cách vét cạn O(N²)**: Trước khi dùng hai con trỏ trên mảng đã sort, ta hãy làm quen bài toán tìm cặp phần tử có tổng bằng $X$ từ cách tự nhiên nhất: duyệt mọi cặp bằng hai vòng `for`.",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "sort_trace",
+                "config": {
+                  "array": [
+                    5,
+                    2,
+                    5,
+                    1
+                  ],
+                  "order": "asc",
+                  "title": "Sau khi sắp xếp, phần tử trùng đứng liền kề giúp đếm giá trị phân biệt trong O(N)",
+                  "badge": "CP · Sau khi Sort",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -2850,7 +3156,25 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### 1. Chạy tay hai vòng `for` trên `n = 5`, `X = 6`, `a = [1, 2, 3, 4, 5]`\nCho `i` đi từ `0` đến `4`, còn `j` **luôn bắt đầu từ `i + 1`**:\n\n| `i` | `j` chạy qua | Các cặp `(a[i], a[j])` kiểm tra | Tổng | Đạt `== 6`? |\n|---|---|---|---|---|\n| `0` (`a[0]=1`) | `1, 2, 3, 4` | `(1,2), (1,3), (1,4), (1,5)` | `3, 4, 5, 6` | Cặp `(0, 4)` ✅ (`dem = 1`) |\n| `1` (`a[1]=2`) | `2, 3, 4` | `(2,3), (2,4), (2,5)` | `5, 6, 7` | Cặp `(1, 3)` ✅ (`dem = 2`) |\n| `2` (`a[2]=3`) | `3, 4` | `(3,4), (3,5)` | `7, 8` | Không |\n| `3` (`a[3]=4`) | `4` | `(4,5)` | `9` | Không |\n| `4` (`a[4]=5`) | — | (không có `j >= 5`) | — | — |\n\nTổng cộng kiểm tra $4 + 3 + 2 + 1 = 10 = \\frac{5 \\times 4}{2}$ cặp, tìm được **2** cặp là `(0, 4)` và `(1, 3)`.\n\n### 2. Tại sao `j` phải chạy từ `i + 1`?\n- Nếu `j` chạy từ `0`: vừa đếm lặp cả `(0, 4)` lẫn `(4, 0)` (gấp đôi kết quả!), vừa tự ghép `(2, 2)` cho `a[2] + a[2] = 3 + 3 = 6` dù một phần tử không thể tự ghép với chính mình!\n- Cho `j = i + 1` tự động đảm bảo **đúng điều kiện `i < j`** không thiếu không thừa cặp nào.\n\n### 3. Độ phức tạp & Ngưỡng dừng\n- **Thời gian:** Tổng số cặp là $\\frac{N(N - 1)}{2} \\implies O(N^2)$.\n  - Với $N = 1000$: $\\approx 5 \\times 10^5$ phép tính $\\implies$ chạy trong $0.002$ giây (rất mượt!).\n  - Với $N = 10^5$: $\\approx 5 \\times 10^9$ phép tính $\\implies$ mất ~50 giây (**TLE chắc chắn!**).\n- **Bộ nhớ:** $O(N)$.",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "nested_loop_grid",
+                "config": {
+                  "matrix": [
+                    [
+                      1,
+                      3,
+                      5
+                    ],
+                    [
+                      8,
+                      12,
+                      6
+                    ]
+                  ],
+                  "title": "Vét cạn O(N²) duyệt mọi cặp (i, j) — chậm khi N lớn",
+                  "badge": "CP · Brute Force O(N²)",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -2936,7 +3260,25 @@
               ],
               "contentMd": "- Duyệt mọi cặp `(i, j)` với `i < j` dùng 2 vòng `for`: `i` từ `0..n-1` và `j` từ `i + 1..n-1`.\n- Thuật toán vét cạn tốn $O(N^2)$ phép tính — chỉ chạy kịp khi $N \\le 5000$.\n- Luôn lưu `a[i]` và `X` bằng `long long` để phép cộng `a[i] + a[j]` không tràn số.\n- ➡️ **Bài tiếp theo — Bài 4: Tối ưu tìm cặp bằng sắp xếp — hướng tới O(N log N)**: Vẫn đúng bài toán tìm cặp tổng bằng $X$ này, nhưng nếu đề nâng giới hạn lên $N = 10^5$, hai vòng `for` sẽ bị TLE! Bài sau ta sẽ kết hợp `std::sort` với **Hai con trỏ hai đầu** để tăng tốc lên $O(N \\log N)$.",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "nested_loop_grid",
+                "config": {
+                  "matrix": [
+                    [
+                      1,
+                      3,
+                      5
+                    ],
+                    [
+                      8,
+                      12,
+                      6
+                    ]
+                  ],
+                  "title": "Vét cạn O(N²) duyệt mọi cặp (i, j) — chậm khi N lớn",
+                  "badge": "CP · Brute Force O(N²)",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -3098,7 +3440,22 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### 1. Vì sao hai con trỏ `l = 0, r = n - 1` không bỏ sót cặp nào?\nSau khi `sort`, `a[0] <= a[1] <= ... <= a[n - 1]`. Đặt `l = 0` (nhỏ nhất) và `r = n - 1` (lớn nhất):\n- **Nếu `a[l] + a[r] < X`:** `a[l]` cộng với số **lớn nhất** còn lại là `a[r]` mà vẫn nhỏ hơn `X`, thì `a[l]` không thể ghép với bất kỳ số nào khác ở giữa! Loại `a[l]` bằng cách **`l++`**.\n- **Nếu `a[l] + a[r] > X`:** `a[r]` cộng với số **nhỏ nhất** còn lại là `a[l]` mà vẫn lớn hơn `X`, thì `a[r]` không ghép được với ai! Loại `a[r]` bằng cách **`r--`**.\n- **Nếu `a[l] + a[r] == X`:** ta tìm thấy cặp hợp lệ!\n\n### 2. Chạy tay trên `a = [1, 2, 3, 4, 5]`, `X = 6`\n| Bước | `l` (`a[l]`) | `r` (`a[r]`) | `tong = a[l] + a[r]` | So với `6` | Hành động | `dem` |\n|---|---|---|---|---|---|---|\n| 1 | `0` (`1`) | `4` (`5`) | `6` | `== 6` | Đếm `(1, 5)` rồi `l++, r--` | `1` |\n| 2 | `1` (`2`) | `3` (`4`) | `6` | `== 6` | Đếm `(2, 4)` rồi `l++, r--` | `2` |\n| 3 | `2` (`3`) | `2` (`3`) | — | `l < r` sai | **Dừng** | `2` |\n\n### 3. Xử lý phần tử trùng nhau (ví dụ `[1, 3, 3, 4, 4, 6]`, `X = 7`)\nKhi `a[l] = 3` (có `cntL = 2` số `3`) và `a[r] = 4` (có `cntR = 2` số `4`), mỗi số `3` ghép được với mọi số `4` $\\implies$ tạo ra **`cntL * cntR = 2 * 2 = 4`** cặp thay vì chỉ 1 cặp!\nCòn nếu `a[l] == a[r]` (ví dụ `[3, 3, 3, 3]`, `X = 6`), có $k = r - l + 1 = 4$ số giống nhau, chọn 2 trong $k$ số có $\\frac{k(k-1)}{2} = 6$ cặp rồi `break`.\n\n### 4. Độ phức tạp\n- **Thời gian:** `sort` mất $O(N \\log N)$, vòng `while (l < r)` mỗi bước tăng `l` hoặc giảm `r` tối đa $N$ bước tổng cộng $\\implies O(N)$. Tổng thời gian: **$O(N \\log N)$**!\n- **Bộ nhớ:** $O(N)$.",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "binary_search",
+                "config": {
+                  "array": [
+                    2,
+                    5,
+                    8,
+                    12,
+                    16,
+                    23
+                  ],
+                  "target": 16,
+                  "title": "Sort + Binary Search tìm phần tử bù (X − a[i]) trong O(N log N)",
+                  "badge": "CP · Sort + BS",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -3189,7 +3546,22 @@
               ],
               "contentMd": "- `sort` + Hai con trỏ hai đầu (`l = 0, r = n - 1`) giải bài toán tìm cặp tổng bằng $X$ trong $O(N \\log N)$, xử lý mượt $N = 10^5$.\n- Khi `a[l] + a[r] < X` tăng `l`; khi `> X` giảm `r`; khi `== X` nhớ nhân số lượng nhóm trùng `cntL * cntR` (hoặc `k*(k-1)/2` nếu `a[l] == a[r]`).\n- Luôn dùng `while (l < r)` (không dùng `<=`) và `long long` cho tổng cũng như biến đếm.\n- ➡️ **Bài tiếp theo — Bài 5: Hai con trỏ hai đầu — tìm cặp có hiệu bằng X**: Nếu đổi dấu cộng thành dấu trừ `a[j] - a[i] = X`, liệu đặt con trỏ ở hai đầu `0` và `n - 1` có còn hoạt động không? Bài cuối Chương 03 sẽ trả lời điều đó!",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "binary_search",
+                "config": {
+                  "array": [
+                    2,
+                    5,
+                    8,
+                    12,
+                    16,
+                    23
+                  ],
+                  "target": 16,
+                  "title": "Sort + Binary Search tìm phần tử bù (X − a[i]) trong O(N log N)",
+                  "badge": "CP · Sort + BS",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -3353,7 +3725,21 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### 1. So sánh Hai đầu (Tổng) vs Cùng chiều (Hiệu)\nTrên dãy đã sắp xếp tăng dần `[1, 4, 6, 9, 12]`:\n- Với bài **tổng** `a[l] + a[r]`: tăng `l` làm tổng tăng, giảm `r` làm tổng giảm $\\implies$ hai con trỏ xuất phát từ hai đầu `(0, n - 1)` đi ngược chiều vào nhau.\n- Với bài **hiệu** `a[r] - a[l] = X` ($X > 0$):\n  - Nếu `a[r] - a[l] < X`: hiệu đang nhỏ quá $\\implies$ chỉ có cách **tăng `r`** sang phải để `a[r]` lớn hơn!\n  - Nếu `a[r] - a[l] > X`: hiệu đang lớn quá $\\implies$ chỉ có cách **tăng `l`** sang phải để `a[l]` lớn hơn (kéo hiệu nhỏ lại)!\n  - Cả `l` và `r` đều **chỉ tiến sang phải**, tổng số bước di chuyển tối đa $2N \\implies O(N)$!\n\n### 2. Chạy tay trên `[1, 4, 6, 9, 12]`, `X = 8`\n| Bước | `l` (`a[l]`) | `r` (`a[r]`) | `diff = a[r] - a[l]` | So với `8` | Hành động | `dem` |\n|---|---|---|---|---|---|---|\n| 1 | `0` (`1`) | `0` (`1`) | `0` | `< 8` | `r++` | `0` |\n| 2 | `0` (`1`) | `1` (`4`) | `3` | `< 8` | `r++` | `0` |\n| 3 | `0` (`1`) | `2` (`6`) | `5` | `< 8` | `r++` | `0` |\n| 4 | `0` (`1`) | `3` (`9`) | `8` | `== 8` | Đếm `(1, 9)`, `l++, r++` | `1` |\n| 5 | `1` (`4`) | `4` (`12`) | `8` | `== 8` | Đếm `(4, 12)`, `l++, r++` | `2` |\n\n(Hình minh họa bên dưới cho thấy vị trí hai con trỏ `L` và `R` trên dãy `[1, 4, 6, 9, 12]` với giá trị mục tiêu `8` — so sánh trực quan cách `L, R` di chuyển trên cùng mảng tăng dần!)\n\n### 3. Trường hợp đặc biệt `X = 0` và phần tử trùng nhau\n- Nếu `X = 0`, ta cần tìm các cặp `(i, j)` với `i < j` và `a[i] == a[j]`. Mỗi nhóm có `cnt` phần tử bằng nhau đóng góp đúng $\\frac{\\text{cnt} \\cdot (\\text{cnt} - 1)}{2}$ cặp.\n- Nếu `X > 0` và có số trùng (ví dụ `1 1 4 4 4`, `X = 3`): đếm `cntL = 2` số `1`, `cntR = 3` số `4` rồi cộng `cntL * cntR = 6`.\n\n### 4. Độ phức tạp\n- **Thời gian:** $O(N)$ (nếu dãy đã sắp xếp sẵn; hoặc $O(N \\log N)$ nếu cần `sort` trước).\n- **Bộ nhớ:** $O(N)$.",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "two_pointers",
+                "config": {
+                  "array": [
+                    1,
+                    3,
+                    5,
+                    8,
+                    12
+                  ],
+                  "target": 11,
+                  "title": "Hai con trỏ hai đầu co dần L/R tìm cặp thỏa mục tiêu trong O(N)",
+                  "badge": "CP · Two Pointers",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -3369,6 +3755,14 @@
                   12
                 ],
                 "target": 8
+              },
+              "stage": {
+                "mode": "code",
+                "code": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    int n;\n    long long X;\n    cin >> n >> X;\n    vector<long long> a(n);\n    for (int i = 0; i < n; ++i) cin >> a[i];\n\n    long long dem = 0;\n    if (X == 0) {\n        int i = 0;\n        while (i < n) {\n            int j = i;\n            while (j < n && a[j] == a[i]) j++;\n            long long cnt = j - i;\n            dem += cnt * (cnt - 1) / 2;\n            i = j;\n        }\n    } else {\n        int l = 0, r = 0;\n        while (l < n && r < n) {\n            long long diff = a[r] - a[l];\n            if (diff < X) {\n                r++;\n            } else if (diff > X) {\n                l++;\n            } else {\n                long long valL = a[l], valR = a[r];\n                long long cntL = 0, cntR = 0;\n                while (l < n && a[l] == valL) { cntL++; l++; }\n                while (r < n && a[r] == valR) { cntR++; r++; }\n                dem += cntL * cntR;\n            }\n        }\n    }\n    cout << dem << '\\n';\n    return 0;\n}",
+                "stdin": "5 8\n1 4 6 9 12\n",
+                "expectedOutput": "2",
+                "editable": false,
+                "label": "Bài toán mở đầu"
               }
             },
             {
@@ -3458,7 +3852,21 @@
               ],
               "contentMd": "- Bài toán tìm cặp hiệu bằng `X` trên dãy tăng dần dùng hai con trỏ **cùng chiều**: `a[r] - a[l] < X` thì `r++`, `> X` thì `l++`, mỗi con trỏ đi tối đa `N` bước $\\implies O(N)$.\n- Luôn tách riêng trường hợp `X == 0` (hoặc đảm bảo `r > l`) và gộp nhóm phần tử trùng nhau bằng `cntL * cntR` để đếm chính xác mọi cặp `i < j`.\n- Tổng kết Chương 03: sắp xếp `O(N log N)` biến dữ liệu lộn xộn thành có trật tự để giải quyết hàng loạt bài toán trong `O(N)`.\n- ➡️ **Bài tiếp theo — Bài 1: Mảng cộng dồn 1 chiều (Prefix Sum 1D)**: Kết thúc Chương 03 với cặp phần tử, sang Chương 04 ta sẽ mở khóa kỹ thuật trả lời tổng của cả một **đoạn liên tiếp `[L, R]`** chỉ trong 1 phép trừ $O(1)$!",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "two_pointers",
+                "config": {
+                  "array": [
+                    1,
+                    3,
+                    5,
+                    8,
+                    12
+                  ],
+                  "target": 11,
+                  "title": "Hai con trỏ hai đầu co dần L/R tìm cặp thỏa mục tiêu trong O(N)",
+                  "badge": "CP · Two Pointers",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -3634,7 +4042,21 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### Ý tưởng cốt lõi: Cộng dồn từ đầu dãy (Prefix Sum)\n\nThay vì đợi đến khi có câu hỏi `[L, R]` mới bắt đầu cộng, ta chuẩn bị trước một mảng `p` (đặt toàn cục để tự động khởi tạo bằng `0`), trong đó:\n- `p[0] = 0` (tổng của 0 phần tử đầu tiên)\n- `p[i]` = tổng các phần tử từ vị trí `1` đến vị trí `i` $= a_1 + a_2 + \\dots + a_i$\n\nNhờ `p[i-1]` đã lưu sẵn tổng từ `1` đến `i-1`, ta tính `p[i]` chỉ trong **O(1)**:\n$$p[i] = p[i-1] + a[i]$$\n\n#### Chạy tay từng bước trên `a = [3, 1, 4, 2, 5]`\n\n| Chỉ số `i` | `a[i]` | Công thức `p[i-1] + a[i]` | Giá trị `p[i]` | Ý nghĩa |\n|---:|---:|---|---:|---|\n| 0 | — | Khởi tạo gốc | `0` | Tổng đoạn rỗng |\n| 1 | `3` | `p[0] + 3 = 0 + 3` | `3` | Tổng `[1..1]` |\n| 2 | `1` | `p[1] + 1 = 3 + 1` | `4` | Tổng `[1..2]` |\n| 3 | `4` | `p[2] + 4 = 4 + 4` | `8` | Tổng `[1..3]` |\n| 4 | `2` | `p[3] + 2 = 8 + 2` | `10` | Tổng `[1..4]` |\n| 5 | `5` | `p[4] + 5 = 10 + 5` | `15` | Tổng `[1..5]` |\n\n#### Công thức trả lời đoạn `[L, R]` trong O(1)\n\n`p[R]` chứa tổng từ `1` đến `R`. Để chỉ lấy phần từ `L` đến `R`, ta cắt bỏ phần dư phía trước (từ `1` đến `L - 1`), tức là trừ đi `p[L - 1]`:\n$$\\text{Tổng } [L, R] = p[R] - p[L - 1]$$\n\nKiểm tra nhanh trên bảng vừa dựng:\n- Truy vấn `[2, 4]`: `p[4] - p[1] = 10 - 3 = 7` (khớp `1 + 4 + 2 = 7`).\n- Truy vấn `[1, 5]`: `p[5] - p[0] = 15 - 0 = 15` (nhờ có `p[0] = 0` nên công thức vẫn đúng khi `L = 1`!).\n- Truy vấn `[3, 3]`: `p[3] - p[2] = 8 - 4 = 4` (chính là `a[3]`).\n\n#### So sánh độ phức tạp\n| Cách làm | Tiền xử lý | Mỗi truy vấn | Tổng với $N, Q = 2 \\cdot 10^5$ |\n|---|---|---|---|\n| Vét cạn | $O(1)$ | $O(N)$ | $O(N \\cdot Q) \\approx 4 \\cdot 10^{10}$ (TLE) |\n| **Prefix Sum 1D** | $O(N)$ | $O(1)$ | $O(N + Q) \\approx 4 \\cdot 10^5$ (AC < 0.05s) |\n",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "prefix_sum_1d",
+                "config": {
+                  "array": [
+                    3,
+                    5,
+                    2,
+                    6
+                  ],
+                  "L": 2,
+                  "R": 4,
+                  "title": "Prefix Sum 1D: Xây pref[] O(N) và trả lời tổng [L..R] trong O(1)",
+                  "badge": "CP · Prefix Sum 1D",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -3652,7 +4074,12 @@
                 "showSteps": true
               },
               "stage": {
-                "mode": "inherit"
+                "mode": "code",
+                "code": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    vector<int> a = {0, 3, 1, 4, 2, 5}; // đánh chỉ số từ 1..5\n    int l = 2, r = 4;\n    long long sum = 0;\n    for (int i = l; i <= r; ++i) {\n        sum += a[i];\n    }\n    cout << \"Tong [2, 4] (vet can) = \" << sum << \"\\n\";\n    return 0;\n}\n",
+                "stdin": "",
+                "expectedOutput": "Tong [2, 4] (vet can) = 7",
+                "editable": true,
+                "label": "Code vét cạn O(N) mỗi truy vấn"
               }
             },
             {
@@ -3749,7 +4176,21 @@
                 "➡️ **Bài tiếp theo — Bài 2: Prefix Sum đếm phần tử thỏa điều kiện trên đoạn [L, R]:** Ta giữ nguyên bộ khung `p[R] - p[L - 1]`, chỉ thay giá trị cộng vào bằng `0` hoặc `1` để đếm nhanh số phần tử thỏa điều kiện trên đoạn."
               ],
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "prefix_sum_1d",
+                "config": {
+                  "array": [
+                    3,
+                    5,
+                    2,
+                    6
+                  ],
+                  "L": 2,
+                  "R": 4,
+                  "title": "Prefix Sum 1D: Xây pref[] O(N) và trả lời tổng [L..R] trong O(1)",
+                  "badge": "CP · Prefix Sum 1D",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -3912,7 +4353,21 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### Ý tưởng: Quy đổi \"điều kiện đúng/sai\" thành `1` và `0`\n\nMỗi phần tử `a[i]` chỉ có 2 trạng thái:\n- Thỏa điều kiện (ví dụ `a[i] % 2 == 0`): đóng góp giá trị `1`.\n- Không thỏa điều kiện: đóng góp giá trị `0`.\n\nĐặt `f[i]` là **số lượng phần tử thỏa điều kiện từ vị trí `1` đến `i`**, với `f[0] = 0`:\n$$f[i] = f[i - 1] + \\begin{cases} 1 & \\text{nếu } a[i] \\text{ thỏa điều kiện} \\\\ 0 & \\text{nếu } a[i] \\text{ không thỏa} \\end{cases}$$\n\n#### Chạy tay từng bước trên `a = [2, 7, 4, 5, 6, 3]` (điều kiện: số chẵn)\n\n| Chỉ số `i` | `a[i]` | `a[i]` chẵn? | Đóng góp | `f[i] = f[i-1] + đóng góp` |\n|---:|---:|:---:|---:|---:|\n| 0 | — | — | — | `0` |\n| 1 | `2` | Có | `+1` | `0 + 1 = 1` |\n| 2 | `7` | Không | `+0` | `1 + 0 = 1` |\n| 3 | `4` | Có | `+1` | `1 + 1 = 2` |\n| 4 | `5` | Không | `+0` | `2 + 0 = 2` |\n| 5 | `6` | Có | `+1` | `2 + 1 = 3` |\n| 6 | `3` | Không | `+0` | `3 + 0 = 3` |\n\n#### Trả lời truy vấn `[L, R]`\nSố phần tử thỏa điều kiện trong `[L, R]` chính là:\n$$f[R] - f[L - 1]$$\n- Đoạn `[2, 5]`: `f[5] - f[1] = 3 - 1 = 2` (gồm `4, 6`).\n- Đoạn `[1, 6]`: `f[6] - f[0] = 3 - 0 = 3` (gồm `2, 4, 6`).\n- Đoạn `[4, 4]`: `f[4] - f[3] = 2 - 2 = 0` (`a[4] = 5` là lẻ dù nằm ở vị trí chẵn!).\n\n> 💡 **Lưu ý kiểu dữ liệu:** Vì số lượng phần tử thỏa điều kiện tối đa chỉ bằng $N \\le 2 \\cdot 10^5$, mảng `f[]` dùng `int` là hoàn toàn đủ (khác với tổng giá trị ở Bài 1 cần `long long`).\n",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "prefix_sum_1d",
+                "config": {
+                  "array": [
+                    1,
+                    0,
+                    1,
+                    1
+                  ],
+                  "L": 2,
+                  "R": 4,
+                  "title": "Prefix Sum đếm điều kiện: Chuyển mảng sang 0/1 rồi cộng dồn",
+                  "badge": "CP · Prefix Đếm",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -3931,7 +4386,12 @@
                 "showSteps": true
               },
               "stage": {
-                "mode": "inherit"
+                "mode": "code",
+                "code": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    vector<int> a = {0, 2, 7, 4, 5, 6, 3}; // 1-indexed\n    int l = 2, r = 5, cnt = 0;\n    for (int i = l; i <= r; ++i) {\n        if (a[i] % 2 == 0) cnt++;\n    }\n    cout << \"So chan trong [2, 5] = \" << cnt << \"\\n\";\n    return 0;\n}\n",
+                "stdin": "",
+                "expectedOutput": "So chan trong [2, 5] = 2",
+                "editable": true,
+                "label": "Đếm vét cạn trong đoạn [2, 5]"
               }
             },
             {
@@ -4027,7 +4487,21 @@
                 "➡️ **Bài tiếp theo — Bài 3: Mảng hiệu (Difference Array) — cập nhật cộng dồn trên đoạn:** Hai bài đầu giải bài toán *hỏi* trên đoạn; bài tới sẽ giải bài toán *sửa cả một đoạn* `[L, R]` chỉ bằng 2 phép ghi trong $O(1)$!"
               ],
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "prefix_sum_1d",
+                "config": {
+                  "array": [
+                    1,
+                    0,
+                    1,
+                    1
+                  ],
+                  "L": 2,
+                  "R": 4,
+                  "title": "Prefix Sum đếm điều kiện: Chuyển mảng sang 0/1 rồi cộng dồn",
+                  "badge": "CP · Prefix Đếm",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -4190,7 +4664,16 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### Ý tưởng: Nhìn Prefix Sum theo chiều ngược lại\n\nTa biết nếu `b[i] = b[i - 1] + d[i]` (với `b[0] = 0`), thì ngược lại `d[i] = b[i] - b[i - 1]`. Mảng `d` gọi là **Mảng hiệu (Difference Array)** của `b`.\n\nĐiều kỳ diệu xảy ra khi ta **cộng `x` vào cả đoạn `[L, R]`** của `b`:\n- Tại phần đầu `L`: hiệu `b[L] - b[L - 1]` **tăng thêm `x`** $\\Rightarrow$ `d[L] += x`.\n- Ở giữa đoạn (`L + 1 .. R`): cả `b[i]` lẫn `b[i - 1]` cùng tăng thêm `x`, nên hiệu `b[i] - b[i - 1]` **không đổi**!\n- Ngay sau cuối đoạn (`R + 1`): `b[R]` tăng `x` còn `b[R + 1]` giữ nguyên, nên hiệu `b[R + 1] - b[R]` **giảm đi `x`** $\\Rightarrow$ `d[R + 1] -= x`.\n\n#### Chạy tay từng bước (mảng 5 số ban đầu toàn `0`)\n\n| Thao tác | `d[1]` | `d[2]` | `d[3]` | `d[4]` | `d[5]` | `(d[6])` |\n|---|---:|---:|---:|---:|---:|---:|\n| Ban đầu | `0` | `0` | `0` | `0` | `0` | `0` |\n| `+3` lên `[2, 4]` (`d[2]+=3, d[5]-=3`) | `0` | `3` | `0` | `0` | `-3` | `0` |\n| `+1` lên `[1, 5]` (`d[1]+=1, d[6]-=1`) | `1` | `3` | `0` | `0` | `-3` | `-1` |\n| `+10` lên `[3, 3]` (`d[3]+=10, d[4]-=10`) | `1` | `3` | `10` | `-10` | `-3` | `-1` |\n\nSau khi ghi xong **tất cả** $Q$ lệnh, ta mới cộng dồn `d[1..5]` một lượt duy nhất:\n- `b[1] = 0 + 1 = 1`\n- `b[2] = 1 + 3 = 4`\n- `b[3] = 4 + 10 = 14`\n- `b[4] = 14 + (-10) = 4`\n- `b[5] = 4 + (-3) = 1`\n\nKết quả `1 4 14 4 1` khớp tuyệt đối! Tổng thời gian giảm từ $O(N \\cdot Q)$ xuống **$O(N + Q)$**.\n\n> 💡 **Nếu mảng ban đầu `a[]` khác 0 thì sao?** Chỉ cần khởi tạo `d[i] = a[i] - a[i - 1]` (với `a[0] = 0`) trước khi nhận các lệnh!\n",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "diff_array",
+                "config": {
+                  "L": 1,
+                  "R": 3,
+                  "val": 5,
+                  "title": "Mảng hiệu (Difference Array): Tăng cả đoạn [L..R] chỉ với 2 phép gán O(1)",
+                  "badge": "CP · Difference Array",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -4280,7 +4763,16 @@
                 "➡️ **Bài tiếp theo — Bài 4: Kết hợp Mảng hiệu và Prefix Sum — tăng hàng loạt rồi truy vấn:** Điều gì xảy ra nếu đề bài vừa ra lệnh cộng đoạn, vừa hỏi tổng đoạn `[L, R]`? Ta sẽ ghép Bài 3 và Bài 1 lại thành một ống dẫn hoàn chỉnh!"
               ],
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "diff_array",
+                "config": {
+                  "L": 1,
+                  "R": 3,
+                  "val": 5,
+                  "title": "Mảng hiệu (Difference Array): Tăng cả đoạn [L..R] chỉ với 2 phép gán O(1)",
+                  "badge": "CP · Difference Array",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -4440,7 +4932,16 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### Ý tưởng: Đường ống 4 bước (Mảng hiệu $\\rightarrow$ Mảng thực $\\rightarrow$ Prefix Sum)\n\nVì **mọi lệnh cập nhật đều đứng trước mọi câu hỏi**, ta không cần trả lời câu hỏi ngay khi đang sửa mảng. Ta chỉ cần xây một \"đường ống\" gồm 2 lần cộng dồn:\n\n1. **Khởi tạo Mảng hiệu `d`:** `d[i] = a[i] - a[i - 1]` (với `a[0] = 0`).\n2. **Pha 1 — Hấp thụ toàn bộ `U` lệnh cập nhật:** mỗi lệnh `(l, r, x)` ghi `d[l] += x; d[r + 1] -= x;` trong $O(1)$.\n3. **Pha 2 — Hai lần cộng dồn liên tiếp:**\n   - Cộng dồn lần 1: `b[i] = b[i - 1] + d[i]` $\\Rightarrow$ thu được mảng `b[]` sau mọi lệnh sửa.\n   - Cộng dồn lần 2: `p[i] = p[i - 1] + b[i]` $\\Rightarrow$ thu được mảng Prefix Sum `p[]` của `b[]`.\n4. **Pha 3 — Trả lời `Q` truy vấn:** mỗi câu `[l, r]` in ngay `p[r] - p[l - 1]` trong $O(1)$.\n\n#### Chạy tay trên `a = [2, 1, 3, 0, 4]`\n\n- Ban đầu `d = [0, 2, -1, 2, -3, 4]` (kiểm tra: `0+2=2`, `2-1=1`, `1+2=3`, `3-3=0`, `0+4=4`).\n- Sau lệnh `(2, 4, +3)` và `(1, 5, -1)`: `d = [0, 1, 2, 2, -3, 1]` (và `d[6] = -2`).\n- Cộng dồn lần 1 $\\rightarrow$ `b = [0, 1, 3, 5, 2, 3]`.\n- Cộng dồn lần 2 $\\rightarrow$ `p = [0, 1, 4, 9, 11, 14]`.\n- Truy vấn `[2, 4]`: `p[4] - p[1] = 11 - 1 = 10`!\n\n> ⚠️ **Khi nào KHÔNG dùng được cách này?** Nếu câu hỏi xen kẽ giữa các lệnh sửa (ví dụ: sửa 1 lệnh, hỏi 1 câu, sửa tiếp 1 lệnh...), mảng `p[]` sẽ bị cũ ngay sau lệnh sửa tiếp theo (khi đó cần cấu trúc dữ liệu nâng cao như BIT / Segment Tree ở khóa sau).\n",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "diff_array",
+                "config": {
+                  "L": 1,
+                  "R": 3,
+                  "val": 4,
+                  "title": "Kết hợp Mảng hiệu + Prefix Sum: cập nhật hàng loạt rồi cộng dồn",
+                  "badge": "CP · Diff + Prefix",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -4531,7 +5032,16 @@
                 "➡️ **Bài tiếp theo — Bài 5: Mảng cộng dồn 2 chiều (Prefix Sum 2D) trên lưới ô vuông:** Ta đã thành thạo xử lý đoạn trên mảng 1 chiều; bài cuối chương 4 sẽ mở rộng mảng cộng dồn lên ma trận 2D để tính tổng mọi hình chữ nhật con trong $O(1)$!"
               ],
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "diff_array",
+                "config": {
+                  "L": 1,
+                  "R": 3,
+                  "val": 4,
+                  "title": "Kết hợp Mảng hiệu + Prefix Sum: cập nhật hàng loạt rồi cộng dồn",
+                  "badge": "CP · Diff + Prefix",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -4694,7 +5204,13 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### Ý tưởng: Nguyên lý Bù - Trừ trên hình chữ nhật `(1, 1) -> (i, j)`\n\nĐặt `p[i][j]` = tổng tất cả các ô trong hình chữ nhật từ `(1, 1)` đến `(i, j)`, với quy ước hàng `0` và cột `0` đều bằng `0`.\n\n#### 1. Công thức dựng `p[i][j]`\nĐể tính `p[i][j]`, ta ghép hình chữ nhật phía trên `p[i - 1][j]` và hình chữ nhật bên trái `p[i][j - 1]`. Vì phần giao `p[i - 1][j - 1]` bị đếm **2 lần**, ta phải trừ bớt đi 1 lần, rồi cộng thêm ô `(i, j)`:\n$$p[i][j] = p[i - 1][j] + p[i][j - 1] - p[i - 1][j - 1] + a[i][j]$$\n\nChạy tay trên ma trận $3 \\times 3$ (`[1,2,3 / 4,5,6 / 7,8,9]`):\n- Hàng 1: `p[1][1] = 1`, `p[1][2] = 3`, `p[1][3] = 6`\n- Hàng 2: `p[2][1] = 5`, `p[2][2] = 5 + 3 - 1 + 5 = 12`, `p[2][3] = 12 + 6 - 3 + 6 = 21`\n- Hàng 3: `p[3][1] = 12`, `p[3][2] = 12 + 12 - 5 + 8 = 27`, `p[3][3] = 27 + 21 - 12 + 9 = 45`\n\n#### 2. Công thức trả lời hình chữ nhật `(r1, c1) -> (r2, c2)`\nXuất phát từ cả vùng lớn `p[r2][c2]`, ta cắt bỏ dải hàng phía trên `p[r1 - 1][c2]` và dải cột bên trái `p[r2][c1 - 1]`. Góc trên-trái `p[r1 - 1][c1 - 1]` bị cắt đi **2 lần**, nên ta phải **cộng trả lại 1 lần**:\n$$\\text{Tổng} = p[r_2][c_2] - p[r_1 - 1][c_2] - p[r_2][c_1 - 1] + p[r_1 - 1][c_1 - 1]$$\n\nKiểm tra nhanh vùng `(2, 2) -> (3, 3)`:\n$$p[3][3] - p[1][3] - p[3][1] + p[1][1] = 45 - 6 - 12 + 1 = 28 \\quad (\\text{Chính xác!})$$\n\n#### Độ phức tạp\n- Tiền xử lý dựng `p`: $O(M \\cdot N)$ ($\\le 10^6$ phép).\n- Mỗi truy vấn: $O(1)$ $\\Rightarrow$ Tổng $O(M \\cdot N + Q)$, chạy trong vài phần trăm giây!\n",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "prefix_sum_2d",
+                "config": {
+                  "title": "Prefix Sum 2D trên lưới ô vuông: cộng trên + trái − góc chồng",
+                  "badge": "CP · Prefix Sum 2D",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -4783,7 +5299,13 @@
                 "➡️ **Bài tiếp theo — Chương 5, Bài 1: Tìm kiếm tuyến tính (Linear Search) — nền tảng trước khi chia đôi:** Kết thúc Chương 4, ta đã biết cách trả lời truy vấn theo *vị trí đoạn* trong $O(1)$. Sang Chương 5, ta chuyển sang bài toán *tìm kiếm theo giá trị* — bắt đầu từ tìm kiếm tuyến tính $O(N)$ trước khi tăng tốc lên $O(\\log N)$ bằng Binary Search!"
               ],
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "prefix_sum_2d",
+                "config": {
+                  "title": "Prefix Sum 2D trên lưới ô vuông: cộng trên + trái − góc chồng",
+                  "badge": "CP · Prefix Sum 2D",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -4961,7 +5483,21 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### Giải phẫu Tìm kiếm tuyến tính (Linear Search)\n\nThuật toán gồm 3 bước đơn giản:\n1. Khởi tạo `vi_tri = -1` (giả sử chưa tìm thấy).\n2. Duyệt `i` từ `0` đến `n - 1`:\n   - Nếu `a[i] == x`: gán `vi_tri = i + 1` (theo quy ước đề đánh số từ 1) rồi **`break`** ngay.\n   - Nếu biết trước dãy đã sắp tăng dần và `a[i] > x`: có thể **`break`** sớm.\n3. Sau vòng lặp, in ra `vi_tri`.\n\n#### Chạy tay trên `a = [1, 4, 7, 9, 12, 15]`\n\n| Bước `i` | `a[i]` | Tìm `x = 9` | Tìm `x = 5` (trên dãy tăng dần) |\n|---:|---:|---|---|\n| 0 | `1` | `1 != 9`, đi tiếp | `1 < 5`, đi tiếp |\n| 1 | `4` | `4 != 9`, đi tiếp | `4 < 5`, đi tiếp |\n| 2 | `7` | `7 != 9`, đi tiếp | `7 > 5` $\\Rightarrow$ **dừng sớm!** (`-1`) |\n| 3 | `9` | `9 == 9` $\\Rightarrow$ `vi_tri = 4`, **`break`!** | *(không cần xét)* |\n\n#### Tại sao phải học Linear Search trước Binary Search?\n- Linear Search **chạy đúng trên MỌI dãy** (kể cả chưa sắp xếp), trong khi Binary Search bắt buộc dãy phải có thứ tự (đơn điệu).\n- Linear Search cho phép nhận ra dấu hiệu **\"dãy có thứ tự giúp loại bỏ toàn bộ phần còn lại\"** — chính là viên gạch tư duy dẫn tới Binary Search ở bài tiếp theo.\n",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "linear_search",
+                "config": {
+                  "array": [
+                    6,
+                    2,
+                    9,
+                    4,
+                    7
+                  ],
+                  "target": 9,
+                  "title": "Linear Search O(N): nền tảng trước khi áp dụng chia đôi",
+                  "badge": "CP · Linear Search",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -5051,7 +5587,21 @@
                 "➡️ **Bài tiếp theo — Bài 2: Tự viết Binary Search (Tìm kiếm nhị phân) chuẩn không lặp vô hạn:** Trên dãy đã sắp xếp, thay vì bỏ từng phần tử một, ta chia đôi mảng sau mỗi phép so sánh để giảm $10^6$ bước xuống còn ~20 bước!"
               ],
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "linear_search",
+                "config": {
+                  "array": [
+                    6,
+                    2,
+                    9,
+                    4,
+                    7
+                  ],
+                  "target": 9,
+                  "title": "Linear Search O(N): nền tảng trước khi áp dụng chia đôi",
+                  "badge": "CP · Linear Search",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -5211,7 +5761,22 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### Khuôn mẫu vàng: `while (l <= r)` không bao giờ lặp vô hạn\n\nTa duy trì đoạn chỉ số còn khả nghi là `[l, r]` (khởi đầu `l = 0, r = n - 1`).\nMỗi vòng lặp, xét phần tử chính giữa `mid = l + (r - l) / 2`:\n- Nếu `a[mid] < x`: mọi phần tử từ `l` đến `mid` đều $< x$ $\\Rightarrow$ bỏ hết, đặt **`l = mid + 1`**.\n- Nếu `a[mid] > x`: mọi phần tử từ `mid` đến `r` đều $> x$ $\\Rightarrow$ bỏ hết, đặt **`r = mid - 1`**.\n- Nếu `a[mid] == x`: ta ghi nhận `vi_tri = mid`, nhưng **KHÔNG dừng** nếu cần tìm **vị trí đầu tiên**! Có thể còn một số `x` nữa nằm bên trái `mid`, nên ta vẫn gán **`r = mid - 1`** để dò tiếp sang trái!\n\n#### Tại sao khuôn mẫu này KHÔNG BAO GIỜ lặp vô hạn?\nỞ cả 3 nhánh, `l` hoặc `r` đều thay đổi ít nhất 1 đơn vị theo hướng thu hẹp độ dài đoạn `r - l + 1` (vì `mid` luôn bị loại ra khỏi `[l, r]`). Khi đoạn rỗng (`l > r`), vòng lặp chắc chắn dừng!\n\n#### Chạy tay từng bước trên `a = [1, 3, 3, 3, 7, 9]`, tìm vị trí đầu tiên của `x = 3`\n\n| Vòng | `[l, r]` | `mid` | `a[mid]` | So với `x = 3` | Hành động |\n|---:|---|---:|---:|---|---|\n| 1 | `[0, 5]` | `2` | `3` | `== 3` | Ghi `vi_tri = 2`, thu trái `r = 1` |\n| 2 | `[0, 1]` | `0` | `1` | `< 3` | Tiến phải `l = 1` |\n| 3 | `[1, 1]` | `1` | `3` | `== 3` | Ghi `vi_tri = 1`, thu trái `r = 0` |\n| Dừng | `[1, 0]` | — | — | `l > r` | Thoát vòng lặp, kết quả `vi_tri + 1 = 2` |\n\n> 💡 **Mẹo nhớ:** Tìm vị trí **đầu tiên** $\\rightarrow$ khi bằng thì thu về trái (`r = mid - 1`). Tìm vị trí **cuối cùng** $\\rightarrow$ khi bằng thì đẩy sang phải (`l = mid + 1`).\n",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "binary_search",
+                "config": {
+                  "array": [
+                    2,
+                    5,
+                    8,
+                    12,
+                    16,
+                    23
+                  ],
+                  "target": 16,
+                  "title": "Binary Search chuẩn: thu hẹp nửa mảng bằng mid = (L+R)/2",
+                  "badge": "CP · Binary Search",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -5309,7 +5874,22 @@
                 "➡️ **Bài tiếp theo — Bài 3: Dùng `lower_bound` và `upper_bound` để đếm và tìm kiếm nhanh:** Thay vì tự gõ lại vòng `while` mỗi lần thi, C++17 cung cấp sẵn hai hàm chuẩn trong `<algorithm>` giúp viết ngắn hơn và ít lỗi hơn!"
               ],
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "binary_search",
+                "config": {
+                  "array": [
+                    2,
+                    5,
+                    8,
+                    12,
+                    16,
+                    23
+                  ],
+                  "target": 16,
+                  "title": "Binary Search chuẩn: thu hẹp nửa mảng bằng mid = (L+R)/2",
+                  "badge": "CP · Binary Search",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -5470,7 +6050,22 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### Quy tắc vàng: `lower` chạm $\\ge$, `upper` chạm $>$\n\nTrên một mảng đã sắp xếp **không giảm** `a[0..n-1]`:\n- `lower_bound(a.begin(), a.end(), x)` $\\rightarrow$ vị trí **đầu tiên có giá trị $\\ge x$** (nếu mọi phần tử đều $< x$, trả về `a.end()`, tương ứng chỉ số `n`).\n- `upper_bound(a.begin(), a.end(), x)` $\\rightarrow$ vị trí **đầu tiên có giá trị $> x$** (nếu mọi phần tử đều $\\le x$, trả về `a.end()`, tương ứng chỉ số `n`).\n\n#### Bảng đối chiếu trên `a = [1, 3, 3, 3, 7, 9]` (`n = 6`)\n\n| Giá trị `x` | `lower_bound` (chỉ số đầu $\\ge x$) | `upper_bound` (chỉ số đầu $> x$) | Giải thích |\n|---:|---:|---:|---|\n| `3` | `1` (`a[1]=3`) | `4` (`a[4]=7`) | Số `3` nằm ở chỉ số `1, 2, 3` |\n| `4` | `4` (`a[4]=7`) | `4` (`a[4]=7`) | Không có `4`, cả hai cùng dừng tại `7` |\n| `9` | `5` (`a[5]=9`) | `6` (`a.end()`) | Không có số nào $> 9$ nên `upper` ra `6` |\n| `0` | `0` (`a[0]=1`) | `0` (`a[0]=1`) | Mọi số đều $> 0$ nên đều ra `0` |\n\n#### 4 phép đếm kinh điển chỉ với 1 dòng\n1. Đếm số phần tử **trong đoạn `[x, y]`**: `upper_bound(..., y) - lower_bound(..., x)`\n2. Đếm số phần tử **nhỏ hơn `x`** (`< x`): `lower_bound(..., x) - a.begin()`\n3. Đếm số phần tử **nhỏ hơn hoặc bằng `y`** (`<= y`): `upper_bound(..., y) - a.begin()`\n4. Đếm số phần tử **lớn hơn hoặc bằng `x`** (`>= x`): `a.end() - lower_bound(..., x)`\n",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "binary_search",
+                "config": {
+                  "array": [
+                    1,
+                    4,
+                    4,
+                    4,
+                    9,
+                    12
+                  ],
+                  "target": 4,
+                  "title": "lower_bound & upper_bound tìm nhanh biên đầu/cuối trên mảng đã sắp xếp",
+                  "badge": "CP · lower/upper_bound",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -5560,7 +6155,22 @@
                 "➡️ **Bài tiếp theo — Bài 4: Tìm kiếm nhị phân trên đáp án (Binary Search on Answer):** Cho đến giờ ta luôn tìm kiếm *trong một mảng có sẵn*. Bài tới sẽ mở ra kỹ thuật mạnh nhất của Binary Search: tìm trực tiếp trên **trục đáp án** khi bài toán hỏi giá trị lớn nhất/nhỏ nhất thỏa điều kiện!"
               ],
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "binary_search",
+                "config": {
+                  "array": [
+                    1,
+                    4,
+                    4,
+                    4,
+                    9,
+                    12
+                  ],
+                  "target": 4,
+                  "title": "lower_bound & upper_bound tìm nhanh biên đầu/cuối trên mảng đã sắp xếp",
+                  "badge": "CP · lower/upper_bound",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -5723,7 +6333,22 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### 3 bước giải mọi bài Binary Search trên đáp án\n\n#### Bước 1: Chứng minh tính đơn điệu (Monotonicity)\nKhi `L` **tăng lên**, mỗi miếng gỗ dài hơn nên tổng số miếng cắt được chỉ có **giảm hoặc giữ nguyên** (không bao giờ tăng). Do đó trên trục số `[1, 10^9]`, miền đáp án tách làm 2 vùng rõ rệt:\n```text\nL:      1    2    3    4  |  5    6    ...   10^9\nThỏa?:  ✓    ✓    ✓    ✓  |  ✗    ✗    ...    ✗\n                       ↑\n                  Biên lớn nhất = 4\n```\n\n#### Bước 2: Viết hàm `check(L)` (ở đây là `soMieng(L) >= k`)\nVới một độ dài giả định `L`, ta duyệt qua từng thanh gỗ `a[i]` và cộng `a[i] / L` trong $O(N)$.\n\n#### Bước 3: Binary Search tìm biên trên `[l, r]`\n- Khởi tạo `l = 1` (tránh chia cho `0`!), `r = 10^9`, `ket_qua = 0` (phòng trường hợp không có `L` nào thỏa).\n- Tại mỗi `mid`:\n  - Nếu `check(mid)` **ĐÚNG**: vì đang tìm **`L` LỚN NHẤT**, ta ghi `ket_qua = mid` rồi mạnh dạn thử sang phải: **`l = mid + 1`**.\n  - Nếu `check(mid)` **SAI**: `mid` quá dài khiến thiếu miếng, buộc phải giảm xuống: **`r = mid - 1`**.\n\n> 🎯 **Độ phức tạp:** 30 lần chạy hàm $O(N)$ $\\Rightarrow$ $O(N \\log(\\max A)) \\approx 30 \\times 2 \\cdot 10^5 = 6 \\cdot 10^6$ phép, chạy cực nhanh!\n",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "binary_search",
+                "config": {
+                  "array": [
+                    3,
+                    6,
+                    9,
+                    12,
+                    15,
+                    18
+                  ],
+                  "target": 12,
+                  "title": "Binary Search trên đáp án: tìm giá trị nhỏ nhất thỏa tính đơn điệu",
+                  "badge": "CP · BS on Answer",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -5813,7 +6438,22 @@
                 "➡️ **Bài tiếp theo — Bài 5: Tổng hợp Binary Search — phân biệt dạng bài và luyện giải:** Bài tới sẽ đối chiếu trực tiếp chiều ngược lại (**nhỏ nhất** thỏa mãn) với hàm `check(mid)` tham lam, giúp bạn làm chủ toàn bộ Chương 5!"
               ],
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "binary_search",
+                "config": {
+                  "array": [
+                    3,
+                    6,
+                    9,
+                    12,
+                    15,
+                    18
+                  ],
+                  "target": 12,
+                  "title": "Binary Search trên đáp án: tìm giá trị nhỏ nhất thỏa tính đơn điệu",
+                  "badge": "CP · BS on Answer",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -5973,7 +6613,22 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### Bảng phân biệt toàn bộ các dạng Binary Search trong Chương 5\n\n| Dạng bài | Tìm ở đâu? | Khi `mid` hợp lệ, dịch biên nào? | Ví dụ điển hình |\n|---|---|---|---|\n| **Vị trí đầu tiên của `x`** (Bài 2) | Chỉ số mảng `[0, n-1]` | `r = mid - 1` (dò tiếp sang trái) | Tìm `x` xuất hiện sớm nhất |\n| **Vị trí cuối cùng của `x`** (Bài 2) | Chỉ số mảng `[0, n-1]` | `l = mid + 1` (dò tiếp sang phải) | Tìm `x` xuất hiện muộn nhất |\n| **Tìm giá trị LỚN NHẤT thỏa** (Bài 4) | Trục đáp án `[1, maxA]` | `l = mid + 1` (thử đáp án lớn hơn) | Cắt gỗ dài nhất được $\\ge k$ miếng |\n| **Tìm giá trị NHỎ NHẤT thỏa** (Bài 5) | Trục đáp án `[max(w), sum(w)]` | **`r = mid - 1`** (thử đáp án nhỏ hơn) | Chia `m` đoạn có tổng lớn nhất nhỏ nhất |\n\n#### Chạy tay `w = [4, 1, 2, 3, 5]`, `m = 2` (khởi tạo `l = 5, r = 15`)\n\n| Vòng | `[l, r]` | `mid` | Cách chia tham lam | Số đội | Kết quả & Hành động |\n|---:|---|---:|---|---:|---|\n| 1 | `[5, 15]` | `10` | `[4,1,2,3] \\| [5]` | `2` | `✓` Ghi `10`, thu trái `r = 9` |\n| 2 | `[5, 9]` | `7` | `[4,1,2] \\| [3] \\| [5]` | `3` | `✗` Tăng phải `l = 8` |\n| 3 | `[8, 9]` | `8` | `[4,1,2] \\| [3,5]` | `2` | `✓` Ghi `8`, thu trái `r = 7` |\n| Dừng | `[8, 7]` | — | — | — | Thoát vòng lặp $\\Rightarrow$ **`8`** |\n",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "binary_search",
+                "config": {
+                  "array": [
+                    2,
+                    4,
+                    7,
+                    10,
+                    14,
+                    20
+                  ],
+                  "target": 14,
+                  "title": "Tổng hợp Binary Search: chia đôi không gian tìm kiếm O(log N)",
+                  "badge": "CP · Tổng hợp BS",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -6063,7 +6718,22 @@
                 "➡️ **Bài tiếp theo — Chương 6, Bài 1: Hai con trỏ cùng chiều — tìm đoạn liên tiếp ngắn nhất/dài nhất:** Khép lại Chương 5 với tốc độ $O(N \\log N)$, sang Chương 6 ta còn có thể bỏ luôn cả nhân tố $\\log N$ để xử lý các bài toán đoạn con liên tiếp chỉ trong **$O(N)$ tuyến tính** bằng kỹ thuật Hai con trỏ và Cửa sổ trượt!"
               ],
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "binary_search",
+                "config": {
+                  "array": [
+                    2,
+                    4,
+                    7,
+                    10,
+                    14,
+                    20
+                  ],
+                  "target": 14,
+                  "title": "Tổng hợp Binary Search: chia đôi không gian tìm kiếm O(log N)",
+                  "badge": "CP · Tổng hợp BS",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -6241,7 +6911,21 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### Tại sao hai con trỏ cùng chiều chỉ tốn $O(N)$?\n\nKhi mọi phần tử đều **không âm** ($a_i \\ge 0$):\n- Đẩy `r` sang phải $\\Rightarrow$ `tong` chỉ **tăng hoặc giữ nguyên**.\n- Đẩy `l` sang phải $\\Rightarrow$ `tong` chỉ **giảm hoặc giữ nguyên**.\n\nVì `l` chỉ tiến từ `0` đến `n` (không bao giờ lùi lại!) và `r` cũng chỉ tiến từ `0` đến `n - 1`, mỗi phần tử được cộng vào `tong` đúng 1 lần và trừ ra tối đa 1 lần $\\Rightarrow$ tổng số bước của cả vòng `for` lẫn vòng `while` bên trong không quá $2N \\Rightarrow$ **$O(N)$**!\n\n#### Chạy tay trên `a = [3, 1, 4, 1, 5, 2]`, `S = 8` (tìm đoạn DÀI NHẤT tổng $\\le 8$)\n\n| `r` | `a[r]` | `tong` sau khi thêm | Thu `l` khi `tong > 8` | Đoạn `[l, r]` hợp lệ | `best` |\n|---:|---:|---:|---|---|---:|\n| 0 | `3` | `3` | Không (`3 <= 8`) | `[0..0]` (`[3]`, dài 1) | `1` |\n| 1 | `1` | `4` | Không (`4 <= 8`) | `[0..1]` (`[3,1]`, dài 2) | `2` |\n| 2 | `4` | `8` | Không (`8 <= 8`) | `[0..2]` (`[3,1,4]`, dài 3) | `3` |\n| 3 | `1` | `9` | Bớt `a[0]=3` $\\rightarrow l=1$, `tong=6` | `[1..3]` (`[1,4,1]`, dài 3) | `3` |\n| 4 | `5` | `11` | Bớt `a[1]=1` (`tong=10`), bớt `a[2]=4` (`tong=6`) $\\rightarrow l=3$ | `[3..4]` (`[1,5]`, dài 2) | `3` |\n| 5 | `2` | `8` | Không (`8 <= 8`) | `[3..5]` (`[1,5,2]`, dài 3) | `3` |\n\n*(Trong dãy `[3, 1, 4, 1, 5, 2]` với `S = 8`, dài nhất là `3`; nếu `S = 9` thì `[0..3]` dài `4`!)*\n\n#### Cặp khuôn mẫu song sinh: Dài nhất ($\\le S$) vs Ngắn nhất ($\\ge S$)\n- **Dài nhất tổng $\\le S$:** thu `l` trong `while (tong > S)` cho tới khi hợp lệ, **sau đó** mới cập nhật `best = max(best, r - l + 1)` ở ngoài `while`.\n- **Ngắn nhất tổng $\\ge S$:** khi `while (tong >= S)` đang hợp lệ, **cập nhật `best = min(best, r - l + 1)` ở bên trong `while`** rồi mới thu `l` để thử ngắn hơn nữa!\n",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "two_pointers",
+                "config": {
+                  "array": [
+                    1,
+                    3,
+                    5,
+                    8,
+                    12
+                  ],
+                  "target": 11,
+                  "title": "Hai con trỏ duyệt đoạn liên tiếp tối ưu từ O(N²) về O(N)",
+                  "badge": "CP · Two Pointers",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -6261,7 +6945,12 @@
                 "showSteps": true
               },
               "stage": {
-                "mode": "inherit"
+                "mode": "code",
+                "code": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    vector<int> a = {3, 1, 4, 1, 5, 2};\n    long long S = 8;\n    int best = 0;\n    // Vét cạn O(N^2): thử mọi điểm đầu l và điểm cuối r\n    for (int l = 0; l < (int)a.size(); ++l) {\n        long long tong = 0;\n        for (int r = l; r < (int)a.size(); ++r) {\n            tong += a[r];\n            if (tong <= S) best = max(best, r - l + 1);\n            else break;\n        }\n    }\n    cout << \"Do dai lon nhat (vet can) = \" << best << \"\\n\";\n    return 0;\n}\n",
+                "stdin": "",
+                "expectedOutput": "Do dai lon nhat (vet can) = 3",
+                "editable": true,
+                "label": "Cách vét cạn O(N^2)"
               }
             },
             {
@@ -6351,7 +7040,21 @@
                 "➡️ **Bài tiếp theo — Bài 2: Cửa sổ trượt cố định (Sliding Window) — duy trì tổng k phần tử:** Khi kích thước đoạn không co giãn nữa mà cố định bằng đúng `k`, ta thậm chí không cần vòng `while` — mỗi bước trượt chỉ cộng thêm phần tử mới vào và trừ đi phần tử vừa rời khỏi cửa sổ!"
               ],
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "two_pointers",
+                "config": {
+                  "array": [
+                    1,
+                    3,
+                    5,
+                    8,
+                    12
+                  ],
+                  "target": 11,
+                  "title": "Hai con trỏ duyệt đoạn liên tiếp tối ưu từ O(N²) về O(N)",
+                  "badge": "CP · Two Pointers",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -6512,7 +7215,21 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### Công thức trượt cửa sổ cố định trong $O(1)$ mỗi bước\n\nGiả sử ta đang có tổng của cửa sổ `[i - k, ..., i - 1]` là `tong`.\nKhi trượt khung cửa sổ sang phải 1 ô để thành `[i - k + 1, ..., i]`:\n- Phần tử vừa **bước vào** cửa sổ là `a[i]` $\\rightarrow$ `+ a[i]`.\n- Phần tử vừa **bước ra** khỏi cửa sổ là `a[i - k]` $\\rightarrow$ `- a[i - k]`.\n\n$$\\text{tong}_{\\text{mới}} = \\text{tong}_{\\text{cũ}} + a[i] - a[i - k]$$\n\n#### Chạy tay từng bước trên `a = [2, 5, 1, 8, 3, 6]`, `k = 3`\n\n| Bước | Cửa sổ | Phép cập nhật $O(1)$ | `tong` | `best` |\n|---|---|---|---:|---:|\n| Khởi tạo | `[2, 5, 1]` (`0..2`) | `2 + 5 + 1` | `8` | `8` |\n| `i = 3` | `[5, 1, 8]` (`1..3`) | `8 + a[3](8) - a[0](2)` | `14` | `14` |\n| `i = 4` | `[1, 8, 3]` (`2..4`) | `14 + a[4](3) - a[1](5)` | `12` | `14` |\n| `i = 5` | `[8, 3, 6]` (`3..5`) | `12 + a[5](6) - a[2](1)` | `17` | **`17`** |\n\n> 💡 **Tại sao Sliding Window cố định vẫn đúng với SỐ ÂM?** Vì cửa sổ luôn có độ dài cố định `k`, ta không hề co giãn `l` dựa trên điều kiện `tong > S`! Ta chỉ cộng `a[i]` và trừ `a[i - k]` nên hoàn toàn không cần giả thiết $a_i \\ge 0$.\n",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "sliding_window",
+                "config": {
+                  "array": [
+                    2,
+                    5,
+                    1,
+                    8,
+                    3
+                  ],
+                  "k": 3,
+                  "title": "Sliding Window cố định k=3: +a[R] − a[L] trong O(1) mỗi bước",
+                  "badge": "CP · Sliding Window",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -6532,7 +7249,12 @@
                 "showSteps": true
               },
               "stage": {
-                "mode": "inherit"
+                "mode": "code",
+                "code": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    vector<int> a = {2, 5, 1, 8, 3, 6};\n    int k = 3, best = -1e9;\n    // Vét cạn O(N * K): mỗi vị trí i lại cộng đủ k số\n    for (int i = 0; i <= (int)a.size() - k; ++i) {\n        int sum = 0;\n        for (int j = 0; j < k; ++j) sum += a[i + j];\n        best = max(best, sum);\n    }\n    cout << \"Tong lon nhat k=3 (vet can) = \" << best << \"\\n\";\n    return 0;\n}\n",
+                "stdin": "",
+                "expectedOutput": "Tong lon nhat k=3 (vet can) = 17",
+                "editable": true,
+                "label": "Tính tổng từng cửa sổ kiểu vét cạn"
               }
             },
             {
@@ -6621,7 +7343,21 @@
                 "➡️ **Bài tiếp theo — Bài 3: Cửa sổ trượt duy trì bảng đếm — đếm số loại phần tử:** Ta không chỉ duy trì *tổng* bên trong cửa sổ mà còn có thể duy trì *mảng tần suất* để đếm có bao nhiêu giá trị phân biệt đang nằm trong cửa sổ!"
               ],
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "sliding_window",
+                "config": {
+                  "array": [
+                    2,
+                    5,
+                    1,
+                    8,
+                    3
+                  ],
+                  "k": 3,
+                  "title": "Sliding Window cố định k=3: +a[R] − a[L] trong O(1) mỗi bước",
+                  "badge": "CP · Sliding Window",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -6783,7 +7519,21 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### Bí quyết duy trì biến `loai` trong $O(1)$\n\nTrong cửa sổ `[l, r]`, ta giữ mảng `dem[v]` = số lần giá trị `v` đang xuất hiện bên trong `[l, r]`, và biến `loai` = số lượng giá trị `v` có `dem[v] > 0`.\n\n1. **Khi thêm `x = a[r]` vào bên phải:**\n   - Nếu `dem[x] == 0` (trước đó chưa có `x` trong cửa sổ) $\\Rightarrow$ **`loai++`**.\n   - Sau đó mới tăng `dem[x]++`.\n2. **Khi bớt `y = a[l]` ở bên trái:**\n   - Giảm `dem[y]--` **trước**.\n   - Nếu sau khi giảm mà `dem[y] == 0` (bản sao cuối cùng của `y` vừa rời cửa sổ) $\\Rightarrow$ **`loai--`**.\n\n#### Chạy tay trên `a = [1, 2, 1, 3, 2, 2]`, `k = 2`\n\n| `r` | `a[r]` | `dem` sau khi thêm | Thu `l` khi `loai > 2` | Cửa sổ `[l..r]` | `best` |\n|---:|---:|---|---|---|---:|\n| 0 | `1` | `{1:1}`, `loai=1` | Không | `[1]` (dài 1) | `1` |\n| 1 | `2` | `{1:1, 2:1}`, `loai=2` | Không | `[1, 2]` (dài 2) | `2` |\n| 2 | `1` | `{1:2, 2:1}`, `loai=2` | Không | `[1, 2, 1]` (dài 3) | `3` |\n| 3 | `3` | `{1:2, 2:1, 3:1}`, `loai=3` | Bớt `1` (`dem[1]=1`), bớt `2` (`dem[2]=0, loai=2`) $\\rightarrow l=2$ | `[1, 3]` (dài 2) | `3` |\n| 4 | `2` | `{1:1, 3:1, 2:1}`, `loai=3` | Bớt `1` (`dem[1]=0, loai=2`) $\\rightarrow l=3$ | `[3, 2]` (dài 2) | `3` |\n| 5 | `2` | `{3:1, 2:2}`, `loai=2` | Không | `[3, 2, 2]` (dài 3) | `3` |\n\nLưu ý bước `r = 3`: khi bớt `a[0] = 1`, `dem[1]` giảm từ `2` xuống `1` (vẫn còn một số `1` ở chỉ số 2!), nên `loai` vẫn bằng `3`, phải bớt tiếp `a[1] = 2` thì `loai` mới giảm xuống `2`!\n",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "freq_marker",
+                "config": {
+                  "mode": "freq",
+                  "array": [
+                    1,
+                    2,
+                    1,
+                    3,
+                    2
+                  ],
+                  "title": "Cửa sổ trượt kết hợp mảng tần suất cnt[] duy trì số loại phần tử",
+                  "badge": "CP · Window + Freq",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -6803,7 +7553,12 @@
                 "showSteps": true
               },
               "stage": {
-                "mode": "inherit"
+                "mode": "code",
+                "code": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    vector<int> a = {1, 2, 1, 2, 3, 1, 2, 1, 2};\n    int k = 2, best = 0;\n    // Vét cạn O(N^2): với mỗi điểm đầu l, đếm số loại tới khi vượt k\n    for (int l = 0; l < (int)a.size(); ++l) {\n        int dem[10] = {0}, loai = 0;\n        for (int r = l; r < (int)a.size(); ++r) {\n            if (dem[a[r]] == 0) loai++;\n            dem[a[r]]++;\n            if (loai <= k) best = max(best, r - l + 1);\n            else break;\n        }\n    }\n    cout << \"Doan dai nhat <= 2 loai = \" << best << \"\\n\";\n    return 0;\n}\n",
+                "stdin": "",
+                "expectedOutput": "Doan dai nhat <= 2 loai = 4",
+                "editable": true,
+                "label": "Cách vét cạn O(N^2) kiểm tra số loại"
               }
             },
             {
@@ -6893,7 +7648,21 @@
                 "➡️ **Bài tiếp theo — Bài 4: Cửa sổ không trùng lặp — tìm đoạn con dài nhất mọi phần tử khác nhau:** Một biến thể cực kỳ phổ biến của cửa sổ đếm là yêu cầu *không có phần tử nào xuất hiện 2 lần*, nơi ta có thể cho `l` nhảy cóc thẳng tới vị trí an toàn!"
               ],
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "freq_marker",
+                "config": {
+                  "mode": "freq",
+                  "array": [
+                    1,
+                    2,
+                    1,
+                    3,
+                    2
+                  ],
+                  "title": "Cửa sổ trượt kết hợp mảng tần suất cnt[] duy trì số loại phần tử",
+                  "badge": "CP · Window + Freq",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -7055,7 +7824,21 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### Kỹ thuật nhảy cóc `last_pos[v]` trong $O(1)$ mỗi bước\n\nĐánh số phần tử `a[1..n]` **từ 1** (1-based) và khởi tạo toàn bộ `last_pos[v] = 0` (nghĩa là giá trị `v` chưa từng xuất hiện).\nKhi đang xét phần tử `a[r]` ở vị trí `r` với biên trái hiện tại là `l`:\n- Nếu `last_pos[a[r]] >= l`: nghĩa là bản sao trước đó của `a[r]` đang nằm **bên trong** cửa sổ `[l, r - 1]`. Để hết trùng, `l` bắt buộc phải nhảy ngay sang phải vị trí đó:\n  $$l = \\text{last\\_pos}[a[r]] + 1$$\n- Nếu `last_pos[a[r]] < l`: bản sao cũ nằm tận bên ngoài bên trái `l` (đã bị loại từ lâu!), ta **không được phép** kéo `l` lùi lại!\n- Cuối cùng luôn ghi nhận vị trí mới nhất: `last_pos[a[r]] = r`, và cập nhật `dainhat = max(dainhat, r - l + 1)`.\n\n#### Chạy tay trên `a = [4, 2, 1, 2, 4, 5]` (1-based)\n\n| `r` | `a[r]` | `last_pos[a[r]]` trước đó | So với `l` | `l` mới | `last_pos[a[r]]` mới | Đoạn `[l..r]` | `best` |\n|---:|---:|---:|---|---:|---:|---|---:|\n| 1 | `4` | `0` | `0 < 1` (giữ) | `1` | `1` | `[4]` | `1` |\n| 2 | `2` | `0` | `0 < 1` (giữ) | `1` | `2` | `[4, 2]` | `2` |\n| 3 | `1` | `0` | `0 < 1` (giữ) | `1` | `3` | `[4, 2, 1]` | `3` |\n| 4 | `2` | `2` | `2 >= 1` (**nhảy!**) | `3` | `4` | `[1, 2]` | `3` |\n| 5 | `4` | `1` | **`1 < 3`** (**KHÔNG nhảy lùi!**) | `3` | `5` | `[1, 2, 4]` | `3` |\n| 6 | `5` | `0` | `0 < 3` (giữ) | `3` | `6` | `[1, 2, 4, 5]` | **`4`** |\n\nHãy chú ý bước `r = 5`: `4` từng xuất hiện ở vị trí `1`, nhưng `l` đang ở `3` nên `1 < 3`. Nhờ điều kiện `if (last_pos[a[r]] >= l)`, `l` giữ nguyên tại `3` chứ không tụt về `2`!\n",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "sliding_window",
+                "config": {
+                  "array": [
+                    3,
+                    1,
+                    4,
+                    2,
+                    5
+                  ],
+                  "k": 3,
+                  "title": "Cửa sổ không trùng lặp: co L khi gặp phần tử lặp",
+                  "badge": "CP · Unique Window",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -7075,7 +7858,12 @@
                 "showSteps": true
               },
               "stage": {
-                "mode": "inherit"
+                "mode": "code",
+                "code": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    vector<int> a = {0, 1, 2, 3, 1, 2, 4}; // 1-indexed\n    int n = 6, dem[10] = {0}, l = 1, best = 0;\n    // Cách 1 (Bài 3): dùng dem[] và vòng while\n    for (int r = 1; r <= n; ++r) {\n        dem[a[r]]++;\n        while (dem[a[r]] > 1) {\n            dem[a[l]]--;\n            l++;\n        }\n        best = max(best, r - l + 1);\n    }\n    cout << \"Doan khong trung dai nhat = \" << best << \"\\n\";\n    return 0;\n}\n",
+                "stdin": "",
+                "expectedOutput": "Doan khong trung dai nhat = 4",
+                "editable": true,
+                "label": "Cách 1 dùng mảng tần suất dem[]"
               }
             },
             {
@@ -7165,7 +7953,21 @@
                 "➡️ **Bài tiếp theo — Bài 5: Đếm số lượng đoạn con thỏa điều kiện bằng Hai con trỏ:** Từ Bài 1 đến Bài 4 ta đều tìm độ dài *lớn nhất/nhỏ nhất*. Bài cuối Chương 6 sẽ chỉ cho bạn công thức đếm **tất cả các đoạn con** thỏa điều kiện chỉ bằng một phép cộng `dem += r - l + 1`!"
               ],
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "sliding_window",
+                "config": {
+                  "array": [
+                    3,
+                    1,
+                    4,
+                    2,
+                    5
+                  ],
+                  "k": 3,
+                  "title": "Cửa sổ không trùng lặp: co L khi gặp phần tử lặp",
+                  "badge": "CP · Unique Window",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -7329,7 +8131,21 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### Bí quyết cố định đầu phải `r`: Một mũi tên trúng `r - l + 1` đoạn!\n\nGiả sử tại vị trí `r`, ta đã co `l` sang phải đến vị trí **nhỏ nhất** sao cho đoạn `[l, r]` có tổng $\\le S$.\nVì mọi phần tử đều **không âm** ($a_i \\ge 0$), khi bỏ bớt các phần tử bên trái `l`, tổng chỉ có thể **giảm đi hoặc giữ nguyên** (vẫn $\\le S$!).\n\nSuy ra **mọi đoạn con kết thúc tại `r`** và bắt đầu tại bất kỳ vị trí `l'` nào từ `l` đến `r`:\n$$[l, r], \\; [l+1, r], \\; [l+2, r], \\; \\dots, \\; [r, r]$$\nđều hợp lệ! Có chính xác **`r - l + 1`** đoạn như vậy!\n\n*(Và nếu `a[r] > S`, vòng `while (tong > S)` đẩy `l` lên `r + 1`, khi đó `r - l + 1 = 0`, cộng thêm `0` đoạn — hoàn toàn chính xác!)*\n\n#### Chạy tay trên `a = [1, 2, 3, 4, 5]`, `S = 5`\n\n| `r` | `a[r]` | `l` sau khi thu | Đoạn dài nhất `[l..r]` | Các đoạn kết thúc tại `r` | Số đoạn thêm (`r - l + 1`) |\n|---:|---:|---:|---|---|---:|\n| 0 | `1` | `0` | `[1]` (tổng 1) | `[1]` | `1` |\n| 1 | `2` | `0` | `[1, 2]` (tổng 3) | `[1, 2]`, `[2]` | `2` |\n| 2 | `3` | `1` | `[2, 3]` (tổng 5) | `[2, 3]`, `[3]` | `2` |\n| 3 | `4` | `3` | `[4]` (tổng 4) | `[4]` | `1` |\n| 4 | `5` | `4` | `[5]` (tổng 5) | `[5]` | `1` |\n\nCộng toàn bộ cột cuối: `1 + 2 + 2 + 1 + 1 = 7` đoạn hợp lệ — khớp tuyệt đối với cách liệt kê ở Slide 1!\n",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "sliding_window",
+                "config": {
+                  "array": [
+                    2,
+                    4,
+                    1,
+                    6,
+                    3
+                  ],
+                  "k": 2,
+                  "title": "Đếm đoạn con thỏa điều kiện bằng cửa sổ trượt trong O(N)",
+                  "badge": "CP · Đếm đoạn con",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -7348,7 +8164,12 @@
                 "showSteps": true
               },
               "stage": {
-                "mode": "inherit"
+                "mode": "code",
+                "code": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    vector<int> a = {1, 2, 3, 4, 5};\n    long long S = 5, dem = 0;\n    // Vét cạn O(N^2): liệt kê tất cả các đoạn [l, r] có tổng <= S\n    for (int l = 0; l < 5; ++l) {\n        long long tong = 0;\n        for (int r = l; r < 5; ++r) {\n            tong += a[r];\n            if (tong <= S) dem++;\n            else break;\n        }\n    }\n    cout << \"So doan con tong <= 5 (vet can) = \" << dem << \"\\n\";\n    return 0;\n}\n",
+                "stdin": "",
+                "expectedOutput": "So doan con tong <= 5 (vet can) = 7",
+                "editable": true,
+                "label": "Đếm vét cạn các đoạn con tổng <= 5"
               }
             },
             {
@@ -7437,7 +8258,21 @@
                 "➡️ **Bài tiếp theo — Chương 7, Bài 1: Đệ quy cơ bản — bài toán cơ sở và lời gọi chính mình:** Chúc mừng bạn đã hoàn thành trọn vẹn khối kỹ thuật mảng (Prefix Sum, Binary Search, Two Pointers & Sliding Window)! Từ Chương 7 trở đi, ta bước sang một tư duy mới mạnh mẽ hơn: **Đệ quy và Quay lui** để khám phá toàn bộ không gian trạng thái!"
               ],
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "sliding_window",
+                "config": {
+                  "array": [
+                    2,
+                    4,
+                    1,
+                    6,
+                    3
+                  ],
+                  "k": 2,
+                  "title": "Đếm đoạn con thỏa điều kiện bằng cửa sổ trượt trong O(N)",
+                  "badge": "CP · Đếm đoạn con",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -7614,7 +8449,15 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "Mọi hàm đệ quy đúng đắn đều phải có **2 phần bắt buộc** (luôn viết phần 1 trước phần 2):\n\n1. **Bài toán cơ sở (Base case):** Trường hợp nhỏ nhất có thể trả lời ngay mà không gọi đệ quy nữa (ví dụ `if (n <= 1) return 1;`).\n2. **Bước đệ quy (Recursive case):** Chia bài toán hiện tại về bài toán nhỏ hơn tiến dần tới base case (ví dụ `return n * fact(n - 1);`).\n\n### Chạy tay `fact(4)` trên Call Stack\nMáy tính quản lý các lời gọi hàm bằng **Call Stack** (ngăn xếp lời gọi) hoạt động như chồng đĩa: gọi hàm mới thì đặt thêm một đĩa lên trên, hàm `return` thì nhấc đĩa trên cùng ra.\n\n| Bước | Hành động trên Call Stack | Giá trị chờ / Trả về |\n|---|---|---|\n| 1 | Gọi `fact(4)` → đẩy vào stack | Chờ `4 * fact(3)` |\n| 2 | Gọi `fact(3)` → đẩy vào stack | Chờ `3 * fact(2)` |\n| 3 | Gọi `fact(2)` → đẩy vào stack | Chờ `2 * fact(1)` |\n| 4 | Gọi `fact(1)` → chạm **base case** | Trả về `1` |\n| 5 | Rút `fact(1)`, tính `fact(2) = 2 × 1` | Trả về `2` |\n| 6 | Rút `fact(2)`, tính `fact(3) = 3 × 2` | Trả về `6` |\n| 7 | Rút `fact(3)`, tính `fact(4) = 4 × 6` | Trả về `24` |\n\n### Ví dụ thứ 2: Tổng chữ số `sumDigits(582)`\n- `sumDigits(582) = (582 % 10) + sumDigits(58) = 2 + sumDigits(58)`\n- `sumDigits(58) = 8 + sumDigits(5)`\n- `sumDigits(5)` chạm base case `n < 10` → trả về `5`\n- Ngược lên: `8 + 5 = 13` → `2 + 13 = 15`.\n\n> 💡 **Tư duy \"niềm tin đệ quy\":** Khi viết `fact(n)`, hãy tin rằng `fact(n - 1)` đã tính đúng `(n - 1)!`, việc của bạn chỉ là ghép thêm `n *` và đảm bảo base case dừng được!",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "recursion_stack",
+                "config": {
+                  "mode": "fact",
+                  "n": 4,
+                  "title": "Đệ quy cơ bản: Ngăn xếp lời gọi (Call Stack) và điều kiện dừng",
+                  "badge": "CP · Đệ quy",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -7709,7 +8552,15 @@
                 "➡️ **Bài tiếp theo — Bài 2: Đệ quy có nhớ (Memoization) — tránh tính lại lời giải con**"
               ],
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "recursion_stack",
+                "config": {
+                  "mode": "fact",
+                  "n": 4,
+                  "title": "Đệ quy cơ bản: Ngăn xếp lời gọi (Call Stack) và điều kiện dừng",
+                  "badge": "CP · Đệ quy",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -7882,7 +8733,14 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### Cây gọi của `fib(5)` khi CHƯA có nhớ\n```text\nfib(5)\n├── fib(4)\n│   ├── fib(3)        ← tính lần 1\n│   │   ├── fib(2)\n│   │   └── fib(1)\n│   └── fib(2)        ← tính lại\n└── fib(3)            ← tính LẠI toàn bộ cây con fib(3)!\n    ├── fib(2)        ← tính lại lần 3\n    └── fib(1)        ← tính lại lần 2\n```\nTổng cộng có **9 lời gọi**: `fib(3)` bị tính 2 lần, `fib(2)` bị tính 3 lần.\n\n### Giải pháp: Đệ quy có nhớ (`memo[]`)\nTa chuẩn bị một mảng `memo[]` khởi tạo toàn `-1` (nghĩa là *chưa tính*). Quy tắc trước khi tính `fib(n)`:\n1. Kiểm tra base case (`if (n <= 2) return 1;`).\n2. **Tra sổ:** Nếu `memo[n] != -1` → trả về `memo[n]` ngay, không gọi đệ quy nữa!\n3. **Ghi sổ:** Ngược lại, tính `memo[n] = fib(n - 1) + fib(n - 2)` rồi trả về.\n\n### So sánh `fib(5)` trước và sau khi dùng `memo[]`\n| Lời gọi | Không `memo` | Có `memo` |\n|---|---:|---:|\n| `fib(5)` | 1 lần | 1 lần |\n| `fib(4)` | 1 lần | 1 lần |\n| `fib(3)` | **2 lần** (tính 2 lần) | **2 lần** (chỉ tính 1 lần, lần 2 trả ngay) |\n| `fib(2)` | **3 lần** | **2 lần** |\n| `fib(1)` | **2 lần** | **1 lần** |\n| **Tổng lời gọi** | **9** (với `n=60`: > 3 nghìn tỉ) | **7** (với `n=60`: **117** lời gọi!) |",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "recursion_stack",
+                "config": {
+                  "mode": "memo",
+                  "title": "Đệ quy có nhớ (Memoization): Lưu kết quả bài toán con vào memo[]",
+                  "badge": "CP · Memoization",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -7977,7 +8835,14 @@
                 "➡️ **Bài tiếp theo — Bài 3: Quay lui sinh dãy nhị phân độ dài N**"
               ],
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "recursion_stack",
+                "config": {
+                  "mode": "memo",
+                  "title": "Đệ quy có nhớ (Memoization): Lưu kết quả bài toán con vào memo[]",
+                  "badge": "CP · Memoization",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -8152,7 +9017,13 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### Cây quyết định với `N = 3`\nMỗi vị trí `1, 2, 3` rẽ làm 2 nhánh (`0` trước, `1` sau), tạo thành `2 × 2 × 2 = 8` lá:\n```text\nvt = 1\n├── x[1]=0 → vt = 2\n│   ├── x[2]=0 → vt = 3: [000], [001]\n│   └── x[2]=1 → vt = 3: [010], [011]\n└── x[1]=1 → vt = 2\n    ├── x[2]=0 → vt = 3: [100], [101]\n    └── x[2]=1 → vt = 3: [110], [111]\n```\n\n### Chạy tay chi tiết `N = 2`\n| Bước | Lời gọi | Hành động | Mảng `x[1..2]` | Kết quả |\n|---|---|---|---|---|\n| 1 | `sinh(1)` | `x[1] = 0` → gọi `sinh(2)` | `[0, ?]` | — |\n| 2 | `sinh(2)` | `x[2] = 0` → gọi `sinh(3)` | `[0, 0]` | — |\n| 3 | `sinh(3)` | `3 > 2` (base case) | `[0, 0]` | In `00`, quay về `sinh(2)` |\n| 4 | `sinh(2)` | `x[2] = 1` → gọi `sinh(3)` | `[0, 1]` | — |\n| 5 | `sinh(3)` | `3 > 2` (base case) | `[0, 1]` | In `01`, quay về `sinh(1)` |\n| 6 | `sinh(1)` | `x[1] = 1` → gọi `sinh(2)` | `[1, ?]` | Lặp lại nhánh `10`, `11` |\n\n**Vì sao không cần xóa `x[vt]` khi quay lui?** Vì nhánh `x[vt] = 1` ghi đè trực tiếp lên ô `x[vt]` mà nhánh trước vừa dùng. Ngoài ra, thử `0` trước `1` tại mọi vị trí giúp output tự động đúng **thứ tự từ điển**.",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "backtracking_tree",
+                "config": {
+                  "title": "Quay lui sinh mọi dãy nhị phân độ dài N (thử 0 rồi quay lui thử 1)",
+                  "badge": "CP · Sinh nhị phân",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -8242,7 +9113,13 @@
                 "➡️ **Bài tiếp theo — Bài 4: Quay lui sinh tổ hợp chập K của N phần tử**"
               ],
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "backtracking_tree",
+                "config": {
+                  "title": "Quay lui sinh mọi dãy nhị phân độ dài N (thử 0 rồi quay lui thử 1)",
+                  "badge": "CP · Sinh nhị phân",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -8407,7 +9284,13 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### Cây gọi cho `N = 4, K = 2`\nTham số `last` lưu giá trị vừa chọn ở ô `vt - 1` (lúc đầu `sinh(1, 0)` nên ô 1 được chọn từ `0 + 1 = 1`):\n```text\nsinh(1, 0)\n├── a[1]=1 → sinh(2, 1): thử v=2..4 → [1 2], [1 3], [1 4]\n├── a[1]=2 → sinh(2, 2): thử v=3..4 → [2 3], [2 4]\n├── a[1]=3 → sinh(2, 3): thử v=4..4 → [3 4]\n└── a[1]=4 → sinh(2, 4): v chạy từ 5..4 → nhánh cụt (không in gì!)\n```\n\n### Tối ưu cận trên để bỏ nhánh cụt\nNhìn nhánh `a[1] = 4` ở trên: đằng sau vị trí `vt` còn cần chọn thêm `k - vt` phần tử nữa, và các số đều phải lớn hơn `v`. Muốn còn đủ số để chọn từ `v + 1` đến `n`, ta cần: `n - v ≥ k - vt`, tức là:\n- **Cận trên tối ưu:** `v <= n - k + vt`\n\nKiểm tra với `N = 4, K = 2`:\n- Tại `vt = 1`: `v <= 4 - 2 + 1 = 3` → không thèm thử `v = 4`!\n- Tại `vt = 2`: `v <= 4 - 2 + 2 = 4` → thử tới `4` bình thường.",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "backtracking_tree",
+                "config": {
+                  "title": "Quay lui sinh tổ hợp: chọn dần phần tử tăng dần rồi quay lui",
+                  "badge": "CP · Sinh tổ hợp",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -8496,7 +9379,13 @@
                 "➡️ **Bài tiếp theo — Bài 5: Quay lui sinh hoán vị và kỹ thuật cắt tỉa đơn giản**"
               ],
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "backtracking_tree",
+                "config": {
+                  "title": "Quay lui sinh tổ hợp: chọn dần phần tử tăng dần rồi quay lui",
+                  "badge": "CP · Sinh tổ hợp",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -8657,7 +9546,13 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### Ba nhịp của Quay lui (Backtracking)\nTại mỗi vị trí `vt`, với từng giá trị `v` từ `1` đến `n` chưa bị đánh dấu:\n1. **CHỌN:** `p[vt] = v; used[v] = true;`\n2. **ĐỆ QUY:** `sinh(vt + 1);`\n3. **BỎ CHỌN (Quay lui):** `used[v] = false;` — trả `v` lại tập chưa dùng để các nhánh tiếp theo có thể sử dụng!\n\n### Chạy tay với `N = 2`\n| Bước | Hàm đang chạy | `used` trước chọn | Hành động | Output |\n|---|---|---|---|---|\n| 1 | `sinh(1)` | `{F, F}` | Chọn `v=1` → `used={T, F}`, gọi `sinh(2)` | — |\n| 2 | `sinh(2)` | `{T, F}` | Bỏ qua `1`; chọn `v=2` → `used={T, T}`, gọi `sinh(3)` | — |\n| 3 | `sinh(3)` | `{T, T}` | `3 > 2` (base case) | In **`1 2`** |\n| 4 | `sinh(2)` | `{T, T}` | **Bỏ chọn `2`** → `used={T, F}`, hết `v`, quay về `sinh(1)` | — |\n| 5 | `sinh(1)` | `{T, F}` | **Bỏ chọn `1`** → `used={F, F}`! Chọn `v=2` → `used={F, T}` | — |\n| 6 | `sinh(2)` | `{F, T}` | Chọn `v=1` → `sinh(3)` → In **`2 1`** → bỏ chọn `1` | In **`2 1`** |\n\n### Kỹ thuật cắt tỉa đơn giản (Pruning)\nThay vì đợi dựng đủ `N` phần tử ở `vt > n` mới kiểm tra điều kiện (ví dụ: *hai số kề nhau không chênh lệch đúng 1*, hoặc *chi phí hiện tại đã vượt kỷ lục tốt nhất*), ta kiểm tra **ngay trước khi rẽ nhánh**:\n- Nếu `vt > 1 && abs(v - p[vt - 1]) == 1` → `continue;` ngay, không cần đệ quy sâu thêm hàng nghìn nhánh con vô ích!",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "backtracking_tree",
+                "config": {
+                  "title": "Quay lui sinh hoán vị kết hợp mảng đánh dấu và cắt tỉa",
+                  "badge": "CP · Hoán vị",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -8747,7 +9642,13 @@
                 "➡️ **Bài tiếp theo — Chương 8, Bài 1: Hệ nhị phân và các toán tử thao tác bit (&, |, ^, <<, >>)**"
               ],
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "backtracking_tree",
+                "config": {
+                  "title": "Quay lui sinh hoán vị kết hợp mảng đánh dấu và cắt tỉa",
+                  "badge": "CP · Hoán vị",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -8924,7 +9825,20 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### 1. Biểu diễn nhị phân `0b...`\nMỗi vị trí bit tính từ **phải sang trái** (bắt đầu từ bit `0`) mang trọng số $2^i$:\n- `13 = 0b1101` = $1\\cdot 2^3 + 1\\cdot 2^2 + 0\\cdot 2^1 + 1\\cdot 2^0 = 8 + 4 + 0 + 1$.\n- `6  = 0b0110` = $0\\cdot 2^3 + 1\\cdot 2^2 + 1\\cdot 2^1 + 0\\cdot 2^0 = 0 + 4 + 2 + 0$.\n\n### 2. Bảng chạy tay từng bit với `x = 0b1101 (13)` và `y = 0b0110 (6)`\n| Phép toán | Quy tắc từng cột bit | `0b1101` với `0b0110` | Kết quả thập phân |\n|---|---|---|---|\n| `x & y` (AND) | Chỉ bằng `1` khi **cả hai** đều `1` | `0b0100` | `4` |\n| `x \\| y` (OR) | Bằng `1` khi **ít nhất một** bên là `1` | `0b1111` | `15` |\n| `x ^ y` (XOR) | Bằng `1` khi **hai bit khác nhau** | `0b1011` | `11` |\n| `a << k` | Dịch trái `k` vị trí (nhân $2^k$) | `1 << 3 = 0b1000` | `8` |\n| `a >> k` | Dịch phải `k` vị trí (chia nguyên $2^k$) | `0b1101 >> 1 = 0b0110` | `6` |\n\n### 3. Tính chất vàng cần nhớ\n- **Kiểm tra chẵn/lẻ:** bit thứ `0` (cuối cùng) quyết định số lẻ hay chẵn → `x & 1` bằng `1` nếu `x` lẻ, bằng `0` nếu `x` chẵn.\n- **Tính chất XOR:** `a ^ a = 0` và `a ^ 0 = a` (cực kỳ hữu ích để tìm số xuất hiện lẻ lần!).\n- **Đếm số bit `1` của `n = 13` (`0b1101`):**\n  - Bước 1: `0b1101 & 1 = 1` (`dem = 1`), dịch phải → `0b110 (6)`\n  - Bước 2: `0b0110 & 1 = 0` (`dem = 1`), dịch phải → `0b11 (3)`\n  - Bước 3: `0b0011 & 1 = 1` (`dem = 2`), dịch phải → `0b1 (1)`\n  - Bước 4: `0b0001 & 1 = 1` (`dem = 3`), dịch phải → `0` (dừng!).",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "bitmask_ops",
+                "config": {
+                  "mask": 10,
+                  "array": [
+                    1,
+                    2,
+                    4,
+                    8
+                  ],
+                  "title": "Hệ nhị phân và thao tác kiểm tra bit thứ i bằng (mask >> i) & 1",
+                  "badge": "CP · Bitwise",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -9012,7 +9926,20 @@
                 "➡️ **Bài tiếp theo — Bài 2: Biểu diễn tập hợp bằng một số nguyên (Bitmask)**"
               ],
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "bitmask_ops",
+                "config": {
+                  "mask": 10,
+                  "array": [
+                    1,
+                    2,
+                    4,
+                    8
+                  ],
+                  "title": "Hệ nhị phân và thao tác kiểm tra bit thứ i bằng (mask >> i) & 1",
+                  "badge": "CP · Bitwise",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -9177,7 +10104,20 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### 4 thao tác cốt lõi trên tập hợp `mask`\nGiả sử hiện tại `mask = 0b00101` (`= 5`, tập `{0, 2}`). Theo dõi từng thao tác:\n\n| Mục tiêu | Công thức C++ | Tác động trên `0b00101` | Kết quả mới |\n|---|---|---|---|\n| **Kiểm tra** `i` có trong tập? | `(mask >> i) & 1` | Kiểm tra `i=2`: `(0b00101 >> 2) & 1` = `0b1 & 1` | `1` (Có) |\n| **Thêm** `i` vào tập (bật bit) | `mask \\|= (1 << i)` | Thêm `i=1`: `0b00101 \\| 0b00010` | `0b00111` (`7`, `{0,1,2}`) |\n| **Xóa** `i` khỏi tập (tắt bit) | `mask &= ~(1 << i)` | Xóa `i=2` từ `0b00111`: `0b00111 & 0b11011` | `0b00011` (`3`, `{0,1}`) |\n| **Đảo** trạng thái `i` (toggle) | `mask ^= (1 << i)` | Đảo `i=0` từ `0b00011`: `0b00011 ^ 0b00001` | `0b00010` (`2`, `{1}`) |\n\n### Lưu ý chỉ số `0-indexed` vs `1-indexed`\n- Bit `i` (tính từ `0`) tương ứng phần tử thứ `i` trong mảng `a[0..n-1]`, hoặc tương ứng số `i + 1` nếu đề đánh số phần tử từ `1..n`.\n- Với `int` có dấu 32-bit, nên biểu diễn tối đa khoảng `30` phần tử (`0..29`); dùng `long long` (`1LL << i`) nếu cần tới `60` phần tử.",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "bitmask_ops",
+                "config": {
+                  "mask": 11,
+                  "array": [
+                    2,
+                    5,
+                    7,
+                    9
+                  ],
+                  "title": "Bitmask: Dùng 1 số nguyên biểu diễn tập hợp (bit 1 = chọn, bit 0 = bỏ)",
+                  "badge": "CP · Bitmask Tập hợp",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -9266,7 +10206,20 @@
                 "➡️ **Bài tiếp theo — Bài 3: Duyệt mọi tập con bằng vòng lặp từ 0 đến 2^N − 1**"
               ],
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "bitmask_ops",
+                "config": {
+                  "mask": 11,
+                  "array": [
+                    2,
+                    5,
+                    7,
+                    9
+                  ],
+                  "title": "Bitmask: Dùng 1 số nguyên biểu diễn tập hợp (bit 1 = chọn, bit 0 = bỏ)",
+                  "badge": "CP · Bitmask Tập hợp",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -9433,7 +10386,20 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### Bảng chạy tay `N = 3`, `a = [2, 5, 7]`\n| `mask` | Nhị phân `0b...` (bit `2,1,0`) | Tập con được chọn | Tổng |\n|---|---|---|---:|\n| `0` | `0b000` | `{}` (tập rỗng) | `0` |\n| `1` | `0b001` | `{a[0]} = {2}` | `2` |\n| `2` | `0b010` | `{a[1]} = {5}` | `5` |\n| `3` | `0b011` | `{a[0], a[1]} = {2, 5}` | `7` |\n| `4` | `0b100` | `{a[2]} = {7}` | `7` |\n| `5` | `0b101` | `{a[0], a[2]} = {2, 7}` | `9` |\n| `6` | `0b110` | `{a[1], a[2]} = {5, 7}` | `12` |\n| `7` | `0b111` | `{a[0], a[1], a[2]} = {2, 5, 7}` | `14` |\n\n### Tại sao giới hạn thường là `N ≤ 20`?\n- Độ phức tạp của 2 vòng lặp là **$O(N \\times 2^N)$**.\n- Với `N = 20`: $2^{20} = 1.048.576$, nhân với `20` là ~`2 × 10^7` phép tính → chạy mất **~0.05 – 0.15 giây** (rất an toàn!).\n- Với `N = 25`: $25 \\times 2^{25} \\approx 8.4 \\times 10^8$ phép tính → dễ **TLE**!\n- Do đó, cứ thấy đề cho `N ≤ 20`, hãy nghĩ ngay tới **duyệt bitmask `0 .. (1 << N) - 1`**!",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "bitmask_ops",
+                "config": {
+                  "mask": 6,
+                  "array": [
+                    3,
+                    4,
+                    8,
+                    10
+                  ],
+                  "title": "Duyệt từng tập con bằng vòng lặp mask từ 0 đến 2^N − 1",
+                  "badge": "CP · Duyệt tập con",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -9522,7 +10488,20 @@
                 "➡️ **Bài tiếp theo — Bài 4: Ứng dụng Bitmask — bài toán chia nhóm và tổng tập con**"
               ],
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "bitmask_ops",
+                "config": {
+                  "mask": 6,
+                  "array": [
+                    3,
+                    4,
+                    8,
+                    10
+                  ],
+                  "title": "Duyệt từng tập con bằng vòng lặp mask từ 0 đến 2^N − 1",
+                  "badge": "CP · Duyệt tập con",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -9688,7 +10667,20 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### Chạy tay chia nhóm với `a = [3, 1, 4, 2]` (`total = 10`)\n| `mask` | Nhị phân `0b...` | Nhóm 1 (`sum1`) | Nhóm 2 (`10 - sum1`) | Chênh lệch `|2*sum1 - 10|` |\n|---|---|---:|---:|---:|\n| `0` | `0b0000` | `{}` (`0`) | `{3,1,4,2}` (`10`) | `10` |\n| `3` | `0b0011` | `{3, 1}` (`4`) | `{4, 2}` (`6`) | `2` |\n| `5` | `0b0101` | `{3, 4}` (`7`) | `{1, 2}` (`3`) | `4` |\n| `6` | `0b0110` | `{1, 4}` (`5`) | `{3, 2}` (`5`) | **`0` (Tối ưu!)** |\n| `9` | `0b1001` | `{3, 2}` (`5`) | `{1, 4}` (`5`) | **`0` (Đối xứng với `6`!)** |\n\n### Nhận xét thông minh\n1. **Tính đối xứng:** Nhìn `mask = 6 (0b0110)` và `mask = 9 (0b1001)` — chúng là phần bù của nhau (`6 ^ 15 = 9`)! Vậy phần tử `a[0]` luôn có thể cố định thuộc Nhóm 2 (chạy `mask` tới `(1 << (n - 1))` là đủ, giảm một nửa số lần lặp!).\n2. **Mở rộng sang bài toán chọn vật có trọng lượng `W` (0/1 Knapsack nhỏ):** với mỗi `mask`, cộng song song `sumW` và `sumV`; nếu `sumW ≤ W` thì cập nhật `bestV = max(bestV, sumV)`. Cách này chạy tốt ngay cả khi `W` rất lớn (tới `10⁹`) miễn là `N ≤ 20`!",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "bitmask_ops",
+                "config": {
+                  "mask": 9,
+                  "array": [
+                    4,
+                    6,
+                    5,
+                    7
+                  ],
+                  "title": "Ứng dụng Bitmask: Tính tổng tập con chọn được theo các bit bật",
+                  "badge": "CP · Tổng tập con",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -9776,7 +10768,20 @@
                 "➡️ **Bài tiếp theo — Chương 9, Bài 1: Liệt kê các ước của một số nguyên trong O(√N)**"
               ],
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "bitmask_ops",
+                "config": {
+                  "mask": 9,
+                  "array": [
+                    4,
+                    6,
+                    5,
+                    7
+                  ],
+                  "title": "Ứng dụng Bitmask: Tính tổng tập con chọn được theo các bit bật",
+                  "badge": "CP · Tổng tập con",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -9955,7 +10960,16 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### Chạy tay với `N = 36` và `N = 12`\nTa duyệt `i` từ `1` với điều kiện `i * i <= N`:\n\n| `i` | `36 % i == 0`? | Cặp `(i, 36/i)` | Ghi chú |\n|---|---|---|---|\n| `1` | Có | `(1, 36)` | `1 != 36` → lấy cả 2 |\n| `2` | Có | `(2, 18)` | `2 != 18` → lấy cả 2 |\n| `3` | Có | `(3, 12)` | `3 != 12` → lấy cả 2 |\n| `4` | Có | `(4, 9)` | `4 != 9` → lấy cả 2 |\n| `5` | Không | — | Bỏ qua |\n| `6` | Có | `(6, 6)` | `6 == 36/6` → **chỉ lấy 1 lần** |\n| `7` | `7×7 = 49 > 36` | — | **Dừng vòng lặp** |\n\nVới `N = 12`: `i = 1 → (1, 12)`, `i = 2 → (2, 6)`, `i = 3 → (3, 4)`, `i = 4` (`16 > 12` dừng).\n\n### In theo thứ tự tăng dần không cần `sort`\nNhìn cột cặp ở trên: các ước nhỏ `i` tự động **tăng dần** (`1, 2, 3, 4, 6`), còn các ước lớn `n / i` tự động **giảm dần** (`36, 18, 12, 9`).\nChỉ cần lưu vào 2 `vector`: `nho` (chứa `i`) và `lon` (chứa `n / i` khi `i != n / i`). Cuối cùng in xuôi `nho`, rồi in ngược `lon` từ cuối về đầu là được danh sách tăng dần hoàn chỉnh: `1 2 3 4 6 9 12 18 36`!",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "number_theory",
+                "config": {
+                  "mode": "gcd",
+                  "a": 24,
+                  "b": 16,
+                  "title": "Tính chất ước và bội: duyệt tối ưu đến √N",
+                  "badge": "CP · Số học",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -10045,7 +11059,16 @@
                 "➡️ **Bài tiếp theo — Bài 2: Đếm ước và tính tổng các ước — ứng dụng số học**"
               ],
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "number_theory",
+                "config": {
+                  "mode": "gcd",
+                  "a": 24,
+                  "b": 16,
+                  "title": "Tính chất ước và bội: duyệt tối ưu đến √N",
+                  "badge": "CP · Số học",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -10218,7 +11241,20 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### 1. Chạy tay đếm & tổng ước của `N = 12`\n- `i = 1`: cặp `(1, 12)` → `dem = 2`, `tong = 1 + 12 = 13`\n- `i = 2`: cặp `(2, 6)` → `dem = 4`, `tong = 13 + 2 + 6 = 21`\n- `i = 3`: cặp `(3, 4)` → `dem = 6`, `tong = 21 + 3 + 4 = 28`\n- `i = 4`: `4 × 4 = 16 > 12` → dừng. Kết quả: **6 ước**, tổng **28**.\n\n### 2. Đảo vòng lặp cho dãy `1..6` (Đếm ước toàn đoạn)\n```cpp\nfor (int i = 1; i <= n; i++)\n    for (int j = i; j <= n; j += i)\n        demUoc[j]++; // i là ước của mọi bội j\n```\n| Vòng `i` | Các bội `j` được tăng `demUoc[j]` | Mảng `demUoc[1..6]` sau bước `i` |\n|---|---|---|\n| `i = 1` | `1, 2, 3, 4, 5, 6` | `[1, 1, 1, 1, 1, 1]` |\n| `i = 2` | `2, 4, 6` | `[1, 2, 1, 2, 1, 2]` |\n| `i = 3` | `3, 6` | `[1, 2, 2, 2, 1, 3]` |\n| `i = 4..6` | `4`, `5`, `6` | **`[1, 2, 2, 3, 2, 4]`** |\n\n**Vì sao chỉ mất $O(N \\log N)$?** Tổng số lần chạy vòng trong là $N/1 + N/2 + N/3 + \\dots + N/N \\approx N \\ln N$. Với $N = 10^6$, chỉ tốn khoảng `1.4 × 10^7` phép tính — chạy trong tích tắc!",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "loop_for_filter",
+                "config": {
+                  "mode": "sum",
+                  "array": [
+                    1,
+                    2,
+                    3,
+                    6
+                  ],
+                  "title": "Cộng dồn các ước của N tìm được trong O(√N)",
+                  "badge": "CP · Tổng ước",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -10307,7 +11343,20 @@
                 "➡️ **Bài tiếp theo — Bài 3: Kiểm tra số nguyên tố trong O(√N)**"
               ],
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "loop_for_filter",
+                "config": {
+                  "mode": "sum",
+                  "array": [
+                    1,
+                    2,
+                    3,
+                    6
+                  ],
+                  "title": "Cộng dồn các ước của N tìm được trong O(√N)",
+                  "badge": "CP · Tổng ước",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -10475,7 +11524,14 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### Chạy tay hàm `isPrime(n)` trên các mốc quan trọng\n| Giá trị `n` | Quá trình kiểm tra | Kết luận |\n|---|---|---|\n| `n = 1` | `n < 2` đúng ngay dòng đầu | **`false`** (số `1` chỉ có 1 ước, KHÔNG nguyên tố!) |\n| `n = 2` | `n < 2` sai; vòng `i = 2; 4 <= 2` không chạy | **`true`** (số nguyên tố chẵn duy nhất!) |\n| `n = 15` | `i = 2`: `15 % 2 = 1`; `i = 3`: `15 % 3 == 0` → dừng ngay | **`false`** |\n| `n = 29` | Thử `i = 2, 3, 4, 5` đều dư `≠ 0`; `i = 6` (`36 > 29`) dừng | **`true`** |\n\n### Mở rộng nhẹ: Phân tích thừa số nguyên tố trong $O(\\sqrt{N})$\nCũng với vòng lặp `i = 2; i * i <= n; i++`, mỗi khi `n % i == 0`, ta dùng `while (n % i == 0) { n /= i; }` để rút hết thừa số nguyên tố `i` ra khỏi `n`.\nVí dụ `n = 12`: `i = 2` chia 2 lần (`12 → 6 → 3`), sau vòng `for` còn sót `n = 3 > 1` thì `3` chính là thừa số nguyên tố cuối cùng (`12 = 2^2 × 3`).",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "number_theory",
+                "config": {
+                  "mode": "sieve",
+                  "title": "Nhận diện số nguyên tố và loại bỏ hợp số đến √N",
+                  "badge": "CP · Số nguyên tố",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -10564,7 +11620,14 @@
                 "➡️ **Bài tiếp theo — Bài 4: Sàng nguyên tố Eratosthenes — lọc nhanh đến N**"
               ],
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "number_theory",
+                "config": {
+                  "mode": "sieve",
+                  "title": "Nhận diện số nguyên tố và loại bỏ hợp số đến √N",
+                  "badge": "CP · Số nguyên tố",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -10727,7 +11790,14 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### Chạy tay Sàng Eratosthenes trên bảng `1..30`\nBan đầu đánh dấu `0` và `1` không nguyên tố (`false`), các số từ `2..30` tạm coi là `true`:\n\n- **`p = 2` (chưa gạch → nguyên tố):** Gạch các bội bắt đầu từ $2^2 = 4$: `4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30`.\n- **`p = 3` (chưa gạch → nguyên tố):** Gạch các bội bắt đầu từ $3^2 = 9$: gạch thêm `9, 15, 21, 27` (còn `6, 12, 18, 24, 30` đã bị `2` gạch rồi!).\n- **`p = 4`:** Đã bị gạch ở bước `p = 2` → bỏ qua.\n- **`p = 5` (chưa gạch → nguyên tố):** Gạch từ $5^2 = 25$: gạch thêm `25` (`10, 15, 20, 30` đều đã bị gạch trước đó!).\n- **`p = 6`:** $6^2 = 36 > 30$ → **DỪNG!**\n\n**Các số còn sót lại (màu xanh ở slide minh họa kế tiếp):** `2, 3, 5, 7, 11, 13, 17, 19, 23, 29` — đúng **10 số nguyên tố**!\n\n### Tại sao bắt đầu gạch từ `p * p`?\nMọi bội nhỏ hơn $p^2$ (như `2p, 3p, ..., (p-1)p`) đều chứa thừa số nguyên tố nhỏ hơn `p`, nên chúng **chắc chắn đã bị gạch** ở các vòng trước đó rồi!",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "number_theory",
+                "config": {
+                  "mode": "sieve",
+                  "title": "Sàng Eratosthenes: Gạch bỏ bội từ p² để lọc nhanh số nguyên tố",
+                  "badge": "CP · Sàng nguyên tố",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -10738,7 +11808,12 @@
                 "n": 30
               },
               "stage": {
-                "mode": "inherit"
+                "mode": "code",
+                "label": "Ví dụ mở đầu — Sàng Eratosthenes đến N = 30",
+                "code": "#include <iostream>\nusing namespace std;\n\nint main() {\n    int n = 30;\n    bool isPrime[35];\n    for (int i = 0; i <= n; i++) isPrime[i] = true;\n    isPrime[0] = isPrime[1] = false;\n    for (int p = 2; p * p <= n; p++) {\n        if (isPrime[p]) {\n            for (int j = p * p; j <= n; j += p) isPrime[j] = false;\n        }\n    }\n    for (int i = 2; i <= n; i++)\n        if (isPrime[i]) cout << i << \" \";\n    cout << \"\\n\";\n    return 0;\n}\n",
+                "stdin": "",
+                "expectedOutput": "2 3 5 7 11 13 17 19 23 29 \n",
+                "editable": true
               }
             },
             {
@@ -10828,7 +11903,14 @@
                 "➡️ **Bài tiếp theo — Bài 5: Ước chung lớn nhất (GCD), Bội chung nhỏ nhất (LCM) và thuật toán Euclid**"
               ],
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "number_theory",
+                "config": {
+                  "mode": "sieve",
+                  "title": "Sàng Eratosthenes: Gạch bỏ bội từ p² để lọc nhanh số nguyên tố",
+                  "badge": "CP · Sàng nguyên tố",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -10994,7 +12076,16 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### Chạy tay Thuật toán Euclid trên `gcd(48, 18)` và `gcd(30, 12)`\n| Cặp ban đầu | Bước 1 (`a % b`) | Bước 2 (`a % b`) | Bước 3 (`b == 0`) | Kết quả |\n|---|---|---|---|---|\n| `(48, 18)` | `48 % 18 = 12` → `(18, 12)` | `18 % 12 = 6` → `(12, 6)` | `12 % 6 = 0` → `(6, 0)` | **`6`** |\n| `(30, 12)` | `30 % 12 = 6` → `(12, 6)` | `12 % 6 = 0` → `(6, 0)` | — | **`6`** |\n| `(18, 48)` | `18 % 48 = 18` → `(48, 18)` | (tự động đổi chỗ!) | ... | **`6`** |\n\n### Độ phức tạp & Bội chung nhỏ nhất (LCM)\n- Mỗi 2 bước lặp, số lớn giảm đi **ít nhất một nửa** → số bước tối đa là $O(\\log(\\min(a, b)))$ (với `a, b ≤ 10^18`, chỉ ~80 bước!).\n- Công thức liên hệ: $\\gcd(a, b) \\times \\text{lcm}(a, b) = a \\times b$.\n- **Quy tắc vàng tính LCM:** Luôn viết **`a / gcd(a, b) * b`** (chia trước, nhân sau!) để không bị tràn `long long` ở phép nhân trung gian `a * b`.\n- Trong **C++17** (`#include <numeric>`), bạn còn có sẵn hàm `std::gcd(a, b)` và `std::lcm(a, b)`!",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "number_theory",
+                "config": {
+                  "mode": "gcd",
+                  "a": 18,
+                  "b": 12,
+                  "title": "Thuật toán Euclid tìm GCD(a, b) trong O(log N)",
+                  "badge": "CP · Euclid GCD",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -11085,7 +12176,16 @@
                 "➡️ **Bài tiếp theo — Chương 10, Bài 1: Tư duy Tham lam (Greedy) — chọn lợi ích cục bộ và khi nào đúng**"
               ],
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "number_theory",
+                "config": {
+                  "mode": "gcd",
+                  "a": 18,
+                  "b": 12,
+                  "title": "Thuật toán Euclid tìm GCD(a, b) trong O(log N)",
+                  "badge": "CP · Euclid GCD",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -11266,7 +12366,15 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### 1. Tham lam (Greedy) là gì?\n\n**Tham lam** là chiến lược xây dựng lời giải theo từng bước: tại mỗi bước, ta chọn phương án **tối ưu cục bộ** theo một tiêu chí cố định (như *mệnh giá lớn nhất*, *giờ kết thúc sớm nhất*, *giá rẻ nhất*) và **không bao giờ quay lui để đổi quyết định cũ**.\n\nHai điều kiện ngầm để Tham lam cho ra tối ưu toàn cục:\n1. **Tính chất chọn tham lam (Greedy Choice Property):** Lựa chọn tốt nhất tại bước hiện tại chắc chắn nằm trong *một* phương án tối ưu toàn cục nào đó.\n2. **Cấu trúc con tối ưu (Optimal Substructure):** Sau khi thực hiện lựa chọn đó, phần bài toán còn lại có cùng bản chất và lời giải tối ưu của phần còn lại ghép với lựa chọn vừa rồi tạo thành lời giải tối ưu chung.\n\n### 2. Chạy tay bộ tiền chuẩn vs bộ tiền bẫy\n\n#### Trường hợp 1: Bộ chuẩn `{500, 200, 100, 50, 20, 10, 5, 2, 1}` với $A = 997$\n\n| Bước | Mệnh giá xét | Tiền còn lại trước bước | Số tờ lấy (`a / mg`) | Tiền còn lại (`a % mg`) | Tổng tờ tích lũy |\n|---:|:---:|---:|---:|---:|---:|\n| 1 | `500` | `997` | `1` | `497` | `1` |\n| 2 | `200` | `497` | `2` | `97` | `3` |\n| 3 | `100` | `97` | `0` | `97` | `3` |\n| 4 | `50` | `97` | `1` | `47` | `4` |\n| 5 | `20` | `47` | `2` | `7` | `6` |\n| 6 | `10` | `7` | `0` | `7` | `6` |\n| 7 | `5` | `7` | `1` | `2` | `7` |\n| 8 | `2` | `2` | `1` | `0` | `8` |\n\n**Vì sao bộ chuẩn luôn đúng?** Mọi tờ lớn đều có thể thay thế hoàn toàn một nhóm tờ nhỏ hơn mà không làm tăng số tờ (ví dụ `5` thay cho `2+2+1`, `20` thay cho `10+5+2+2+1`, và không có cặp tờ nhỏ nào cộng lại vừa bằng tờ lớn mà ít tờ hơn). Do đó bất kỳ cách đổi tối ưu nào cũng có thể quy đổi dần về cách lấy tờ lớn nhất trước.\n\n#### Trường hợp 2: Phản ví dụ trên bộ `{1, 3, 4}` với $A = 6$\n- **Tham lam** (lấy tờ lớn nhất): `6` $\\rightarrow$ lấy `4` (còn `2`) $\\rightarrow$ `1 + 1` $\\rightarrow$ **3 tờ**.\n- **Tối ưu thật**: `3 + 3` $\\rightarrow$ **2 tờ**.\n- Lý do Tham lam sai: Chọn `4` trước trông có lợi ngay lập tức (giảm được nhiều tiền nhất), nhưng làm phần dư `2` chỉ ghép được bằng `1 + 1`. Chọn `3` lại giúp phần dư `3` khớp hoàn hảo thành `2` tờ!",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "greedy_dp",
+                "config": {
+                  "mode": "greedy",
+                  "amount": 12,
+                  "title": "Tư duy Tham lam (Greedy): Chọn quyết định tối ưu cục bộ ở mỗi bước",
+                  "badge": "CP · Tham lam",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -11348,7 +12456,15 @@
                 "➡️ **Bài tiếp theo — Bài 2: Bài toán Chọn hoạt động (Activity Selection) — sắp xếp theo kết thúc**"
               ],
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "greedy_dp",
+                "config": {
+                  "mode": "greedy",
+                  "amount": 12,
+                  "title": "Tư duy Tham lam (Greedy): Chọn quyết định tối ưu cục bộ ở mỗi bước",
+                  "badge": "CP · Tham lam",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -11524,7 +12640,15 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### 1. Kiểm tra 3 tiêu chí bằng phản ví dụ\n\nTrước khi kết luận, hãy thử cả 3 ý tưởng tự nhiên nhất:\n\n1. **Tiêu chí A — Sắp xếp theo giờ bắt đầu sớm nhất:**\n   - Phản ví dụ: `P = [1, 10]`, `Q = [2, 3]`, `R = [4, 5]`.\n   - `P` bắt đầu sớm nhất nên bị chọn trước, chiếm trọn `[1, 10]`, làm mất cả `Q` và `R` $\\rightarrow$ ra **1** (sai, tối ưu là **2**).\n2. **Tiêu chí B — Sắp xếp theo thời lượng ngắn nhất (`R - L` nhỏ nhất):**\n   - Phản ví dụ: `P = [1, 5]` (dài 4), `Q = [4, 7]` (dài 3), `R = [6, 10]` (dài 4).\n   - `Q` ngắn nhất nên bị chọn trước, chặn đầu cả `P` lẫn `R` $\\rightarrow$ ra **1** (sai, tối ưu là chọn `P` và `R` = **2**).\n3. **Tiêu chí C — Sắp xếp theo giờ kết thúc sớm nhất (`R` nhỏ nhất):**\n   - **Luôn đúng!** Vì hoạt động kết thúc sớm nhất chiếm ít phần tương lai nhất, luôn để lại khoảng thời gian rảnh rộng nhất (từ `R` trở về sau) cho các hoạt động tiếp theo. Nếu một phương án tối ưu chọn hoạt động đầu tiên kết thúc muộn hơn, ta có thể thay nó bằng hoạt động kết thúc sớm nhất mà không làm vướng bất kỳ hoạt động nào phía sau!\n\n### 2. Chạy tay từng bước\n\nVới 5 hoạt động sau khi sắp xếp theo `ketThuc` tăng dần: `(1, 4), (3, 5), (0, 6), (5, 7), (8, 9)`\n\n| Bước | Hoạt động `(L, R)` | `ketThucChon` hiện tại | Điều kiện `L >= ketThucChon` | Quyết định | `dem` | `ketThucChon` mới |\n|---:|:---:|---:|:---:|:---:|---:|---:|\n| 1 | `(1, 4)` | `-INF` | `1 >= -INF` (Đúng) | **Chọn** | `1` | `4` |\n| 2 | `(3, 5)` | `4` | `3 >= 4` (Sai) | Bỏ | `1` | `4` |\n| 3 | `(0, 6)` | `4` | `0 >= 4` (Sai) | Bỏ | `1` | `4` |\n| 4 | `(5, 7)` | `4` | `5 >= 4` (Đúng) | **Chọn** | `2` | `7` |\n| 5 | `(8, 9)` | `7` | `8 >= 7` (Đúng) | **Chọn** | `3` | `9` |\n\nKết quả: **3 hoạt động** (`(1,4), (5,7), (8,9)`).",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "greedy_dp",
+                "config": {
+                  "mode": "greedy",
+                  "amount": 13,
+                  "title": "Chọn hoạt động tối đa: Sắp xếp theo thời điểm kết thúc rồi chọn tham lam",
+                  "badge": "CP · Activity Selection",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -11601,7 +12725,15 @@
                 "➡️ **Bài tiếp theo — Bài 3: Bài toán Ghép cặp và phân chia tối ưu bằng tham lam**"
               ],
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "greedy_dp",
+                "config": {
+                  "mode": "greedy",
+                  "amount": 13,
+                  "title": "Chọn hoạt động tối đa: Sắp xếp theo thời điểm kết thúc rồi chọn tham lam",
+                  "badge": "CP · Activity Selection",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -11778,7 +12910,20 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### 1. Vì sao phải ưu tiên người nặng nhất trước?\n\nSau khi sắp xếp tăng dần, `can[l]` là người **nhẹ nhất** còn lại và `can[r]` là người **nặng nhất** còn lại. Xét số phận của `can[r]`:\n- **Nếu `can[l] + can[r] > W`:** Người nặng nhất cộng với người nhẹ nhất còn vượt tải, thì `can[r]` chắc chắn **không thể ghép với bất kỳ ai khác**. Do đó ở mọi phương án tối ưu, `can[r]` buộc phải đi một mình $\\rightarrow$ cho xuống thuyền luôn (`r--`, `soThuyen++`).\n- **Nếu `can[l] + can[r] <= W`:** `can[r]` ghép được với `can[l]`. Vì `can[l]` là người nhẹ nhất (dễ ghép nhất), ghép `can[l]` với người khó ghép nhất `can[r]` luôn là lựa chọn tối ưu, nhường các phần tử cỡ trung ở giữa cho nhau!\n\n### 2. Chạy tay từng bước\n\nXét `n = 6`, `W = 180`, cân nặng sau khi sort: `[60, 70, 80, 90, 100, 120]` (chỉ số `0..5`) và thử thêm case lẻ `[30, 60, 70, 90]`, `W = 100`:\n\n| Bước (`n=4, W=100`) | `l` (`can[l]`) | `r` (`can[r]`) | `can[l] + can[r]` | So với `W=100` | Hành động | `soThuyen` |\n|---:|:---:|:---:|:---:|:---:|:---|:---:|\n| 1 | `0` (`30`) | `3` (`90`) | `120` | `> 100` | `90` đi 1 mình (`r--`) | `1` |\n| 2 | `0` (`30`) | `2` (`70`) | `100` | `<= 100` | Ghép `(30, 70)` (`l++, r--`) | `2` |\n| 3 | `1` (`60`) | `1` (`60`) | *(còn 1 người)* | `l == r` | `60` đi 1 mình (`r--`, `l` có tăng cũng thoát) | `3` |\n\n**Chú ý bước 3:** Khi `l == r`, chỉ còn đúng 1 người cuối cùng. Điều kiện vòng lặp `while (l <= r)` tự xử lý người cuối này thành 1 thuyền mà không cần viết nhánh `if (l == r)` riêng!",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "sort_trace",
+                "config": {
+                  "array": [
+                    8,
+                    3,
+                    6,
+                    1
+                  ],
+                  "order": "asc",
+                  "title": "Ghép cặp tham lam: Sắp xếp trước để ghép tối ưu theo thứ tự",
+                  "badge": "CP · Ghép cặp Greedy",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -11855,7 +13000,20 @@
                 "➡️ **Bài tiếp theo — Bài 4: Tổng hợp chiến thuật Tham lam — kiểm tra phản ví dụ trước khi code**"
               ],
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "sort_trace",
+                "config": {
+                  "array": [
+                    8,
+                    3,
+                    6,
+                    1
+                  ],
+                  "order": "asc",
+                  "title": "Ghép cặp tham lam: Sắp xếp trước để ghép tối ưu theo thứ tự",
+                  "badge": "CP · Ghép cặp Greedy",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -12032,7 +13190,15 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### 1. Quy trình 4 bước trước khi code Tham lam\n\n1. **Nhận diện dấu hiệu:** Đề hỏi giá trị *lớn nhất / nhỏ nhất / ít nhất / nhiều nhất*; các lựa chọn tách rời được hoặc có thể sắp theo một trục (thời gian, trọng lượng, giá trị).\n2. **Đề xuất tiêu chí sắp xếp:** Ví dụ *deadline sớm nhất*, *kết thúc sớm nhất*, *rẻ nhất*.\n3. **Săn phản ví dụ (quan trọng nhất!):** Tự tạo test nhỏ 2–4 phần tử để cố đánh bại tiêu chí vừa nghĩ ra!\n   - Nếu **tìm được phản ví dụ** $\\rightarrow$ Tiêu chí đó sai! Thử tiêu chí khác hoặc chuyển hướng sang **Quy hoạch động (Chương 11)**.\n   - Nếu **chứng minh được bằng đổi chỗ** (Exchange Argument) $\\rightarrow$ Tự tin viết code!\n4. **Kiểm tra biên & kiểu dữ liệu:** `long long`, trường hợp $N=1$, trùng giá trị, số âm.\n\n### 2. Chạy tay bài toán Deadline `[2, 1, 4, 2, 4, 1]`\n\nSau khi sắp xếp tăng dần: `[1, 1, 2, 2, 4, 4]`\n\n| Việc thứ | Deadline `d[i]` | Buổi dự kiến (`daDung + 1`) | Điều kiện `daDung + 1 <= d[i]` | Quyết định | `dem` | `daDung` mới |\n|---:|---:|---:|:---:|:---:|---:|---:|\n| 1 | `1` | `1` | `1 <= 1` (Đúng) | Nhận (làm buổi 1) | `1` | `1` |\n| 2 | `1` | `2` | `2 <= 1` (Sai) | **Bỏ** | `1` | `1` |\n| 3 | `2` | `2` | `2 <= 2` (Đúng) | Nhận (làm buổi 2) | `2` | `2` |\n| 4 | `2` | `3` | `3 <= 2` (Sai) | **Bỏ** | `2` | `2` |\n| 5 | `4` | `3` | `3 <= 4` (Đúng) | Nhận (làm buổi 3) | `3` | `3` |\n| 6 | `4` | `4` | `4 <= 4` (Đúng) | Nhận (làm buổi 4) | `4` | `4` |\n\n**Thử tiêu chí ngược (sort giảm dần) với 2 việc `[1, 3]`:** Làm `3` ở buổi 1 $\\rightarrow$ `1` sang buổi 2 bị trễ $\\rightarrow$ chỉ được **1** (trong khi sort tăng dần làm `1` rồi `3`, được **2**!).\n\n### 3. Khi nào Tham lam BẤT LỰC?\nNếu các bài toán có ràng buộc chéo về giá trị/trọng lượng — như **đổi tiền bộ `{1, 3, 4}` cho `6`** hay **Cái túi 0/1** — mọi tiêu chí tham lam đơn giản đều bị phản ví dụ đánh bại. Đó chính là lúc ta bước sang **Chương 11: Quy hoạch động**!",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "greedy_dp",
+                "config": {
+                  "mode": "greedy",
+                  "amount": 11,
+                  "title": "Chiến thuật Tham lam: Kiểm chứng tính đúng trước khi cài đặt",
+                  "badge": "CP · Greedy tổng hợp",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -12107,7 +13273,15 @@
                 "➡️ **Bài tiếp theo — Bài 1: Quy hoạch động 1D — chuyển từ đệ quy có nhớ sang bảng DP**"
               ],
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "greedy_dp",
+                "config": {
+                  "mode": "greedy",
+                  "amount": 11,
+                  "title": "Chiến thuật Tham lam: Kiểm chứng tính đúng trước khi cài đặt",
+                  "badge": "CP · Greedy tổng hợp",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -12294,7 +13468,14 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### 1. Từ Top-Down (Memoization) sang Bottom-Up (Bảng DP)\n\nỞ **Bài 7.2**, hàm đệ quy có nhớ viết như sau (đi **từ trên xuống**, cần `dem(5)` mới hỏi `dem(4), dem(3)`):\n```cpp\nlong long dem(int n) {\n    if (n <= 1) return 1;\n    if (memo[n] != -1) return memo[n];\n    return memo[n] = (dem(n - 1) + dem(n - 2)) % MOD;\n}\n```\nNhìn vào công thức: ô `i` chỉ phụ thuộc vào ô `i - 1` và `i - 2`. Vậy thay vì gọi đệ quy từ `n` xuống `0`, ta điền thẳng mảng `dp[]` **từ `0` lên `n`**!\n\n### 2. Quy trình 3 câu hỏi cho mọi bài DP\n\n1. **Trạng thái là gì?** — `dp[i]` = số cách leo từ bậc `0` lên đúng bậc `i`.\n2. **Base case & Công thức chuyển?**\n   - Base case: `dp[0] = 1` (đứng sẵn ở bậc 0 có 1 cách là không nhảy), `dp[1] = 1` (chỉ có 1 cách nhảy `1`).\n   - Công thức chuyển: muốn tới bậc `i` ($i \\ge 2$), bước nhảy cuối cùng chỉ có thể từ bậc `i - 1` (nhảy 1) hoặc bậc `i - 2` (nhảy 2) $\\implies$ `dp[i] = (dp[i - 1] + dp[i - 2]) % MOD`.\n3. **Thứ tự tính?** — `i` tăng dần từ `2` đến `n` (đảm bảo `dp[i - 1]` và `dp[i - 2]` đã có sẵn trước khi tính `dp[i]`).\n\n### 3. Điền bảng DP từng bước (`n = 6`)\n\n| Bậc `i` | Nguồn tính | Giá trị `dp[i]` | Các cách cụ thể |\n|:---:|:---|:---:|:---|\n| `0` | Base case | `1` | *(đứng yên)* |\n| `1` | Base case | `1` | `1` |\n| `2` | `dp[1] + dp[0] = 1 + 1` | `2` | `1+1`, `2` |\n| `3` | `dp[2] + dp[1] = 2 + 1` | `3` | `1+1+1`, `2+1`, `1+2` |\n| `4` | `dp[3] + dp[2] = 3 + 2` | `5` | `1+1+1+1`, `2+1+1`, `1+2+1`, `1+1+2`, `2+2` |\n| `5` | `dp[4] + dp[3] = 5 + 3` | `8` | *(5 cách từ bậc 4 + bước 1, 3 cách từ bậc 3 + bước 2)* |\n| `6` | `dp[5] + dp[4] = 8 + 5` | `13` | *(13 cách)* |",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "greedy_dp",
+                "config": {
+                  "mode": "dp_ways",
+                  "title": "Quy hoạch động 1D: Chuyển từ đệ quy sang điền bảng dp[0..n] từ nhỏ đến lớn",
+                  "badge": "CP · DP 1D",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -12371,7 +13552,14 @@
                 "➡️ **Bài tiếp theo — Bài 2: Quy hoạch động tìm chi phí nhỏ nhất (DP Min — Leo cầu thang / Đổi tiền)**"
               ],
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "greedy_dp",
+                "config": {
+                  "mode": "dp_ways",
+                  "title": "Quy hoạch động 1D: Chuyển từ đệ quy sang điền bảng dp[0..n] từ nhỏ đến lớn",
+                  "badge": "CP · DP 1D",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -12544,7 +13732,14 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### 1. Bài toán 1: Qua cầu trả phí nhỏ nhất\n\n> Cầu có `n` ô (`1..n`), ô `i` thu phí `a[i]`. Xuất phát ở ô `1` (trả phí `a[1]`), mỗi bước nhảy tiến `1` hoặc `2` ô, phải dừng đúng ô `n`. Tính tổng phí ít nhất.\n\n- **Trạng thái:** `dp[i]` = tổng phí nhỏ nhất khi đứng trên ô `i`.\n- **Base case:** `dp[1] = a[1]`, `dp[2] = a[1] + a[2]`.\n- **Công thức chuyển:** `dp[i] = a[i] + min(dp[i - 1], dp[i - 2])` ($i \\ge 3$).\n\nChạy tay với `a = [2, 3, 4, 6, 1, 2]`:\n\n| Ô `i` | `1` | `2` | `3` | `4` | `5` | `6` |\n|:---:|:---:|:---:|:---:|:---:|:---:|:---:|\n| Phí `a[i]` | `2` | `3` | `4` | `6` | `1` | `2` |\n| **`dp[i]`** | **`2`** | **`5`** | **`6`** (`4 + min(5,2)`) | **`11`** (`6 + min(6,5)`) | **`7`** (`1 + min(11,6)`) | **`9`** (`2 + min(7,11)`) |\n\n### 2. Bài toán 2: Đổi tiền tổng quát `{1, 3, 4}` cho $S = 6$\n\n- **Trạng thái:** `dp[i]` = số tờ tiền ít nhất để đổi đúng số tiền `i` (`dp[0] = 0`, ban đầu các ô `1..S` gán `INF`).\n- **Công thức chuyển:** Thử từng tờ xu `c` trong bộ mệnh giá làm **tờ cuối cùng**: nếu `i >= c` thì `dp[i] = min(dp[i], dp[i - c] + 1)`.\n- **Thứ tự tính:** `i` từ `1` tới `S`.\n\n| Số tiền `i` | Các lựa chọn `dp[i - c] + 1` (`c = 1, 3, 4`) | **`dp[i]`** | Giải thích |\n|:---:|:---|:---:|:---|\n| `0` | *(Base case)* | **`0`** | Không cần tờ nào |\n| `1` | `c=1`: `dp[0]+1 = 1` | **`1`** | `1` |\n| `2` | `c=1`: `dp[1]+1 = 2` | **`2`** | `1+1` |\n| `3` | `c=1`: `3`, `c=3`: `dp[0]+1 = 1` | **`1`** | `3` |\n| `4` | `c=1`: `2`, `c=3`: `2`, `c=4`: `dp[0]+1 = 1` | **`1`** | `4` |\n| `5` | `c=1`: `2`, `c=3`: `3`, `c=4`: `dp[1]+1 = 2` | **`2`** | `4+1` (hoặc `3+1+1` tốn 3) |\n| **`6`** | `c=1`: `dp[5]+1=3`, **`c=3`: `dp[3]+1=2`**, `c=4`: `dp[2]+1=3` | **`2`** | **`3+3` (2 tờ!)** |",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "greedy_dp",
+                "config": {
+                  "mode": "dp_ways",
+                  "title": "DP tìm chi phí tối ưu: Tính dp[i] từ các trạng thái con trước đó",
+                  "badge": "CP · DP Min",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -12621,7 +13816,14 @@
                 "➡️ **Bài tiếp theo — Bài 3: Quy hoạch động đếm số cách — kết hợp cộng modulo 10⁹+7**"
               ],
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "greedy_dp",
+                "config": {
+                  "mode": "dp_ways",
+                  "title": "DP tìm chi phí tối ưu: Tính dp[i] từ các trạng thái con trước đó",
+                  "badge": "CP · DP Min",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -12797,7 +13999,14 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### 1. Vì sao `dp[0] = 1` và phép toán `% MOD`?\n\n- **Trạng thái:** `dp[i]` = số cách tạo ra tổng `i`.\n- **Base case:** `dp[0] = 1` — có đúng `1` cách để tạo tổng `0` là *không chọn số nào cả*. Nếu gán nhầm `dp[0] = 0`, mọi công thức cộng phía sau sẽ kéo toàn bộ mảng về `0`!\n- **Vì sao chọn `10^9 + 7`?** Đây là số nguyên tố lớn ($1000000007$), vừa đảm bảo hai số `< MOD` cộng lại ($< 2 \\times 10^9 + 14$) không bị tràn `long long`, vừa đủ lớn để tránh trùng lặp trong chấm bài.\n\n### 2. Bảng trace từng bước cho `{1, 2, 3}` với `N = 5`\n\n| Tổng `i` | `dp[i-1]` (thêm `1`) | `dp[i-2]` (thêm `2`) | `dp[i-3]` (thêm `3`) | **`dp[i]`** |\n|:---:|:---:|:---:|:---:|:---:|\n| `0` | — | — | — | **`1`** |\n| `1` | `1` | — | — | **`1`** |\n| `2` | `1` | `1` | — | **`2`** |\n| `3` | `2` | `1` | `1` | **`4`** |\n| `4` | `4` | `2` | `1` | **`7`** |\n| `5` | `7` | `4` | `2` | **`13`** |\n\n### 3. Tinh tế cực quan trọng: Thứ tự 2 vòng `for`\n\nVới cùng tập xu `{1, 2}` và tổng $S = 3$:\n- **Có phân biệt thứ tự (`1+2` khác `2+1`):** Vòng tổng `i` ở **NGOÀI**, vòng xu `x` ở **TRONG** $\\rightarrow$ ra **`3`** (`1+1+1`, `1+2`, `2+1`). Vì tại mỗi `i`, ta cho phép gắn bất kỳ đồng xu nào vào cuối dãy trước đó!\n- **Không phân biệt thứ tự (`1+2` giống `2+1`):** Vòng xu `x` ở **NGOÀI**, vòng tổng `i` từ `x..S` ở **TRONG** $\\rightarrow$ ra **`2`** (`1+1+1`, `1+2`). Vì ta xét hết mọi lượng xu `1` trước, rồi mới thêm xu `2`, nên không bao giờ sinh ra hoán vị `2` trước `1`!",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "greedy_dp",
+                "config": {
+                  "mode": "dp_ways",
+                  "title": "DP đếm số cách: dp[i] = dp[i-1] + dp[i-2] (kết hợp modulo 10⁹+7)",
+                  "badge": "CP · DP Đếm cách",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -12874,7 +14083,14 @@
                 "➡️ **Bài tiếp theo — Bài 4: Bài toán Cái túi 0/1 (Knapsack) cơ bản và tối ưu 1 chiều**"
               ],
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "greedy_dp",
+                "config": {
+                  "mode": "dp_ways",
+                  "title": "DP đếm số cách: dp[i] = dp[i-1] + dp[i-2] (kết hợp modulo 10⁹+7)",
+                  "badge": "CP · DP Đếm cách",
+                  "language": "cpp"
+                }
               }
             }
           ],
@@ -13049,7 +14265,14 @@
               "title": "📖 Ý tưởng & Chạy tay từng bước",
               "contentMd": "### 1. Bảng DP 2 chiều `dp[i][j]`\n\nTheo đúng 3 câu hỏi DP:\n1. **Trạng thái:** `dp[i][j]` = tổng giá trị lớn nhất khi chỉ xét trong `i` món đồ đầu tiên và giới hạn khối lượng là `j`.\n2. **Công thức chuyển (2 quyết định cho món đồ `i`):**\n   - **Không lấy món `i`:** giữ nguyên kết quả của `i - 1` món trước $\\rightarrow$ `dp[i - 1][j]`.\n   - **Lấy món `i` (nếu `j >= w[i]`):** dành riêng `w[i]` cho món `i`, phần khối lượng còn lại `j - w[i]` lấy tối ưu từ `i - 1` món trước $\\rightarrow$ `dp[i - 1][j - w[i]] + v[i]`.\n   - Lấy `max` của hai phương án!\n3. **Thứ tự tính:** `i` từ `1` tới `N`, `j` từ `0` tới `W`. Base case: `dp[0][j] = 0`.\n\n### 2. Chạy tay bảng DP 2D từng hàng\n\nVới `W = 5` và 3 món đồ: `(w=2, v=3)`, `(w=3, v=4)`, `(w=4, v=5)`:\n\n| Hàng `i` (Món đồ) | `j=0` | `j=1` | `j=2` | `j=3` | `j=4` | `j=5` |\n|:---|:---:|:---:|:---:|:---:|:---:|:---:|\n| `i = 0` *(chưa có đồ)* | `0` | `0` | `0` | `0` | `0` | `0` |\n| `i = 1` `(w=2, v=3)` | `0` | `0` | **`3`** | **`3`** | **`3`** | **`3`** |\n| `i = 2` `(w=3, v=4)` | `0` | `0` | `3` | **`4`** | `4` | **`7`** (`dp[1][2] + 4`) |\n| `i = 3` `(w=4, v=5)` | `0` | `0` | `3` | `4` | **`5`** (`dp[2][0] + 5`) | `7` (`max(7, dp[2][1]+5)`) |\n\nĐáp án ở ô cuối `dp[3][5] = 7` (chọn món 1 và món 2).\n\n### 3. Bí quyết tối ưu từ 2 chiều xuống 1 chiều (Duyệt NGƯỢC!)\n\nNhìn vào bảng trên: khi tính hàng `i` ở cột `j`, ta chỉ cần đọc cột `j` và cột **`j - w[i]` (nằm bên TRÁI)** của hàng `i - 1`!\nNếu dùng một mảng 1 chiều `dp[0..W]` và cho `j` chạy **NGƯỢC từ `W` về `w[i]`**:\n- Khi tính `dp[j]`, các ô bên trái (`dp[j - w[i]]`) **chưa bị ghi đè** nên vẫn giữ nguyên giá trị của hàng `i - 1`!\n- Nhờ vậy bộ nhớ giảm từ $O(N \\cdot W)$ xuống chỉ còn $O(W)$, cực kỳ nhẹ và an toàn!",
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "greedy_dp",
+                "config": {
+                  "mode": "dp_ways",
+                  "title": "Cái túi 0/1 (Knapsack): Cập nhật bảng dp tối ưu giá trị theo sức chứa",
+                  "badge": "CP · Knapsack 0/1",
+                  "language": "cpp"
+                }
               }
             },
             {
@@ -13123,7 +14346,14 @@
                 "🎉 Hoàn thành trọn vẹn 11 Chương — hãy tiếp tục luyện tập trên VNOJ / Codeforces Div.3–4 và chinh phục Graph (BFS/DFS), Segment Tree, DP 2D (LIS/LCS)!"
               ],
               "stage": {
-                "mode": "inherit"
+                "mode": "viz",
+                "kind": "greedy_dp",
+                "config": {
+                  "mode": "dp_ways",
+                  "title": "Cái túi 0/1 (Knapsack): Cập nhật bảng dp tối ưu giá trị theo sức chứa",
+                  "badge": "CP · Knapsack 0/1",
+                  "language": "cpp"
+                }
               }
             }
           ],
