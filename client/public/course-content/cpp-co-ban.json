@@ -36,17 +36,7 @@
               "title": "🎯 Hook — Lời Chào Đầu Tiên",
               "contentMd": "Linh vừa quyết định học lập trình C++. Mở sách ra, toàn thấy thuật ngữ lạ hoắc: \"compiler\" *(trình biên dịch — phần mềm dịch code thành chương trình chạy được)*, \"syntax\" *(cú pháp — quy tắc viết code)*, \"header file\" *(tệp thư viện có sẵn)*... Choáng váng.\n\nBạn Linh bảo: \"Đừng đọc lý thuyết trước. Hãy **viết code trước**, chạy thử, thấy kết quả — rồi hẵng hiểu!\"\n\nLinh nghe theo. 5 phút sau, màn hình in ra dòng chữ:\n\n```\nHello, World!\n```\n\nLinh mỉm cười. Đây chính là chương trình C++ đầu tiên — **Hello World**. Từ xưa đến nay, mọi lập trình viên đều bắt đầu từ đây.\n\n**Tại sao?** Vì nó ngắn gọn, dễ chạy thử và gói gọn 3 thành phần cốt lõi của mọi chương trình C++: **nạp thư viện**, **hàm main**, và **xuất dữ liệu ra màn hình**.\n\nHôm nay, em cũng sẽ viết chương trình này. Không cần hiểu 100% từng từ khóa ngay — chỉ cần gõ, chạy và thấy kết quả!",
               "stage": {
-                "mode": "viz",
-                "kind": "io_print",
-                "config": {
-                  "items": [
-                    "Hello",
-                    "World!"
-                  ],
-                  "title": "Chạy chương trình C++ đầu tiên với cout",
-                  "badge": "C++ · Hello World",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
@@ -159,17 +149,7 @@
               "title": "📝 Summary — Tóm Tắt",
               "contentMd": "- **Hello World** giúp kiểm tra nhanh rằng trình biên dịch hoạt động và em đã nắm khung chương trình C++ tối thiểu.\n- Ba thành phần cốt lõi gồm `#include <iostream>` (nạp thư viện nhập/xuất), `int main() { ... }` (điểm bắt đầu chạy) và `return 0;` (báo kết thúc thành công).\n- Lệnh `cout << \"...\" << endl;` in chính xác chuỗi trong cặp dấu nháy kép `\" \"` rồi xuống dòng.\n- Mọi câu lệnh C++ đều phải kết thúc bằng dấu chấm phẩy `;`; dùng sai tên thư viện hoặc dùng nháy đơn `' '` cho chuỗi nhiều ký tự sẽ gây lỗi.\n- ➡️ **Bài tiếp theo — Bài 2: Cấu Trúc Một Chương Trình C++**: Em sẽ \"mổ xẻ\" kỹ hơn 4 phần của một file C++ chuẩn (`#include`, `namespace`, `main` và ghi chú `comment`).",
               "stage": {
-                "mode": "viz",
-                "kind": "io_print",
-                "config": {
-                  "items": [
-                    "Hello",
-                    "World!"
-                  ],
-                  "title": "Chạy chương trình C++ đầu tiên với cout",
-                  "badge": "C++ · Hello World",
-                  "language": "cpp"
-                }
+                "mode": "none"
               },
               "keyPoints": [
                 "**Hello World** giúp kiểm tra nhanh rằng trình biên dịch hoạt động và em đã nắm khung chương trình C++ tối thiểu.",
@@ -183,7 +163,10 @@
               "type": "quiz_gate",
               "title": "🎯 Quiz — Kiểm Tra",
               "contentMd": "Bạn đã hiểu chương trình Hello World đầu tiên! Hãy làm bài kiểm tra ngắn:\n\n- 5 câu hỏi trắc nghiệm\n- Thời gian: không giới hạn\n- Được làm lại nhiều lần\n\nĐạt **80% trở lên** để mở khóa bài tiếp theo!",
-              "quizSlug": "cpp-co-ban/chuong-01-khoi-dau-voi-cpp/bai-01-hello-world"
+              "quizSlug": "cpp-co-ban/chuong-01-khoi-dau-voi-cpp/bai-01-hello-world",
+              "stage": {
+                "mode": "none"
+              }
             }
           ],
           "exercises": {
@@ -328,19 +311,7 @@
               "title": "🎯 Hook — Hello World Đầy Đủ",
               "contentMd": "> 📌 **Nhắc lại bài trước:** Ở Bài 1, em đã chạy thành công chương trình Hello World đầu tiên với `#include <iostream>`, `int main()`, `cout` và `return 0;`.\n\nLinh đã chạy được Hello World nhưng vẫn thắc mắc:\n\n- Tại sao cần `#include <iostream>`?\n- `using namespace std;` là gì?\n- Ký hiệu `//` dùng để làm gì?\n\nĐây là những câu hỏi **bản chất** — hiểu chúng giúp em đọc và viết code chủ động hơn, thay vì chỉ gõ theo mẫu.\n\nHôm nay, em sẽ \"mổ xẻ\" cấu trúc đầy đủ của một chương trình C++ để hiểu từng phần hoạt động ra sao!",
               "stage": {
-                "mode": "viz",
-                "kind": "io_print",
-                "config": {
-                  "items": [
-                    "#include",
-                    "main()",
-                    "cout",
-                    "return 0"
-                  ],
-                  "title": "Luồng chạy 4 phần của một chương trình C++",
-                  "badge": "C++ · Cấu trúc",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
@@ -440,19 +411,7 @@
               "title": "📝 Summary — Tóm Tắt",
               "contentMd": "- Một chương trình C++ chuẩn gồm 4 phần: Header (`#include`), Namespace (`using namespace std;`), hàm `main()` và Comments (`//`, `/* */`).\n- `#include <tên_thư_viện>` không có dấu `;` ở cuối và nên được khai báo đủ cho mọi công cụ sử dụng.\n- `using namespace std;` giúp viết ngắn gọn `cout` thay cho `std::cout`.\n- Comments chỉ dành cho người đọc: `//` ghi chú 1 dòng, `/* ... */` ghi chú nhiều dòng (luôn nhớ đóng `*/`).\n- ➡️ **Bài tiếp theo — Bài 1: Biến Là Gì?**: Chuyển sang Chương 2 để học cách tạo \"chiếc hộp\" lưu trữ dữ liệu thay vì viết cứng con số trong code.",
               "stage": {
-                "mode": "viz",
-                "kind": "io_print",
-                "config": {
-                  "items": [
-                    "#include",
-                    "main()",
-                    "cout",
-                    "return 0"
-                  ],
-                  "title": "Luồng chạy 4 phần của một chương trình C++",
-                  "badge": "C++ · Cấu trúc",
-                  "language": "cpp"
-                }
+                "mode": "none"
               },
               "keyPoints": [
                 "Một chương trình C++ chuẩn gồm 4 phần: Header (`#include`), Namespace (`using namespace std;`), hàm `main()` và Comments (`//`, `/* */`).",
@@ -466,7 +425,10 @@
               "type": "quiz_gate",
               "title": "🎯 Quiz — Kiểm Tra",
               "contentMd": "Bạn đã hiểu cấu trúc chương trình C++! Hãy làm bài kiểm tra:\n\n- 5 câu hỏi trắc nghiệm\n- Thời gian: không giới hạn\n- Được làm lại nhiều lần\n\nĐạt **80% trở lên** để mở khóa bài tiếp theo!",
-              "quizSlug": "cpp-co-ban/chuong-01-khoi-dau-voi-cpp/bai-03-cau-truc-chuong-trinh"
+              "quizSlug": "cpp-co-ban/chuong-01-khoi-dau-voi-cpp/bai-03-cau-truc-chuong-trinh",
+              "stage": {
+                "mode": "none"
+              }
             }
           ],
           "exercises": {
@@ -624,18 +586,7 @@
               "title": "🎯 Hook — Vấn Đề Thực Tế",
               "contentMd": "> 📌 **Nhắc lại bài trước:** Ở Chương 1, em đã nắm chắc khung chương trình C++ chuẩn và cách in chữ cố định ra màn hình bằng `cout`.\n\nBây giờ Linh muốn viết chương trình quản lý điểm học tập của lớp.\n\nBắt đầu như thế nào? Linh thử code:\n\n```cpp\ncout << \"Diem toan: \" << 8 << endl;\ncout << \"Diem van: \" << 7 << endl;\ncout << \"Diem anh: \" << 9 << endl;\n```\n\nChạy được! Nhưng... **vấn đề đến sau**: điểm của Linh thay đổi, hoặc cần dùng điểm Toán ở 10 chỗ khác nhau. Nếu viết số cứng mỗi lần như trên → sửa rất khổ và dễ sót.\n\n**Giải pháp**: **Biến** (*variable*) — một \"hộp chứa\" có tên, bên trong lưu trữ giá trị. Khi cần dùng hoặc cập nhật, chỉ cần gọi tên hộp!\n\nHôm nay, em sẽ học cách **tạo hộp** (khai báo), **cho giá trị vào hộp** (gán), và **lấy giá trị ra** (sử dụng).",
               "stage": {
-                "mode": "viz",
-                "kind": "vars_memory",
-                "config": {
-                  "mode": "assign",
-                  "varName": "tuoi",
-                  "initVal": 14,
-                  "delta1": 1,
-                  "delta2": 5,
-                  "title": "Biến như ô nhớ RAM: tạo, lưu và cập nhật giá trị",
-                  "badge": "C++ · Biến",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
@@ -750,18 +701,7 @@
               "title": "📝 Summary — Tóm Tắt",
               "contentMd": "- **Biến** là vùng nhớ có tên để lưu giữ và tái sử dụng dữ liệu trong chương trình.\n- Ba bước làm việc với biến: **khai báo** (`int x;`), **gán giá trị** (`x = 10;`) và **sử dụng** (`cout << x;`) — có thể gộp 2 bước đầu thành khởi tạo `int x = 10;`.\n- Toán tử `=` dùng để gán giá trị (khác với `==` để so sánh), và mỗi biến chỉ khai báo kiểu dữ liệu đúng 1 lần.\n- Muốn in giá trị của biến `x`, viết `cout << x;` không có dấu nháy kép `\" \"`.\n- ➡️ **Bài tiếp theo — Bài 2: Kiểu Số Nguyên**: Không phải số nguyên nào cũng vừa trong hộp `int` — em sẽ học thêm `short`, `long long` và `unsigned` để chọn đúng kích thước hộp.",
               "stage": {
-                "mode": "viz",
-                "kind": "vars_memory",
-                "config": {
-                  "mode": "assign",
-                  "varName": "tuoi",
-                  "initVal": 14,
-                  "delta1": 1,
-                  "delta2": 5,
-                  "title": "Biến như ô nhớ RAM: tạo, lưu và cập nhật giá trị",
-                  "badge": "C++ · Biến",
-                  "language": "cpp"
-                }
+                "mode": "none"
               },
               "keyPoints": [
                 "**Biến** là vùng nhớ có tên để lưu giữ và tái sử dụng dữ liệu trong chương trình.",
@@ -775,7 +715,10 @@
               "type": "quiz_gate",
               "title": "🎯 Quiz — Kiểm Tra",
               "contentMd": "Bạn đã hiểu biến là gì, cách khai báo, gán giá trị và sử dụng! Hãy làm bài kiểm tra:\n\n- 5 câu hỏi trắc nghiệm\n- Thời gian: không giới hạn\n- Được làm lại nhiều lần\n\nĐạt **80% trở lên** để mở khóa bài tiếp theo!",
-              "quizSlug": "cpp-co-ban/chuong-02-bien-va-kieu-du-lieu/bai-01-bien-la-gi"
+              "quizSlug": "cpp-co-ban/chuong-02-bien-va-kieu-du-lieu/bai-01-bien-la-gi",
+              "stage": {
+                "mode": "none"
+              }
             }
           ],
           "exercises": {
@@ -920,34 +863,7 @@
               "title": "🎯 Hook — Các Loại Số Khác Nhau",
               "contentMd": "> 📌 **Nhắc lại bài trước:** Ở Bài 1, em đã biết biến `int` như một chiếc hộp dùng để lưu số nguyên.\n\n\"Tốt rồi,\" Linh tự nhủ, \"mình đã lưu được số nguyên.\"\n\nNhưng rồi Linh gặp ngay 3 tình huống khó:\n\n- **Tình huống 1**: Lưu dân số thế giới khoảng `8,000,000,000` (8 tỷ) → số quá lớn, `int` không chứa nổi!\n- **Tình huống 2**: Lưu mã học sinh (chỉ `0`–`9999`) cho hàng vạn bạn → dùng `int` hơi dư thừa bộ nhớ.\n- **Tình huống 3**: Chỉ lưu số dương như điểm kinh nghiệm hay độ sáng (`0`–`255`) → có cần phần số âm không?\n\nLinh nhận ra: **C++ có nhiều cỡ hộp số nguyên khác nhau!**\n\n**Hôm nay em sẽ học**:\n- `short` (16-bit) — hộp nhỏ gọn\n- `int` (32-bit) — hộp \"chuẩn\" mặc định\n- `long long` (64-bit) — hộp siêu to cho số lớn hơn 2 tỷ\n- `unsigned` — chỉ chứa số không âm (≥ 0)\n\nChọn đúng kiểu → tránh tràn số sai kết quả và dùng bộ nhớ hiệu quả hơn!",
               "stage": {
-                "mode": "viz",
-                "kind": "vars_memory",
-                "config": {
-                  "mode": "types",
-                  "items": [
-                    {
-                      "name": "a",
-                      "type": "short",
-                      "value": 120,
-                      "bytes": "2B"
-                    },
-                    {
-                      "name": "b",
-                      "type": "int",
-                      "value": 100000,
-                      "bytes": "4B"
-                    },
-                    {
-                      "name": "c",
-                      "type": "long long",
-                      "value": "10^12",
-                      "bytes": "8B"
-                    }
-                  ],
-                  "title": "Các kiểu số nguyên trong RAM: short, int, long long",
-                  "badge": "C++ · Số nguyên",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
@@ -1081,34 +997,7 @@
               "title": "📝 Summary — Tóm Tắt",
               "contentMd": "- C++ có nhiều kiểu số nguyên với kích thước khác nhau: `short` (2 byte, ±32 nghìn), `int` (4 byte, ±2 tỷ) và `long long` (8 byte, ±9,2 tỷ tỷ).\n- Từ khóa `unsigned` loại bỏ phần số âm để mở rộng gấp đôi phần số dương (nhưng gán số âm vào `unsigned` sẽ bị tràn sai kết quả).\n- Không dựa vào `long` cho số > 2 tỷ vì trên Windows `long` chỉ dài 4 byte giống `int`; hãy luôn dùng `long long` kèm hậu tố `LL`.\n- Có thể dùng `sizeof(bien)` để kiểm tra số byte thực tế của một biến trong bộ nhớ.\n- ➡️ **Bài tiếp theo — Bài 3: Kiểu Số Thực**: Khi cần lưu điểm `8.5` hay số $\\pi = 3.14$, số nguyên sẽ bị cắt mất phần thập phân — em sẽ học `float` và `double`.",
               "stage": {
-                "mode": "viz",
-                "kind": "vars_memory",
-                "config": {
-                  "mode": "types",
-                  "items": [
-                    {
-                      "name": "a",
-                      "type": "short",
-                      "value": 120,
-                      "bytes": "2B"
-                    },
-                    {
-                      "name": "b",
-                      "type": "int",
-                      "value": 100000,
-                      "bytes": "4B"
-                    },
-                    {
-                      "name": "c",
-                      "type": "long long",
-                      "value": "10^12",
-                      "bytes": "8B"
-                    }
-                  ],
-                  "title": "Các kiểu số nguyên trong RAM: short, int, long long",
-                  "badge": "C++ · Số nguyên",
-                  "language": "cpp"
-                }
+                "mode": "none"
               },
               "keyPoints": [
                 "C++ có nhiều kiểu số nguyên với kích thước khác nhau: `short` (2 byte, ±32 nghìn), `int` (4 byte, ±2 tỷ) và `long long` (8 byte, ±9,2 tỷ tỷ).",
@@ -1122,7 +1011,10 @@
               "type": "quiz_gate",
               "title": "🎯 Quiz — Kiểm Tra",
               "contentMd": "Bạn đã hiểu 4 loại số nguyên cơ bản! Hãy làm bài kiểm tra:\n\n- 6 câu hỏi trắc nghiệm\n- Thời gian: không giới hạn\n- Được làm lại nhiều lần\n\n### Các Chủ Đề\n\n1. Chọn kiểu số nguyên thích hợp\n2. Phạm vi của mỗi kiểu\n3. Lỗi tràn bộ nhớ (overflow)\n4. `unsigned` vs `signed`\n5. Khi nào dùng `long long`, khi nào dùng `short`\n\nĐạt **80% trở lên** để mở khóa bài tiếp theo!",
-              "quizSlug": "cpp-co-ban/chuong-02-bien-va-kieu-du-lieu/bai-02-kieu-so-nguyen"
+              "quizSlug": "cpp-co-ban/chuong-02-bien-va-kieu-du-lieu/bai-02-kieu-so-nguyen",
+              "stage": {
+                "mode": "none"
+              }
             }
           ],
           "exercises": {
@@ -1268,34 +1160,7 @@
               "title": "🎯 Hook — Khi Số Nguyên Không Đủ",
               "contentMd": "> 📌 **Nhắc lại bài trước:** Ở Bài 2, em đã làm quen với 4 kiểu số nguyên (`short`, `int`, `long long`, `unsigned`) để lưu các số tròn trịa.\n\nHôm nay Linh muốn tính điểm trung bình 3 môn:\n\n```\nĐiểm Toán: 8.5\nĐiểm Văn: 9.2\nĐiểm Anh: 7.8\n```\n\nLinh viết thử:\n\n```cpp\nint tb = (8.5 + 9.2 + 7.8) / 3;\ncout << tb;\n```\n\nKết quả in ra: **8**\n\nNhưng tính tay: (8.5 + 9.2 + 7.8) / 3 = 25.5 / 3 = **8.5** — mất đâu mất phần `.5` rồi?\n\n**Nguyên nhân**: biến `tb` khai báo kiểu `int` — kiểu này chỉ chứa **số nguyên**, phần thập phân bị **cắt bỏ** ngay khi gán.\n\n**Giải pháp**: dùng **kiểu số thực** — `double` (hoặc `float`) — để giữ trọn phần thập phân.\n\nHôm nay em sẽ học cách dùng số thực đúng chuẩn và tránh bẫy chia số nguyên mà rất nhiều người mắc phải!",
               "stage": {
-                "mode": "viz",
-                "kind": "vars_memory",
-                "config": {
-                  "mode": "types",
-                  "items": [
-                    {
-                      "name": "pi",
-                      "type": "float",
-                      "value": 3.14,
-                      "bytes": "4B"
-                    },
-                    {
-                      "name": "diem",
-                      "type": "double",
-                      "value": 8.75,
-                      "bytes": "8B"
-                    },
-                    {
-                      "name": "tb",
-                      "type": "double",
-                      "value": 9.25,
-                      "bytes": "8B"
-                    }
-                  ],
-                  "title": "Kiểu số thực float (4B) và double (8B) lưu phần thập phân",
-                  "badge": "C++ · Số thực",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
@@ -1405,34 +1270,7 @@
               "title": "📝 Summary — Tóm Tắt",
               "contentMd": "- **Số thực** (`float`, `double`) lưu được cả phần nguyên lẫn phần thập phân như `8.5` hay `3.14`.\n- `double` (8 byte, chính xác 15–16 chữ số) là lựa chọn mặc định tốt hơn `float` (4 byte, 6–7 chữ số, phải thêm `f` như `3.14f`).\n- Phép chia giữa hai số nguyên như `10 / 3` tự động cắt bỏ phần dư thành `3`; muốn ra `3.33333` phải viết `10.0 / 3`.\n- Không so sánh trực tiếp hai số thực bằng `==` vì sai số làm tròn nhỏ trong bộ nhớ.\n- ➡️ **Bài tiếp theo — Bài 4: Kiểu Ký Tự Và Chuỗi**: Sau các kiểu số, em sẽ học cách lưu chữ cái (`char`) và cả câu văn (`string`).",
               "stage": {
-                "mode": "viz",
-                "kind": "vars_memory",
-                "config": {
-                  "mode": "types",
-                  "items": [
-                    {
-                      "name": "pi",
-                      "type": "float",
-                      "value": 3.14,
-                      "bytes": "4B"
-                    },
-                    {
-                      "name": "diem",
-                      "type": "double",
-                      "value": 8.75,
-                      "bytes": "8B"
-                    },
-                    {
-                      "name": "tb",
-                      "type": "double",
-                      "value": 9.25,
-                      "bytes": "8B"
-                    }
-                  ],
-                  "title": "Kiểu số thực float (4B) và double (8B) lưu phần thập phân",
-                  "badge": "C++ · Số thực",
-                  "language": "cpp"
-                }
+                "mode": "none"
               },
               "keyPoints": [
                 "**Số thực** (`float`, `double`) lưu được cả phần nguyên lẫn phần thập phân như `8.5` hay `3.14`.",
@@ -1446,7 +1284,10 @@
               "type": "quiz_gate",
               "title": "🎯 Quiz — Kiểm Tra",
               "contentMd": "Bạn đã hiểu kiểu số thực! Hãy làm bài kiểm tra:\n\n- 5 câu hỏi trắc nghiệm\n- Thời gian: không giới hạn\n- Được làm lại nhiều lần\n\nĐạt **80% trở lên** để mở khóa bài tiếp theo!",
-              "quizSlug": "cpp-co-ban/chuong-02-bien-va-kieu-du-lieu/bai-03-kieu-so-thuc"
+              "quizSlug": "cpp-co-ban/chuong-02-bien-va-kieu-du-lieu/bai-03-kieu-so-thuc",
+              "stage": {
+                "mode": "none"
+              }
             }
           ],
           "exercises": {
@@ -1591,16 +1432,7 @@
               "title": "🎯 Hook — Nhắn Tin Không Phải Chỉ Số",
               "contentMd": "> 📌 **Nhắc lại bài trước:** Ở Bài 3, em đã biết dùng `float` và `double` để lưu các con số có phần thập phân.\n\nLinh đang thử làm ứng dụng nhắn tin. Cô bạn Hoa nói: \"Nhắn tin phải có chữ chứ! Chỉ toàn con số thì ai hiểu gì?\"\n\nGiả sử chương trình cần lưu các lệnh ngắn 1 phím:\n- `'Y'` = Yes (Có)\n- `'N'` = No (Không)\n- `'Q'` = Quit (Thoát)\n\nMỗi lệnh này chỉ là **1 ký tự duy nhất**. Nhưng nếu muốn lưu **tên người dùng** như `\"Linh\"` hay **tin nhắn** như `\"Xin chao!\"`, ta cần lưu cả một dãy ký tự.\n\nHôm nay, em sẽ học 2 kiểu dữ liệu mới:\n- **`char`** (*character*) — lưu **1 ký tự** duy nhất\n- **`string`** — lưu **chuỗi ký tự** (văn bản)\n\nĐây là nền tảng của mọi chương trình xử lý chữ cái và văn bản!",
               "stage": {
-                "mode": "viz",
-                "kind": "string_ops",
-                "config": {
-                  "mode": "count_char",
-                  "text": "code",
-                  "targetChar": "o",
-                  "title": "Chuỗi string là dãy các ô ký tự char liên tiếp",
-                  "badge": "C++ · char & string",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
@@ -1725,16 +1557,7 @@
               "title": "📝 Summary — Tóm Tắt",
               "contentMd": "- `char` lưu **1 ký tự** duy nhất đặt trong dấu nháy đơn `' '` (như `'A'`, `'5'`, `'#'`).\n- `string` lưu **chuỗi nhiều ký tự** đặt trong dấu nháy kép `\" \"` (như `\"Hello\"`, `\"Linh\"`) và cần `#include <string>`.\n- `'A'` (`char`) khác hoàn toàn `\"A\"` (`string`); viết `'Yes'` vào `char` là lỗi logic âm thầm.\n- Mỗi `char` gắn với một mã số trong bảng ASCII (`'0'` = 48, `'A'` = 65, `'a'` = 97), có thể đổi qua lại bằng `(int)c` và `(char)so`.\n- ➡️ **Bài tiếp theo — Bài 5: Kiểu Bool Và Toán Tử Logic**: Em sẽ học kiểu dữ liệu cuối cùng của Chương 2 là `bool` (`true`/`false`) cùng các phép toán `&&`, `||`, `!`.",
               "stage": {
-                "mode": "viz",
-                "kind": "string_ops",
-                "config": {
-                  "mode": "count_char",
-                  "text": "code",
-                  "targetChar": "o",
-                  "title": "Chuỗi string là dãy các ô ký tự char liên tiếp",
-                  "badge": "C++ · char & string",
-                  "language": "cpp"
-                }
+                "mode": "none"
               },
               "keyPoints": [
                 "`char` lưu **1 ký tự** duy nhất đặt trong dấu nháy đơn `' '` (như `'A'`, `'5'`, `'#'`).",
@@ -1748,7 +1571,10 @@
               "type": "quiz_gate",
               "title": "🎯 Quiz — Kiểm Tra",
               "contentMd": "Bạn đã học `char` và `string` — 2 kiểu dữ liệu quan trọng! Hãy làm bài kiểm tra ngắn:\n\n- 5-6 câu hỏi trắc nghiệm\n- Thời gian: không giới hạn\n- Được làm lại nhiều lần\n\nĐạt **80% trở lên** để mở khóa bài tiếp theo!\n\n### Câu Hỏi Mẫu\n\n1. Khác biệt giữa `'A'` và `\"A\"` là gì?\n2. `char` có thể chứa mấy ký tự?\n3. Khai báo `string` cần `#include` gì?\n4. Dùng `=` hay `==` để so sánh 2 string?\n5. `char answer = \"Yes\";` có lỗi không? Vì sao?",
-              "quizSlug": "cpp-co-ban/chuong-02-bien-va-kieu-du-lieu/bai-04-char-string"
+              "quizSlug": "cpp-co-ban/chuong-02-bien-va-kieu-du-lieu/bai-04-char-string",
+              "stage": {
+                "mode": "none"
+              }
             }
           ],
           "exercises": {
@@ -1895,16 +1721,7 @@
               "title": "🎯 Hook — Đúng Hay Sai?",
               "contentMd": "> 📌 **Nhắc lại bài trước:** Ở Bài 4, em đã học `char` và `string` để lưu trữ ký tự và văn bản — hoàn thiện bộ dữ liệu chữ và số.\n\nHôm nay Linh hỏi máy tính: \"Hôm nay trời có mát không?\"\n\nMáy tính không hiểu câu hỏi tiếng Việt. Nhưng nếu em viết:\n\n```cpp\nbool troiMat = true;\n```\n\nMáy tính hiểu ngay: `true` = có (đúng), `false` = không (sai).\n\n**`bool`** (*boolean*) là kiểu dữ liệu đơn giản nhất — chỉ có đúng 2 giá trị `true` hoặc `false`, nhưng cực kỳ quan trọng vì mọi quyết định trong chương trình đều dựa vào nó.\n\nHôm nay, em sẽ học cách dùng `bool` và 3 **toán tử logic** (`&&`, `||`, `!`) để kết hợp nhiều điều kiện!",
               "stage": {
-                "mode": "viz",
-                "kind": "compare_logic",
-                "config": {
-                  "x": 8,
-                  "low": 5,
-                  "high": 10,
-                  "title": "Kiểu bool (true/false) và toán tử logic &&",
-                  "badge": "C++ · Bool & Logic",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
@@ -1997,16 +1814,7 @@
               "title": "📝 Summary — Tóm Tắt",
               "contentMd": "- Kiểu `bool` chỉ nhận 2 giá trị: `true` (hiển thị là `1`) hoặc `false` (hiển thị là `0`; dùng `boolalpha` để in chữ).\n- Toán tử `&&` (AND) đúng khi cả hai vế đúng; `||` (OR) đúng khi ít nhất một vế đúng; `!` (NOT) đảo ngược giá trị logic.\n- Luôn phân biệt `=` (gán) với `==` (so sánh bằng) và bọc ngoặc đơn `()` cho biểu thức phức tạp.\n- ➡️ **Bài tiếp theo — Bài 1: Xuất Dữ Liệu Với cout**: Kết thúc Chương 2 về biến và kiểu dữ liệu, em sẽ bước sang Chương 3 để làm chủ việc nhập và xuất dữ liệu đẹp mắt.",
               "stage": {
-                "mode": "viz",
-                "kind": "compare_logic",
-                "config": {
-                  "x": 8,
-                  "low": 5,
-                  "high": 10,
-                  "title": "Kiểu bool (true/false) và toán tử logic &&",
-                  "badge": "C++ · Bool & Logic",
-                  "language": "cpp"
-                }
+                "mode": "none"
               },
               "keyPoints": [
                 "Kiểu `bool` chỉ nhận 2 giá trị: `true` (hiển thị là `1`) hoặc `false` (hiển thị là `0`; dùng `boolalpha` để in chữ).",
@@ -2019,7 +1827,10 @@
               "type": "quiz_gate",
               "title": "🎯 Quiz — Kiểm Tra",
               "contentMd": "Bạn đã hiểu kiểu bool và toán tử logic! Hãy làm bài kiểm tra:\n\n- 5 câu hỏi trắc nghiệm\n- Thời gian: không giới hạn\n- Được làm lại nhiều lần\n\nĐạt **80% trở lên** để mở khóa bài tiếp theo!",
-              "quizSlug": "cpp-co-ban/chuong-02-bien-va-kieu-du-lieu/bai-05-kieu-bool-va-toan-tu-logic"
+              "quizSlug": "cpp-co-ban/chuong-02-bien-va-kieu-du-lieu/bai-05-kieu-bool-va-toan-tu-logic",
+              "stage": {
+                "mode": "none"
+              }
             }
           ],
           "exercises": {
@@ -2178,19 +1989,7 @@
               "title": "🎯 Hook — In Ra Màn Hình Như Thế Nào?",
               "contentMd": "> 📌 **Nhắc lại bài trước:** Ở Chương 2, em đã nắm đủ các kiểu biến (`int`, `long long`, `double`, `char`, `string`, `bool`) để lưu mọi loại dữ liệu trong bộ nhớ.\n\nTừ đầu khóa học đến giờ, Linh đã viết `cout << \"...\"` rất nhiều lần. Nhưng Linh thắc mắc:\n\n- `<<` thực chất là gì? Tại sao lại hướng sang trái?\n- `endl` và `\\n` khác nhau thế nào?\n- Làm sao nối nhiều biến và chữ trong một lệnh `cout` cho gọn?\n\nHôm nay, mở đầu **Chương 3: Nhập Xuất Cơ Bản**, em sẽ làm chủ hoàn toàn `cout` — từ cách nối chuỗi nhiều giá trị đến lựa chọn thông minh giữa `endl` và `\\n`!",
               "stage": {
-                "mode": "viz",
-                "kind": "io_print",
-                "config": {
-                  "items": [
-                    "Diem:",
-                    9,
-                    "Xep loai:",
-                    "A"
-                  ],
-                  "title": "Xuất nhiều giá trị nối tiếp với toán tử << của cout",
-                  "badge": "C++ · cout",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
@@ -2287,19 +2086,7 @@
               "title": "📝 Summary — Tóm Tắt",
               "contentMd": "- `cout` (*console output*) luôn đi cùng toán tử `<<` để đẩy dữ liệu từ chương trình ra màn hình.\n- Có thể xâu chuỗi nhiều giá trị và biến liên tiếp bằng nhiều dấu `<<` trong một câu lệnh `cout`.\n- `\\n` chỉ xuống dòng nên rất nhanh, còn `endl` vừa xuống dòng vừa xả bộ đệm (*flush*) nên ưu tiên `\\n` khi in dữ liệu lớn.\n- Nhớ kiểm tra dấu `;` cuối câu lệnh `cout` và không bao giờ dùng nhầm `>>` cho `cout`.\n- ➡️ **Bài tiếp theo — Bài 2: Nhập Dữ Liệu Với cin**: Chương trình không chỉ biết nói (`cout`) mà còn cần biết nghe người dùng nhập từ bàn phím với `cin`.",
               "stage": {
-                "mode": "viz",
-                "kind": "io_print",
-                "config": {
-                  "items": [
-                    "Diem:",
-                    9,
-                    "Xep loai:",
-                    "A"
-                  ],
-                  "title": "Xuất nhiều giá trị nối tiếp với toán tử << của cout",
-                  "badge": "C++ · cout",
-                  "language": "cpp"
-                }
+                "mode": "none"
               },
               "keyPoints": [
                 "`cout` (*console output*) luôn đi cùng toán tử `<<` để đẩy dữ liệu từ chương trình ra màn hình.",
@@ -2313,7 +2100,10 @@
               "type": "quiz_gate",
               "title": "🎯 Quiz — Kiểm Tra",
               "contentMd": "Bạn đã hiểu cout! Hãy làm bài kiểm tra:\n\n- 5 câu hỏi trắc nghiệm\n- Thời gian: không giới hạn\n- Được làm lại nhiều lần\n\nĐạt **80% trở lên** để mở khóa bài tiếp theo!",
-              "quizSlug": "cpp-co-ban/chuong-03-nhap-xuat-du-lieu/bai-01-xuat-du-lieu-voi-cout"
+              "quizSlug": "cpp-co-ban/chuong-03-nhap-xuat-du-lieu/bai-01-xuat-du-lieu-voi-cout",
+              "stage": {
+                "mode": "none"
+              }
             }
           ],
           "exercises": {
@@ -2458,16 +2248,7 @@
               "title": "🎯 Hook — Hỏi Máy Tính",
               "contentMd": "> 📌 **Nhắc lại bài trước:** Ở Bài 1, em đã làm chủ `cout <<` để xuất dữ liệu ra màn hình — nhưng dữ liệu vẫn phải gán sẵn trong code.\n\nBây giờ Linh muốn chương trình **hỏi** và **nhận câu trả lời** trực tiếp từ người dùng:\n\n```\nNhap ten: Linh\nNhap tuoi: 15\nXin chao Linh, ban 15 tuoi!\n```\n\nĐể đọc dữ liệu từ bàn phím, em cần `cin` — người bạn đồng hành đối lập với `cout`:\n- `cout <<`: **xuất** dữ liệu (chương trình → màn hình)\n- `cin >>`: **nhập** dữ liệu (bàn phím → chương trình)\n\nTrong bài này, em sẽ học cách dùng `cin` để nhập số, nhập chữ, và tránh cái bẫy kinh điển khi nhập chuỗi có dấu cách!",
               "stage": {
-                "mode": "viz",
-                "kind": "io_input",
-                "config": {
-                  "varName": "n",
-                  "numVal": 12,
-                  "addVal": 8,
-                  "title": "Luồng nhập cin đọc từ bàn phím vào ô nhớ RAM",
-                  "badge": "C++ · cin",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
@@ -2565,16 +2346,7 @@
               "title": "📝 Summary — Tóm Tắt",
               "contentMd": "- `cin >> bien` dùng toán tử trích xuất `>>` để đọc dữ liệu từ bàn phím vào biến đã khai báo.\n- Có thể nhập nhiều biến cùng lúc (`cin >> a >> b;`), người dùng chỉ cần ngăn cách bằng dấu cách hoặc Enter.\n- `cin >> s` dừng ở khoảng trắng đầu tiên; muốn đọc cả dòng có dấu cách phải dùng `getline(cin, s)`.\n- Nếu dùng `getline(cin, s)` ngay sau `cin >>`, bắt buộc gọi `cin.ignore();` ở giữa để nuốt ký tự Enter còn sót.\n- ➡️ **Bài tiếp theo — Bài 3: Format Output Đẹp Mắt**: Khi đã nhập được dữ liệu vào rồi, em sẽ học cách in số thập phân chuẩn đẹp và căn lề bảng biểu thẳng hàng.",
               "stage": {
-                "mode": "viz",
-                "kind": "io_input",
-                "config": {
-                  "varName": "n",
-                  "numVal": 12,
-                  "addVal": 8,
-                  "title": "Luồng nhập cin đọc từ bàn phím vào ô nhớ RAM",
-                  "badge": "C++ · cin",
-                  "language": "cpp"
-                }
+                "mode": "none"
               },
               "keyPoints": [
                 "`cin >> bien` dùng toán tử trích xuất `>>` để đọc dữ liệu từ bàn phím vào biến đã khai báo.",
@@ -2588,7 +2360,10 @@
               "type": "quiz_gate",
               "title": "🎯 Quiz — Kiểm Tra",
               "contentMd": "Bạn đã hiểu cin! Hãy làm bài kiểm tra:\n\n- 5 câu hỏi trắc nghiệm\n- Thời gian: không giới hạn\n- Được làm lại nhiều lần\n\nĐạt **80% trở lên** để mở khóa bài tiếp theo!",
-              "quizSlug": "cpp-co-ban/chuong-03-nhap-xuat-du-lieu/bai-02-nhap-du-lieu-voi-cin"
+              "quizSlug": "cpp-co-ban/chuong-03-nhap-xuat-du-lieu/bai-02-nhap-du-lieu-voi-cin",
+              "stage": {
+                "mode": "none"
+              }
             }
           ],
           "exercises": {
@@ -2735,18 +2510,7 @@
               "title": "🎯 Hook — Output Xấu Xí",
               "contentMd": "> 📌 **Nhắc lại bài trước:** Ở Bài 2, em đã biết đọc dữ liệu từ bàn phím bằng `cin >>` và `getline`.\n\nNhưng khi in số thực ra màn hình, Linh gặp ngay cảnh \"xấu xí\":\n\n- Số PI in thô thành `3.14159` hoặc thiếu số `0` thành `8.5` thay vì `8.50`\n- Bảng điểm in lệch lạc, chữ dài chữ ngắn không thẳng hàng:\n\n```\nToan   : 8.50\nVan    : 7.80\nAnh    : 9.20\n```\n\nC++ có sẵn thư viện `<iomanip>` giúp em **định dạng output** (*format output*) — cố định số chữ số thập phân, đặt độ rộng cột và căn lề trái/phải cực kỳ chuyên nghiệp!",
               "stage": {
-                "mode": "viz",
-                "kind": "io_print",
-                "config": {
-                  "items": [
-                    "Ten: An",
-                    "Toan: 9.50",
-                    "Van: 8.00"
-                  ],
-                  "title": "Định dạng từng dòng Output gọn đẹp với endl và setprecision",
-                  "badge": "C++ · Format Output",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
@@ -2843,18 +2607,7 @@
               "title": "📝 Summary — Tóm Tắt",
               "contentMd": "- Luôn nạp `#include <iomanip>` trước khi dùng `setprecision`, `setw`, `fixed`, `left`, `right`.\n- `fixed << setprecision(n)` cố định đúng `n` chữ số **sau dấu thập phân** (ví dụ `8.5` thành `8.50`), khác với `setprecision(n)` đứng một mình.\n- `setw(n)` đặt độ rộng tối thiểu `n` ký tự nhưng **chỉ áp dụng cho 1 giá trị kế tiếp**, sau đó tự reset về 0.\n- `left` và `right` chọn căn trái hoặc căn phải bên trong khung `setw(n)` (và giữ hiệu lực cho các lần in sau cho đến khi đổi lại).\n- ➡️ **Bài tiếp theo — Bài 4: Xử Lý Lỗi Nhập Liệu**: Sau khi in đẹp, em sẽ học cách bảo vệ chương trình không bị hỏng hoặc kẹt vòng lặp khi người dùng lỡ nhập chữ vào biến số.",
               "stage": {
-                "mode": "viz",
-                "kind": "io_print",
-                "config": {
-                  "items": [
-                    "Ten: An",
-                    "Toan: 9.50",
-                    "Van: 8.00"
-                  ],
-                  "title": "Định dạng từng dòng Output gọn đẹp với endl và setprecision",
-                  "badge": "C++ · Format Output",
-                  "language": "cpp"
-                }
+                "mode": "none"
               },
               "keyPoints": [
                 "Luôn nạp `#include <iomanip>` trước khi dùng `setprecision`, `setw`, `fixed`, `left`, `right`.",
@@ -2868,7 +2621,10 @@
               "type": "quiz_gate",
               "title": "🎯 Quiz — Kiểm Tra",
               "contentMd": "Bạn đã hiểu format output! Hãy làm bài kiểm tra:\n\n- 5 câu hỏi trắc nghiệm\n- Thời gian: không giới hạn\n- Được làm lại nhiều lần\n\nĐạt **80% trở lên** để mở khóa bài tiếp theo!",
-              "quizSlug": "cpp-co-ban/chuong-03-nhap-xuat-du-lieu/bai-03-format-output-dep-mat"
+              "quizSlug": "cpp-co-ban/chuong-03-nhap-xuat-du-lieu/bai-03-format-output-dep-mat",
+              "stage": {
+                "mode": "none"
+              }
             }
           ],
           "exercises": {
@@ -3015,16 +2771,7 @@
               "title": "🎯 Hook — Khi Người Dùng Nhập Sai",
               "contentMd": "> 📌 **Nhắc lại bài trước:** Ở Bài 3, em đã biết dùng `<iomanip>` để định dạng output gọn đẹp.\n\nNhưng hôm nay Linh viết chương trình hỏi tuổi:\n\n```\nNhap tuoi: abc\n```\n\nChương trình hỏng ngay lập tức! Vì biến `int tuoi` không thể nhận chữ `\"abc\"` — luồng `cin` bị khóa cứng và các lệnh nhập phía sau bị bỏ qua hết.\n\nThực tế, người dùng **rất hay gõ nhầm**. Lập trình viên giỏi luôn biết cách bảo vệ chương trình!\n\nC++ cung cấp `cin.fail()` để phát hiện lỗi nhập, kết hợp `cin.clear()`, `cin.ignore()` và vòng lặp `while` *(vòng lặp `while` sẽ học kỹ ở Chương 7 — ở đây hiểu là \"lặp lại chừng nào vẫn còn lỗi\")* để yêu cầu người dùng nhập lại đàng hoàng!",
               "stage": {
-                "mode": "viz",
-                "kind": "io_input",
-                "config": {
-                  "varName": "tuoi",
-                  "numVal": 16,
-                  "addVal": 1,
-                  "title": "Kiểm soát dữ liệu nhập vào biến đúng kiểu để tránh lỗi luồng cin",
-                  "badge": "C++ · Nhập liệu an toàn",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
@@ -3123,16 +2870,7 @@
               "title": "📝 Summary — Tóm Tắt",
               "contentMd": "- `cin.fail()` trả về `true` khi dữ liệu nhập vào không khớp với kiểu của biến (ví dụ nhập chữ vào biến `int`).\n- Bộ đôi bắt buộc khi xử lý lỗi nhập liệu: `cin.clear()` để xóa cờ lỗi, theo sau bởi `cin.ignore(1000, '\\n')` để dọn sạch dòng sai trong bộ đệm.\n- Kết hợp `while (cin.fail() && !cin.eof())` giúp yêu cầu nhập lại an toàn mà không bị treo khi hết dữ liệu.\n- Có thể ghép thêm điều kiện phạm vi (như `tuoi <= 0 || tuoi > 150`) để chặn cả số hợp lệ về kiểu nhưng vô nghĩa về thực tế.\n- ➡️ **Bài tiếp theo — Bài 1: Toán Tử Số Học (+, -, *, /, %)**: Hoàn tất Chương 3 về nhập xuất, em sẽ bước sang Chương 4 để học đầy đủ các phép toán tính toán và chia lấy dư trong C++.",
               "stage": {
-                "mode": "viz",
-                "kind": "io_input",
-                "config": {
-                  "varName": "tuoi",
-                  "numVal": 16,
-                  "addVal": 1,
-                  "title": "Kiểm soát dữ liệu nhập vào biến đúng kiểu để tránh lỗi luồng cin",
-                  "badge": "C++ · Nhập liệu an toàn",
-                  "language": "cpp"
-                }
+                "mode": "none"
               },
               "keyPoints": [
                 "`cin.fail()` trả về `true` khi dữ liệu nhập vào không khớp với kiểu của biến (ví dụ nhập chữ vào biến `int`).",
@@ -3146,7 +2884,10 @@
               "type": "quiz_gate",
               "title": "🎯 Quiz — Kiểm Tra",
               "contentMd": "Bạn đã hiểu xử lý lỗi nhập liệu! Hãy làm bài kiểm tra:\n\n- 5 câu hỏi trắc nghiệm\n- Thời gian: không giới hạn\n- Được làm lại nhiều lần\n\nĐạt **80% trở lên** để mở khóa Chương 4!",
-              "quizSlug": "cpp-co-ban/chuong-03-nhap-xuat-du-lieu/bai-04-xu-ly-loi-nhap-lieu"
+              "quizSlug": "cpp-co-ban/chuong-03-nhap-xuat-du-lieu/bai-04-xu-ly-loi-nhap-lieu",
+              "stage": {
+                "mode": "none"
+              }
             }
           ],
           "exercises": {
@@ -3305,16 +3046,7 @@
               "title": "🎯 Hook — Chia Bánh Mà Không Chia Hết",
               "contentMd": "> 📌 **Nhắc lại bài trước:** Ở **Chương 3 — Bài 4: Xử Lý Lỗi Nhập Liệu**, em đã biết cách dùng `cin` đọc dữ liệu an toàn và xử lý khi người dùng nhập sai kiểu. Sang **Chương 4**, khi đã có dữ liệu đầu vào chuẩn xác, ta bắt đầu **tính toán và biến đổi** chúng bằng các toán tử C++!\n\nNhóm Linh có **7 cái bánh**, chia cho **3 bạn**. Mỗi bạn được mấy cái?\n\nLinh nhẩm nhanh: mỗi bạn **2 cái**, còn **thừa 1 cái** để lại.\n\nBây giờ Linh viết code:\n\n```\n7 / 3  →  2      (mỗi bạn được 2 cái)\n7 % 3  →  1      (thừa 1 cái)\n```\n\nHai phép tính, hai câu trả lời khác nhau — từ cùng một bài toán.\n\nC++ có **5 toán tử số học**: `+` `-` `*` `/` `%`. Bốn cái đầu em đã biết từ lớp 1. Nhưng `/` trong C++ có một cái bẫy làm hàng nghìn người mới học sai, và `%` là toán tử em chưa từng thấy trong sách toán.\n\nHôm nay ta mổ xẻ cả năm.",
               "stage": {
-                "mode": "viz",
-                "kind": "arithmetic_ops",
-                "config": {
-                  "mode": "divmod",
-                  "a": 17,
-                  "b": 5,
-                  "title": "Toán tử số học: chia nguyên (/) và chia lấy dư (%)",
-                  "badge": "C++ · Toán tử số học",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
@@ -3441,23 +3173,17 @@
                 "➡️ **Bài tiếp theo — Bài 2: Toán Tử Gán (=, +=, -=, *=, /=)**: Thay vì viết lặp lại `tien = tien + 20000`, ta sẽ học nhóm toán tử gán kết hợp ngắn gọn và tránh lỗi gõ ngược ký tự."
               ],
               "stage": {
-                "mode": "viz",
-                "kind": "arithmetic_ops",
-                "config": {
-                  "mode": "divmod",
-                  "a": 17,
-                  "b": 5,
-                  "title": "Toán tử số học: chia nguyên (/) và chia lấy dư (%)",
-                  "badge": "C++ · Toán tử số học",
-                  "language": "cpp"
-                }
+                "mode": "none"
               },
               "contentMd": "- Năm toán tử số học cơ bản: `+`, `-`, `*`, `/`, `%` (luôn viết rõ `*` khi nhân, ví dụ `3 * (a + b)`).\n- `int / int` thực hiện **chia nguyên** và cắt bỏ phần thập phân (`7 / 2 == 3`); để một toán hạng là số thực (`7 / 2.0`) để chia ra số thực (`3.5`).\n- `%` trả về **phần dư** của phép chia nguyên (chỉ dùng cho số nguyên) và rất hữu ích để đổi đơn vị hoặc kiểm tra chia hết (`n % 2 == 0`).\n- Luôn kiểm tra mẫu số khác `0` trước khi chia và dùng `long long` nếu tích có thể vượt `2 * 10^9`.\n- ➡️ **Bài tiếp theo — Bài 2: Toán Tử Gán (=, +=, -=, *=, /=)**: Thay vì viết lặp lại `tien = tien + 20000`, ta sẽ học nhóm toán tử gán kết hợp ngắn gọn và tránh lỗi gõ ngược ký tự."
             },
             {
               "type": "quiz_gate",
               "title": "🎯 Quiz — Kiểm Tra",
-              "contentMd": "Trước khi sang bài toán tử gán, tự trả lời bốn câu sau. Nếu có câu nào ngập ngừng, quay lại đọc lại nhịp tương ứng.\n\n1. `cout << 9 / 4;` in ra gì? Còn `cout << 9 / 4.0;`?\n2. `17 % 5` bằng bao nhiêu? Giải thích bằng phép chia có dư.\n3. Muốn kiểm tra `n` có chia hết cho 3 không, viết điều kiện thế nào?\n4. Vì sao `int tich = 100000 * 100000;` cho kết quả sai?\n\nTrả lời trơn cả bốn câu rồi làm bài kiểm tra — đạt **80% trở lên** để mở bài tiếp theo!"
+              "contentMd": "Trước khi sang bài toán tử gán, tự trả lời bốn câu sau. Nếu có câu nào ngập ngừng, quay lại đọc lại nhịp tương ứng.\n\n1. `cout << 9 / 4;` in ra gì? Còn `cout << 9 / 4.0;`?\n2. `17 % 5` bằng bao nhiêu? Giải thích bằng phép chia có dư.\n3. Muốn kiểm tra `n` có chia hết cho 3 không, viết điều kiện thế nào?\n4. Vì sao `int tich = 100000 * 100000;` cho kết quả sai?\n\nTrả lời trơn cả bốn câu rồi làm bài kiểm tra — đạt **80% trở lên** để mở bài tiếp theo!",
+              "stage": {
+                "mode": "none"
+              }
             }
           ],
           "exercises": {
@@ -3602,18 +3328,7 @@
               "title": "🎯 Hook — Nam Ghi Sổ Tiết Kiệm",
               "contentMd": "> 📌 **Nhắc lại bài trước:** Ở **Bài 1: Toán Tử Số Học (+, -, *, /, %)**, ta đã biết cách dùng 5 phép tính cơ bản và phân biệt chia nguyên với chia thực. Hôm nay ta học cách viết gọn các phép cập nhật chính biến đó bằng **toán tử gán kết hợp**.\n\nNam để dành tiền tiêu vặt mỗi tuần. Cậu viết code theo dõi số dư:\n\n```\ntien = tien + 20000;   // Tuan 1: duoc cho\ntien = tien + 20000;   // Tuan 2: duoc cho\ntien = tien + 15000;   // Tuan 3: duoc cho\ntien = tien - 30000;   // Tuan 4: mua truyen\n```\n\nBốn dòng, dòng nào cũng lặp lại `tien = tien ...`. Nam nhìn code mà rối mắt, và mỗi lần gõ lại tên biến `tien` là một lần có thể gõ sai.\n\nC++ có cách viết gọn hơn — toán tử **gán kết hợp** (compound assignment). Bốn dòng trên viết lại chỉ còn:\n\n```\ntien += 20000;\ntien += 20000;\ntien += 15000;\ntien -= 30000;\n```\n\nNgắn hơn một nửa, và không còn chỗ để gõ sai tên biến hai lần trên một dòng.",
               "stage": {
-                "mode": "viz",
-                "kind": "vars_memory",
-                "config": {
-                  "mode": "assign",
-                  "varName": "x",
-                  "initVal": 10,
-                  "delta1": 6,
-                  "delta2": -4,
-                  "title": "Toán tử gán rút gọn (+=, -=) cập nhật trực tiếp ô nhớ",
-                  "badge": "C++ · Toán tử gán",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
@@ -3743,25 +3458,17 @@
                 "➡️ **Bài tiếp theo — Bài 3: Toán Tử So Sánh (==, !=, <, >, <=, >=)**: Sau khi biết tính toán và cập nhật giá trị biến, ta sẽ học cách đặt câu hỏi so sánh để máy tính trả lời Đúng/Sai."
               ],
               "stage": {
-                "mode": "viz",
-                "kind": "vars_memory",
-                "config": {
-                  "mode": "assign",
-                  "varName": "x",
-                  "initVal": 10,
-                  "delta1": 6,
-                  "delta2": -4,
-                  "title": "Toán tử gán rút gọn (+=, -=) cập nhật trực tiếp ô nhớ",
-                  "badge": "C++ · Toán tử gán",
-                  "language": "cpp"
-                }
+                "mode": "none"
               },
               "contentMd": "- Năm toán tử gán kết hợp `+=`, `-=`, `*=`, `/=`, `%=` viết gọn cho `x = x op y` và luôn dùng giá trị **hiện tại** của biến.\n- Luôn đặt dấu phép tính **trước** dấu `=` (`+=` đúng); viết ngược `=+` hoặc `=-` vẫn biên dịch nhưng biến bị gán đè thành `+y` hoặc `-y`.\n- `x -= y` là `x = x - y` (không phải `y - x`), và `*=`/`/=` trên biến `int` vẫn cắt bỏ phần thập phân.\n- Luôn kiểm tra mẫu số khác `0` trước khi dùng `/=` hoặc `%=`.\n- ➡️ **Bài tiếp theo — Bài 3: Toán Tử So Sánh (==, !=, <, >, <=, >=)**: Sau khi biết tính toán và cập nhật giá trị biến, ta sẽ học cách đặt câu hỏi so sánh để máy tính trả lời Đúng/Sai."
             },
             {
               "type": "quiz_gate",
               "title": "🎯 Quiz — Kiểm Tra",
-              "contentMd": "Trước khi sang bài toán tử so sánh, tự trả lời bốn câu sau.\n\n1. `x += 5` tương đương với biểu thức nào viết đầy đủ?\n2. Vì sao `x =+ 5;` là một lỗi nguy hiểm hơn lỗi biên dịch thông thường?\n3. Nếu `x = 10, y = 4`, thì `x -= y` cho ra bao nhiêu?\n4. `int x = 5; x *= 1.5;` in ra bao nhiêu? Vì sao không phải `7.5`?\n\nTrả lời trơn cả bốn câu thì làm bài kiểm tra để mở bài tiếp theo.\n\nĐạt **80% trở lên** để mở khóa bài tiếp theo!"
+              "contentMd": "Trước khi sang bài toán tử so sánh, tự trả lời bốn câu sau.\n\n1. `x += 5` tương đương với biểu thức nào viết đầy đủ?\n2. Vì sao `x =+ 5;` là một lỗi nguy hiểm hơn lỗi biên dịch thông thường?\n3. Nếu `x = 10, y = 4`, thì `x -= y` cho ra bao nhiêu?\n4. `int x = 5; x *= 1.5;` in ra bao nhiêu? Vì sao không phải `7.5`?\n\nTrả lời trơn cả bốn câu thì làm bài kiểm tra để mở bài tiếp theo.\n\nĐạt **80% trở lên** để mở khóa bài tiếp theo!",
+              "stage": {
+                "mode": "none"
+              }
             }
           ],
           "exercises": {
@@ -3906,16 +3613,7 @@
               "title": "🎯 Hook — Đậu Hay Rớt, Sao Chỉ Ra Số 1?",
               "contentMd": "> 📌 **Nhắc lại bài trước:** Ở **Bài 2: Toán Tử Gán (=, +=, -=, *=, /=)**, em đã biết dấu `=` dùng để **đặt giá trị mới** cho biến. Hôm nay ta học `==` (hai dấu bằng) cùng 5 toán tử so sánh khác — những công cụ giúp máy tính trả lời câu hỏi Đúng hay Sai.\n\nLinh vừa thi xong, được `7` điểm. Điểm chuẩn đậu là `5`. Linh tự hỏi \"mình đậu chưa?\" và thử gõ:\n\n```\ncout << (7 >= 5);\n```\n\nMàn hình hiện ra: `1`.\n\nKhông phải chữ \"đậu\", không phải \"có\" — chỉ một con số `1` trơ trọi. Linh đổi điểm thành `3`, chạy lại, lần này ra `0`.\n\nC++ không trả lời bằng chữ. Nó trả lời bằng **đúng (`1`) hoặc sai (`0`)** — kết quả của một **phép so sánh**. Hôm nay ta học 6 toán tử so sánh, và cách đọc đúng con số `1`/`0` đó.",
               "stage": {
-                "mode": "viz",
-                "kind": "compare_logic",
-                "config": {
-                  "x": 7,
-                  "low": 5,
-                  "high": 10,
-                  "title": "Toán tử so sánh trả về đúng/sai để điều khiển rẽ nhánh",
-                  "badge": "C++ · So sánh",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
@@ -4029,23 +3727,17 @@
                 "➡️ **Bài tiếp theo — Bài 4: Toán Tử Logic (&&, ||, !)**: Khi một phép so sánh chưa đủ (ví dụ vừa phải đủ điểm vừa không vi phạm), ta sẽ học cách ghép nhiều điều kiện bằng `&&`, `||` và `!`."
               ],
               "stage": {
-                "mode": "viz",
-                "kind": "compare_logic",
-                "config": {
-                  "x": 7,
-                  "low": 5,
-                  "high": 10,
-                  "title": "Toán tử so sánh trả về đúng/sai để điều khiển rẽ nhánh",
-                  "badge": "C++ · So sánh",
-                  "language": "cpp"
-                }
+                "mode": "none"
               },
               "contentMd": "- Sáu toán tử so sánh `==`, `!=`, `<`, `>`, `<=`, `>=` luôn trả về kiểu `bool` (`1`/`0`, hoặc `true`/`false` khi dùng `boolalpha`).\n- `==` là **so sánh bằng**, còn `=` là **gán** — nhầm `if (x = 5)` sẽ ghi đè `x` và làm điều kiện luôn đúng.\n- `<=` và `>=` bao gồm cả trường hợp bằng nhau (`5 <= 5` là `true`), còn `<` và `>` thì không.\n- Không so sánh bằng trực tiếp số thực bằng `==` (nên dùng `fabs(a - b) < 1e-9`), và không dùng `==` với mảng ký tự `char[]`.\n- ➡️ **Bài tiếp theo — Bài 4: Toán Tử Logic (&&, ||, !)**: Khi một phép so sánh chưa đủ (ví dụ vừa phải đủ điểm vừa không vi phạm), ta sẽ học cách ghép nhiều điều kiện bằng `&&`, `||` và `!`."
             },
             {
               "type": "quiz_gate",
               "title": "🎯 Quiz — Kiểm Tra",
-              "contentMd": "Trước khi sang bài toán tử logic, tự trả lời bốn câu sau.\n\n1. `cout << (5 == 5.0);` in ra gì?\n2. Vì sao `if (x = 10)` luôn đúng, dù `x` trước đó là bao nhiêu?\n3. `7 <= 7` cho kết quả `true` hay `false`? Giải thích.\n4. Muốn so sánh hai số thực gần bằng nhau, tại sao không nên dùng `==` trực tiếp?\n\nTrả lời trơn cả bốn câu thì làm bài kiểm tra để mở bài tiếp theo.\n\nĐạt **80% trở lên** để mở khóa bài tiếp theo!"
+              "contentMd": "Trước khi sang bài toán tử logic, tự trả lời bốn câu sau.\n\n1. `cout << (5 == 5.0);` in ra gì?\n2. Vì sao `if (x = 10)` luôn đúng, dù `x` trước đó là bao nhiêu?\n3. `7 <= 7` cho kết quả `true` hay `false`? Giải thích.\n4. Muốn so sánh hai số thực gần bằng nhau, tại sao không nên dùng `==` trực tiếp?\n\nTrả lời trơn cả bốn câu thì làm bài kiểm tra để mở bài tiếp theo.\n\nĐạt **80% trở lên** để mở khóa bài tiếp theo!",
+              "stage": {
+                "mode": "none"
+              }
             }
           ],
           "exercises": {
@@ -4190,16 +3882,7 @@
               "title": "🎯 Hook — Được Đi Chơi Khi Nào?",
               "contentMd": "> 📌 **Nhắc lại bài trước:** Ở **Bài 3: Toán Tử So Sánh**, ta đã tạo được từng câu hỏi Đúng/Sai đơn lẻ (như `diem >= 5`). Nhưng đời thực thường đòi hỏi ghép nhiều điều kiện cùng lúc — đó là việc của 3 toán tử logic `&&`, `||`, `!` hôm nay.\n\nMẹ Nam ra điều kiện: \"Con được đi chơi **nếu** làm xong bài tập **và** dọn xong phòng.\"\n\nNam mã hóa điều kiện của mẹ:\n\n```\nxong_bai_tap = true;\nxong_don_phong = false;\n\n// Được đi chơi khi CẢ HAI đều xong\n```\n\nNam thử viết `if (xong_bai_tap + xong_don_phong)` — cộng hai giá trị `true`/`false` lại. Chạy thử: vẫn cho phép đi chơi, dù phòng chưa dọn! Vì `true + false = 1`, và `1` khác `0` nên `if` vẫn đúng.\n\nCộng không phải là cách để nói \"cả hai điều kiện đều đúng\". C++ có toán tử riêng cho việc này — `&&`, `||`, `!` — hôm nay ta học cách dùng đúng.",
               "stage": {
-                "mode": "viz",
-                "kind": "compare_logic",
-                "config": {
-                  "x": 12,
-                  "low": 5,
-                  "high": 10,
-                  "title": "Kết hợp điều kiện logic (&&, ||, !) — ví dụ giá trị ngoài khoảng",
-                  "badge": "C++ · Logic",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
@@ -4328,23 +4011,17 @@
                 "➡️ **Bài tiếp theo — Bài 5: Thứ Tự Ưu Tiên Toán Tử**: Khi một dòng code trộn lẫn số học, so sánh và logic, C++ quyết định tính cái nào trước — ta sẽ hệ thống hóa toàn bộ bảng thứ tự ưu tiên ở bài cuối chương."
               ],
               "stage": {
-                "mode": "viz",
-                "kind": "compare_logic",
-                "config": {
-                  "x": 12,
-                  "low": 5,
-                  "high": 10,
-                  "title": "Kết hợp điều kiện logic (&&, ||, !) — ví dụ giá trị ngoài khoảng",
-                  "badge": "C++ · Logic",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
               "type": "quiz_gate",
               "title": "🎯 Quiz — Kiểm Tra",
               "contentMd": "Trước khi sang bài thứ tự ưu tiên, tự trả lời bốn câu sau. Nếu có câu nào ngập ngừng, quay lại đọc nhịp tương ứng.\n\n1. `true && false` và `true || false` cho kết quả gì? `cout` in ra con số nào?\n2. Vì sao `if (n != 0 && 100 / n > 5)` an toàn, còn đảo hai vế lại crash?\n3. Muốn kiểm tra `x` nằm trong khoảng 1 đến 10, viết điều kiện thế nào? Vì sao không viết `1 < x < 10`?\n4. `a || b && c` được C++ hiểu là gì? Muốn nhóm khác đi thì làm sao?\n\nTrả lời trơn cả bốn câu rồi làm bài kiểm tra — đạt **80% trở lên** để mở bài tiếp theo!",
-              "quizSlug": "cpp-co-ban-chuong-04-bai-04"
+              "quizSlug": "cpp-co-ban-chuong-04-bai-04",
+              "stage": {
+                "mode": "none"
+              }
             }
           ],
           "exercises": {
@@ -4494,17 +4171,7 @@
               "title": "🎯 Hook — Tính Sai Vì Thứ Tự",
               "contentMd": "> 📌 **Nhắc lại bài trước:** Ở **Bài 4: Toán Tử Logic (&&, ||, !)**, ta đã thấy `a || b && c` bị hiểu thành `a || (b && c)` vì `&&` có bậc cao hơn `||`. Hôm nay ta tổng hợp **toàn bộ bảng thứ tự ưu tiên** của C++ để không bao giờ bị máy tính \"hiểu nhầm\".\n\nLinh nộp bài kiểm tra tính tiền tạp hóa:\n\n```cpp\nint tien = 2 + 3 * 4;\n```\n\nLinh bấm máy tính từ trái sang phải: \"2 + 3 = 5, nhân 4 = 20!\" — nhưng chương trình in ra **14**. Máy tính sai hay Linh sai?\n\nThật ra không ai sai cả: C++ không tính từ trái sang phải. Nó có **thứ tự ưu tiên** riêng — giống luật giao thông: nhân chia được quyền đi trước, cộng trừ đi sau.\n\n**Hôm nay em sẽ học:**\n- Thứ tự ưu tiên của các toán tử (từ cao đến thấp)\n- Vì sao ngoặc `()` là \"vua\" — luôn được tính trước\n- Cách đọc biểu thức dài mà không đoán bừa\n\nNắm được bài này, em sẽ **không bao giờ bị máy tính \"lừa\"** vì ra kết quả khác mình tính tay nữa!",
               "stage": {
-                "mode": "viz",
-                "kind": "arithmetic_ops",
-                "config": {
-                  "mode": "precedence",
-                  "x": 2,
-                  "y": 3,
-                  "z": 4,
-                  "title": "Thứ tự ưu tiên toán tử: Nhân (*) chạy trước Cộng (+)",
-                  "badge": "C++ · Ưu tiên toán tử",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
@@ -4620,24 +4287,17 @@
                 "➡️ **Bài tiếp theo — Bài 1: Câu Lệnh IF**: Kết thúc Chương 4 về toán tử, sang Chương 5 ta dùng các điều kiện vừa học để giúp chương trình biết **tự ra quyết định** với câu lệnh `if`."
               ],
               "stage": {
-                "mode": "viz",
-                "kind": "arithmetic_ops",
-                "config": {
-                  "mode": "precedence",
-                  "x": 2,
-                  "y": 3,
-                  "z": 4,
-                  "title": "Thứ tự ưu tiên toán tử: Nhân (*) chạy trước Cộng (+)",
-                  "badge": "C++ · Ưu tiên toán tử",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
               "type": "quiz_gate",
               "title": "🎯 Quiz — Kiểm Tra",
               "contentMd": "Em đã nắm luật ưu tiên — giờ là lúc kiểm tra! Bài kiểm tra xoay quanh:\n\n- Thứ tự ưu tiên giữa `*`, `+`, so sánh và gán\n- Tác dụng của ngoặc `()` trong biểu thức\n- Đọc và dự đoán kết quả biểu thức dài\n\nTrước khi bắt đầu, tự trả lời nhanh: **`2 + 3 * 4 % 3` bằng bao nhiêu?** Gợi ý: `*` và `%` cùng bậc, tính trước: `3 * 4 = 12`, rồi `12 % 3 = 0`, cuối cùng `2 + 0 = 2`. Trả lời đúng → em sẵn sàng vào quiz!\n\nĐạt **80% trở lên** để mở khóa bài tiếp theo!",
-              "quizSlug": "cpp-co-ban-chuong-04-bai-05"
+              "quizSlug": "cpp-co-ban-chuong-04-bai-05",
+              "stage": {
+                "mode": "none"
+              }
             }
           ],
           "exercises": {
@@ -4795,21 +4455,7 @@
               "title": "🎯 Hook — Khi Nào Máy Tính Cần Ra Quyết Định?",
               "contentMd": "> 📌 **Nhắc lại bài trước:** Ở **Chương 4 — Bài 5: Thứ Tự Ưu Tiên Toán Tử**, ta đã biết cách viết các biểu thức điều kiện Đúng/Sai chuẩn xác (kết hợp số học, so sánh và logic). Sang **Chương 5**, ta đặt những điều kiện đó vào câu lệnh **`if`** để chương trình biết tự ra quyết định!\n\nLinh chuẩn bị đi học. Trời có thể mưa, cũng có thể không. Con người nhìn ra cửa sổ rồi tự quyết định: **nếu mưa thì mang áo mưa**.\n\nMáy tính không tự đoán được bối cảnh. Ta phải đưa cho nó một quy tắc rõ ràng:\n\n> **Nếu** một điều kiện đúng, **thì** thực hiện một việc.\n\nTrong C++, quy tắc đó là câu lệnh `if`. Nó xuất hiện ở khắp nơi: chỉ cho học sinh đủ điểm đỗ xem kết quả, chỉ giảm giá khi hóa đơn đạt mức tối thiểu, hoặc chỉ cảnh báo khi nhiệt độ quá cao.\n\nĐiểm quan trọng: `if` không tạo ra nhiều con đường ngang nhau. Nó chỉ trả lời một câu hỏi **Có/Không**. Nếu câu trả lời là Không, khối lệnh của `if` bị bỏ qua và chương trình tiếp tục chạy ở dòng sau.",
               "stage": {
-                "mode": "viz",
-                "kind": "loop_for_filter",
-                "config": {
-                  "mode": "count_gt",
-                  "array": [
-                    3,
-                    8,
-                    4,
-                    9
-                  ],
-                  "threshold": 5,
-                  "title": "Câu lệnh if: khối cảnh sát chỉ cho giá trị Đúng đi vào Output",
-                  "badge": "C++ · Câu lệnh IF",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
@@ -4930,28 +4576,17 @@
                 "➡️ **Bài tiếp theo — Bài 2: IF-ELSE**: Khi điều kiện sai mà ta vẫn cần thực hiện một hành động thay thế (như báo \"Chưa đạt\"), ta sẽ kết hợp thêm nhánh `else`."
               ],
               "stage": {
-                "mode": "viz",
-                "kind": "loop_for_filter",
-                "config": {
-                  "mode": "count_gt",
-                  "array": [
-                    3,
-                    8,
-                    4,
-                    9
-                  ],
-                  "threshold": 5,
-                  "title": "Câu lệnh if: khối cảnh sát chỉ cho giá trị Đúng đi vào Output",
-                  "badge": "C++ · Câu lệnh IF",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
               "type": "quiz_gate",
               "title": "🎯 Quiz — Kiểm Tra",
               "contentMd": "Trước khi làm quiz, tự trả lời: (1) `if` làm gì khi điều kiện sai? (2) `x = 5` và `x == 5` khác nhau thế nào? (3) vì sao cần `{}` khi trong if có hai dòng? Nếu trả lời được bằng ví dụ, em sẵn sàng sang `if-else`.\n\nĐạt **80% trở lên** để mở khóa bài tiếp theo!",
-              "quizSlug": "cpp-co-ban-chuong-05-bai-01"
+              "quizSlug": "cpp-co-ban-chuong-05-bai-01",
+              "stage": {
+                "mode": "none"
+              }
             }
           ],
           "exercises": {
@@ -5101,15 +4736,7 @@
               "title": "🎯 Hook — Khi Không Làm A Thì Phải Làm Gì?",
               "contentMd": "> 📌 **Nhắc lại bài trước:** Ở **Bài 1: Câu Lệnh IF**, ta đã học cách để chương trình làm một việc khi điều kiện đúng và im lặng bỏ qua khi sai. Hôm nay ta bổ sung nhánh **`else`** để bảo đảm dù đúng hay sai, chương trình luôn chọn đúng một trong hai con đường.\n\nỞ bài trước, `if` chỉ cho chương trình biết: *nếu điều kiện đúng thì làm việc A*. Nhưng có những tình huống không thể chỉ im lặng khi điều kiện sai.\n\nVí dụ một hệ thống kiểm tra điểm: nếu điểm từ 5 trở lên thì báo **Đạt**; còn thấp hơn 5 thì học sinh cần biết mình **Chưa đạt**. Hai thông báo này loại trừ nhau — chỉ một thông báo được xuất hiện.\n\nĐó là lúc cần `if-else`. Nó không hỏi máy tính làm thêm nhiều việc; nó ép chương trình chọn **chính xác một trong hai con đường**:\n\n- Điều kiện đúng → chạy nhánh `if`.\n- Điều kiện sai → chạy nhánh `else`.\n\nVì vậy `else` đặc biệt hữu ích khi mọi dữ liệu đầu vào đều cần một phản hồi rõ ràng: số chẵn/số lẻ, mật khẩu đúng/sai, còn hàng/hết hàng.",
               "stage": {
-                "mode": "viz",
-                "kind": "branch_if",
-                "config": {
-                  "mode": "elif",
-                  "score": 4,
-                  "title": "IF-ELSE: Khi điều kiện Sai, luồng tự động đi vào nhánh else",
-                  "badge": "C++ · IF-ELSE",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
@@ -5225,22 +4852,17 @@
                 "➡️ **Bài tiếp theo — Bài 3: ELSE-IF**: Khi bài toán không chỉ có 2 lựa chọn (như xếp loại Giỏi, Khá, Đạt, Chưa đạt), ta sẽ nối nhiều điều kiện thành chuỗi `else if`."
               ],
               "stage": {
-                "mode": "viz",
-                "kind": "branch_if",
-                "config": {
-                  "mode": "elif",
-                  "score": 4,
-                  "title": "IF-ELSE: Khi điều kiện Sai, luồng tự động đi vào nhánh else",
-                  "badge": "C++ · IF-ELSE",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
               "type": "quiz_gate",
               "title": "🎯 Quiz — Kiểm Tra",
               "contentMd": "Tự kiểm tra trước quiz: Khi `if` sai, nhánh nào chạy? Vì sao hai if độc lập không diễn đạt rõ ý định như if-else? Dấu `;` sau if gây hậu quả gì? Nếu em trace được câu trả lời với một giá trị cụ thể, em đã sẵn sàng làm quiz.\n\nĐạt **80% trở lên** để mở khóa bài tiếp theo!",
-              "quizSlug": "cpp-co-ban-chuong-05-bai-02"
+              "quizSlug": "cpp-co-ban-chuong-05-bai-02",
+              "stage": {
+                "mode": "none"
+              }
             }
           ],
           "exercises": {
@@ -5384,15 +5006,7 @@
               "title": "🎯 Hook — Khi Hai Lựa Chọn Vẫn Chưa Đủ",
               "contentMd": "> 📌 **Nhắc lại bài trước:** Ở **Bài 2: IF-ELSE**, ta đã biết cách rẽ thành đúng **2** con đường. Nhưng khi cần chia 3, 4 hay 5 mức phân loại (như Xuất sắc, Khá, Đạt, Chưa đạt), ta nối tiếp các điều kiện thành một hàng câu hỏi bằng **`else if`**.\n\nMột bài kiểm tra không chỉ có Đạt/Chưa đạt. Điểm 9 có thể là Xuất sắc, điểm 7 là Khá, điểm 5 là Đạt, còn dưới 5 là Cần cố gắng.\n\nNếu dùng nhiều cặp `if-else` rời rạc, code nhanh chóng lặp lại và khó biết nhánh nào thực sự được chọn. C++ cung cấp `else if` để tạo thành một **hàng câu hỏi có thứ tự**:\n\n> Nếu trường hợp 1 không đúng, kiểm tra trường hợp 2. Nếu trường hợp 2 cũng không đúng, tiếp tục xuống dưới.\n\nĐiều quan trọng nhất là chương trình **dừng ngay ở điều kiện đầu tiên đúng**. Vì thế thứ tự viết điều kiện không chỉ là thẩm mỹ; nó quyết định đáp án. Một điều kiện quá rộng đặt ở trên có thể \"chặn\" mọi nhánh chính xác hơn ở dưới.",
               "stage": {
-                "mode": "viz",
-                "kind": "branch_if",
-                "config": {
-                  "mode": "elif",
-                  "score": 7,
-                  "title": "Chuỗi ELSE-IF: Xét từng điều kiện lần lượt từ trên xuống",
-                  "badge": "C++ · ELSE-IF",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
@@ -5509,22 +5123,17 @@
                 "➡️ **Bài tiếp theo — Bài 4: IF Lồng Nhau**: Đôi khi một bài toán giống như đi qua nhiều cánh cổng nối tiếp (qua cổng 1 mới xét cổng 2) — ta sẽ học cách lồng `if` và phân biệt khi nào nên dùng `&&`."
               ],
               "stage": {
-                "mode": "viz",
-                "kind": "branch_if",
-                "config": {
-                  "mode": "elif",
-                  "score": 7,
-                  "title": "Chuỗi ELSE-IF: Xét từng điều kiện lần lượt từ trên xuống",
-                  "badge": "C++ · ELSE-IF",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
               "type": "quiz_gate",
               "title": "🎯 Quiz — Kiểm Tra",
               "contentMd": "Trước quiz, hãy trả lời: Vì sao điều kiện rộng phải đặt sau? Với `diem = 8`, chuỗi điều kiện dừng ở đâu? Khi nào `else` cuối chạy? Nếu trace được ba câu này bằng ví dụ, em đã sẵn sàng kiểm tra.\n\nĐạt **80% trở lên** để mở khóa bài tiếp theo!",
-              "quizSlug": "cpp-co-ban-chuong-05-bai-03"
+              "quizSlug": "cpp-co-ban-chuong-05-bai-03",
+              "stage": {
+                "mode": "none"
+              }
             }
           ],
           "exercises": {
@@ -5672,16 +5281,7 @@
               "title": "🎯 Hook — Một Cánh Cổng, Hai Lớp Kiểm Tra",
               "contentMd": "> 📌 **Nhắc lại bài trước:** Ở **Bài 3: ELSE-IF**, ta đã xếp các điều kiện ngang hàng từ trên xuống dưới. Nhưng nhiều quy trình thực tế giống như qua nhiều cánh cổng nối tiếp — chỉ khi qua cổng 1 mới xét tiếp cổng 2 — đó là lúc dùng **IF lồng nhau**.\n\nĐể vào một khu trò chơi, Nam phải qua hai cổng: đầu tiên là có vé hay không; sau đó mới kiểm tra chiều cao có đủ 140 cm không. Không có vé thì chẳng cần đo chiều cao nữa.\n\nNhiều bài toán trong chương trình cũng có thứ tự như vậy: chỉ kiểm tra điều kiện B khi điều kiện A đã đạt. Ví dụ:\n\n- Chỉ xét điểm rèn luyện nếu học sinh đã đủ điểm học tập.\n- Chỉ đọc dữ liệu từ file nếu file mở thành công.\n- Chỉ cho đổi mật khẩu nếu tài khoản đã đăng nhập.\n\n`if` lồng nhau cho phép biểu diễn từng lớp cổng rõ ràng. Nó không phải lúc nào cũng là cách ngắn nhất, nhưng là cách rất trực quan khi bước sau **phụ thuộc** vào việc bước trước thành công.",
               "stage": {
-                "mode": "viz",
-                "kind": "compare_logic",
-                "config": {
-                  "x": 9,
-                  "low": 8,
-                  "high": 10,
-                  "title": "IF lồng nhau: Phải vượt qua cả 2 tầng điều kiện",
-                  "badge": "C++ · IF lồng nhau",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
@@ -5801,23 +5401,17 @@
                 "➡️ **Bài tiếp theo — Bài 1: Switch-Case**: Khép lại Chương 5 về `if`, sang Chương 6 ta học cấu trúc `switch-case` — công cụ rẽ nhánh gọn gàng như bảng chuyển hướng khi so sánh nhiều giá trị rời rạc."
               ],
               "stage": {
-                "mode": "viz",
-                "kind": "compare_logic",
-                "config": {
-                  "x": 9,
-                  "low": 8,
-                  "high": 10,
-                  "title": "IF lồng nhau: Phải vượt qua cả 2 tầng điều kiện",
-                  "badge": "C++ · IF lồng nhau",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
               "type": "quiz_gate",
               "title": "🎯 Quiz — Kiểm Tra",
               "contentMd": "Trước quiz, hãy tự trace ba trường hợp của một if lồng: điều kiện ngoài sai, ngoài đúng nhưng trong sai, và cả hai đúng. Sau đó trả lời: khi nào dùng `&&`, khi nào giữ if lồng? Nếu giải thích được bằng ví dụ dự thi, em đã sẵn sàng.\n\nĐạt **80% trở lên** để mở khóa bài tiếp theo!",
-              "quizSlug": "cpp-co-ban-chuong-05-bai-04"
+              "quizSlug": "cpp-co-ban-chuong-05-bai-04",
+              "stage": {
+                "mode": "none"
+              }
             }
           ],
           "exercises": {
@@ -5985,16 +5579,7 @@
               "title": "🎯 Hook — Menu Lựa Chọn",
               "contentMd": "> 📌 **Nhắc lại bài trước:** Ở **Chương 5 — Bài 4: IF Lồng Nhau**, ta đã khép lại chuỗi cấu trúc `if / else if / else`. Sang **Chương 6**, khi phải đối chiếu một biến nguyên hoặc ký tự với nhiều giá trị rời rạc (như menu 1, 2, 3...), ta có công cụ gọn gàng hơn là **`switch-case`**.\n\nĐiện thoại của Linh vừa tải một game. Mở game lên, màn hình hiện:\n\n> **1. Chơi** | **2. Cài đặt** | **3. Thoát**\n\nLinh nhấn `2`, game vào phần cài đặt. Nhấn `3`, game đóng lại. Làm sao chương trình biết số `2` phải dẫn đến \"Cài đặt\" chứ không phải \"Chơi\"?\n\nNếu dùng `if` chồng chồng:\n\n```cpp\nif (chon == 1) { ... }\nelse { if (chon == 2) { ... } }\n```\n\nvừa dài, vừa khó đọc khi có 10 lựa chọn. C++ có công cụ riêng cho tình huống này: **`switch`** — như một bảng chuyển hướng: nhìn số, rẽ đúng nhánh.\n\n**Hôm nay em sẽ học:**\n- Cú pháp `switch` + `case` + `break`\n- Khi nào `switch` gọn hơn cả một chuỗi `if`\n- Lỗi kinh điển \"quên `break`\" và cách tránh",
               "stage": {
-                "mode": "viz",
-                "kind": "branch_if",
-                "config": {
-                  "mode": "switch",
-                  "day": 2,
-                  "fallThrough": false,
-                  "title": "Switch-Case khớp trực tiếp nhãn case và thoát bằng break",
-                  "badge": "C++ · Switch-Case",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
@@ -6113,23 +5698,17 @@
                 "➡️ **Bài tiếp theo — Bài 2: Switch vs IF**: Khi nào nên chọn `switch`, khi nào bắt buộc phải dùng `if`? Ta sẽ đặt hai công cụ cạnh nhau để so sánh trực tiếp."
               ],
               "stage": {
-                "mode": "viz",
-                "kind": "branch_if",
-                "config": {
-                  "mode": "switch",
-                  "day": 2,
-                  "fallThrough": false,
-                  "title": "Switch-Case khớp trực tiếp nhãn case và thoát bằng break",
-                  "badge": "C++ · Switch-Case",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
               "type": "quiz_gate",
               "title": "🎯 Quiz — Kiểm Tra",
               "contentMd": "Em đã biết `switch` là bảng chuyển hướng — giờ kiểm tra xem đã vững chưa! Bài quiz gồm:\n\n- Cú pháp `switch` / `case` / `break` / `default`\n- Dự đoán output khi thay đổi giá trị\n- Nhận diện lỗi quên `break`\n\nTrước khi vào quiz, tự trả lời: **nếu `x = 2` và chỉ có `case 1` + `default`, chương trình in gì?** (Đáp án: `default` — vì `2` không khớp `case 1`.) Trả lời được → sẵn sàng vào quiz!\n\nĐạt **80% trở lên** để mở khóa bài tiếp theo!",
-              "quizSlug": "cpp-co-ban-chuong-06-bai-01"
+              "quizSlug": "cpp-co-ban-chuong-06-bai-01",
+              "stage": {
+                "mode": "none"
+              }
             }
           ],
           "exercises": {
@@ -6277,16 +5856,7 @@
               "title": "🎯 Hook — Chọn Công Cụ Đúng",
               "contentMd": "> 📌 **Nhắc lại bài trước:** Ở **Bài 1: Switch-Case**, ta đã thấy `switch` cực gọn cho menu số nguyên và ký tự. Nhưng liệu `switch` có thay thế được hoàn toàn `if` không? Hôm nay ta học quy tắc chọn đúng công cụ giữa **`switch`** và **`if`**.\n\nLinh cần cầm búa đóng đinh, nhưng tủ đồ của bố chỉ có một hộp dụng cụ. Mở ra: búa, tua vít, kềm — **mỗi dụng cụ một công việc**.\n\nLập trình cũng vậy: muốn chọn màu theo số → `switch` là tua vít (vừa khớp, vừa nhanh). Muốn xếp loại điểm theo khoảng → `if` là búa (đập được nhiều kiểu so sánh). Cầm nhầm dụng cụ không phải lỗi chạy sai — nhưng code của em sẽ dài dòng và khó đọc hơn cần thiết.\n\n**Hôm nay em sẽ học:**\n- Tiêu chí chọn `switch` vs `if` — nhìn một phát là quyết định được\n- Hai ví dụ đối chiếu cùng một bài toán\n- Những thứ `switch` **không làm được** mà `if` làm được",
               "stage": {
-                "mode": "viz",
-                "kind": "branch_if",
-                "config": {
-                  "mode": "switch",
-                  "day": 2,
-                  "fallThrough": false,
-                  "title": "So sánh Switch-Case (khớp giá trị rời rạc) với IF-ELSE",
-                  "badge": "C++ · Switch vs IF",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
@@ -6421,23 +5991,17 @@
                 "➡️ **Bài tiếp theo — Bài 3: Fall-Through**: Trong `switch`, khi thiếu `break`, luồng chạy sẽ rơi liên tiếp qua các `case` sau — ta sẽ học cách tránh lỗi này và cách tận dụng nó **có chủ đích** để gom nhóm các `case`."
               ],
               "stage": {
-                "mode": "viz",
-                "kind": "branch_if",
-                "config": {
-                  "mode": "switch",
-                  "day": 2,
-                  "fallThrough": false,
-                  "title": "So sánh Switch-Case (khớp giá trị rời rạc) với IF-ELSE",
-                  "badge": "C++ · Switch vs IF",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
               "type": "quiz_gate",
               "title": "🎯 Quiz — Kiểm Tra",
               "contentMd": "Em đã có tiêu chí chọn công cụ — giờ kiểm tra khả năng phân biệt! Quiz xoay quanh:\n\n- Nhận diện tình huống nên dùng `switch` hay `if`\n- Những giới hạn của `switch` (float, string, khoảng)\n- Đọc `if-else` để dự đoán output\n\nTrước khi vào quiz, tự trả lời: **xếp loại \"Giỏi nếu điểm ≥ 8\" — dùng switch hay if?** (Đáp án: `if`, vì đó là so sánh khoảng `>=`.) Trả lời được → sẵn sàng!\n\nĐạt **80% trở lên** để mở khóa bài tiếp theo!",
-              "quizSlug": "cpp-co-ban-chuong-06-bai-02"
+              "quizSlug": "cpp-co-ban-chuong-06-bai-02",
+              "stage": {
+                "mode": "none"
+              }
             }
           ],
           "exercises": {
@@ -6586,16 +6150,7 @@
               "title": "🎯 Hook — Hiệu Ứng Domino",
               "contentMd": "> 📌 **Nhắc lại bài trước:** Ở **Bài 2: Switch vs IF**, ta đã biết khi nào nên chọn `switch` và khi nào dùng `if`. Hôm nay ta tìm hiểu cơ chế đặc biệt bên trong `switch` mang tên **fall-through** — thứ vừa là cái bẫy khi quên `break`, vừa là mẹo cực hay để gộp nhiều `case` chung một hành động.\n\nXếp hàng domino: đẩy quân đầu tiên, cả hàng đổ theo. Trong `switch`, thiếu `break;` cũng y như vậy — C++ **tràn xuống** chạy luôn các `case` bên dưới dù giá trị không khớp.\n\nLinh từng viết:\n\n```cpp\ncase 1: cout << \"Choi\";\ncase 2: cout << \"Cai dat\";\n```\n\nNhấn `1` → màn hình in cả \"Choi\" **và** \"Cai dat\". Linh tưởng máy hỏng, thật ra là quên `break;`.\n\nNhưng domino đổ không phải lúc nào cũng xấu! **Nếu biết cách điều khiển**, fall-through giúp gộp nhiều case vào chung một việc — rất hay dùng trong đời thực.\n\n**Hôm nay em sẽ học:**\n- Fall-through là gì và vì sao nó xảy ra\n- **Tận dụng** fall-through để nhóm case (có chủ đích)\n- Phân biệt \"bug quên break\" với \"fall-through cố ý\"",
               "stage": {
-                "mode": "viz",
-                "kind": "branch_if",
-                "config": {
-                  "mode": "switch",
-                  "day": 2,
-                  "fallThrough": true,
-                  "title": "Hiệu ứng Fall-Through: Thiếu break làm chạy trôi xuống case kế tiếp",
-                  "badge": "C++ · Fall-Through",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
@@ -6715,23 +6270,17 @@
                 "➡️ **Bài tiếp theo — Bài 1: Vòng Lặp While**: Khép lại Chương 6 về rẽ nhánh, sang Chương 7 ta bước vào cấu trúc **vòng lặp** — giúp máy tính tự động lặp lại công việc hàng trăm, hàng nghìn lần chỉ trong vài dòng code."
               ],
               "stage": {
-                "mode": "viz",
-                "kind": "branch_if",
-                "config": {
-                  "mode": "switch",
-                  "day": 2,
-                  "fallThrough": true,
-                  "title": "Hiệu ứng Fall-Through: Thiếu break làm chạy trôi xuống case kế tiếp",
-                  "badge": "C++ · Fall-Through",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
               "type": "quiz_gate",
               "title": "🎯 Quiz — Kiểm Tra",
               "contentMd": "Fall-through vừa là bug, vừa là công cụ — giờ kiểm tra xem em phân biệt được chưa! Quiz gồm:\n\n- Dự đoán output khi thiếu `break`\n- Nhận diện fall-through có chủ đích vs vô ý\n- Cách nhóm case đúng cú pháp\n\nTrước khi vào quiz, tự trả lời: **viết `case 'a':` `case 'e':` liên tiếp (không code giữa) — là bug hay chủ đích?** (Đáp án: chủ đích — gộp hai ký tự vào chung một việc.) Trả lời được → sẵn sàng!\n\nĐạt **80% trở lên** để mở khóa bài tiếp theo!",
-              "quizSlug": "cpp-co-ban-chuong-06-bai-03"
+              "quizSlug": "cpp-co-ban-chuong-06-bai-03",
+              "stage": {
+                "mode": "none"
+              }
             }
           ],
           "exercises": {
@@ -6899,15 +6448,7 @@
               "title": "🎯 Hook — Lặp Đi Lặp Lại",
               "contentMd": "> 📌 **Nhắc lại bài trước:** Ở Chương 6 (*Bài 3: Fall-Through*), em đã dùng `switch-case` và `break` để điều khiển chương trình rẽ nhánh **một lần**. Sang Chương 7, thay vì chỉ chạy một lần rồi dừng, em sẽ học cách bảo máy tự lặp lại một khối lệnh nhiều lần với vòng lặp `while`.\n\nLinh cần in danh sách số từ 1 đến 100 cho bài tập thể dục. Ý tưởng đầu tiên của Linh: copy-paste!\n\n```cpp\ncout << 1 << endl;\ncout << 2 << endl;\ncout << 3 << endl;\n```\n\n... đến dòng thứ 50, Linh kiệt sức. Còn nếu cần in đến 1000 thì sao? 10000?\n\nCó cách thông minh hơn nhiều: **bảo máy tự lặp lại**. \"Máy ơi, in số đi, in từ 1 đến 100, mỗi lần tăng lên 1.\" Đó chính là **vòng lặp** — và bản đầu tiên em học là **`while`**.\n\n**Hôm nay em sẽ học:**\n- Cú pháp `while` — \"lặp khi điều kiện còn đúng\"\n- Đọc luồng chạy: kiểm tra → thực hiện → kiểm tra lại\n- Tránh thảm họa số 1 của lập trình: **vòng lặp vô hạn**",
               "stage": {
-                "mode": "viz",
-                "kind": "loop_while",
-                "config": {
-                  "mode": "while",
-                  "limit": 4,
-                  "title": "Vòng lặp While: Kiểm tra điều kiện trước mỗi lượt chạy",
-                  "badge": "C++ · While",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
@@ -7020,22 +6561,17 @@
                 "➡️ **Bài tiếp theo — Bài 2: Do-While**: Khi cần thân vòng lặp chạy ít nhất 1 lần trước khi kiểm tra điều kiện (như hiện menu hay nhập liệu), `do-while` là lựa chọn chuẩn xác."
               ],
               "stage": {
-                "mode": "viz",
-                "kind": "loop_while",
-                "config": {
-                  "mode": "while",
-                  "limit": 4,
-                  "title": "Vòng lặp While: Kiểm tra điều kiện trước mỗi lượt chạy",
-                  "badge": "C++ · While",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
               "type": "quiz_gate",
               "title": "🎯 Quiz — Kiểm Tra",
               "contentMd": "Em đã biết điều khiển máy lặp lại công việc — giờ kiểm tra! Quiz xoay quanh:\n\n- Cú pháp `while` và luồng kiểm tra-trước-chạy-sau\n- Dự đoán output bằng cách trace\n- Nhận diện vòng lặp vô hạn và lỗi off-by-one\n\nTrước khi vào quiz, tự trả lời: **`while` có bao giờ chạy 0 lần không?** (Đáp án: có — nếu điều kiện sai ngay từ đầu.) Trả lời được → sẵn sàng!\n\nĐạt **80% trở lên** để mở khóa bài tiếp theo!",
-              "quizSlug": "cpp-co-ban-chuong-07-bai-01"
+              "quizSlug": "cpp-co-ban-chuong-07-bai-01",
+              "stage": {
+                "mode": "none"
+              }
             }
           ],
           "exercises": {
@@ -7181,15 +6717,7 @@
               "title": "🎯 Hook — Chạy Ít Nhất 1 Lần",
               "contentMd": "> 📌 **Nhắc lại bài trước:** Ở *Bài 1: Vòng Lặp While*, em đã học rằng `while` kiểm tra điều kiện **trước** khi chạy thân vòng lặp — nếu điều kiện sai ngay từ đầu, thân `while` sẽ chạy **0 lần**. Nhưng đôi khi ta cần chương trình chạy ít nhất **1 lần** rồi mới kiểm tra!\n\nMở game lên, màn hình đầu tiên phải là menu: **\"1. Chơi — 2. Thoát\"**. Không có menu, người chơi không biết bấm gì!\n\nNhưng có vấn đề: dùng `while (dieu_kien)` — điều kiện phải đúng **trước** mới chạy. Nếu người chơi chưa nhập gì, điều kiện \"đã chọn thoát?\" là sai → **menu không bao giờ hiện**. Nghịch lý!\n\nCần một vòng lặp khác: **cứ hiện menu trước, rồi mới hỏi \"đã thoát chưa?\"** — đảo ngược thứ tự của while. Đó là **`do-while`**.\n\n**Hôm nay em sẽ học:**\n- Cú pháp `do-while` — \"làm trước, hỏi sau\"\n- Vì sao nó hoàn hảo cho menu và nhập liệu\n- Sự khác biệt số 1 giữa `while` và `do-while`",
               "stage": {
-                "mode": "viz",
-                "kind": "loop_while",
-                "config": {
-                  "mode": "while",
-                  "limit": 3,
-                  "title": "Vòng lặp Do-While: Chạy thân ít nhất 1 lần rồi mới kiểm tra",
-                  "badge": "C++ · Do-While",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
@@ -7307,22 +6835,17 @@
                 "➡️ **Bài tiếp theo — Bài 3: Break và Continue**: Học hai từ khóa giúp thoát sớm khỏi vòng lặp (`break`) hoặc nhảy sang lượt lặp kế tiếp (`continue`)."
               ],
               "stage": {
-                "mode": "viz",
-                "kind": "loop_while",
-                "config": {
-                  "mode": "while",
-                  "limit": 3,
-                  "title": "Vòng lặp Do-While: Chạy thân ít nhất 1 lần rồi mới kiểm tra",
-                  "badge": "C++ · Do-While",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
               "type": "quiz_gate",
               "title": "🎯 Quiz — Kiểm Tra",
               "contentMd": "Em đã biết bản \"chạy trước, hỏi sau\" của vòng lặp — giờ kiểm tra! Quiz gồm:\n\n- Cú pháp do-while và vị trí dấu `;`\n- Sự khác nhau then chốt với while\n- Dự đoán output khi điều kiện ban đầu sai\n\nTrước khi vào quiz, tự trả lời: **`do-while` chạy tối thiểu mấy lần?** (Đáp án: 1 lần — nó chạy trước rồi mới kiểm tra.) Trả lời được → sẵn sàng!\n\nĐạt **80% trở lên** để mở khóa bài tiếp theo!",
-              "quizSlug": "cpp-co-ban-chuong-07-bai-02"
+              "quizSlug": "cpp-co-ban-chuong-07-bai-02",
+              "stage": {
+                "mode": "none"
+              }
             }
           ],
           "exercises": {
@@ -7468,16 +6991,7 @@
               "title": "🎯 Hook — Điều Khiển Vòng Lặp",
               "contentMd": "> 📌 **Nhắc lại bài trước:** Ở *Bài 2: Do-While*, em đã biết cả `while` lẫn `do-while` đều điều khiển việc lặp dựa vào điều kiện đầu/cuối. Hôm nay ta học thêm hai nút điều khiển khẩn cấp **bên trong** thân vòng lặp: `break` và `continue`.\n\nLinh chơi game đi tìm kho báu. Có 100 căn phòng, mỗi phòng đánh số 1 đến 100. Kho báu nằm ở phòng đầu tiên có số lớn hơn 50 — Linh bước từng phòng, nhưng **vừa thấy phòng thỏa điều kiện, Linh dừng ngay**, không đi tiếp 49 phòng còn lại.\n\nVòng lặp cũng cần kiểu quyết định đó:\n- \"Tìm **được rồi thì dừng**\" → `break` — nút khẩn cấp thoát vòng lặp\n- \"**Bỏ qua** lượt này, xét lượt kế tiếp\" → `continue` — như nhảy cóc qua một viên đá\n\n**Hôm nay em sẽ học:**\n- `break` — thoát vòng lặp ngay lập tức\n- `continue` — nhảy sang lượt lặp kế tiếp\n- Vì sao `continue` trong `while` có thể gây vòng lặp vô hạn",
               "stage": {
-                "mode": "viz",
-                "kind": "loop_while",
-                "config": {
-                  "mode": "break_continue",
-                  "skipVal": 2,
-                  "stopVal": 4,
-                  "title": "continue bỏ qua lượt i=2, break thoát hẳn vòng lặp tại i=4",
-                  "badge": "C++ · Break & Continue",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
@@ -7608,23 +7122,17 @@
                 "➡️ **Bài tiếp theo — Bài 1: Vòng Lặp For**: Sang Chương 8, em sẽ làm quen với vòng lặp `for` giúp gom khởi tạo, điều kiện và cập nhật biến đếm vào cùng một dòng, không còn lo quên `i++`."
               ],
               "stage": {
-                "mode": "viz",
-                "kind": "loop_while",
-                "config": {
-                  "mode": "break_continue",
-                  "skipVal": 2,
-                  "stopVal": 4,
-                  "title": "continue bỏ qua lượt i=2, break thoát hẳn vòng lặp tại i=4",
-                  "badge": "C++ · Break & Continue",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
               "type": "quiz_gate",
               "title": "🎯 Quiz — Kiểm Tra",
               "contentMd": "Em đã có hai nút điều khiển vòng lặp — giờ kiểm tra! Quiz gồm:\n\n- Phân biệt `break` và `continue`\n- Dự đoán output khi code chứa cả hai\n- Nhận diện vòng lặp vô hạn do `continue`\n\nTrước khi vào quiz, tự trả lời: **`continue` có kết thúc vòng lặp không?** (Đáp án: không — nó chỉ bỏ qua lượt hiện tại, vòng lặp vẫn tiếp tục.) Trả lời được → sẵn sàng!\n\nĐạt **80% trở lên** để mở khóa bài tiếp theo!",
-              "quizSlug": "cpp-co-ban-chuong-07-bai-03"
+              "quizSlug": "cpp-co-ban-chuong-07-bai-03",
+              "stage": {
+                "mode": "none"
+              }
             }
           ],
           "exercises": {
@@ -7786,20 +7294,7 @@
               "title": "🎯 Hook — Đếm Từ 1 Đến 100",
               "contentMd": "> 📌 **Nhắc lại bài trước:** Ở Chương 7 (*Bài 3: Break và Continue*), em đã thấy chỉ cần quên đặt `i++` đúng chỗ trong `while` là chương trình treo ngay lập tức. Sang Chương 8, vòng lặp `for` sẽ gom khởi tạo, điều kiện và cập nhật vào chung một dòng để hạn chế triệt để lỗi này.\n\nLinh nhận bài tập: in các số từ 1 đến 100. Ở bài while, Linh phải viết:\n\n```cpp\nint i = 1;              // 1. khởi tạo\nwhile (i <= 100) {      // 2. điều kiện\n    cout << i << \" \";\n    i++;                // 3. tăng biến\n}\n```\n\nBa việc (khởi tạo – điều kiện – tăng) nằm ở **ba chỗ khác nhau** — cách nhau cả một khối lệnh. Quên `i++`? Quên khởi tạo? Bug rình rập từng dòng.\n\nC++ có vòng lặp gói **cả ba bước vào một dòng**: `for`. Nhìn một dòng là thấy toàn bộ \"hợp đồng\" của vòng lặp — như bảng hiệu ghi rõ \"mở 7h, đóng 22h\" ngay trước cửa hàng.\n\n**Hôm nay em sẽ học:**\n- Cú pháp 3 phần của `for`\n- Vì sao `for` hết \"quên tăng biến\"\n- Lỗi `;` và `,` kinh điển khi viết for",
               "stage": {
-                "mode": "viz",
-                "kind": "loop_for_filter",
-                "config": {
-                  "mode": "even_print",
-                  "array": [
-                    4,
-                    7,
-                    2,
-                    8
-                  ],
-                  "title": "Vòng lặp For kết hợp if lọc số chẵn ra Output",
-                  "badge": "C++ · Vòng lặp For",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
@@ -7915,27 +7410,17 @@
                 "➡️ **Bài tiếp theo — Bài 2: For vs While**: So sánh trực tiếp để biết khi nào nên chọn `for` (biết trước số lượt) và khi nào nên chọn `while` (phụ thuộc điều kiện/input)."
               ],
               "stage": {
-                "mode": "viz",
-                "kind": "loop_for_filter",
-                "config": {
-                  "mode": "even_print",
-                  "array": [
-                    4,
-                    7,
-                    2,
-                    8
-                  ],
-                  "title": "Vòng lặp For kết hợp if lọc số chẵn ra Output",
-                  "badge": "C++ · Vòng lặp For",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
               "type": "quiz_gate",
               "title": "🎯 Quiz — Kiểm Tra",
               "contentMd": "Em đã biết vòng lặp \"một dòng hợp đồng\" — giờ kiểm tra! Quiz gồm:\n\n- Cú pháp 3 phần của `for` và thứ tự chạy\n- Dự đoán số lượt lặp\n- Nhận diện lỗi dấu `;` / `,`\n\nTrước khi vào quiz, tự trả lời: **phần `khởi tạo` trong for chạy mấy lần?** (Đáp án: 1 lần — trước vòng lặp.) Trả lời được → sẵn sàng!\n\nĐạt **80% trở lên** để mở khóa bài tiếp theo!",
-              "quizSlug": "cpp-co-ban-chuong-08-bai-01"
+              "quizSlug": "cpp-co-ban-chuong-08-bai-01",
+              "stage": {
+                "mode": "none"
+              }
             }
           ],
           "exercises": {
@@ -8080,20 +7565,7 @@
               "title": "🎯 Hook — For Hay While?",
               "contentMd": "> 📌 **Nhắc lại bài trước:** Ở *Bài 1: Vòng Lặp For*, em đã thấy `for` viết cực gọn cho bài toán đếm từ 1 đến 100. Vậy có phải lúc nào cũng bỏ `while` để dùng `for` không? Hôm nay ta sẽ đặt hai vòng lặp lên bàn cân!\n\nHai bài toán đến tay Linh:\n\n**Bài A:** In số bình phương từ 1 đến 50. → Biết trước chính xác: đúng 50 lượt.\n\n**Bài B:** Đọc số từ bàn phím, nhân đôi, in ra — cho đến khi người dùng nhập `0`. → Không biết trước được: có thể 3 lượt, có thể 300.\n\nHai bài, hai công cụ khác nhau. Dùng nhầm thì sao? Không sai kết quả đâu — nhưng code sẽ dài dòng, hoặc biến đếm bị \"lộn xộn\" giữa vòng lặp và ngoài vòng lặp.\n\n**Hôm nay em sẽ học:**\n- Quy tắc chọn: **biết trước số lần → `for`**, **không biết trước → `while`**\n- Hai ví dụ đối chiếu\n- Vì sao biến đếm của `for` chỉ \"sống\" trong vòng lặp",
               "stage": {
-                "mode": "viz",
-                "kind": "loop_for_filter",
-                "config": {
-                  "mode": "sum",
-                  "array": [
-                    3,
-                    5,
-                    2,
-                    6
-                  ],
-                  "title": "Dùng For khi biết trước số lần lặp để tính tổng gọn gàng",
-                  "badge": "C++ · For vs While",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
@@ -8232,27 +7704,17 @@
                 "➡️ **Bài tiếp theo — Bài 3: For Lồng Nhau**: Đặt một vòng `for` bên trong một vòng `for` khác để vẽ hình, in bảng và đếm cặp."
               ],
               "stage": {
-                "mode": "viz",
-                "kind": "loop_for_filter",
-                "config": {
-                  "mode": "sum",
-                  "array": [
-                    3,
-                    5,
-                    2,
-                    6
-                  ],
-                  "title": "Dùng For khi biết trước số lần lặp để tính tổng gọn gàng",
-                  "badge": "C++ · For vs While",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
               "type": "quiz_gate",
               "title": "🎯 Quiz — Kiểm Tra",
               "contentMd": "Em đã biết chọn công cụ lặp đúng — giờ kiểm tra! Quiz gồm:\n\n- Quyết định dùng `for` hay `while` cho từng bài toán\n- Phạm vi biến đếm của `for`\n- Dự đoán số lượt lặp\n\nTrước khi vào quiz, tự trả lời: **đọc điểm 45 học sinh trong danh sách — dùng `for` hay `while`?** (Đáp án: `for` — biết trước 45 lượt.) Trả lời được → sẵn sàng!\n\nĐạt **80% trở lên** để mở khóa bài tiếp theo!",
-              "quizSlug": "cpp-co-ban-chuong-08-bai-02"
+              "quizSlug": "cpp-co-ban-chuong-08-bai-02",
+              "stage": {
+                "mode": "none"
+              }
             }
           ],
           "exercises": {
@@ -8397,25 +7859,7 @@
               "title": "🎯 Hook — Lồng Vòng Lặp",
               "contentMd": "> 📌 **Nhắc lại bài trước:** Ở *Bài 2: For vs While*, em đã dùng một vòng `for` để lặp qua một chiều dữ liệu. Nhưng khi cần in một **bảng có nhiều hàng và nhiều cột**, một vòng `for` đơn lẻ không đủ — ta cần đặt một vòng `for` bên trong một vòng `for` khác!\n\nGiáo viên đưa Linh bảng luyện toán: **bảng cửu chương 3×3**. Mỗi hàng 3 ô, tổng cộng 9 ô.\n\nLinh viết một `for` in một hàng: in 3 ô, xuống dòng. Xong, Linh cần **in 3 hàng** — chẳng lẽ copy-paste 3 lần?\n\nKhông! Câu trả lời: **cho vòng lặp vào trong vòng lặp** — for lồng nhau. Vòng ngoài điều khiển **số hàng**, vòng trong điều khiển **số ô mỗi hàng**. Như một tủ đựng đồ: mỗi ngăn (vòng ngoài) lại mở ra nhiều kệ nhỏ (vòng trong).\n\n**Hôm nay em sẽ học:**\n- Cú pháp for lồng nhau và luồng chạy\n- Đọc hiểu \"ngoài chạy 1 lần → trong chạy hết\"\n- In hình bảng/tam giác — nền tảng của mọi bài tập mảng 2 chiều sau này",
               "stage": {
-                "mode": "viz",
-                "kind": "nested_loop_grid",
-                "config": {
-                  "matrix": [
-                    [
-                      1,
-                      2,
-                      3
-                    ],
-                    [
-                      4,
-                      5,
-                      6
-                    ]
-                  ],
-                  "title": "For lồng nhau: Vòng i quét hàng, vòng j quét từng cột",
-                  "badge": "C++ · For lồng nhau",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
@@ -8539,32 +7983,17 @@
                 "➡️ **Bài tiếp theo — Bài 4: Range-Based For**: Cú pháp gọn nhẹ của C++11 giúp duyệt qua mọi phần tử trong tập hợp mà không cần đếm chỉ số `i`."
               ],
               "stage": {
-                "mode": "viz",
-                "kind": "nested_loop_grid",
-                "config": {
-                  "matrix": [
-                    [
-                      1,
-                      2,
-                      3
-                    ],
-                    [
-                      4,
-                      5,
-                      6
-                    ]
-                  ],
-                  "title": "For lồng nhau: Vòng i quét hàng, vòng j quét từng cột",
-                  "badge": "C++ · For lồng nhau",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
               "type": "quiz_gate",
               "title": "🎯 Quiz — Kiểm Tra",
               "contentMd": "Em đã biết đặt vòng lặp vào trong vòng lặp — giờ kiểm tra! Quiz gồm:\n\n- Tính số lượt lặp của for lồng nhau\n- Phân biệt vai trò vòng ngoài / vòng trong\n- Nhận diện lỗi trùng biến và quên `endl`\n\nTrước khi vào quiz, tự trả lời: **vòng ngoài 4 lượt, vòng trong 3 lượt — tổng cộng vòng trong chạy mấy lần?** (Đáp án: 12 lần = 4 × 3.) Trả lời được → sẵn sàng!\n\nĐạt **80% trở lên** để mở khóa bài tiếp theo!",
-              "quizSlug": "cpp-co-ban-chuong-08-bai-03"
+              "quizSlug": "cpp-co-ban-chuong-08-bai-03",
+              "stage": {
+                "mode": "none"
+              }
             }
           ],
           "exercises": {
@@ -8709,20 +8138,7 @@
               "title": "🎯 Hook — Duyệt Mảng Dễ Hơn",
               "contentMd": "> 📌 **Nhắc lại bài trước:** Ở *Bài 3: For Lồng Nhau*, ta luôn phải quản lý các biến đếm `i`, `j` và điều kiện dừng của từng vòng lặp. Hôm nay ta học một kiểu `for` hiện đại của C++11 — **range-based `for`** — giúp duyệt từng phần tử mà không cần tự đếm `i`!\n\nLinh có mảng điểm của 30 học sinh và muốn in tất cả. Cách cũ — `for` với index:\n\n```cpp\nfor (int i = 0; i < 30; i++) {\n    cout << diem[i];\n}\n```\n\nChạy ngon lành, nhưng có một phiền phức: **em phải canh số 30** — mảng mà thay đổi kích thước, quên sửa là lỗi ngay. Và mỗi lần đọc code phải tự hỏi: \"`i` đi từ đâu đến đâu?\"\n\nTừ C++11 có cách thoải mái hơn nhiều: **range-based `for`** — \"với mỗi phần tử trong mảng, làm việc này\" — **không cần index, không cần đếm**.\n\n**Hôm nay em sẽ học:**\n- Cú pháp `for (kiểu tên : mảng)` — duyệt từng phần tử\n- `auto` — để C++ tự đoán kiểu dữ liệu\n- Bẫy lớn nhất: `x` chỉ là **bản sao** — muốn sửa mảng phải dùng `&`",
               "stage": {
-                "mode": "viz",
-                "kind": "loop_for_filter",
-                "config": {
-                  "mode": "sum",
-                  "array": [
-                    4,
-                    6,
-                    5,
-                    10
-                  ],
-                  "title": "Range-based for duyệt qua từng phần tử của mảng tự động",
-                  "badge": "C++ · Range-based For",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
@@ -8856,27 +8272,17 @@
                 "➡️ **Bài tiếp theo — Bài 1: Mảng Cơ Bản**: Bước sang Chương 9, em sẽ học bài bản cách khai báo, tổ chức bộ nhớ và truy cập mảng theo chỉ số `0..n-1`."
               ],
               "stage": {
-                "mode": "viz",
-                "kind": "loop_for_filter",
-                "config": {
-                  "mode": "sum",
-                  "array": [
-                    4,
-                    6,
-                    5,
-                    10
-                  ],
-                  "title": "Range-based for duyệt qua từng phần tử của mảng tự động",
-                  "badge": "C++ · Range-based For",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
               "type": "quiz_gate",
               "title": "🎯 Quiz — Kiểm Tra",
               "contentMd": "Em đã biết duyệt mảng không cần đếm — giờ kiểm tra! Quiz gồm:\n\n- Cú pháp range-based for và cách đọc\n- Bản sao vs tham chiếu (`&`)\n- Khi nào dùng `auto`\n\nTrước khi vào quiz, tự trả lời: **muốn nhân đôi mọi phần tử của mảng, viết `for (int x : arr)` hay `for (int &x : arr)`?** (Đáp án: `int &x` — cần sửa phần tử gốc.) Trả lời được → sẵn sàng!\n\nĐạt **80% trở lên** để mở khóa bài tiếp theo!",
-              "quizSlug": "cpp-co-ban-chuong-08-bai-04"
+              "quizSlug": "cpp-co-ban-chuong-08-bai-04",
+              "stage": {
+                "mode": "none"
+              }
             }
           ],
           "exercises": {
@@ -9036,22 +8442,7 @@
               "title": "🎯 Hook — Nhiều Biến Cùng Loại",
               "contentMd": "> 📌 **Nhắc lại bài trước:** Ở Chương 8 (*Bài 4: Range-Based For*), em đã thấy `for (int x : arr)` duyệt qua một tập hợp phần tử cực kỳ gọn. Bước sang Chương 9, ta sẽ học sâu về **mảng (array)** — cấu trúc cơ bản nhất để lưu trữ và xử lý cả danh sách dữ liệu.\n\nLinh là giáo viên chủ nhiệm — cô có điểm của 50 học sinh trong một danh sách giấy. Nhập vào máy, ý tưởng đầu tiên:\n\n```cpp\nint diem1 = 8;\nint diem2 = 7;\nint diem3 = 9;\n// ... đến diem50?!\n```\n\n50 biến riêng lẻ — vừa dài dòng vừa không làm gì được với cả danh sách: không thể \"in tất cả điểm\", không thể \"tìm điểm cao nhất\" nếu phải viết tay `diem1`, `diem2`...\n\nC++ có công cụ dành riêng cho việc này: **mảng (array)** — một biến duy nhất **chứa nhiều giá trị cùng kiểu**, đánh số từ 0. Như một tủ 50 ngăn: không cần 50 chiếc tủ, chỉ cần 1 tủ, mỗi ngăn một số.\n\n**Hôm nay em sẽ học:**\n- Khai báo mảng và khởi tạo giá trị\n- Truy cập phần tử bằng chỉ số `arr[i]`\n- Quy tắc vàng: **chỉ số bắt đầu từ 0**, kết thúc ở `n-1`",
               "stage": {
-                "mode": "viz",
-                "kind": "array_ops",
-                "config": {
-                  "mode": "index_edit",
-                  "array": [
-                    10,
-                    25,
-                    8,
-                    40
-                  ],
-                  "editIdx": 1,
-                  "newVal": 99,
-                  "title": "Mảng 1 chiều: Các ô nhớ liên tiếp đánh chỉ số từ 0",
-                  "badge": "C++ · Mảng cơ bản",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
@@ -9171,29 +8562,17 @@
                 "➡️ **Bài tiếp theo — Bài 2: Duyệt Mảng**: Kết hợp mảng với vòng lặp `for` để đọc, in, đếm và tính toán trên toàn bộ phần tử chỉ trong vài dòng code."
               ],
               "stage": {
-                "mode": "viz",
-                "kind": "array_ops",
-                "config": {
-                  "mode": "index_edit",
-                  "array": [
-                    10,
-                    25,
-                    8,
-                    40
-                  ],
-                  "editIdx": 1,
-                  "newVal": 99,
-                  "title": "Mảng 1 chiều: Các ô nhớ liên tiếp đánh chỉ số từ 0",
-                  "badge": "C++ · Mảng cơ bản",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
               "type": "quiz_gate",
               "title": "🎯 Quiz — Kiểm Tra",
               "contentMd": "Em đã biết chiếc tủ nhiều ngăn — giờ kiểm tra! Quiz gồm:\n\n- Khai báo và khởi tạo mảng\n- Truy cập phần tử bằng chỉ số\n- Quy tắc 0 → n-1 và lỗi out-of-bounds\n\nTrước khi vào quiz, tự trả lời: **mảng 5 phần tử, ô cuối cùng có chỉ số mấy?** (Đáp án: 4 — vì bắt đầu từ 0.) Trả lời được → sẵn sàng!\n\nĐạt **80% trở lên** để mở khóa bài tiếp theo!",
-              "quizSlug": "cpp-co-ban-chuong-09-bai-01"
+              "quizSlug": "cpp-co-ban-chuong-09-bai-01",
+              "stage": {
+                "mode": "none"
+              }
             }
           ],
           "exercises": {
@@ -9338,20 +8717,7 @@
               "title": "🎯 Hook — Duyệt Tất Cả",
               "contentMd": "> 📌 **Nhắc lại bài trước:** Ở *Bài 1: Mảng Cơ Bản*, em đã biết khai báo mảng và đọc/ghi từng ô riêng lẻ qua chỉ số `0..n-1`. Hôm nay ta kết hợp mảng với vòng lặp `for` để **duyệt toàn bộ mảng** chỉ bằng vài dòng lệnh!\n\nLinh có mảng điểm 100 học sinh. In hết 100 điểm — ý tưởng đầu tiên:\n\n```cpp\ncout << diem[0] << endl;\ncout << diem[1] << endl;\n// ... 100 dòng?!\n```\n\nNhưng Linh vừa học vòng lặp! In hết mảng chính là \"lặp 100 lần, mỗi lần in một ô\" — **kết hợp mảng và for**, hai kiến thức cũ tạo ra siêu năng lực mới.\n\n**Hôm nay em sẽ học:**\n- Duyệt mảng bằng `for` với index: `for (int i = 0; i < n; i++)`\n- Duyệt bằng range-based `for` — không cần đếm\n- Lỗi \"lệch một\" khi duyệt: `i <= n` thay vì `i < n`",
               "stage": {
-                "mode": "viz",
-                "kind": "loop_for_filter",
-                "config": {
-                  "mode": "sum",
-                  "array": [
-                    4,
-                    7,
-                    2,
-                    5
-                  ],
-                  "title": "Duyệt mảng tuần tự từ i = 0 đến n − 1 để tính tổng",
-                  "badge": "C++ · Duyệt mảng",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
@@ -9485,27 +8851,17 @@
                 "➡️ **Bài tiếp theo — Bài 3: Tìm Kiếm**: Dùng kỹ thuật duyệt mảng kết hợp biến cờ `found` và `break` để tìm giá trị hoặc vị trí phần tử cần tìm."
               ],
               "stage": {
-                "mode": "viz",
-                "kind": "loop_for_filter",
-                "config": {
-                  "mode": "sum",
-                  "array": [
-                    4,
-                    7,
-                    2,
-                    5
-                  ],
-                  "title": "Duyệt mảng tuần tự từ i = 0 đến n − 1 để tính tổng",
-                  "badge": "C++ · Duyệt mảng",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
               "type": "quiz_gate",
               "title": "🎯 Quiz — Kiểm Tra",
               "contentMd": "Em đã biết đọc từng ô của mảng — giờ kiểm tra! Quiz gồm:\n\n- Hai cách duyệt mảng và khi nào dùng cách nào\n- Điều kiện đúng của vòng lặp duyệt\n- Lỗi khởi tạo sum/max\n\nTrước khi vào quiz, tự trả lời: **duyệt mảng 10 phần tử, điều kiện vòng lặp là gì?** (Đáp án: `i < 10`.) Trả lời được → sẵn sàng!\n\nĐạt **80% trở lên** để mở khóa bài tiếp theo!",
-              "quizSlug": "cpp-co-ban-chuong-09-bai-02"
+              "quizSlug": "cpp-co-ban-chuong-09-bai-02",
+              "stage": {
+                "mode": "none"
+              }
             }
           ],
           "exercises": {
@@ -9651,21 +9007,7 @@
               "title": "🎯 Hook — Tìm Kiếm",
               "contentMd": "> 📌 **Nhắc lại bài trước:** Ở *Bài 2: Duyệt Mảng*, em đã học cách đi qua tất cả phần tử của mảng để in hoặc đếm. Hôm nay ta áp dụng kỹ năng duyệt mảng đó vào bài toán cực kỳ phổ biến: **tìm kiếm** một giá trị hoặc tìm số lớn nhất trong mảng.\n\nLinh cầm xấp bài kiểm tra 50 tờ, tìm bài của bạn An. Cách của con người: lật từng tờ, đọc tên — **tờ nào thấy \"An\" là dừng ngay**, không lật tiếp.\n\nMáy tính tìm số 7 trong mảng cũng y hệt: xem ô đầu, ô thứ hai... đến khi gặp số 7. Cách tìm \"soi từng phần tử\" này gọi là **tìm kiếm tuyến tính** (linear search) — đơn giản, ai cũng hiểu, và đúng với **mọi mảng** kể cả chưa sắp xếp.\n\n**Hôm nay em sẽ học:**\n- Thuật toán tìm kiếm tuyến tính bằng vòng lặp\n- Vai trò của `break` — tìm thấy là dừng, không lật thêm\n- Biến cờ (`found`) — cách ghi nhớ \"đã tìm thấy chưa\"",
               "stage": {
-                "mode": "viz",
-                "kind": "linear_search",
-                "config": {
-                  "array": [
-                    5,
-                    2,
-                    9,
-                    4,
-                    7
-                  ],
-                  "target": 9,
-                  "title": "Tìm kiếm tuyến tính trên mảng với điều kiện a[i] == x",
-                  "badge": "C++ · Tìm kiếm",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
@@ -9787,28 +9129,17 @@
                 "➡️ **Bài tiếp theo — Bài 4: Sắp Xếp**: Khi dữ liệu cần xếp theo thứ tự tăng/giảm (như bảng điểm), thuật toán Bubble Sort sẽ giúp em sắp xếp mảng ngay ngắn."
               ],
               "stage": {
-                "mode": "viz",
-                "kind": "linear_search",
-                "config": {
-                  "array": [
-                    5,
-                    2,
-                    9,
-                    4,
-                    7
-                  ],
-                  "target": 9,
-                  "title": "Tìm kiếm tuyến tính trên mảng với điều kiện a[i] == x",
-                  "badge": "C++ · Tìm kiếm",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
               "type": "quiz_gate",
               "title": "🎯 Quiz — Kiểm Tra",
               "contentMd": "Em đã biết tìm kim trong đống rơm — giờ kiểm tra! Quiz gồm:\n\n- Thuật toán tìm kiếm tuyến tính\n- Vai trò biến cờ `found` và `break`\n- Dự đoán output khi tìm thấy / không tìm thấy\n\nTrước khi vào quiz, tự trả lời: **không tìm thấy giá trị, biến cờ `found` có giá trị gì?** (Đáp án: `false` — khởi tạo là false, chưa bao giờ được bật lên.) Trả lời được → sẵn sàng!\n\nĐạt **80% trở lên** để mở khóa bài tiếp theo!",
-              "quizSlug": "cpp-co-ban-chuong-09-bai-03"
+              "quizSlug": "cpp-co-ban-chuong-09-bai-03",
+              "stage": {
+                "mode": "none"
+              }
             }
           ],
           "exercises": {
@@ -9956,20 +9287,7 @@
               "title": "🎯 Hook — Sắp Xếp",
               "contentMd": "> 📌 **Nhắc lại bài trước:** Ở *Bài 3: Tìm Kiếm*, em đã thấy tìm kiếm tuyến tính hoạt động trên mọi mảng chưa sắp xếp, còn muốn tìm kiếm nhị phân siêu nhanh thì mảng **bắt buộc phải được sắp xếp**. Hôm nay ta học cách tự tay sắp xếp mảng với **Bubble Sort**!\n\nCô giáo đưa Linh một xấp bài kiểm tra **chưa sắp xếp**: `5, 2, 8, 1` — và bảo: \"Xếp từ thấp đến cao cho cô.\"\n\nLinh xếp bằng tay: nhìn hai tờ kề nhau, tờ nào điểm cao hơn thì để sau. Làm lại nhiều lần đến khi... à, xong!\n\nThuật toán sắp xếp đơn giản nhất (và cũng dễ hình dung nhất) hoạt động đúng như vậy: **so sánh hai phần tử kề nhau, đổi chỗ nếu sai thứ tự, lặp lại đến khi hết sai thứ tự**. Cái tên: **Bubble Sort** — vì phần tử lớn \"nổi bọt\" dần về cuối mảng.\n\n**Hôm nay em sẽ học:**\n- Ý tưởng Bubble Sort: đổi chỗ cặp kề nhau\n- Hai vòng lặp lồng nhau: `i` kiểm soát số lượt, `j` duyệt các cặp\n- Vì sao vòng trong là `j < n - i - 1` (không phải `j < n`!)",
               "stage": {
-                "mode": "viz",
-                "kind": "sort_trace",
-                "config": {
-                  "array": [
-                    7,
-                    3,
-                    9,
-                    2
-                  ],
-                  "order": "asc",
-                  "title": "Sắp xếp mảng tăng dần bằng cách hoán đổi từng cặp sai thứ tự",
-                  "badge": "C++ · Sắp xếp",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
@@ -10091,27 +9409,17 @@
                 "➡️ **Bài tiếp theo — Bài 5: Mảng 2 Chiều**: Mở rộng mảng từ 1 hàng thành bảng nhiều hàng × nhiều cột (ma trận) và duyệt bằng hai vòng `for` lồng nhau."
               ],
               "stage": {
-                "mode": "viz",
-                "kind": "sort_trace",
-                "config": {
-                  "array": [
-                    7,
-                    3,
-                    9,
-                    2
-                  ],
-                  "order": "asc",
-                  "title": "Sắp xếp mảng tăng dần bằng cách hoán đổi từng cặp sai thứ tự",
-                  "badge": "C++ · Sắp xếp",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
               "type": "quiz_gate",
               "title": "🎯 Quiz — Kiểm Tra",
               "contentMd": "Em đã biết làm bong bóng nổi — giờ kiểm tra! Quiz gồm:\n\n- Ý tưởng và các bước của Bubble Sort\n- Giới hạn `j < n - i - 1` của vòng trong\n- Dự đoán mảng sau mỗi lượt quét\n\nTrước khi vào quiz, tự trả lời: **sau lượt quét đầu tiên, phần tử nào chắc chắn đã nổi về đúng chỗ?** (Đáp án: số lớn nhất — nó về cuối mảng.) Trả lời được → sẵn sàng!\n\nĐạt **80% trở lên** để mở khóa bài tiếp theo!",
-              "quizSlug": "cpp-co-ban-chuong-09-bai-04"
+              "quizSlug": "cpp-co-ban-chuong-09-bai-04",
+              "stage": {
+                "mode": "none"
+              }
             }
           ],
           "exercises": {
@@ -10255,25 +9563,7 @@
               "title": "🎯 Hook — Ma Trận",
               "contentMd": "> 📌 **Nhắc lại bài trước:** Ở *Bài 4: Sắp Xếp*, em đã làm chủ các thao tác trên mảng 1 chiều (một hàng ngang các con số). Nhưng bảng điểm nhiều học sinh × nhiều môn học lại là một **bảng 2 chiều** — hôm nay ta học cách biểu diễn và duyệt nó bằng **mảng 2 chiều**!\n\nCô giáo đưa Linh bảng điểm của lớp: **3 học sinh × 4 môn**:\n\n| | Toán | Văn | Anh | Lý |\n|---|---|---|---|---|\n| An | 8 | 7 | 9 | 6 |\n| Bình | 7 | 8 | 8 | 7 |\n| Chi | 9 | 6 | 7 | 8 |\n\nMột mảng 1 chiều `diem[12]` lưu được — nhưng vô nghĩa: \"điểm môn Văn của Bình\" nằm ở ô nào? Phải tính toán nhức đầu.\n\nC++ có **mảng 2 chiều** (ma trận): hai chỉ số — **hàng** (học sinh) và **cột** (môn học). Hỏi `diem[1][1]` là \"Bình, Văn\" — nhìn phát ra ngay.\n\n**Hôm nay em sẽ học:**\n- Khai báo mảng 2 chiều: `int mat[hang][cot]`\n- Truy cập: chỉ số đầu = **hàng**, chỉ số sau = **cột**\n- Duyệt ma trận bằng for lồng nhau",
               "stage": {
-                "mode": "viz",
-                "kind": "nested_loop_grid",
-                "config": {
-                  "matrix": [
-                    [
-                      2,
-                      5,
-                      1
-                    ],
-                    [
-                      4,
-                      3,
-                      6
-                    ]
-                  ],
-                  "title": "Mảng 2 chiều a[i][j]: Truy cập và cộng dồn theo lưới hàng-cột",
-                  "badge": "C++ · Mảng 2 chiều",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
@@ -10416,32 +9706,17 @@
                 "➡️ **Bài tiếp theo — Bài 1: Hàm Cơ Bản**: Bước sang Chương 10, em sẽ học cách đóng gói các đoạn xử lý mảng và vòng lặp thành những hàm riêng gọn gàng để tái sử dụng nhiều lần."
               ],
               "stage": {
-                "mode": "viz",
-                "kind": "nested_loop_grid",
-                "config": {
-                  "matrix": [
-                    [
-                      2,
-                      5,
-                      1
-                    ],
-                    [
-                      4,
-                      3,
-                      6
-                    ]
-                  ],
-                  "title": "Mảng 2 chiều a[i][j]: Truy cập và cộng dồn theo lưới hàng-cột",
-                  "badge": "C++ · Mảng 2 chiều",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
               "type": "quiz_gate",
               "title": "🎯 Quiz — Kiểm Tra",
               "contentMd": "Em đã biết làm việc với bảng 2 chiều — giờ kiểm tra! Quiz gồm:\n\n- Khai báo và truy cập mảng 2 chiều\n- Duyệt ma trận bằng for lồng nhau\n- Phân biệt hàng / cột\n\nTrước khi vào quiz, tự trả lời: **`m[1][0]` của ma trận `{{1,2},{3,4}}` là số mấy?** (Đáp án: 3 — hàng 1, cột 0.) Trả lời được → sẵn sàng!\n\nĐạt **80% trở lên** để mở khóa bài tiếp theo!",
-              "quizSlug": "cpp-co-ban-chuong-09-bai-05"
+              "quizSlug": "cpp-co-ban-chuong-09-bai-05",
+              "stage": {
+                "mode": "none"
+              }
             }
           ],
           "exercises": {
@@ -10601,15 +9876,7 @@
               "title": "🎯 Hook — Code Lặp Lại",
               "contentMd": "> 📌 **Nhắc lại bài trước:** Ở **Bài 5: Mảng 2 Chiều**, em đã dùng hai vòng `for` lồng nhau để xử lý dữ liệu dạng bảng ma trận; khi bài toán lớn hơn, việc viết lặp lại cùng một đoạn xử lý rất dễ sai sót — đó là lúc ta đóng gói code thành **hàm**!\n\nLinh viết chương trình quản lý điểm: tính bình phương điểm ở **10 chỗ khác nhau** — điểm trung bình, điểm theo môn, điểm tổng kết...\n\n```cpp\nint binhPhuong1 = diem * diem;\n// ...\nint binhPhuong10 = diem * diem;\n```\n\nCopy-paste 10 lần. Đến lần thứ 7, Linh sửa công thức: đổi `diem * diem` thành `diem * diem / 10` — sửa 1 chỗ, **quên 3 chỗ**. Kết quả: một nửa chương trình tính kiểu cũ, nửa kiểu mới — sai không biết sai ở đâu.\n\nCách đúng: **viết một lần, gọi mọi nơi** — đó là **hàm (function)**:\n\n```cpp\nint binhPhuong(int x) { return x * x; }\n```\n\nSửa công thức **một lần trong hàm** — cả 10 chỗ gọi đều tự đổi theo.\n\n**Hôm nay em sẽ học:**\n- Cú pháp khai báo hàm: kiểu trả về + tên + tham số + thân\n- Gọi hàm từ `main`\n- Lệnh `return` — trả kết quả về nơi gọi",
               "stage": {
-                "mode": "viz",
-                "kind": "function_call",
-                "config": {
-                  "mode": "return",
-                  "x": 5,
-                  "title": "Hàm cơ bản: Tách khối xử lý riêng, gọi lại bất cứ đâu",
-                  "badge": "C++ · Hàm cơ bản",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
@@ -10723,22 +9990,17 @@
                 "➡️ **Bài tiếp theo — Bài 2: Tham Số và Return**: Mở rộng sang hàm nhiều tham số và hàm `void` chỉ thực thi hành động mà không trả về giá trị."
               ],
               "stage": {
-                "mode": "viz",
-                "kind": "function_call",
-                "config": {
-                  "mode": "return",
-                  "x": 5,
-                  "title": "Hàm cơ bản: Tách khối xử lý riêng, gọi lại bất cứ đâu",
-                  "badge": "C++ · Hàm cơ bản",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
               "type": "quiz_gate",
               "title": "🎯 Quiz — Kiểm Tra",
               "contentMd": "Em đã biết đóng gói code vào máy pha cà phê — giờ kiểm tra! Quiz gồm:\n\n- Cú pháp khai báo hàm\n- Luồng gọi hàm và lệnh `return`\n- Các lỗi biên dịch liên quan\n\nTrước khi vào quiz, tự trả lời: **hàm `int square(int x)` trả về kiểu gì?** (Đáp án: `int` — số nguyên.) Trả lời được → sẵn sàng!\n\nĐạt **80% trở lên** để mở khóa bài tiếp theo!",
-              "quizSlug": "cpp-co-ban-chuong-10-bai-01"
+              "quizSlug": "cpp-co-ban-chuong-10-bai-01",
+              "stage": {
+                "mode": "none"
+              }
             }
           ],
           "exercises": {
@@ -10895,15 +10157,7 @@
               "title": "🎯 Hook — Đầu Vào Đầu Ra",
               "contentMd": "> 📌 **Nhắc lại bài trước:** Ở **Bài 1: Hàm Cơ Bản**, em đã biết viết hàm nhận 1 đầu vào và trả kết quả bằng `return`; hôm nay ta mở rộng sang nhiều tham số và hàm `void` không trả về giá trị.\n\nMáy bán nước tự động của Linh: bỏ tiền vào (đầu vào) → máy trả lon nước (đầu ra). Máy nào cũng vậy — có **đầu vào, có đầu ra**. Hàm trong C++ cũng y hệt:\n\n- **Tham số (parameter)** — đầu vào: giá trị hàm nhận khi được gọi\n- **`return`** — đầu ra: kết quả hàm trả về nơi gọi\n\nỞ bài trước, `square` có 1 tham số và trả 1 giá trị. Hôm nay mở rộng: **nhiều tham số**, và một loại hàm đặc biệt — **`void`** — \"máy có đầu vào nhưng không trả ra gì\".\n\n**Hôm nay em sẽ học:**\n- Hàm nhiều tham số — thứ tự truyền vào là quan trọng\n- Hàm `void` — làm việc nhưng không trả về\n- Phân biệt \"đối số\" (lúc gọi) và \"tham số\" (lúc khai báo)",
               "stage": {
-                "mode": "viz",
-                "kind": "function_call",
-                "config": {
-                  "mode": "return",
-                  "x": 7,
-                  "title": "Truyền tham số vào hàm và nhận kết quả qua return",
-                  "badge": "C++ · Tham số & Return",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
@@ -11033,22 +10287,17 @@
                 "➡️ **Bài tiếp theo — Bài 3: Pass By Reference**: Khám phá lý do thay đổi tham số mặc định không làm đổi biến gốc, và cách dùng dấu `&` để truyền tham chiếu."
               ],
               "stage": {
-                "mode": "viz",
-                "kind": "function_call",
-                "config": {
-                  "mode": "return",
-                  "x": 7,
-                  "title": "Truyền tham số vào hàm và nhận kết quả qua return",
-                  "badge": "C++ · Tham số & Return",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
               "type": "quiz_gate",
               "title": "🎯 Quiz — Kiểm Tra",
               "contentMd": "Em đã biết máy nào cũng có đầu vào đầu ra — giờ kiểm tra! Quiz gồm:\n\n- Phân biệt tham số / đối số\n- Hàm `void` vs hàm có `return`\n- Khớp đối số đúng thứ tự và số lượng\n\nTrước khi vào quiz, tự trả lời: **hàm `void` có cần `return` không?** (Đáp án: không — nó không trả về giá trị.) Trả lời được → sẵn sàng!\n\nĐạt **80% trở lên** để mở khóa bài tiếp theo!",
-              "quizSlug": "cpp-co-ban-chuong-10-bai-02"
+              "quizSlug": "cpp-co-ban-chuong-10-bai-02",
+              "stage": {
+                "mode": "none"
+              }
             }
           ],
           "exercises": {
@@ -11204,15 +10453,7 @@
               "title": "🎯 Hook — Sửa Hay Không Sửa",
               "contentMd": "> 📌 **Nhắc lại bài trước:** Ở **Bài 2: Tham Số và Return**, em đã thấy việc sửa tham số thông thường bên trong hàm không làm thay đổi biến gốc ngoài `main()`; hôm nay ta giải mã cơ chế đó bằng truyền tham chiếu `&`.\n\nLinh viết hàm tăng điểm:\n\n```cpp\nvoid tangThem10(int n) {\n    n = n + 10;\n}\n```\n\nGọi `tangThem10(diem)` — rồi in `diem` ra... **vẫn là giá trị cũ!** Tại sao hàm đã \"tăng\" mà biến không đổi?\n\nBí mật nằm ở cách C++ truyền dữ liệu vào hàm: mặc định là **truyền tham trị (pass by value)** — hàm nhận **bản sao** của biến, như đưa **ảnh chụp** ngôi nhà cho người khác: họ sửa ảnh, ngôi nhà thật không đổi.\n\nMuốn sửa **ngôi nhà thật**, phải đưa... **địa chỉ**! Trong C++: thêm dấu `&` — **truyền tham chiếu (pass by reference)**.\n\n**Hôm nay em sẽ học:**\n- Vì sao hàm không sửa được biến gốc (mặc định)\n- Dấu `&` trong tham số — truyền tham chiếu\n- So sánh trực diện hai cách truyền",
               "stage": {
-                "mode": "viz",
-                "kind": "function_call",
-                "config": {
-                  "mode": "reference",
-                  "x": 6,
-                  "title": "Pass by Reference (&): Sửa trực tiếp ô nhớ của biến gốc",
-                  "badge": "C++ · Tham chiếu &",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
@@ -11346,22 +10587,17 @@
                 "➡️ **Bài tiếp theo — Bài 4: Phạm Vi Biến**: Tìm hiểu vòng đời và vùng nhìn thấy (scope) của biến cục bộ và biến toàn cục trong chương trình."
               ],
               "stage": {
-                "mode": "viz",
-                "kind": "function_call",
-                "config": {
-                  "mode": "reference",
-                  "x": 6,
-                  "title": "Pass by Reference (&): Sửa trực tiếp ô nhớ của biến gốc",
-                  "badge": "C++ · Tham chiếu &",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
               "type": "quiz_gate",
               "title": "🎯 Quiz — Kiểm Tra",
               "contentMd": "Em đã giải được bí ẩn \"sửa ảnh không đổi nhà\" — giờ kiểm tra! Quiz gồm:\n\n- Phân biệt tham trị và tham chiếu\n- Vị trí đặt dấu `&` (khai báo, không phải lời gọi)\n- Dự đoán output của hai cách truyền\n\nTrước khi vào quiz, tự trả lời: **`void f(int &x)` — gọi `f(10)` có hợp lệ không?** (Đáp án: không — 10 là hằng số, tham chiếu cần biến.) Trả lời được → sẵn sàng!\n\nĐạt **80% trở lên** để mở khóa bài tiếp theo!",
-              "quizSlug": "cpp-co-ban-chuong-10-bai-03"
+              "quizSlug": "cpp-co-ban-chuong-10-bai-03",
+              "stage": {
+                "mode": "none"
+              }
             }
           ],
           "exercises": {
@@ -11513,15 +10749,7 @@
               "title": "🎯 Hook — Phạm Vi Biến",
               "contentMd": "> 📌 **Nhắc lại bài trước:** Ở **Bài 3: Pass By Reference**, em đã thấy dấu `&` giúp hàm chạm tới biến nằm ngoài nó; câu hỏi tự nhiên tiếp theo là: khi không truyền tham số, biến nào nhìn thấy được ở đâu? Đó chính là **phạm vi biến (scope)**.\n\nLinh vừa viết xong hàm đếm điểm, bỗng phát hiện: biến khai báo **trong** hàm, đến khi ra khỏi hàm thì... không dùng được nữa!\n\n```cpp\nvoid test() {\n    int x = 5;     // x sinh ra ở đây\n}\n// x \"chết\" ở đây — không ai nhìn thấy\n```\n\nNghe lạ, nhưng đó là **tính năng**, không phải lỗi: mỗi biến có một \"vùng lãnh thổ\" — **phạm vi (scope)** — nơi nó tồn tại. Biến trong hàm chỉ sống trong hàm; biến khai báo ngoài tất cả hàm thì sống ở mọi nơi.\n\nNhư quy định của khu chung cư: chìa khóa phòng gym (biến local) chỉ mở phòng gym; chìa khóa cổng tòa nhà (biến global) mở được cả tòa.\n\n**Hôm nay em sẽ học:**\n- Biến **local** — chỉ sống trong khối `{}` nơi khai báo\n- Biến **global** — khai báo ngoài mọi hàm, dùng được ở tất cả\n- \"Che khuất\" (shadowing) — biến local trùng tên biến global",
               "stage": {
-                "mode": "viz",
-                "kind": "function_call",
-                "config": {
-                  "mode": "return",
-                  "x": 4,
-                  "title": "Phạm vi biến (Scope): Ô nhớ cục bộ n trong hàm tách biệt với main()",
-                  "badge": "C++ · Phạm vi biến",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
@@ -11648,22 +10876,17 @@
                 "➡️ **Bài tiếp theo — Bài 5: Function Overloading**: Học cách đặt nhiều hàm cùng tên nhưng khác tham số để C++ tự chọn phiên bản phù hợp."
               ],
               "stage": {
-                "mode": "viz",
-                "kind": "function_call",
-                "config": {
-                  "mode": "return",
-                  "x": 4,
-                  "title": "Phạm vi biến (Scope): Ô nhớ cục bộ n trong hàm tách biệt với main()",
-                  "badge": "C++ · Phạm vi biến",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
               "type": "quiz_gate",
               "title": "🎯 Quiz — Kiểm Tra",
               "contentMd": "Em đã biết biến có vùng lãnh thổ — giờ kiểm tra! Quiz gồm:\n\n- Phân biệt local / global\n- Che khuất biến và cách tránh\n- Dự đoán output khi có shadowing\n\nTrước khi vào quiz, tự trả lời: **biến local trùng tên biến global — ai thắng trong hàm?** (Đáp án: local — nó che global trong phạm vi của mình.) Trả lời được → sẵn sàng!\n\nĐạt **80% trở lên** để mở khóa bài tiếp theo!",
-              "quizSlug": "cpp-co-ban-chuong-10-bai-04"
+              "quizSlug": "cpp-co-ban-chuong-10-bai-04",
+              "stage": {
+                "mode": "none"
+              }
             }
           ],
           "exercises": {
@@ -11815,15 +11038,7 @@
               "title": "🎯 Hook — Cùng Tên Khác Tham Số",
               "contentMd": "> 📌 **Nhắc lại bài trước:** Ở **Bài 4: Phạm Vi Biến**, em đã hiểu vì sao tránh đặt trùng tên biến; nhưng với **hàm**, C++ lại cho phép nhiều hàm trùng tên nếu danh sách tham số của chúng khác nhau — gọi là **Function Overloading**.\n\nLinh cần hàm cộng — nhưng cộng **số nguyên** và cộng **số thực**:\n\n```cpp\nint tong(int a, int b);        // cộng số nguyên\ndouble tong(double a, double b);  // cộng số thực\n```\n\nHai hàm **cùng tên** `tong` — C++ có cho phép không? Có! Đó là **function overloading** (nạp chồng hàm): nhiều hàm cùng tên, **khác danh sách tham số**, cùng tồn tại trong một chương trình.\n\nGọi `tong(3, 5)` → C++ nhìn đối số là `int` → tự chọn hàm `int`. Gọi `tong(3.5, 2.1)` → `double` → chọn hàm kia. **Compiler làm việc chọn hàm cho em** — em chỉ cần gọi đúng tên, tự nhiên như gọi một người bạn trùng tên: \"Tuấn ơi!\" — Tuấn nào? Tùy ngữ cảnh!\n\n**Hôm nay em sẽ học:**\n- Khái niệm overloading: cùng tên, khác tham số\n- Cách C++ chọn hàm đúng theo đối số\n- Giới hạn: chỉ khác kiểu trả về thì **không** được",
               "stage": {
-                "mode": "viz",
-                "kind": "function_call",
-                "config": {
-                  "mode": "return",
-                  "x": 9,
-                  "title": "Function Overloading: Cùng tên hàm, chọn đúng phiên bản theo kiểu tham số",
-                  "badge": "C++ · Overloading",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
@@ -11940,22 +11155,17 @@
                 "➡️ **Bài tiếp theo — Bài 1: String Cơ Bản**: Bắt đầu Chương 11 (chương cuối khóa) với kiểu chuỗi `std::string` để lưu và ghép văn bản."
               ],
               "stage": {
-                "mode": "viz",
-                "kind": "function_call",
-                "config": {
-                  "mode": "return",
-                  "x": 9,
-                  "title": "Function Overloading: Cùng tên hàm, chọn đúng phiên bản theo kiểu tham số",
-                  "badge": "C++ · Overloading",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
               "type": "quiz_gate",
               "title": "🎯 Quiz — Kiểm Tra",
               "contentMd": "Em đã biết mời đúng \"Tuấn\" bằng ngữ cảnh — giờ kiểm tra! Quiz gồm:\n\n- Điều kiện để nạp chồng hàm hợp lệ\n- Dự đoán hàm nào được chọn\n- Nhận diện lỗi redefinition và ambiguous\n\nTrước khi vào quiz, tự trả lời: **hai hàm `f(int)` và `f(double)` — gọi `f(5)` chạy hàm nào?** (Đáp án: `f(int)` — khớp chính xác, không ép kiểu.) Trả lời được → sẵn sàng!\n\nĐạt **80% trở lên** để mở khóa bài tiếp theo!",
-              "quizSlug": "cpp-co-ban-chuong-10-bai-05"
+              "quizSlug": "cpp-co-ban-chuong-10-bai-05",
+              "stage": {
+                "mode": "none"
+              }
             }
           ],
           "exercises": {
@@ -12121,16 +11331,7 @@
               "title": "🎯 Hook — Chuỗi Ký Tự",
               "contentMd": "> 📌 **Nhắc lại bài trước:** Ở **Bài 5: Function Overloading**, em đã hoàn thành Chương 10 về Hàm và biết cách đóng gói logic cho số nguyên, số thực; bước sang Chương 11, ta sẽ làm việc với dữ liệu văn bản qua kiểu **`std::string`**.\n\nLinh viết chương trình chào hỏi: lưu **tên** của học sinh. Nhìn lại các kiểu đã học — `int` cho số nguyên, `double` cho số thực... Tên \"Nguyen Van An\" lưu bằng kiểu nào đây?\n\nTên, địa chỉ, câu chữ — đó là **chuỗi ký tự**: một dãy các chữ cái đứng cạnh nhau. C++ có kiểu riêng cho việc này: **`string`** — từ đầu khóa đến giờ đã thấy nó trong `cout << \"Hello\"`! Giờ là lúc hiểu nó thật sự.\n\n**Hôm nay em sẽ học:**\n- Khai báo biến `string` và gán giá trị\n- Nối chuỗi bằng `+`\n- Lấy độ dài bằng `.length()`",
               "stage": {
-                "mode": "viz",
-                "kind": "string_ops",
-                "config": {
-                  "mode": "count_char",
-                  "text": "hello",
-                  "targetChar": "l",
-                  "title": "Chuỗi std::string là dãy ô ký tự có chỉ số 0..size()-1",
-                  "badge": "C++ · String cơ bản",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
@@ -12242,23 +11443,17 @@
                 "➡️ **Bài tiếp theo — Bài 2: String Methods**: Làm chủ các thao tác mạnh mẽ trên chuỗi như `s[i]`, `.substr()` và `.find()`."
               ],
               "stage": {
-                "mode": "viz",
-                "kind": "string_ops",
-                "config": {
-                  "mode": "count_char",
-                  "text": "hello",
-                  "targetChar": "l",
-                  "title": "Chuỗi std::string là dãy ô ký tự có chỉ số 0..size()-1",
-                  "badge": "C++ · String cơ bản",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
               "type": "quiz_gate",
               "title": "🎯 Quiz — Kiểm Tra",
               "contentMd": "Em đã biết lưu chữ vào biến — giờ kiểm tra! Quiz gồm:\n\n- Khai báo string và quy tắc nháy kép\n- Nối chuỗi và độ dài\n- Các lỗi thường gặp\n\nTrước khi vào quiz, tự trả lời: **`\"abc\" + \"def\"` có hợp lệ không?** (Đáp án: không — cần ít nhất một biến string.) Trả lời được → sẵn sàng!\n\nĐạt **80% trở lên** để mở khóa bài tiếp theo!",
-              "quizSlug": "cpp-co-ban-chuong-11-bai-01"
+              "quizSlug": "cpp-co-ban-chuong-11-bai-01",
+              "stage": {
+                "mode": "none"
+              }
             }
           ],
           "exercises": {
@@ -12408,16 +11603,7 @@
               "title": "🎯 Hook — Thao Tác Chuỗi",
               "contentMd": "> 📌 **Nhắc lại bài trước:** Ở **Bài 1: String Cơ Bản**, em đã biết tạo chuỗi, nối chuỗi bằng `+` và xem độ dài bằng `.length()`; hôm nay ta sẽ đi sâu vào bên trong chuỗi để đọc từng ký tự, cắt và tìm chuỗi con.\n\nChương trình của Linh cần: lấy **chữ cái đầu** của tên, **cắt** phần mở rộng của tên file, **tìm** xem chuỗi có chứa từ khóa không.\n\nTự viết từng phép xử lý bằng tay? Tốn công và dễ sai. Tin vui: `string` được C++ trang bị sẵn **cả kho phương thức (methods)** — những hàm đi kèm với chính chuỗi, gọi bằng dấu chấm:\n\n- `s.length()` — độ dài (đã học!)\n- `s[i]` — ký tự thứ i\n- `s.substr(pos, n)` — cắt ra n ký tự\n- `s.find(\"text\")` — tìm vị trí\n\n**Hôm nay em sẽ học:**\n- Truy cập ký tự bằng `s[i]` — và vẫn là quy tắc bắt đầu từ 0\n- `substr` — cắt chuỗi con\n- `find` — tìm vị trí chuỗi con (và bẫy `npos`!)",
               "stage": {
-                "mode": "viz",
-                "kind": "string_ops",
-                "config": {
-                  "mode": "count_char",
-                  "text": "banana",
-                  "targetChar": "a",
-                  "title": "Duyệt và thao tác trên chuỗi bằng s.size() và chỉ số s[i]",
-                  "badge": "C++ · String Methods",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
@@ -12548,23 +11734,17 @@
                 "➡️ **Bài tiếp theo — Bài 3: So Sánh String**: Tìm hiểu cách dùng `==`, `!=`, `<`, `>` để so sánh hai chuỗi theo thứ tự từ điển và bảng mã ASCII."
               ],
               "stage": {
-                "mode": "viz",
-                "kind": "string_ops",
-                "config": {
-                  "mode": "count_char",
-                  "text": "banana",
-                  "targetChar": "a",
-                  "title": "Duyệt và thao tác trên chuỗi bằng s.size() và chỉ số s[i]",
-                  "badge": "C++ · String Methods",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
               "type": "quiz_gate",
               "title": "🎯 Quiz — Kiểm Tra",
               "contentMd": "Em đã biết bộ vũ khí của string — giờ kiểm tra! Quiz gồm:\n\n- Truy cập ký tự `s[i]`\n- Cắt chuỗi `substr`\n- Tìm kiếm `find` và `npos`\n\nTrước khi vào quiz, tự trả lời: **`s = \"Code\"` — `s[3]` là chữ gì?** (Đáp án: `e` — ký tự cuối, chỉ số length-1.) Trả lời được → sẵn sàng!\n\nĐạt **80% trở lên** để mở khóa bài tiếp theo!",
-              "quizSlug": "cpp-co-ban-chuong-11-bai-02"
+              "quizSlug": "cpp-co-ban-chuong-11-bai-02",
+              "stage": {
+                "mode": "none"
+              }
             }
           ],
           "exercises": {
@@ -12718,15 +11898,7 @@
               "title": "🎯 Hook — So Sánh Chuỗi",
               "contentMd": "> 📌 **Nhắc lại bài trước:** Ở **Bài 2: String Methods**, em đã cắt và tìm kiếm bên trong một chuỗi; hôm nay ta sẽ học cách đặt hai chuỗi cạnh nhau để kiểm tra chúng có bằng nhau hay chuỗi nào đứng trước theo thứ tự từ điển.\n\nChương trình đăng nhập của Linh kiểm tra mật khẩu:\n\n```cpp\nif (matKhauNhap == matKhauDung) {\n    cout << \"Dang nhap thanh cong!\";\n}\n```\n\nChuỗi so sánh được? Có! `==`, `!=`, `<`, `>` — string dùng **toàn bộ** toán tử so sánh như số.\n\nNhưng so sánh chuỗi có gì khác số không? \"apple\" và \"banana\" — cái nào \"lớn hơn\"? Không phải theo số ký tự (5 = 5), mà theo **thứ tự từ điển**: 'a' nhỏ hơn 'b' nên \"apple\" < \"banana\". Máy tính so từng ký tự theo bảng mã **ASCII** — mỗi ký tự có một mã số riêng.\n\n**Hôm nay em sẽ học:**\n- So sánh bằng `==`, `!=`\n- So sánh thứ tự `<`, `>` — luật từ điển\n- Bảng ASCII: vì sao 'A' < 'a', và `=` vs `==` khác nhau thế nào",
               "stage": {
-                "mode": "viz",
-                "kind": "string_ops",
-                "config": {
-                  "mode": "palindrome",
-                  "text": "radar",
-                  "title": "So sánh từng cặp ký tự trong chuỗi (ứng dụng kiểm tra đối xứng)",
-                  "badge": "C++ · So sánh String",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
@@ -12861,22 +12033,17 @@
                 "➡️ **Bài tiếp theo — Bài 4: Nhập String**: Khép lại khóa học với kỹ thuật đọc cả dòng chứa khoảng trắng bằng `getline` và tránh bẫy trôi lệnh với `cin.ignore()`."
               ],
               "stage": {
-                "mode": "viz",
-                "kind": "string_ops",
-                "config": {
-                  "mode": "palindrome",
-                  "text": "radar",
-                  "title": "So sánh từng cặp ký tự trong chuỗi (ứng dụng kiểm tra đối xứng)",
-                  "badge": "C++ · So sánh String",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
               "type": "quiz_gate",
               "title": "🎯 Quiz — Kiểm Tra",
               "contentMd": "Em đã biết luật từ điển của chuỗi — giờ kiểm tra! Quiz gồm:\n\n- So sánh bằng và thứ tự\n- Bảng ASCII và chữ hoa/thường\n- `=` vs `==`\n\nTrước khi vào quiz, tự trả lời: **`\"abc\" < \"abd\"` đúng hay sai?** (Đáp án: đúng — 'c' (99) < 'd' (100).) Trả lời được → sẵn sàng!\n\nĐạt **80% trở lên** để mở khóa bài tiếp theo!",
-              "quizSlug": "cpp-co-ban-chuong-11-bai-03"
+              "quizSlug": "cpp-co-ban-chuong-11-bai-03",
+              "stage": {
+                "mode": "none"
+              }
             }
           ],
           "exercises": {
@@ -13027,17 +12194,7 @@
               "title": "🎯 Hook — Nhập Cả Câu",
               "contentMd": "> 📌 **Nhắc lại bài trước:** Ở **Bài 3: So Sánh String**, em đã nhập các chuỗi 1 từ bằng `cin >>` để so sánh; nhưng ngoài thực tế, họ tên hay câu văn luôn có **khoảng trắng** — hôm nay ta học cách nhập trọn cả dòng mà không bị mất chữ.\n\nLinh viết chương trình hỏi họ tên đầy đủ:\n\n```cpp\nstring ten;\ncin >> ten;\n```\n\nGõ `Nguyen Van An` rồi Enter — chương trình in ra... chỉ **`Nguyen`**! Hai chữ còn lại \"biến mất\".\n\nKhông phải máy hỏng: `cin >>` **dừng lại ở dấu cách đầu tiên** — nó đọc **một từ**, không đọc cả câu. Giống như người giữ cửa chỉ cho qua người đầu tiên rồi đóng cửa lại.\n\nMuốn đọc **cả dòng** (kể cả khoảng trắng) → dùng **`getline`** — \"hãy lấy trọn dòng này\".\n\n**Hôm nay em sẽ học:**\n- Vì sao `cin >>` chỉ đọc được 1 từ\n- `getline(cin, chuoi)` — đọc cả dòng\n- Bẫy kinh điển: `cin >> n` rồi `getline` — ký tự xuống dòng còn sót!",
               "stage": {
-                "mode": "viz",
-                "kind": "io_input",
-                "config": {
-                  "varName": "s",
-                  "rawVal": "C++",
-                  "numVal": 20,
-                  "addVal": 5,
-                  "title": "Đọc chuỗi có khoảng trắng với getline và xử lý luồng nhập",
-                  "badge": "C++ · Nhập String",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
@@ -13171,24 +12328,17 @@
                 "🎓 **Chúc mừng em hoàn thành C++ Cơ Bản (44/44 bài)!** Em đã sẵn sàng bước tiếp sang khóa **Lập trình thi đấu nhập môn** để rèn tư duy thuật toán, tối ưu độ phức tạp và chinh phục các bài toán chấm tự động."
               ],
               "stage": {
-                "mode": "viz",
-                "kind": "io_input",
-                "config": {
-                  "varName": "s",
-                  "rawVal": "C++",
-                  "numVal": 20,
-                  "addVal": 5,
-                  "title": "Đọc chuỗi có khoảng trắng với getline và xử lý luồng nhập",
-                  "badge": "C++ · Nhập String",
-                  "language": "cpp"
-                }
+                "mode": "none"
               }
             },
             {
               "type": "quiz_gate",
               "title": "🎯 Quiz — Kiểm Tra",
               "contentMd": "Em đã biết đọc cả câu chữ — giờ kiểm tra! Quiz gồm:\n\n- Phân biệt `cin >>` và `getline`\n- Bẫy `cin.ignore()` sau `cin >>`\n- Dự đoán kết quả đọc input\n\nTrước khi vào quiz, tự trả lời: **`cin >>` đọc \"Hello World\" được mấy từ?** (Đáp án: 1 — nó dừng ở dấu cách.) Trả lời được → sẵn sàng!\n\nĐạt **80% trở lên** để hoàn thành khóa học!",
-              "quizSlug": "cpp-co-ban-chuong-11-bai-04"
+              "quizSlug": "cpp-co-ban-chuong-11-bai-04",
+              "stage": {
+                "mode": "none"
+              }
             }
           ],
           "exercises": {

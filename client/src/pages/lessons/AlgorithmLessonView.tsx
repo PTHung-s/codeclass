@@ -161,7 +161,14 @@ export default function AlgorithmLessonView({ lesson, flatLessons, lessonId, cou
 
   const isCommonMistakes = activeBlock?.type === "common_mistakes";
   const showStageViz = !stageOverride && Boolean(stageVizScene);
-  const showCodeRunner = Boolean(stageOverride) || (stageMode !== "figure" && !showStageViz);
+  const isReadingOnlySlide =
+    !stageOverride &&
+    !isCommonMistakes &&
+    !showStageViz &&
+    !blockFigures &&
+    Boolean(structuredLesson) &&
+    (isFinalSlide || stageMode === "none" || activeBlock?.type === "quiz_gate");
+  const showCodeRunner = Boolean(stageOverride) || (!isReadingOnlySlide && stageMode !== "figure" && !showStageViz);
   const derivedStage = useMemo(() => resolveStageCode(activeBlock, courseLanguage), [activeBlock, courseLanguage]);
   const stage = stageOverride ?? derivedStage;
   const stageKey = `${lessonId}-${activeBlockIdx}-${stageOverride ? `ovr${stageOverride.nonce}` : "base"}`;
@@ -190,6 +197,7 @@ export default function AlgorithmLessonView({ lesson, flatLessons, lessonId, cou
         <div className="grid min-h-0 flex-1 grid-cols-1 gap-5 lg:grid-cols-12">
 
           {/* ═══ CỘT TRÁI — SÂN KHẤU CODE / MINH HỌA ĐỘNG ═══ */}
+          {!isReadingOnlySlide && (
           <div className="flex h-[60vh] min-h-0 flex-col gap-2 lg:col-span-5 lg:h-auto">
             {isCommonMistakes ? (
               /* ── Diff view cho common_mistakes ── */
@@ -226,7 +234,11 @@ export default function AlgorithmLessonView({ lesson, flatLessons, lessonId, cou
                       language={courseLanguage}
                       headerExtra={stageOverride ? (
                         <button onClick={() => setStageOverride(null)} className="rounded-md border border-border px-2 py-1 text-[11px] font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
-                          {stageVizScene ? "← Quay lại minh họa" : "← Code của bài"}
+                          {stageVizScene
+                            ? "← Quay lại minh họa"
+                            : stageMode === "none" || isFinalSlide || activeBlock?.type === "quiz_gate"
+                              ? "← Đóng sân khấu code"
+                              : "← Code của bài"}
                         </button>
                       ) : undefined}
                     />
@@ -235,9 +247,19 @@ export default function AlgorithmLessonView({ lesson, flatLessons, lessonId, cou
               </>
             )}
           </div>
+          )}
 
           {/* ═══ CỘT PHẢI — BÀI ĐỌC DẠNG SLIDE ═══ */}
-          <div className="flex min-h-0 min-w-0 flex-col lg:col-span-7">
+          <div
+            className={cn(
+              "flex min-h-0 min-w-0 flex-col",
+              isReadingOnlySlide
+                ? activeBlock?.type === "visualization"
+                  ? "mx-auto w-full max-w-5xl lg:col-span-12"
+                  : "mx-auto w-full max-w-4xl lg:col-span-12"
+                : "lg:col-span-7"
+            )}
+          >
 
             <div ref={contentScrollRef} className="min-h-0 flex-1 space-y-6 pr-1 lg:overflow-y-auto">
 
