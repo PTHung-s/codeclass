@@ -23,6 +23,15 @@ export const MAX_CONCURRENT_SANDBOX = Math.max(
   Math.min(6, Number(process.env.SANDBOX_MAX_CONCURRENT) || Math.min(4, os.cpus().length || 2)),
 );
 
+/**
+ * Dedicated unprivileged UID/GID for native student binaries on Linux.
+ * Avoids UID 0 (shared with host/container root daemons) and UID 65534 (`nobody`,
+ * often shared with other services like mediasoup/node) so kernel RLIMIT_NPROC
+ * isolates student processes cleanly without spurious EAGAIN failures.
+ */
+export const SANDBOX_UNPRIVILEGED_UID = Number(process.env.SANDBOX_UID) || 60123;
+export const SANDBOX_UNPRIVILEGED_GID = Number(process.env.SANDBOX_GID) || 60123;
+
 let activeExecutions = 0;
 const slotWaiters: Array<() => void> = [];
 
@@ -448,6 +457,7 @@ export interface SandboxWrapOptions {
   timeLimitMs: number;
   memoryLimitMb: number;
   maxFileBytes?: number;
+  maxFiles?: number;
   maxProcs?: number;
   cpuLimitSeconds?: number;
   isNativeBinary?: boolean;
@@ -492,30 +502,58 @@ export async function wrapCommandForSandbox(
   const memMb = Math.max(64, Math.min(512, Math.round(opts.memoryLimitMb)));
   const memBytes = memMb * 1024 * 1024;
   const maxFileBytes = opts.maxFileBytes ?? 10_485_760; // 10MB max output.txt write
+  const maxFiles = opts.maxFiles ?? (opts.isNativeBinary ? 32 : 64);
   const maxProcs = opts.maxProcs ?? 16;
+
+  const willUseBwrap = cap.bwrapUsable && Boolean(opts.isNativeBinary);
+  const willUsePreload = !willUseBwrap && Boolean(opts.isNativeBinary) && cap.preloadUsable && Boolean(cap.preloadPath);
+  const runningAsRoot = typeof process.getuid === "function" && process.getuid() === 0;
+  const dropPrivileges = willUsePreload && runningAsRoot;
 
   let finalCmd = cmd;
   let finalArgs = args;
   let finalCwd = opts.workDir;
   let wrappedInBwrap = false;
-  let preloadPath: string | null = null;
-  let dropPrivileges = false;
+  let preloadPath: string | null = willUsePreload ? cap.preloadPath : null;
 
   if (cap.hasPrlimit) {
+    // Only apply kernel RLIMIT_NPROC when the child runs under an isolated UID
+    // (dedicated unprivileged UID or bwrap namespace). Applying --nproc to UID 0
+    // counts all root threads across the host/container user namespace and causes
+    // immediate posix_spawn EAGAIN errors in g++ / Python.
+    const enforceNproc = dropPrivileges || willUseBwrap || (!runningAsRoot && Boolean(opts.isNativeBinary));
+
+    // When combining `prlimit` with LD_PRELOAD guard, inject LD_PRELOAD via `env`
+    // *inside* prlimit so `codeclass_guard.so` wraps only the student binary and
+    // does NOT intercept prlimit's own execvp() call (which fails with EACCES/126).
+    let innerCmd = cmd;
+    let innerArgs = args;
+    if (willUsePreload && cap.preloadPath) {
+      const envBin = fs.existsSync("/usr/bin/env") ? "/usr/bin/env" : "env";
+      innerCmd = envBin;
+      innerArgs = [
+        `LD_PRELOAD=${cap.preloadPath}`,
+        `SANDBOX_WORK_DIR=${opts.workDir}`,
+        cmd,
+        ...args,
+      ];
+      preloadPath = null; // Already injected via inner `env`; keep prlimit clean.
+    }
+
     finalArgs = [
       `--as=${memBytes}`,
       `--cpu=${cpuSec}`,
       `--fsize=${maxFileBytes}`,
-      "--nofile=32",
-      `--nproc=${maxProcs}`,
+      `--nofile=${maxFiles}`,
+      ...(enforceNproc ? [`--nproc=${maxProcs}`] : []),
       "--",
-      cmd,
-      ...args,
+      innerCmd,
+      ...innerArgs,
     ];
     finalCmd = "prlimit";
   }
 
-  if (cap.bwrapUsable && opts.isNativeBinary) {
+  if (willUseBwrap) {
     const bwrapArgs: string[] = [
       "--unshare-net",
       "--unshare-ipc",
@@ -543,9 +581,7 @@ export async function wrapCommandForSandbox(
     finalArgs = bwrapArgs;
     finalCwd = "/work";
     wrappedInBwrap = true;
-  } else if (opts.isNativeBinary && cap.preloadUsable) {
-    preloadPath = cap.preloadPath;
-    dropPrivileges = typeof process.getuid === "function" && process.getuid() === 0;
+    preloadPath = null;
   }
 
   return {

@@ -8,6 +8,8 @@ import {
   buildSafeEnv,
   releaseSandboxSlot,
   runSandboxedProcess,
+  SANDBOX_UNPRIVILEGED_GID,
+  SANDBOX_UNPRIVILEGED_UID,
   sandboxQueuePosition,
   wrapCommandForSandbox,
 } from "./codeSandbox";
@@ -163,7 +165,7 @@ async function compileCpp(
     timeLimitMs: COMPILE_TIMEOUT_MS,
     memoryLimitMb: 512,
     maxFileBytes: 32_000_000,
-    maxProcs: 16,
+    maxFiles: 64,
   });
 
   return new Promise((resolve) => {
@@ -299,7 +301,7 @@ export async function runCppCode(
       await fs.chmod(workDir, 0o755);
       await fs.chmod(binaryPath, 0o755);
       await fs.chmod(inputPath, 0o644);
-      await fs.chown(workDir, 65534, 65534);
+      await fs.chown(workDir, SANDBOX_UNPRIVILEGED_UID, SANDBOX_UNPRIVILEGED_GID);
     }
 
     const extraEnv = wrapped.preloadPath
@@ -315,7 +317,7 @@ export async function runCppCode(
       timeLimitMs,
       maxOutputBytes: maxOut,
       outputFilePath: outputPath,
-      ...(wrapped.dropPrivileges ? { uid: 65534, gid: 65534 } : {}),
+      ...(wrapped.dropPrivileges ? { uid: SANDBOX_UNPRIVILEGED_UID, gid: SANDBOX_UNPRIVILEGED_GID } : {}),
     });
 
     const output =
@@ -469,7 +471,7 @@ export async function judgeCppCode(
     if (wrapped.dropPrivileges) {
       await fs.chmod(workDir, 0o755);
       await fs.chmod(binaryPath, 0o755);
-      await fs.chown(workDir, 65534, 65534);
+      await fs.chown(workDir, SANDBOX_UNPRIVILEGED_UID, SANDBOX_UNPRIVILEGED_GID);
     }
 
     const extraEnv = wrapped.preloadPath
@@ -515,7 +517,7 @@ export async function judgeCppCode(
         timeLimitMs,
         maxOutputBytes: MAX_OUTPUT_LENGTH,
         outputFilePath: outputPath,
-        ...(wrapped.dropPrivileges ? { uid: 65534, gid: 65534 } : {}),
+        ...(wrapped.dropPrivileges ? { uid: SANDBOX_UNPRIVILEGED_UID, gid: SANDBOX_UNPRIVILEGED_GID } : {}),
       });
 
       if (
