@@ -1786,9 +1786,7 @@
             {
               "type": "common_mistakes",
               "title": "⚠️ Common Mistakes — 3 Sai Lầm Thường Gặp",
-              "contentMd": [
-                "### 1. Dùng `=` thay vì `==` trong so sánh\n\n**Tại sao sai**: Trong câu lệnh điều kiện `if` *(sẽ học kỹ ở Chương 5)*, `if (x = 10)` **gán** 10 vào `x` rồi coi là đúng, chứ không hề kiểm tra `x` có bằng 10 hay không!\n\n**Cách sửa**: Dùng 2 dấu bằng `==`: `if (x == 10)`\n\n---\n\n### 2. Quên ngoặc trong biểu thức phức tạp\n\n**Tại sao sai**: Phép `&&` được ưu tiên tính trước `||`, và `<<` trong `cout` cũng ưu tiên cao hơn `&&`! Không có ngoặc rất dễ ra kết quả sai ý muốn.\n\n**Cách sửa**: Luôn thêm ngoặc rõ ràng, ví dụ `cout << ((a || b) && a) << endl;`\n\n---\n\n### 3. Nhầm `&&` và `||`\n\n**Tại sao sai**: Dùng `||` khi yêu cầu cả hai cùng đúng, hoặc dùng `&&` khi chỉ cần 1 trong 2 → sai logic hoàn toàn.\n\n**Cách sửa**: Tự hỏi trước khi viết: \"Cả hai điều kiện cần đúng (`&&`) hay chỉ cần một (`||`)?\""
-              ],
+              "contentMd": "### 1. Dùng `=` thay vì `==` trong so sánh\n\n**Tại sao sai**: Trong câu lệnh điều kiện `if` *(sẽ học kỹ ở Chương 5)*, `if (x = 10)` **gán** 10 vào `x` rồi coi là đúng, chứ không hề kiểm tra `x` có bằng 10 hay không!\n\n**Cách sửa**: Dùng 2 dấu bằng `==`: `if (x == 10)`\n\n---\n\n### 2. Quên ngoặc trong biểu thức phức tạp\n\n**Tại sao sai**: Phép `&&` được ưu tiên tính trước `||`, và `<<` trong `cout` cũng ưu tiên cao hơn `&&`! Không có ngoặc rất dễ ra kết quả sai ý muốn.\n\n**Cách sửa**: Luôn thêm ngoặc rõ ràng, ví dụ `cout << ((a || b) && a) << endl;`\n\n---\n\n### 3. Nhầm `&&` và `||`\n\n**Tại sao sai**: Dùng `||` khi yêu cầu cả hai cùng đúng, hoặc dùng `&&` khi chỉ cần 1 trong 2 → sai logic hoàn toàn.\n\n**Cách sửa**: Tự hỏi trước khi viết: \"Cả hai điều kiện cần đúng (`&&`) hay chỉ cần một (`||`)?\"",
               "stage": {
                 "mode": "compare"
               },

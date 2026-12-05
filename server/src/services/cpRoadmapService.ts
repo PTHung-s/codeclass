@@ -68,14 +68,14 @@ const TIER_DEFS: Array<{
   {
     tierKey: "tier1",
     label: "Tầng 1 — Nền tảng thi đấu",
-    subtitle: "Số học, Sàng nguyên tố, Prefix Sum, Map/Set, Xâu cơ bản, Sắp xếp & Tham lam",
-    packPrefixes: ["01-", "02-", "03-", "04-", "20-", "21-", "22-", "23-", "24-"],
+    subtitle: "Nhập xuất, Vòng lặp, Mảng 1D/2D, Chuỗi cơ bản, Số học, Sàng nguyên tố, Prefix Sum, Sắp xếp & Tham lam",
+    packPrefixes: ["20-", "21-", "22-", "23-", "24-", "01-", "02-", "03-", "04-"],
   },
   {
     tierKey: "tier2",
     label: "Tầng 2 — Kỹ thuật lõi",
-    subtitle: "Nhị phân trên đáp án, Hai con trỏ, Stack/Queue/Heap, Đệ quy/Quay lui, Bitmask & Ad-hoc",
-    packPrefixes: ["05-", "06-", "07-", "10-", "11-", "25-", "26-", "27-", "28-", "29-"],
+    subtitle: "Sắp xếp & Tìm kiếm, Map/Set, Hai con trỏ & Cửa sổ trượt, Tham lam & Mô phỏng, DP/Đệ quy nhập môn, Nhị phân đáp án, Stack/Queue/Heap, Quay lui & Bitmask",
+    packPrefixes: ["25-", "26-", "27-", "28-", "29-", "05-", "06-", "07-", "10-", "11-"],
   },
   {
     tierKey: "tier3",
@@ -120,13 +120,29 @@ interface ParsedPackMeta {
 
 let cachedPackIndex: ParsedPackMeta[] | null = null;
 
+function packSortRank(filename: string): [number, number, string] {
+  for (let ti = 0; ti < TIER_DEFS.length; ti++) {
+    const prefixes = TIER_DEFS[ti].packPrefixes;
+    for (let pi = 0; pi < prefixes.length; pi++) {
+      if (filename.startsWith(prefixes[pi])) return [ti, pi, filename];
+    }
+  }
+  return [TIER_DEFS.length, 0, filename];
+}
+
 export function loadPackMetadataIndex(): ParsedPackMeta[] {
   if (cachedPackIndex) return cachedPackIndex;
   if (!fs.existsSync(CP_PACKS_DIR)) return [];
   const files = fs
     .readdirSync(CP_PACKS_DIR)
     .filter((f) => f.endsWith(".json"))
-    .sort();
+    .sort((a, b) => {
+      const [ta, pa, fa] = packSortRank(a);
+      const [tb, pb, fb] = packSortRank(b);
+      if (ta !== tb) return ta - tb;
+      if (pa !== pb) return pa - pb;
+      return fa.localeCompare(fb);
+    });
 
   const out: ParsedPackMeta[] = [];
   for (const filename of files) {

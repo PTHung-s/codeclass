@@ -186,7 +186,10 @@ def dijkstra(n, adj):
     lim1.timeLimitMs === 1000 && lim1.memoryLimitMb === 512 && lim2.timeLimitMs === 1500 && lim2.memoryLimitMb === 128,
   );
 
-  const firstImportedProbId = roadmap.tiers[0]?.packs[0]?.problems.find((p) => p.problemId)?.problemId;
+  const firstImportedProbId = roadmap.tiers
+    .flatMap((t) => t.packs)
+    .flatMap((pk) => pk.problems)
+    .find((p) => p.problemId)?.problemId;
   assert.ok(firstImportedProbId, "Expected first imported problem in roadmap");
   const neighbors = await getProblemNeighbors(firstImportedProbId, "student");
   check(

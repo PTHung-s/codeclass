@@ -2,6 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
+import rehypeKatex from "rehype-katex";
+import "katex/dist/katex.min.css";
 import {
   ArrowLeft, ArrowRight, BookOpen, CheckCircle2, ChevronDown, ClipboardList,
   Code2, Eye, Layers3, List, Lock, Target, Menu, PlayCircle, ImageIcon,
@@ -688,7 +691,7 @@ function StructuredExerciseCard({ exercise, onTryCode }: { exercise: StructuredE
             <PlayCircle className="h-3.5 w-3.5" /> Mở ở sân khấu code
           </Button>
         )}
-        {exercise.hints?.length ? <details className="rounded-lg border border-amber-200 bg-amber-500/10/70 p-3"><summary className="cursor-pointer text-sm font-bold text-amber-800">Gợi ý</summary><ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-amber-800">{exercise.hints.map((h, i) => <li key={i}>{h}</li>)}</ul></details> : null}
+        {exercise.hints?.length ? <details className="rounded-lg border border-amber-200 bg-amber-500/10/70 p-3"><summary className="cursor-pointer text-sm font-bold text-amber-800">Gợi ý</summary><ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-amber-800">{exercise.hints.map((h, i) => <li key={i}><MarkdownInline content={h} /></li>)}</ul></details> : null}
       </div>
     </details>
   );
@@ -900,11 +903,11 @@ function CodePanel({ title, code, tone, onTry, tryLabel }: { title: string; code
 }
 
 function MarkdownBlock({ content, className = "" }: { content: string; className?: string }) {
-  return <div className={`lesson-content max-w-none ${className}`}><ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown></div>;
+  return <div className={`lesson-content max-w-none ${className}`}><ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>{content}</ReactMarkdown></div>;
 }
 
 function MarkdownInline({ content }: { content: string }) {
-  return <span className="min-w-0"><ReactMarkdown remarkPlugins={[remarkGfm]} components={{ p: ({ children }) => <>{children}</> }}>{content}</ReactMarkdown></span>;
+  return <span className="min-w-0"><ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]} components={{ p: ({ children }) => <>{children}</> }}>{content}</ReactMarkdown></span>;
 }
 
 /* ─── Utils ─── */
