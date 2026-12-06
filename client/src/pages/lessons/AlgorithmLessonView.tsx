@@ -13,7 +13,7 @@ import PythonRunner from "../../components/ui/PythonRunner";
 import { BlockStageVisualizer, resolveBlockVizScene } from "../../components/lessons/blockViz";
 import LessonVideoPlayer from "../../components/lessons/LessonVideoPlayer";
 import { DiffEditor } from "@monaco-editor/react";
-import { exerciseLevels, getStructuredCourseKind, type ExerciseLevelKey } from "../../lib/courseExperience";
+import { exerciseLevels, getStructuredCourseKind, languageForCourse, type ExerciseLevelKey } from "../../lib/courseExperience";
 import {
   useStructuredCourseContent, useStructuredLesson,
   type StructuredBlock, type StructuredExercise,
@@ -59,9 +59,9 @@ export default function AlgorithmLessonView({ lesson, flatLessons, lessonId, cou
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const bottomSentinelRef = useRef<HTMLDivElement>(null);
   const contentScrollRef = useRef<HTMLDivElement>(null);
-  const { data: courseContent } = useStructuredCourseContent(course, true);
+  const { data: courseContent, isLoading: courseContentLoading } = useStructuredCourseContent(course, true);
   const structuredMatch = useStructuredLesson(courseContent, lesson);
-  const courseLanguage = courseContent?.course?.language || "python";
+  const courseLanguage = courseContent?.course?.language || languageForCourse(course) || "python";
   const structuredLesson = structuredMatch?.lesson || null;
 
   const tocItems = useMemo(() => {
@@ -172,11 +172,11 @@ export default function AlgorithmLessonView({ lesson, flatLessons, lessonId, cou
   const showCodeRunner = Boolean(stageOverride) || (!isReadingOnlySlide && stageMode !== "figure" && !showStageViz);
   const derivedStage = useMemo(() => resolveStageCode(activeBlock, courseLanguage), [activeBlock, courseLanguage]);
   const stage = stageOverride ?? derivedStage;
-  const stageKey = `${lessonId}-${activeBlockIdx}-${stageOverride ? `ovr${stageOverride.nonce}` : "base"}`;
-  const stageSaveKey = stageOverride || !lessonId ? undefined : `${lessonId}_stage_${activeBlockIdx}`;
+  const stageKey = `${lessonId}-${structuredLesson?.slug || "raw"}-${courseLanguage}-${activeBlockIdx}-${stageOverride ? `ovr${stageOverride.nonce}` : "base"}`;
+  const stageSaveKey = stageOverride || stage.readOnly || !lessonId ? undefined : `${lessonId}_stage_${activeBlockIdx}`;
 
-  const tryCode = useCallback((code: string, label: string) => {
-    setStageOverride({ code, stdin: "", label, readOnly: false, nonce: Date.now() });
+  const tryCode = useCallback((code: string, label: string, stdin = "", expectedOutput?: string) => {
+    setStageOverride({ code, stdin, expectedOutput, label, readOnly: false, nonce: Date.now() });
   }, []);
 
   const scrollToHeading = useCallback((id: string) => { document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }); setTocOpen(false); }, []);
@@ -200,7 +200,11 @@ export default function AlgorithmLessonView({ lesson, flatLessons, lessonId, cou
           {/* ═══ CỘT TRÁI — SÂN KHẤU CODE / MINH HỌA ĐỘNG ═══ */}
           {!isReadingOnlySlide && (
           <div className="flex h-[60vh] min-h-0 flex-col gap-2 lg:col-span-5 lg:h-auto">
-            {isCommonMistakes ? (
+            {courseContentLoading && !structuredLesson ? (
+              <div className="flex h-full min-h-[240px] items-center justify-center rounded-xl border border-border bg-card text-sm text-muted-foreground shadow-sm">
+                Đang tải sân khấu code...
+              </div>
+            ) : isCommonMistakes ? (
               /* ── Diff view cho common_mistakes ── */
               <MistakeDiffView
                 mistakes={(activeBlock as any).mistakes || []}
@@ -679,7 +683,7 @@ function BlockWrapper({ id, icon: Icon, title, children, tone = "concept" }: { i
 }
 
 /* ─── Exercise tabs ─── */
-function ExerciseTabs({ lesson, onOpen, onTryCode }: { lesson: any; onOpen: (id: string) => void; onTryCode: (code: string, label: string) => void }) {
+function ExerciseTabs({ lesson, onOpen, onTryCode }: { lesson: any; onOpen: (id: string) => void; onTryCode: (code: string, label: string, stdin?: string, expectedOutput?: string) => void }) {
   const [active, setActive] = useState<ExerciseLevelKey>("support");
   const { data: courseContent } = useStructuredCourseContent(lesson?.course || lesson, false);
   const structuredMatch = useStructuredLesson(courseContent, lesson);
@@ -720,7 +724,7 @@ function ExerciseTabs({ lesson, onOpen, onTryCode }: { lesson: any; onOpen: (id:
   );
 }
 
-function StructuredExerciseCard({ exercise, onTryCode }: { exercise: StructuredExercise; onTryCode: (code: string, label: string) => void }) {
+function StructuredExerciseCard({ exercise, onTryCode }: { exercise: StructuredExercise; onTryCode: (code: string, label: string, stdin?: string, expectedOutput?: string) => void }) {
   const sample = exercise.sampleTests?.[0];
   return (
     <details className="rounded-xl border border-border bg-card">
@@ -738,7 +742,7 @@ function StructuredExerciseCard({ exercise, onTryCode }: { exercise: StructuredE
         {exercise.statement && <MarkdownBlock content={exercise.statement} />}
         {sample && <div className="grid gap-3 md:grid-cols-2"><IoPanel title="Input mẫu" value={sample.input}/><IoPanel title="Output mẫu" value={sample.output}/></div>}
         {exercise.starterCode && (
-          <Button variant="outline" size="sm" className="gap-1.5 text-xs" onClick={() => onTryCode(exercise.starterCode!, `Bài tập — ${exercise.title}`)}>
+          <Button variant="outline" size="sm" className="gap-1.5 text-xs" onClick={() => onTryCode(exercise.starterCode!, `Bài tập — ${exercise.title}`, sample?.input || "", sample?.output)}>
             <PlayCircle className="h-3.5 w-3.5" /> Mở ở sân khấu code
           </Button>
         )}
@@ -1004,7 +1008,7 @@ function resolveStageCode(block: (StructuredBlock & { figures?: Figure[] }) | nu
     return { code: b.code, stdin: b.stdin || "", expectedOutput: b.expectedOutput || undefined, label: b.title || "Chạy thử", readOnly: b.editable === false };
   }
 
-  const fenced = firstPythonFence(b.contentMd);
+  const fenced = firstCodeFence(b.contentMd, language);
   if (fenced) return { code: fenced, stdin: b.stdin || "", label: b.title || "Code trong bài", readOnly: false };
 
   if (Array.isArray(b.codeSnippets) && b.codeSnippets.length > 0) {
@@ -1023,11 +1027,18 @@ function resolveStageCode(block: (StructuredBlock & { figures?: Figure[] }) | nu
   return { code: scratch, stdin: "", label: b.title ? `Nháp — ${b.title}` : "Sân khấu code", readOnly: false };
 }
 
-function firstPythonFence(md?: string): string | null {
+function firstCodeFence(md?: string, language?: string): string | null {
   if (!md) return null;
-  const m = /```(?:python|py|cpp|c\+\+|c)?[^\n]*\n([\s\S]*?)```/.exec(md);
+  const isCpp = language === "cpp" || language === "c++" || language === "c";
+  const pattern = isCpp
+    ? /```(?:cpp|c\+\+|c)\b[^\n]*\n([\s\S]*?)```/i
+    : /```(?:python|py)\b[^\n]*\n([\s\S]*?)```/i;
+  const m = pattern.exec(md);
   const code = m?.[1]?.trim();
-  return code ? code : null;
+  if (!code) return null;
+  // Never treat ASCII tree/box-drawing diagrams as runnable code
+  if (/[├└│┌┐┘─]/.test(code)) return null;
+  return code;
 }
 
 function cleanMistakeDescription(d: string, hasCode: boolean) {

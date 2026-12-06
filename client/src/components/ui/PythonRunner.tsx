@@ -49,6 +49,23 @@ interface PythonRunnerProps {
   recordAs?: ChallengeRecordTarget;
 }
 
+function normalizeJudgeOutput(text: string): string {
+  return text
+    .replace(/\r\n/g, "\n")
+    .split("\n")
+    .map((line) => line.trimEnd())
+    .join("\n")
+    .trim();
+}
+
+function isPoisonedPythonScratchForCpp(saved: string): boolean {
+  return (
+    saved.includes("# Sân khấu code") &&
+    saved.includes('print("Xin chào!")') &&
+    !/#include|\bint\s+main\s*\(/.test(saved)
+  );
+}
+
 export default function PythonRunner({
   initialCode = "",
   expectedOutput,
@@ -66,14 +83,21 @@ export default function PythonRunner({
   language,
   recordAs,
 }: PythonRunnerProps) {
-  // Auto-save: restore saved code from localStorage, or use initialCode
-  const getSavedKey = () => (saveKey ? `lesson_code_${saveKey}` : null);
+  // Auto-save: restore saved code from localStorage (skip for readOnly samples & purge poisoned drafts)
+  const getSavedKey = () => (!readOnly && saveKey ? `lesson_code_${saveKey}` : null);
+  const explicitCpp = language === "cpp" || language === "c++" || language === "c";
 
   const [code, setCode] = useState(() => {
     const key = getSavedKey();
     if (key) {
       const saved = localStorage.getItem(key);
-      if (saved) return saved;
+      if (saved) {
+        if (explicitCpp && isPoisonedPythonScratchForCpp(saved)) {
+          try { localStorage.removeItem(key); } catch {}
+        } else {
+          return saved;
+        }
+      }
     }
     return initialCode;
   });
@@ -87,6 +111,17 @@ export default function PythonRunner({
   const [hasRun, setHasRun] = useState(false);
   const { dark } = useDarkMode();
   const navigate = useNavigate();
+
+  // Keep readOnly code samples and stdin synchronized if props update asynchronously
+  useEffect(() => {
+    if (readOnly) {
+      setCode(initialCode);
+    }
+  }, [readOnly, initialCode]);
+
+  useEffect(() => {
+    setUserInput(stdin || "");
+  }, [stdin]);
 
   // Auto-save code to localStorage on change (debounced)
   const saveTimer = useRef<ReturnType<typeof setTimeout>>();
@@ -159,7 +194,9 @@ export default function PythonRunner({
 
     let graded: boolean | null = null;
     if (expectedOutput !== undefined) {
-      const ok = res.status === "success" && res.stdout.trim() === expectedOutput.trim();
+      const ok =
+        res.status === "success" &&
+        normalizeJudgeOutput(res.stdout) === normalizeJudgeOutput(expectedOutput);
       graded = ok;
       setResult(ok ? "pass" : "fail");
       onResult?.(ok);
@@ -376,24 +413,24 @@ export default function PythonRunner({
     : (hasChallenge ? "Python - Check" : "Python Runner");
 
   const headerNode = (
-    <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/50 px-4 py-2.5 dark:border-border dark:bg-muted/40">
-      <span className="truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground dark:text-muted-foreground">
+    <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/50 px-3.5 py-2.5 dark:border-border dark:bg-muted/40">
+      <span className="min-w-0 flex-1 truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground dark:text-muted-foreground" title={title || defaultTitle}>
         {title || defaultTitle}
-        {readOnly && <span className="ml-2 font-medium normal-case tracking-normal text-muted-foreground">(mẫu)</span>}
+        {readOnly && <span className="ml-1.5 font-medium normal-case tracking-normal text-muted-foreground">(mẫu)</span>}
       </span>
-      <div className="flex items-center gap-2">
+      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
         {headerExtra}
-        {result === "pass" && <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 dark:text-emerald-400"><CheckCircle2 className="h-3.5 w-3.5" /> Chính xác</span>}
-        {result === "fail" && <span className="inline-flex items-center gap-1 text-xs font-medium text-red-500"><XCircle className="h-3.5 w-3.5" /> Chưa đúng</span>}
-        <span className="hidden text-[10px] text-muted-foreground sm:inline dark:text-muted-foreground">Ctrl+Enter</span>
+        {result === "pass" && <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-medium text-emerald-600 dark:text-emerald-400"><CheckCircle2 className="h-3.5 w-3.5 shrink-0" /> Chính xác</span>}
+        {result === "fail" && <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-medium text-red-500"><XCircle className="h-3.5 w-3.5 shrink-0" /> Chưa đúng</span>}
+        <span className="hidden whitespace-nowrap text-[10px] text-muted-foreground xl:inline dark:text-muted-foreground">Ctrl+Enter</span>
         {isDirty && (
           <button
             type="button"
             onClick={handleResetCode}
             title="Khôi phục về code mẫu ban đầu"
-            className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-border bg-card px-2 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
-            <RotateCcw className="h-3.5 w-3.5" />
+            <RotateCcw className="h-3.5 w-3.5 shrink-0" />
             <span className="hidden xl:inline">Khôi phục</span>
           </button>
         )}
@@ -409,22 +446,22 @@ export default function PythonRunner({
             })
           }
           title="Mở code này trong Code Lab"
-          className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+          className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
         >
-          <Terminal className="h-3.5 w-3.5 text-primary" />
+          <Terminal className="h-3.5 w-3.5 shrink-0 text-primary" />
           <span className="hidden sm:inline">Code Lab</span>
         </button>
         <button
           onClick={runCode}
           disabled={running || !code.trim()}
-          className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-xs font-semibold transition-all ${hasChallenge ? "bg-amber-500 text-white hover:bg-amber-600" : "bg-primary text-white hover:bg-primary"} disabled:cursor-not-allowed disabled:opacity-40`}
+          className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all ${hasChallenge ? "bg-amber-500 text-white hover:bg-amber-600" : "bg-primary text-white hover:bg-primary"} disabled:cursor-not-allowed disabled:opacity-40`}
         >
           {running ? (
-            <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Đang chạy</>
+            <><Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" /> Đang chạy</>
           ) : hasChallenge ? (
-            <><CheckCircle2 className="h-3.5 w-3.5" /> Check</>
+            <><CheckCircle2 className="h-3.5 w-3.5 shrink-0" /> Check</>
           ) : (
-            <><Play className="h-3.5 w-3.5" /> Run</>
+            <><Play className="h-3.5 w-3.5 shrink-0" /> Run</>
           )}
         </button>
       </div>

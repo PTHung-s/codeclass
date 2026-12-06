@@ -1098,7 +1098,14 @@
             {
               "type": "line_by_line",
               "title": "Giải Thích Từng Dòng",
-              "contentMd": "Phân tích quá trình sửa lỗi:\n\n```python\n# Đoạn code gây 3 lỗi khác nhau:\nprin(\"Bắt đầu\")               # Lỗi 1: NameError — prin không tồn tại\nten = \"An\"\nprint(\"Xin chào \" + ten       # Lỗi 2: SyntaxError — thiếu )\n  print(\"Kết thúc\")            # Lỗi 3: IndentationError — thụt dòng sai\n```\n\n**Bảng phân tích từng lỗi:**\n\n| Dòng | Code | Lỗi | Tại sao sai? | Sửa thế nào? |\n|------|------|-----|-------------|-------------|\n| 1 | `prin(\"Bắt đầu\")` | `NameError` | `prin` không phải tên hàm, đúng là `print` | `print(\"Bắt đầu\")` |\n| 3 | `print(\"Xin chào \" + ten` | `SyntaxError` | Thiếu ngoặc đóng `)` | `print(\"Xin chào \" + ten)` |\n| 4 | `  print(\"Kết thúc\")` | `IndentationError` | Có khoảng trắng thừa ở đầu dòng | `print(\"Kết thúc\")` |\n\n**Code sau khi sửa tất cả lỗi:**\n```python\nprint(\"Bắt đầu\")\nten = \"An\"\nprint(\"Xin chào \" + ten)\nprint(\"Kết thúc\")\n```"
+              "contentMd": "Phân tích quá trình sửa lỗi:\n\n```python\n# Đoạn code gây 3 lỗi khác nhau:\nprin(\"Bắt đầu\")               # Lỗi 1: NameError — prin không tồn tại\nten = \"An\"\nprint(\"Xin chào \" + ten       # Lỗi 2: SyntaxError — thiếu )\n  print(\"Kết thúc\")            # Lỗi 3: IndentationError — thụt dòng sai\n```\n\n**Bảng phân tích từng lỗi:**\n\n| Dòng | Code | Lỗi | Tại sao sai? | Sửa thế nào? |\n|------|------|-----|-------------|-------------|\n| 1 | `prin(\"Bắt đầu\")` | `NameError` | `prin` không phải tên hàm, đúng là `print` | `print(\"Bắt đầu\")` |\n| 3 | `print(\"Xin chào \" + ten` | `SyntaxError` | Thiếu ngoặc đóng `)` | `print(\"Xin chào \" + ten)` |\n| 4 | `  print(\"Kết thúc\")` | `IndentationError` | Có khoảng trắng thừa ở đầu dòng | `print(\"Kết thúc\")` |\n\n**Code sau khi sửa tất cả lỗi:**\n```python\nprint(\"Bắt đầu\")\nten = \"An\"\nprint(\"Xin chào \" + ten)\nprint(\"Kết thúc\")\n```",
+              "stage": {
+                "mode": "code",
+                "code": "# Bản đã sửa lỗi TypeError (dùng dấu phẩy thay cho dấu +)\ndiem = 8.5\nprint(\"Điểm của em là:\", diem)",
+                "expectedOutput": "Điểm của em là: 8.5",
+                "editable": false,
+                "label": "Code đầy đủ để chạy thử"
+              }
             },
             {
               "type": "common_mistakes",
@@ -2078,7 +2085,15 @@
             {
               "type": "line_by_line",
               "title": "Giải Thích Từng Dòng",
-              "contentMd": "Phân tích chương trình:\n\n```python\nten = input(\"Nhập tên của em: \")    # Dòng 1\nnam_sinh = input(\"Nhập năm sinh: \")  # Dòng 2\nprint(\"Xin chào\", ten)               # Dòng 3\nprint(\"Bạn sinh năm\", nam_sinh)      # Dòng 4\n```\n\n| Dòng | Lệnh | Máy tính làm gì? | Giá trị sau dòng |\n|------|------|-----------------|-----------------|\n| 1 | `ten = input(...)` | In \"Nhập tên...\", **dừng chờ**, người dùng gõ \"An\" Enter | `ten = \"An\"` |\n| 2 | `nam_sinh = input(...)` | In \"Nhập năm sinh...\", **dừng chờ**, người dùng gõ \"2012\" Enter | `nam_sinh = \"2012\"` |\n| 3 | `print(\"Xin chào\", ten)` | In \"Xin chào An\" | |\n| 4 | `print(\"Bạn sinh năm\", nam_sinh)` | In \"Bạn sinh năm 2012\" | |\n\n**Lưu ý:** `nam_sinh = \"2012\"` (chuỗi), không phải `2012` (số). Muốn tính tuổi, cần `int(nam_sinh)`."
+              "contentMd": "Phân tích chương trình:\n\n```python\nten = input(\"Nhập tên của em: \")    # Dòng 1\nnam_sinh = input(\"Nhập năm sinh: \")  # Dòng 2\nprint(\"Xin chào\", ten)               # Dòng 3\nprint(\"Bạn sinh năm\", nam_sinh)      # Dòng 4\n```\n\n| Dòng | Lệnh | Máy tính làm gì? | Giá trị sau dòng |\n|------|------|-----------------|-----------------|\n| 1 | `ten = input(...)` | In \"Nhập tên...\", **dừng chờ**, người dùng gõ \"An\" Enter | `ten = \"An\"` |\n| 2 | `nam_sinh = input(...)` | In \"Nhập năm sinh...\", **dừng chờ**, người dùng gõ \"2012\" Enter | `nam_sinh = \"2012\"` |\n| 3 | `print(\"Xin chào\", ten)` | In \"Xin chào An\" | |\n| 4 | `print(\"Bạn sinh năm\", nam_sinh)` | In \"Bạn sinh năm 2012\" | |\n\n**Lưu ý:** `nam_sinh = \"2012\"` (chuỗi), không phải `2012` (số). Muốn tính tuổi, cần `int(nam_sinh)`.",
+              "stage": {
+                "mode": "code",
+                "code": "print(\"Nhập hai số, cách nhau bằng khoảng trắng:\")\na, b = input().split()\nprint(\"Số thứ nhất:\", a)\nprint(\"Số thứ hai:\", b)\nprint(\"Tổng (nối chuỗi!):\", a + b)     # Sẽ in ra \"510\", không phải 15\nprint(\"Tổng (ép kiểu):\", int(a) + int(b))  # In ra 15 (ép kiểu sẽ học ở Bài 4)",
+                "stdin": "5 10\n",
+                "expectedOutput": "Nhập hai số, cách nhau bằng khoảng trắng:\nSố thứ nhất: 5\nSố thứ hai: 10\nTổng (nối chuỗi!): 510\nTổng (ép kiểu): 15",
+                "editable": false,
+                "label": "Code đầy đủ để chạy thử"
+              }
             },
             {
               "type": "common_mistakes",
@@ -2402,7 +2417,15 @@
             {
               "type": "line_by_line",
               "title": "Giải Thích Từng Dòng",
-              "contentMd": "```python\na = int(input(\"Nhập số a: \"))   # Dòng 1\nb = int(input(\"Nhập số b: \"))   # Dòng 2\ntong = a + b                      # Dòng 3\nprint(\"Tổng:\", tong)              # Dòng 4\n```\n\n| Dòng | Lệnh | Diễn biến | Giá trị |\n|------|------|----------|--------|\n| 1 | `a = int(input(...))` | In lời nhắc → dừng chờ → người dùng gõ `\"5\"` → `int(\"5\")` → `5` | `a = 5` |\n| 2 | `b = int(input(...))` | In lời nhắc → dừng chờ → người dùng gõ `\"7\"` → `int(\"7\")` → `7` | `b = 7` |\n| 3 | `tong = a + b` | `5 + 7 = 12` (cộng số, không nối chuỗi!) | `tong = 12` |\n| 4 | `print(\"Tổng:\", tong)` | In \"Tổng: 12\" | |"
+              "contentMd": "```python\na = int(input(\"Nhập số a: \"))   # Dòng 1\nb = int(input(\"Nhập số b: \"))   # Dòng 2\ntong = a + b                      # Dòng 3\nprint(\"Tổng:\", tong)              # Dòng 4\n```\n\n| Dòng | Lệnh | Diễn biến | Giá trị |\n|------|------|----------|--------|\n| 1 | `a = int(input(...))` | In lời nhắc → dừng chờ → người dùng gõ `\"5\"` → `int(\"5\")` → `5` | `a = 5` |\n| 2 | `b = int(input(...))` | In lời nhắc → dừng chờ → người dùng gõ `\"7\"` → `int(\"7\")` → `7` | `b = 7` |\n| 3 | `tong = a + b` | `5 + 7 = 12` (cộng số, không nối chuỗi!) | `tong = 12` |\n| 4 | `print(\"Tổng:\", tong)` | In \"Tổng: 12\" | |",
+              "stage": {
+                "mode": "code",
+                "code": "# Nhập 3 điểm trên cùng một dòng\ntoan, van, anh = map(float, input(\"Nhập điểm Toán, Văn, Anh: \").split())\n\ndiem_tb = (toan + van + anh) / 3\n# Dùng f-string với :.2f để in 2 chữ số thập phân (f-string sẽ học ở Bài 5)\nprint(f\"Điểm trung bình: {diem_tb:.2f}\")",
+                "stdin": "8.5 7.0 9.0\n",
+                "expectedOutput": "Nhập điểm Toán, Văn, Anh: Điểm trung bình: 8.17",
+                "editable": false,
+                "label": "Code đầy đủ để chạy thử"
+              }
             },
             {
               "type": "common_mistakes",
@@ -2721,7 +2744,14 @@
             {
               "type": "line_by_line",
               "title": "Giải Thích Từng Dòng",
-              "contentMd": "```python\nr = float(input())                 # Dòng 1\ndien_tich = 3.14159 * r * r        # Dòng 2\nprint(f\"{dien_tich:.2f}\")          # Dòng 3\n```\n\n| Dòng | Lệnh | Diễn biến |\n|------|------|----------|\n| 1 | `r = float(input())` | Chờ người dùng nhập → ép sang float |\n| 2 | `dien_tich = 3.14159 * r * r` | Tính diện tích hình tròn |\n| 3 | `print(f\"{dien_tich:.2f}\")` | In diện tích, làm tròn 2 chữ số thập phân. Nếu dien_tich = 78.53975, in ra `78.54` |"
+              "contentMd": "```python\nr = float(input())                 # Dòng 1\ndien_tich = 3.14159 * r * r        # Dòng 2\nprint(f\"{dien_tich:.2f}\")          # Dòng 3\n```\n\n| Dòng | Lệnh | Diễn biến |\n|------|------|----------|\n| 1 | `r = float(input())` | Chờ người dùng nhập → ép sang float |\n| 2 | `dien_tich = 3.14159 * r * r` | Tính diện tích hình tròn |\n| 3 | `print(f\"{dien_tich:.2f}\")` | In diện tích, làm tròn 2 chữ số thập phân. Nếu dien_tich = 78.53975, in ra `78.54` |",
+              "stage": {
+                "mode": "code",
+                "code": "# ĐÚNG — chỉ in đúng kết quả đề bài yêu cầu (không thêm chữ thừa)\na = 5\nb = 3\nprint(a + b)",
+                "expectedOutput": "8",
+                "editable": false,
+                "label": "Code đầy đủ để chạy thử"
+              }
             },
             {
               "type": "common_mistakes",
@@ -4021,7 +4051,15 @@
             {
               "type": "line_by_line",
               "title": "Giải Thích Từng Dòng",
-              "contentMd": "Phân tích code tính BMI:\n\n```python\ncan_nang = float(input(\"Cân nặng (kg): \"))   # Dòng 1\nchieu_cao = float(input(\"Chiều cao (m): \"))   # Dòng 2\nbmi = can_nang / (chieu_cao ** 2)              # Dòng 3\nprint(f\"BMI của em là: {bmi:.1f}\")             # Dòng 4\n```\n\n| Dòng | Lệnh | Diễn biến chi tiết |\n|------|------|-------------------|\n| 1 | `can_nang = float(input(...))` | In lời nhắc → dừng chờ → người dùng gõ `60` → `float(\"60\")` → `60.0` → gán vào `can_nang` |\n| 2 | `chieu_cao = float(input(...))` | Tương tự, người dùng gõ `1.65` → `chieu_cao = 1.65` |\n| 3 | `bmi = can_nang / (chieu_cao ** 2)` | `1.65 ** 2 = 2.7225` → `60 / 2.7225 = 22.04` → gán vào `bmi` |\n| 4 | `print(f\"BMI...: {bmi:.1f}\")` | Làm tròn `22.04` thành `22.0` → in `BMI của em là: 22.0` |\n\n**Điểm quan trọng:** Dòng 3 dùng ngoặc `(chieu_cao ** 2)` để đảm bảo bình phương được tính trước khi chia. Nếu viết `can_nang / chieu_cao ** 2` vẫn đúng (vì `**` ưu tiên hơn `/`), nhưng dùng ngoặc cho rõ ràng hơn."
+              "contentMd": "Phân tích code tính BMI:\n\n```python\ncan_nang = float(input(\"Cân nặng (kg): \"))   # Dòng 1\nchieu_cao = float(input(\"Chiều cao (m): \"))   # Dòng 2\nbmi = can_nang / (chieu_cao ** 2)              # Dòng 3\nprint(f\"BMI của em là: {bmi:.1f}\")             # Dòng 4\n```\n\n| Dòng | Lệnh | Diễn biến chi tiết |\n|------|------|-------------------|\n| 1 | `can_nang = float(input(...))` | In lời nhắc → dừng chờ → người dùng gõ `60` → `float(\"60\")` → `60.0` → gán vào `can_nang` |\n| 2 | `chieu_cao = float(input(...))` | Tương tự, người dùng gõ `1.65` → `chieu_cao = 1.65` |\n| 3 | `bmi = can_nang / (chieu_cao ** 2)` | `1.65 ** 2 = 2.7225` → `60 / 2.7225 = 22.04` → gán vào `bmi` |\n| 4 | `print(f\"BMI...: {bmi:.1f}\")` | Làm tròn `22.04` thành `22.0` → in `BMI của em là: 22.0` |\n\n**Điểm quan trọng:** Dòng 3 dùng ngoặc `(chieu_cao ** 2)` để đảm bảo bình phương được tính trước khi chia. Nếu viết `can_nang / chieu_cao ** 2` vẫn đúng (vì `**` ưu tiên hơn `/`), nhưng dùng ngoặc cho rõ ràng hơn.",
+              "stage": {
+                "mode": "code",
+                "code": "gia_goc, phan_tram = map(float, input(\"Nhập giá gốc và phần trăm giảm: \").split())\n\ngia_moi = gia_goc * (1 - phan_tram / 100)\n\nprint(f\"Giá sau giảm: {gia_moi:,.0f} đồng\")",
+                "stdin": "500000 20\n",
+                "expectedOutput": "Nhập giá gốc và phần trăm giảm: Giá sau giảm: 400,000 đồng",
+                "editable": false,
+                "label": "Code đầy đủ để chạy thử"
+              }
             },
             {
               "type": "common_mistakes",
@@ -4356,7 +4394,15 @@
             {
               "type": "line_by_line",
               "title": "Giải Thích Từng Dòng",
-              "contentMd": "Phân tích chi tiết từng dòng của Ví Dụ Mẫu 1 (với input `6.5`):\n\n```python\ndiem = float(input())   # Dòng 1\nket_qua = diem >= 5.0   # Dòng 2\nprint(\"Đạt:\", ket_qua)  # Dòng 3\n```\n\n| Dòng | Lệnh | Diễn biến chi tiết trong bộ nhớ |\n|------|------|------------------------------|\n| 1 | `diem = float(input())` | Đọc `\"6.5\"` từ input → `float(\"6.5\")` chuyển thành số thực `6.5` → gán vào `diem` |\n| 2 | `ket_qua = diem >= 5.0` | Đọc `diem` (`6.5`) → tính `6.5 >= 5.0` → được `True` (`bool`) → gán vào `ket_qua` |\n| 3 | `print(\"Đạt:\", ket_qua)` | Đọc `ket_qua` (`True`) → in ra màn hình: `Đạt: True` |\n\n**Điểm mấu chốt ở dòng 2:** `diem >= 5.0` là một **biểu thức** cho ra giá trị `True` hoặc `False`, giống như `2 + 3` cho ra `5`. Em có thể gán giá trị đó vào biến, in ra, hoặc đưa vào câu lệnh `if`."
+              "contentMd": "Phân tích chi tiết từng dòng của Ví Dụ Mẫu 1 (với input `6.5`):\n\n```python\ndiem = float(input())   # Dòng 1\nket_qua = diem >= 5.0   # Dòng 2\nprint(\"Đạt:\", ket_qua)  # Dòng 3\n```\n\n| Dòng | Lệnh | Diễn biến chi tiết trong bộ nhớ |\n|------|------|------------------------------|\n| 1 | `diem = float(input())` | Đọc `\"6.5\"` từ input → `float(\"6.5\")` chuyển thành số thực `6.5` → gán vào `diem` |\n| 2 | `ket_qua = diem >= 5.0` | Đọc `diem` (`6.5`) → tính `6.5 >= 5.0` → được `True` (`bool`) → gán vào `ket_qua` |\n| 3 | `print(\"Đạt:\", ket_qua)` | Đọc `ket_qua` (`True`) → in ra màn hình: `Đạt: True` |\n\n**Điểm mấu chốt ở dòng 2:** `diem >= 5.0` là một **biểu thức** cho ra giá trị `True` hoặc `False`, giống như `2 + 3` cho ra `5`. Em có thể gán giá trị đó vào biến, in ra, hoặc đưa vào câu lệnh `if`.",
+              "stage": {
+                "mode": "code",
+                "code": "ten1 = input()\nten2 = input()\nprint(\"Hai tên giống nhau:\", ten1 == ten2)",
+                "stdin": "An\nan\n",
+                "expectedOutput": "Hai tên giống nhau: False",
+                "editable": false,
+                "label": "Code đầy đủ để chạy thử"
+              }
             },
             {
               "type": "common_mistakes",
@@ -18177,7 +18223,15 @@
             {
               "type": "line_by_line",
               "title": "Giải Thích Từng Dòng",
-              "contentMd": "Chúng ta sẽ đi qua Ví dụ 2 (xử lý danh sách điểm) từng dòng một:\n\n```python\n# 1. Nhập dữ liệu từ người dùng\ndu_lieu = input(\"Nhập danh sách sinh viên (Tên, Điểm; ...): \")\n# Giả sử nhập: \"An, 4.5; Bình, 7.0; Chi, 8.5; Dũng, 3.0; Lan, 9.0\"\n# Biến du_lieu là một chuỗi string\n\n# 2. Tách chuỗi lớn thành các mảnh nhỏ hơn\ncac_ban_ghi = du_lieu.split(\"; \")\n# split(\"; \") cắt chuỗi mỗi khi gặp dấu \"; \"\n# Kết quả: ['An, 4.5', 'Bình, 7.0', 'Chi, 8.5', 'Dũng, 3.0', 'Lan, 9.0']\n# Lúc này cac_ban_ghi là một list chứa 5 phần tử, mỗi phần tử là chuỗi \"Tên, Điểm\"\n\n# 3. Tạo list rỗng để chứa kết quả đã xử lý\ndanh_sach_sv = []\n\n# 4. Vòng lặp duyệt qua từng bản ghi\nfor ban_ghi in cac_ban_ghi:\n    # 5. Tách từng bản ghi thành tên và điểm\n    ten, diem_str = ban_ghi.split(\", \")\n    # split(\", \") trả về list [tên, điểm_str]\n    # Python cho phép \"giải nén\" (unpack) list vào hai biến ten và diem_str\n    # Lần đầu: ten = \"An\", diem_str = \"4.5\"\n\n    # 6. Chuyển điểm từ chuỗi sang số thực\n    diem = float(diem_str)\n    # \"4.5\" -> 4.5\n\n    # 7. Thêm [tên, điểm] vào danh_sach_sv\n    danh_sach_sv.append([ten, diem])\n    # danh_sach_sv = [['An', 4.5], ['Bình', 7.0], ...]\n\n# 8. Vòng lặp for: lọc sinh viên có điểm >= 5.0\nsv_dau = []\nfor sv in danh_sach_sv:\n    if sv[1] >= 5.0:\n        sv_dau.append(sv)\n# Duyệt qua từng sv trong danh_sach_sv, thêm vào sv_dau nếu điểm (sv[1]) >= 5.0\n# sv[0] là tên, sv[1] là điểm\n\n# 9. Sắp xếp list theo điểm giảm dần\n# Tạo list cặp [điểm, tên] để sort — sort mặc định so sánh theo phần tử đầu\ncap_diem_ten = []\nfor ten, diem in sv_dau:\n    cap_diem_ten.append([diem, ten])\ncap_diem_ten.sort(reverse=True)\n# reverse=True nghĩa là sắp xếp giảm dần (điểm cao nhất trước)\n\n# 10. In kết quả\nprint(\"Danh sách sinh viên đậu:\")\nfor diem, ten in cap_diem_ten:\n    print(f\"- {ten}: {diem}\")\n# Giải nén từng [điểm, tên] thành hai biến riêng biệt để in theo thứ tự tên-điểm\n```"
+              "contentMd": "Chúng ta sẽ đi qua Ví dụ 2 (xử lý danh sách điểm) từng dòng một:\n\n```python\n# 1. Nhập dữ liệu từ người dùng\ndu_lieu = input(\"Nhập danh sách sinh viên (Tên, Điểm; ...): \")\n# Giả sử nhập: \"An, 4.5; Bình, 7.0; Chi, 8.5; Dũng, 3.0; Lan, 9.0\"\n# Biến du_lieu là một chuỗi string\n\n# 2. Tách chuỗi lớn thành các mảnh nhỏ hơn\ncac_ban_ghi = du_lieu.split(\"; \")\n# split(\"; \") cắt chuỗi mỗi khi gặp dấu \"; \"\n# Kết quả: ['An, 4.5', 'Bình, 7.0', 'Chi, 8.5', 'Dũng, 3.0', 'Lan, 9.0']\n# Lúc này cac_ban_ghi là một list chứa 5 phần tử, mỗi phần tử là chuỗi \"Tên, Điểm\"\n\n# 3. Tạo list rỗng để chứa kết quả đã xử lý\ndanh_sach_sv = []\n\n# 4. Vòng lặp duyệt qua từng bản ghi\nfor ban_ghi in cac_ban_ghi:\n    # 5. Tách từng bản ghi thành tên và điểm\n    ten, diem_str = ban_ghi.split(\", \")\n    # split(\", \") trả về list [tên, điểm_str]\n    # Python cho phép \"giải nén\" (unpack) list vào hai biến ten và diem_str\n    # Lần đầu: ten = \"An\", diem_str = \"4.5\"\n\n    # 6. Chuyển điểm từ chuỗi sang số thực\n    diem = float(diem_str)\n    # \"4.5\" -> 4.5\n\n    # 7. Thêm [tên, điểm] vào danh_sach_sv\n    danh_sach_sv.append([ten, diem])\n    # danh_sach_sv = [['An', 4.5], ['Bình', 7.0], ...]\n\n# 8. Vòng lặp for: lọc sinh viên có điểm >= 5.0\nsv_dau = []\nfor sv in danh_sach_sv:\n    if sv[1] >= 5.0:\n        sv_dau.append(sv)\n# Duyệt qua từng sv trong danh_sach_sv, thêm vào sv_dau nếu điểm (sv[1]) >= 5.0\n# sv[0] là tên, sv[1] là điểm\n\n# 9. Sắp xếp list theo điểm giảm dần\n# Tạo list cặp [điểm, tên] để sort — sort mặc định so sánh theo phần tử đầu\ncap_diem_ten = []\nfor ten, diem in sv_dau:\n    cap_diem_ten.append([diem, ten])\ncap_diem_ten.sort(reverse=True)\n# reverse=True nghĩa là sắp xếp giảm dần (điểm cao nhất trước)\n\n# 10. In kết quả\nprint(\"Danh sách sinh viên đậu:\")\nfor diem, ten in cap_diem_ten:\n    print(f\"- {ten}: {diem}\")\n# Giải nén từng [điểm, tên] thành hai biến riêng biệt để in theo thứ tự tên-điểm\n```",
+              "stage": {
+                "mode": "code",
+                "code": "chuoi = input()\nchuoi_thuong = chuoi.lower()\ncac_ky_tu = [kt for kt in chuoi_thuong if kt.isalnum()]\nla_palindrome = True\nfor i in range(len(cac_ky_tu) // 2):\n    if cac_ky_tu[i] != cac_ky_tu[len(cac_ky_tu) - 1 - i]:\n        la_palindrome = False\n        break\nif la_palindrome:\n    print(f\"'{chuoi}' là chuỗi palindrome.\")\nelse:\n    print(f\"'{chuoi}' không phải là chuỗi palindrome.\")",
+                "stdin": "Race car\n",
+                "expectedOutput": "'Race car' là chuỗi palindrome.",
+                "editable": false,
+                "label": "Code đầy đủ để chạy thử"
+              }
             },
             {
               "type": "common_mistakes",

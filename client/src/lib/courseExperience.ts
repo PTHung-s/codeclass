@@ -75,7 +75,7 @@ export function getStructuredCourseKind(course?: { title?: string | null; descri
  * questions whose focus was C++ loops but whose code was Python.
  */
 export function languageForCourse(course?: { title?: string | null; description?: string | null } | null) {
-  if (isCppBasicCourse(course)) return "cpp";
+  if (isCppBasicCourse(course) || isCompetitiveCourse(course)) return "cpp";
   if (isPythonBasicCourse(course)) return "python";
   return null;
 }

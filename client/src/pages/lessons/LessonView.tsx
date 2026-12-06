@@ -239,7 +239,7 @@ export default function LessonView() {
 
  const courseId = lesson?.courseId;
 
- const { data: course } = useQuery({
+ const { data: course, isLoading: courseLoading } = useQuery({
  queryKey: ["course", courseId],
  queryFn: () => api.get(`/courses/${courseId}`).then((r) => r.data),
  enabled: !!courseId,
@@ -393,7 +393,7 @@ export default function LessonView() {
  const estimatedReadMinutes = Math.max(1, Math.ceil(estimatedWords / 200));
 
  // Loading
- if (isLoading) {
+ if (isLoading || (courseId && courseLoading)) {
  return (
  <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12">
  <div className="space-y-6">

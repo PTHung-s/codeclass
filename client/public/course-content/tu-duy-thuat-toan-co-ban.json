@@ -5748,7 +5748,15 @@
             {
               "type": "line_by_line",
               "title": "Giải Thích Từng Dòng",
-              "contentMd": "Phân tích Ví Dụ Mẫu 3 — bài kiểm tra dãy toàn số chẵn:\n\n```python\nn = int(input())\n```\nĐọc số nguyên `n` từ bàn phím — đây là số lượng phần tử của dãy.\n\n```python\na = list(map(int, input().split()))\n```\nĐọc một dòng văn bản, tách thành các từ bằng `split()`, biến mỗi từ thành số nguyên (`map(int, ...)`), và gom vào một list `a`.\n\n```python\nall_even = True\n```\nTạo biến `all_even` với giá trị ban đầu là `True`. Ta đặt \"niềm tin\" là dãy toàn chẵn, sau đó duyệt để tìm bằng chứng ngược lại.\n\n```python\nfor x in a:\n```\nVòng lặp duyệt từng phần tử `x` trong mảng `a`.\n\n```python\n    if x % 2 != 0:\n        all_even = False\n        break\n```\nNếu phát hiện một phần tử **không chẵn** (tức `x % 2` khác 0), ta gán `all_even = False` và dùng `break` để thoát ngay vòng lặp — không cần duyệt tiếp vì đã có kết quả.\n\n```python\nprint(\"YES\" if all_even else \"NO\")\n```\nIn kết quả: nếu `all_even` còn `True` thì in `YES`, nếu không thì in `NO`."
+              "contentMd": "Phân tích Ví Dụ Mẫu 3 — bài kiểm tra dãy toàn số chẵn:\n\n```python\nn = int(input())\n```\nĐọc số nguyên `n` từ bàn phím — đây là số lượng phần tử của dãy.\n\n```python\na = list(map(int, input().split()))\n```\nĐọc một dòng văn bản, tách thành các từ bằng `split()`, biến mỗi từ thành số nguyên (`map(int, ...)`), và gom vào một list `a`.\n\n```python\nall_even = True\n```\nTạo biến `all_even` với giá trị ban đầu là `True`. Ta đặt \"niềm tin\" là dãy toàn chẵn, sau đó duyệt để tìm bằng chứng ngược lại.\n\n```python\nfor x in a:\n```\nVòng lặp duyệt từng phần tử `x` trong mảng `a`.\n\n```python\n    if x % 2 != 0:\n        all_even = False\n        break\n```\nNếu phát hiện một phần tử **không chẵn** (tức `x % 2` khác 0), ta gán `all_even = False` và dùng `break` để thoát ngay vòng lặp — không cần duyệt tiếp vì đã có kết quả.\n\n```python\nprint(\"YES\" if all_even else \"NO\")\n```\nIn kết quả: nếu `all_even` còn `True` thì in `YES`, nếu không thì in `NO`.",
+              "stage": {
+                "mode": "code",
+                "code": "n = int(input())\na = list(map(int, input().split()))\n\nall_even = True\nfor x in a:\n    if x % 2 != 0:\n        all_even = False\n        break\n\nprint(\"YES\" if all_even else \"NO\")",
+                "stdin": "4\n2 4 6 8",
+                "expectedOutput": "YES",
+                "editable": false,
+                "label": "Code đầy đủ để chạy thử"
+              }
             },
             {
               "type": "common_mistakes",
@@ -6107,7 +6115,15 @@
             {
               "type": "line_by_line",
               "title": "Giải Thích Từng Dòng",
-              "contentMd": "Phân tích Ví Dụ Mẫu 1 — tìm số chẵn lớn nhất:\n\n```python\nn = int(input())\na = list(map(int, input().split()))\n```\nĐọc dữ liệu đầu vào: số lượng phần tử `n` và dãy `a`.\n\n```python\nfound = False\nmax_even = 0\n```\n- `found`: biến cờ hiệu, cho biết đã tìm thấy số chẵn nào chưa. Ban đầu là `False`.\n- `max_even`: biến lưu kết quả. Khởi tạo `0` nhưng giá trị này chưa có ý nghĩa vì `found = False`.\n\n```python\nfor x in a:\n```\nDuyệt qua từng phần tử của dãy.\n\n```python\n    if x % 2 == 0:\n```\nKiểm tra xem `x` có phải số chẵn không. Nếu không, bỏ qua.\n\n```python\n        if not found or x > max_even:\n            max_even = x\n            found = True\n```\n**Đây là dòng quan trọng nhất.** Điều kiện `not found` đúng khi chưa tìm thấy số chẵn nào — lúc này ta gán `max_even = x` bất kể giá trị là gì.\n\nKhi `found = True` rồi, ta dùng `x > max_even` để chỉ cập nhật khi tìm được số chẵn lớn hơn.\n\n```python\nprint(max_even if found else -1)\n```\nIn kết quả: nếu `found` là `True` thì in `max_even`, nếu không thì in `-1`."
+              "contentMd": "Phân tích Ví Dụ Mẫu 1 — tìm số chẵn lớn nhất:\n\n```python\nn = int(input())\na = list(map(int, input().split()))\n```\nĐọc dữ liệu đầu vào: số lượng phần tử `n` và dãy `a`.\n\n```python\nfound = False\nmax_even = 0\n```\n- `found`: biến cờ hiệu, cho biết đã tìm thấy số chẵn nào chưa. Ban đầu là `False`.\n- `max_even`: biến lưu kết quả. Khởi tạo `0` nhưng giá trị này chưa có ý nghĩa vì `found = False`.\n\n```python\nfor x in a:\n```\nDuyệt qua từng phần tử của dãy.\n\n```python\n    if x % 2 == 0:\n```\nKiểm tra xem `x` có phải số chẵn không. Nếu không, bỏ qua.\n\n```python\n        if not found or x > max_even:\n            max_even = x\n            found = True\n```\n**Đây là dòng quan trọng nhất.** Điều kiện `not found` đúng khi chưa tìm thấy số chẵn nào — lúc này ta gán `max_even = x` bất kể giá trị là gì.\n\nKhi `found = True` rồi, ta dùng `x > max_even` để chỉ cập nhật khi tìm được số chẵn lớn hơn.\n\n```python\nprint(max_even if found else -1)\n```\nIn kết quả: nếu `found` là `True` thì in `max_even`, nếu không thì in `-1`.",
+              "stage": {
+                "mode": "code",
+                "code": "n = int(input())\na = list(map(int, input().split()))\n\nfirst = None   # Số lẻ lớn nhất\nsecond = None  # Số lẻ lớn thứ hai\n\nfor x in a:\n    if x % 2 != 0:  # Nếu x là số lẻ\n        if first is None or x > first:\n            second = first\n            first = x\n        elif second is None or x > second:\n            if x != first:  # Tránh trùng giá trị\n                second = x\n\nif second is not None:\n    print(second)\nelse:\n    print(-1)",
+                "stdin": "7\n3 8 11 6 5 10 7",
+                "expectedOutput": "7",
+                "editable": false,
+                "label": "Code đầy đủ để chạy thử"
+              }
             },
             {
               "type": "common_mistakes",
@@ -6480,7 +6496,15 @@
             {
               "type": "line_by_line",
               "title": "Giải Thích Từng Dòng",
-              "contentMd": "Phân tích Ví Dụ Mẫu 2 — tổng số chia hết cho 3 nhưng không chia hết cho 5:\n\n```python\nn = int(input())\na = list(map(int, input().split()))\n```\nNhập số lượng phần tử `n` và dãy `a`.\n\n```python\ntong = 0\n```\nKhởi tạo biến `tong = 0`. Biến tổng luôn bắt đầu từ 0, vì nếu chưa cộng gì thì tổng là 0.\n\n```python\nfor x in a:\n```\nDuyệt qua từng phần tử.\n\n```python\n    if x % 3 == 0 and x % 5 != 0:\n```\n**Dòng điều kiện kết hợp:**\n- `x % 3 == 0`: kiểm tra `x` chia hết cho 3 (dư 0).\n- `x % 5 != 0`: kiểm tra `x` không chia hết cho 5 (dư khác 0).\n- `and`: cả hai điều kiện phải đồng thời đúng.\n\n```python\n        tong += x\n```\nCộng dồn `x` vào `tong`. Đây là viết tắt của `tong = tong + x`.\n\n```python\nprint(tong)\n```\nIn kết quả."
+              "contentMd": "Phân tích Ví Dụ Mẫu 2 — tổng số chia hết cho 3 nhưng không chia hết cho 5:\n\n```python\nn = int(input())\na = list(map(int, input().split()))\n```\nNhập số lượng phần tử `n` và dãy `a`.\n\n```python\ntong = 0\n```\nKhởi tạo biến `tong = 0`. Biến tổng luôn bắt đầu từ 0, vì nếu chưa cộng gì thì tổng là 0.\n\n```python\nfor x in a:\n```\nDuyệt qua từng phần tử.\n\n```python\n    if x % 3 == 0 and x % 5 != 0:\n```\n**Dòng điều kiện kết hợp:**\n- `x % 3 == 0`: kiểm tra `x` chia hết cho 3 (dư 0).\n- `x % 5 != 0`: kiểm tra `x` không chia hết cho 5 (dư khác 0).\n- `and`: cả hai điều kiện phải đồng thời đúng.\n\n```python\n        tong += x\n```\nCộng dồn `x` vào `tong`. Đây là viết tắt của `tong = tong + x`.\n\n```python\nprint(tong)\n```\nIn kết quả.",
+              "stage": {
+                "mode": "code",
+                "code": "n = int(input())\na = list(map(int, input().split()))\nk = int(input())\n\ndem = 0\nfor x in a:\n    if x == k:\n        dem += 1\n\nprint(dem)",
+                "stdin": "10\n3 5 7 3 9 3 1 8 3 6\n3",
+                "expectedOutput": "4",
+                "editable": false,
+                "label": "Code đầy đủ để chạy thử"
+              }
             },
             {
               "type": "common_mistakes",
@@ -6826,7 +6850,14 @@
             {
               "type": "line_by_line",
               "title": "Giải Thích Từng Dòng",
-              "contentMd": "Phân tích Ví Dụ Mẫu 2 — tính tổng đoạn nhiều lần:\n\n```python\nn = int(input())\na = list(map(int, input().split()))\n```\nNhập số lượng phần tử và dãy `a`.\n\n```python\np = [0] * (n + 1)\n```\nTạo mảng `p` gồm `n + 1` phần tử, tất cả đều là 0. Ta cần `n + 1` vì:\n- `p[0]` giữ giá trị 0 (tổng của 0 phần tử).\n- `p[1]` đến `p[n]` lưu tổng của 1 đến `n` phần tử đầu.\n\n```python\nfor i in range(1, n + 1):\n    p[i] = p[i - 1] + a[i - 1]\n```\n**Đây là công thức xây dựng prefix sum:**\n- `p[i]` = tổng của `i` phần tử đầu = tổng của `i - 1` phần tử đầu (`p[i-1]`) + phần tử thứ `i` (`a[i-1]`).\n- Chú ý: `a[i-1]` vì dãy `a` đánh index 0, còn prefix `p` đánh index 1.\n\n```python\nq = int(input())\nfor _ in range(q):\n    l, r = map(int, input().split())\n    print(p[r] - p[l - 1])\n```\nVới mỗi truy vấn `(l, r)`:\n- `p[r]` là tổng từ phần tử 1 đến `r`.\n- `p[l - 1]` là tổng từ phần tử 1 đến `l - 1`.\n- `p[r] - p[l - 1]` = tổng từ `l` đến `r`."
+              "contentMd": "Phân tích Ví Dụ Mẫu 2 — tính tổng đoạn nhiều lần:\n\n```python\nn = int(input())\na = list(map(int, input().split()))\n```\nNhập số lượng phần tử và dãy `a`.\n\n```python\np = [0] * (n + 1)\n```\nTạo mảng `p` gồm `n + 1` phần tử, tất cả đều là 0. Ta cần `n + 1` vì:\n- `p[0]` giữ giá trị 0 (tổng của 0 phần tử).\n- `p[1]` đến `p[n]` lưu tổng của 1 đến `n` phần tử đầu.\n\n```python\nfor i in range(1, n + 1):\n    p[i] = p[i - 1] + a[i - 1]\n```\n**Đây là công thức xây dựng prefix sum:**\n- `p[i]` = tổng của `i` phần tử đầu = tổng của `i - 1` phần tử đầu (`p[i-1]`) + phần tử thứ `i` (`a[i-1]`).\n- Chú ý: `a[i-1]` vì dãy `a` đánh index 0, còn prefix `p` đánh index 1.\n\n```python\nq = int(input())\nfor _ in range(q):\n    l, r = map(int, input().split())\n    print(p[r] - p[l - 1])\n```\nVới mỗi truy vấn `(l, r)`:\n- `p[r]` là tổng từ phần tử 1 đến `r`.\n- `p[l - 1]` là tổng từ phần tử 1 đến `l - 1`.\n- `p[r] - p[l - 1]` = tổng từ `l` đến `r`.",
+              "stage": {
+                "mode": "code",
+                "code": "n = 20000\na = list(range(1, n + 1))\nq = 200\n\nops_duyet = 0\ntong1 = 0\nfor _ in range(q):\n    s = 0\n    for x in a:\n        s += x\n        ops_duyet += 1\n    tong1 = s\n\nops_prefix = 0\np = [0] * (n + 1)\nfor i in range(1, n + 1):\n    p[i] = p[i - 1] + a[i - 1]\n    ops_prefix += 1\n\ntong2 = 0\nfor _ in range(q):\n    tong2 = p[n] - p[0]\n    ops_prefix += 1\n\nprint(\"Ket qua khop:\", tong1 == tong2, tong2)\nprint(\"So buoc duyet:\", ops_duyet)\nprint(\"So buoc prefix:\", ops_prefix)",
+                "expectedOutput": "Ket qua khop: True 200010000\nSo buoc duyet: 4000000\nSo buoc prefix: 20200",
+                "editable": false,
+                "label": "Code đầy đủ để chạy thử"
+              }
             },
             {
               "type": "common_mistakes",
@@ -7175,7 +7206,15 @@
             {
               "type": "line_by_line",
               "title": "Giải Thích Từng Dòng",
-              "contentMd": "Phân tích Ví dụ Mẫu 2 — tổng các số chẵn trong đoạn:\n\n```python\nn = int(input())\na = list(map(int, input().split()))\n```\nNhập dữ liệu.\n\n```python\nb = [0] * n\nfor i in range(n):\n    if a[i] % 2 == 0:\n        b[i] = a[i]\n    else:\n        b[i] = 0\n```\nTạo một mảng `b` cùng kích thước với `a`. Với mỗi vị trí `i`:\n- Nếu `a[i]` là số chẵn, giữ nguyên giá trị.\n- Nếu `a[i]` là số lẻ, gán bằng 0.\n\nKhi ta xây prefix sum trên `b`, thì tổng đoạn trên `b` = tổng của các số chẵn trên đoạn tương ứng của `a` (vì các số lẻ đã bị triệt tiêu thành 0).\n\n```python\np = [0] * (n + 1)\nfor i in range(1, n + 1):\n    p[i] = p[i - 1] + b[i - 1]\n```\nXây prefix sum cho mảng `b`.\n\n```python\nq = int(input())\nfor _ in range(q):\n    l, r = map(int, input().split())\n    print(p[r] - p[l - 1])\n```\nTrả lời từng truy vấn bằng công thức `p[r] - p[l - 1]`.\n\n**Kỹ thuật mở rộng:** Em có thể biến tấu kỹ thuật này cho nhiều loại điều kiện khác:\n- Tổng các số lẻ: `if a[i] % 2 != 0: b[i] = a[i] else: b[i] = 0`\n- Tổng các số dương: `if a[i] > 0: b[i] = a[i] else: b[i] = 0`\n- Tổng các số chia hết cho k: `if a[i] % k == 0: b[i] = a[i] else: b[i] = 0`"
+              "contentMd": "Phân tích Ví dụ Mẫu 2 — tổng các số chẵn trong đoạn:\n\n```python\nn = int(input())\na = list(map(int, input().split()))\n```\nNhập dữ liệu.\n\n```python\nb = [0] * n\nfor i in range(n):\n    if a[i] % 2 == 0:\n        b[i] = a[i]\n    else:\n        b[i] = 0\n```\nTạo một mảng `b` cùng kích thước với `a`. Với mỗi vị trí `i`:\n- Nếu `a[i]` là số chẵn, giữ nguyên giá trị.\n- Nếu `a[i]` là số lẻ, gán bằng 0.\n\nKhi ta xây prefix sum trên `b`, thì tổng đoạn trên `b` = tổng của các số chẵn trên đoạn tương ứng của `a` (vì các số lẻ đã bị triệt tiêu thành 0).\n\n```python\np = [0] * (n + 1)\nfor i in range(1, n + 1):\n    p[i] = p[i - 1] + b[i - 1]\n```\nXây prefix sum cho mảng `b`.\n\n```python\nq = int(input())\nfor _ in range(q):\n    l, r = map(int, input().split())\n    print(p[r] - p[l - 1])\n```\nTrả lời từng truy vấn bằng công thức `p[r] - p[l - 1]`.\n\n**Kỹ thuật mở rộng:** Em có thể biến tấu kỹ thuật này cho nhiều loại điều kiện khác:\n- Tổng các số lẻ: `if a[i] % 2 != 0: b[i] = a[i] else: b[i] = 0`\n- Tổng các số dương: `if a[i] > 0: b[i] = a[i] else: b[i] = 0`\n- Tổng các số chia hết cho k: `if a[i] % k == 0: b[i] = a[i] else: b[i] = 0`",
+              "stage": {
+                "mode": "code",
+                "code": "n = int(input())\na = list(map(int, input().split()))\n\np = [0] * (n + 1)\nfor i in range(1, n + 1):\n    p[i] = p[i - 1] + a[i - 1]\n\nq = int(input())\nfor _ in range(q):\n    l, r = map(int, input().split())\n    tong = p[r] - p[l - 1]\n    print(\"YES\" if tong == 0 else \"NO\")",
+                "stdin": "5\n1 -2 4 -2 0\n3\n1 2\n2 4\n3 5",
+                "expectedOutput": "NO\nYES\nNO",
+                "editable": false,
+                "label": "Code đầy đủ để chạy thử"
+              }
             },
             {
               "type": "common_mistakes",
@@ -7526,7 +7565,15 @@
             {
               "type": "line_by_line",
               "title": "Giải Thích Từng Dòng",
-              "contentMd": "Phân tích Ví dụ Mẫu 1 — tìm đoạn con có tổng lớn nhất:\n\n```python\np = [0] * (n + 1)\nfor i in range(1, n + 1):\n    p[i] = p[i - 1] + a[i - 1]\n```\nXây mảng prefix sum như thường lệ.\n\n```python\nmin_prefix = 0  # p[0] = 0\n```\nBiến `min_prefix` lưu **giá trị prefix nhỏ nhất đã thấy**. Ban đầu là `p[0] = 0`.\n\n```python\nmax_sum = -10**9\n```\nKhởi tạo kết quả với một số rất nhỏ, vì tổng có thể âm.\n\n```python\nfor r in range(1, n + 1):\n```\nDuyệt từng vị trí `r` (từ 1 đến n), xem `r` là điểm kết thúc của đoạn.\n\n```python\n    tong = p[r] - min_prefix\n```\nVới `r` hiện tại, tổng lớn nhất kết thúc tại `r` là: `p[r]` trừ đi `min_prefix` (giá trị prefix nhỏ nhất trước `r`). Đây là hiệu của hai prefix!\n\n```python\n    if tong > max_sum:\n        max_sum = tong\n```\nCập nhật kết quả nếu tìm được tổng lớn hơn.\n\n```python\n    if p[r] < min_prefix:\n        min_prefix = p[r]\n```\nCập nhật `min_prefix` cho các vòng lặp sau. Nếu `p[r]` nhỏ hơn giá trị nhỏ nhất hiện tại, nó trở thành `min_prefix` mới."
+              "contentMd": "Phân tích Ví dụ Mẫu 1 — tìm đoạn con có tổng lớn nhất:\n\n```python\np = [0] * (n + 1)\nfor i in range(1, n + 1):\n    p[i] = p[i - 1] + a[i - 1]\n```\nXây mảng prefix sum như thường lệ.\n\n```python\nmin_prefix = 0  # p[0] = 0\n```\nBiến `min_prefix` lưu **giá trị prefix nhỏ nhất đã thấy**. Ban đầu là `p[0] = 0`.\n\n```python\nmax_sum = -10**9\n```\nKhởi tạo kết quả với một số rất nhỏ, vì tổng có thể âm.\n\n```python\nfor r in range(1, n + 1):\n```\nDuyệt từng vị trí `r` (từ 1 đến n), xem `r` là điểm kết thúc của đoạn.\n\n```python\n    tong = p[r] - min_prefix\n```\nVới `r` hiện tại, tổng lớn nhất kết thúc tại `r` là: `p[r]` trừ đi `min_prefix` (giá trị prefix nhỏ nhất trước `r`). Đây là hiệu của hai prefix!\n\n```python\n    if tong > max_sum:\n        max_sum = tong\n```\nCập nhật kết quả nếu tìm được tổng lớn hơn.\n\n```python\n    if p[r] < min_prefix:\n        min_prefix = p[r]\n```\nCập nhật `min_prefix` cho các vòng lặp sau. Nếu `p[r]` nhỏ hơn giá trị nhỏ nhất hiện tại, nó trở thành `min_prefix` mới.",
+              "stage": {
+                "mode": "code",
+                "code": "n = int(input())\na = list(map(int, input().split()))\nk = int(input())\n\np = [0] * (n + 1)\nfor i in range(1, n + 1):\n    p[i] = p[i - 1] + a[i - 1]\n\ncount = {}\ndem = 0\n\nfor val in p:\n    can = val - k\n    if can in count:\n        dem += count[can]\n    count[val] = count.get(val, 0) + 1\n\nprint(dem)",
+                "stdin": "7\n1 2 3 -2 5 -3 4\n5",
+                "expectedOutput": "3",
+                "editable": false,
+                "label": "Code đầy đủ để chạy thử"
+              }
             },
             {
               "type": "common_mistakes",
@@ -7893,7 +7940,15 @@
             {
               "type": "line_by_line",
               "title": "Giải Thích Từng Dòng",
-              "contentMd": "Xét ví dụ 1 (chuẩn hóa tên người):\n\n```python\n# Dòng 1: nhập chuỗi họ tên từ bàn phím\nho_ten = input()\n\n# Dòng 3: strip() xóa toàn bộ khoảng trắng ở đầu và cuối chuỗi\n# \"  nGUYEN   van   AN  \" → \"nGUYEN   van   AN\"\nho_ten = ho_ten.strip()\n\n# Dòng 5: split() không tham số → tách theo mọi khoảng trắng,\n# đồng thời loại bỏ các khoảng trắng thừa giữa các từ\n# [\"nGUYEN\", \"van\", \"AN\"]\ncac_tu = ho_ten.split()\n\n# Dòng 7-9: duyệt từng từ, dùng capitalize() để viết hoa chữ cái\n# đầu tiên và viết thường các chữ còn lại\n# \"nGUYEN\" → \"Nguyen\", \"van\" → \"Van\", \"AN\" → \"An\"\ncac_tu_chuan = []\nfor tu in cac_tu:\n    cac_tu_chuan.append(tu.capitalize())\n\n# Dòng 11: dùng join() để nối các từ với một khoảng trắng\nket_qua = ' '.join(cac_tu_chuan)\n\n# Dòng 12: in kết quả\nprint(ket_qua)\n```\n\n**Tại sao dùng `capitalize()` mà không dùng `title()`?**\n`title()` viết hoa chữ cái đầu mỗi từ, nhưng nó cũng viết hoa chữ sau dấu nháy đơn (ví dụ: \"don't\" → \"Don'T\"). Với tên người, `capitalize()` an toàn hơn vì nó chỉ tác động lên một từ tại một thời điểm."
+              "contentMd": "Xét ví dụ 1 (chuẩn hóa tên người):\n\n```python\n# Dòng 1: nhập chuỗi họ tên từ bàn phím\nho_ten = input()\n\n# Dòng 3: strip() xóa toàn bộ khoảng trắng ở đầu và cuối chuỗi\n# \"  nGUYEN   van   AN  \" → \"nGUYEN   van   AN\"\nho_ten = ho_ten.strip()\n\n# Dòng 5: split() không tham số → tách theo mọi khoảng trắng,\n# đồng thời loại bỏ các khoảng trắng thừa giữa các từ\n# [\"nGUYEN\", \"van\", \"AN\"]\ncac_tu = ho_ten.split()\n\n# Dòng 7-9: duyệt từng từ, dùng capitalize() để viết hoa chữ cái\n# đầu tiên và viết thường các chữ còn lại\n# \"nGUYEN\" → \"Nguyen\", \"van\" → \"Van\", \"AN\" → \"An\"\ncac_tu_chuan = []\nfor tu in cac_tu:\n    cac_tu_chuan.append(tu.capitalize())\n\n# Dòng 11: dùng join() để nối các từ với một khoảng trắng\nket_qua = ' '.join(cac_tu_chuan)\n\n# Dòng 12: in kết quả\nprint(ket_qua)\n```\n\n**Tại sao dùng `capitalize()` mà không dùng `title()`?**\n`title()` viết hoa chữ cái đầu mỗi từ, nhưng nó cũng viết hoa chữ sau dấu nháy đơn (ví dụ: \"don't\" → \"Don'T\"). Với tên người, `capitalize()` an toàn hơn vì nó chỉ tác động lên một từ tại một thời điểm.",
+              "stage": {
+                "mode": "code",
+                "code": "danh_sach = []\nwhile True:\n    try:\n        dong = input()\n    except EOFError:\n        break\n    if dong.strip() == '':\n        break\n    dong_chuan = ' '.join(dong.split())\n    danh_sach.append(dong_chuan.title())\n\nfor d in danh_sach:\n    print(d)",
+                "stdin": "  de men phieu luu ky\n  CHI   pheo  \n",
+                "expectedOutput": "De Men Phieu Luu Ky\nChi Pheo",
+                "editable": false,
+                "label": "Code đầy đủ để chạy thử"
+              }
             },
             {
               "type": "common_mistakes",
@@ -8247,7 +8302,15 @@
             {
               "type": "line_by_line",
               "title": "Giải Thích Từng Dòng",
-              "contentMd": "Xét ví dụ 2 (tìm ký tự xuất hiện nhiều nhất):\n\n```python\n# Dòng 1: nhập chuỗi và chuyển về chữ thường\n# \"BanAna\" → \"banana\"\ns = input().lower()\n\n# Dòng 3: tạo mảng 26 phần tử, tất cả bằng 0\n# freq = [0, 0, 0, ..., 0]  (26 phần tử)\nfreq = [0] * 26\n\n# Dòng 4-6: duyệt từng ký tự trong chuỗi\nfor ch in s:\n    # Nếu là chữ cái thường a-z\n    if 'a' <= ch <= 'z':\n        # Tính chỉ số: 'b' → 1, 'a' → 0, 'n' → 13\n        # freq[1]++, freq[0]++, freq[13]++, ...\n        freq[ord(ch) - ord('a')] += 1\n\n# Dòng 8: tìm giá trị lớn nhất trong mảng\n# freq = [3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,\n#          2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]\n# max_count = 3\nmax_count = max(freq)\n\n# Dòng 10-13: duyệt từ đầu, in chỉ số đầu tiên có giá trị = max_count\n# freq[0] = 3 → in 'a', break\nfor i in range(26):\n    if freq[i] == max_count:\n        # chr(ord('a') + 0) = chr(97) = 'a'\n        print(chr(ord('a') + i))\n        break  # chỉ in ký tự đầu tiên\n```\n\n**Tại sao dùng `break`?** Vì đề yêu cầu \"nếu có nhiều ký tự cùng số lần, in ra ký tự nhỏ nhất theo bảng chữ cái\". Duyệt từ `i=0` đến `25` và `break` ngay khi gặp kết quả đầu tiên đảm bảo điều đó."
+              "contentMd": "Xét ví dụ 2 (tìm ký tự xuất hiện nhiều nhất):\n\n```python\n# Dòng 1: nhập chuỗi và chuyển về chữ thường\n# \"BanAna\" → \"banana\"\ns = input().lower()\n\n# Dòng 3: tạo mảng 26 phần tử, tất cả bằng 0\n# freq = [0, 0, 0, ..., 0]  (26 phần tử)\nfreq = [0] * 26\n\n# Dòng 4-6: duyệt từng ký tự trong chuỗi\nfor ch in s:\n    # Nếu là chữ cái thường a-z\n    if 'a' <= ch <= 'z':\n        # Tính chỉ số: 'b' → 1, 'a' → 0, 'n' → 13\n        # freq[1]++, freq[0]++, freq[13]++, ...\n        freq[ord(ch) - ord('a')] += 1\n\n# Dòng 8: tìm giá trị lớn nhất trong mảng\n# freq = [3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,\n#          2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]\n# max_count = 3\nmax_count = max(freq)\n\n# Dòng 10-13: duyệt từ đầu, in chỉ số đầu tiên có giá trị = max_count\n# freq[0] = 3 → in 'a', break\nfor i in range(26):\n    if freq[i] == max_count:\n        # chr(ord('a') + 0) = chr(97) = 'a'\n        print(chr(ord('a') + i))\n        break  # chỉ in ký tự đầu tiên\n```\n\n**Tại sao dùng `break`?** Vì đề yêu cầu \"nếu có nhiều ký tự cùng số lần, in ra ký tự nhỏ nhất theo bảng chữ cái\". Duyệt từ `i=0` đến `25` và `break` ngay khi gặp kết quả đầu tiên đảm bảo điều đó.",
+              "stage": {
+                "mode": "code",
+                "code": "s = input()\nfreq = {}\nfor ch in s:\n    freq[ch] = freq.get(ch, 0) + 1\n\n# Sắp xếp theo key (ký tự) rồi in\nfor ch in sorted(freq.keys()):\n    print(f\"{ch}: {freq[ch]}\")",
+                "stdin": "aabca",
+                "expectedOutput": "a: 3\nb: 1\nc: 1",
+                "editable": false,
+                "label": "Code đầy đủ để chạy thử"
+              }
             },
             {
               "type": "common_mistakes",
@@ -8580,7 +8643,15 @@
             {
               "type": "line_by_line",
               "title": "Giải Thích Từng Dòng",
-              "contentMd": "Xét ví dụ 3 (sắp xếp danh sách):\n\n```python\n# Dòng 1: nhập số lượng tên\nn = int(input(\"Nhap so luong ten: \"))\n\n# Dòng 2-5: đọc n tên và lưu vào danh sách\ndanh_sach = []\nfor i in range(n):\n    ten = input()\n    danh_sach.append(ten)\n\n# Dòng 7-11: thuật toán sắp xếp nổi bọt\nfor i in range(n):          # i chạy từ 0 đến n-1\n    for j in range(i + 1, n):  # j chạy từ i+1 đến n-1\n        # Nếu phần tử tại i > phần tử tại j (theo từ điển)\n        if danh_sach[i] > danh_sach[j]:\n            # Đổi chỗ: Python cho phép gán đồng thời\n            danh_sach[i], danh_sach[j] = danh_sach[j], danh_sach[i]\n\n# Dòng 13-15: in danh sách đã sắp xếp\nprint(\"Danh sach sau khi sap xep:\")\nfor ten in danh_sach:\n    print(ten)\n```\n\n**Tại sao dùng `>` mà không dùng `<`?**\nNếu `danh_sach[i] > danh_sach[j]`, nghĩa là phần tử đang đứng trước \"lớn hơn\" phần tử đứng sau, tức là sai thứ tự. Ta đổi chỗ để đưa phần tử nhỏ hơn lên trước."
+              "contentMd": "Xét ví dụ 3 (sắp xếp danh sách):\n\n```python\n# Dòng 1: nhập số lượng tên\nn = int(input(\"Nhap so luong ten: \"))\n\n# Dòng 2-5: đọc n tên và lưu vào danh sách\ndanh_sach = []\nfor i in range(n):\n    ten = input()\n    danh_sach.append(ten)\n\n# Dòng 7-11: thuật toán sắp xếp nổi bọt\nfor i in range(n):          # i chạy từ 0 đến n-1\n    for j in range(i + 1, n):  # j chạy từ i+1 đến n-1\n        # Nếu phần tử tại i > phần tử tại j (theo từ điển)\n        if danh_sach[i] > danh_sach[j]:\n            # Đổi chỗ: Python cho phép gán đồng thời\n            danh_sach[i], danh_sach[j] = danh_sach[j], danh_sach[i]\n\n# Dòng 13-15: in danh sách đã sắp xếp\nprint(\"Danh sach sau khi sap xep:\")\nfor ten in danh_sach:\n    print(ten)\n```\n\n**Tại sao dùng `>` mà không dùng `<`?**\nNếu `danh_sach[i] > danh_sach[j]`, nghĩa là phần tử đang đứng trước \"lớn hơn\" phần tử đứng sau, tức là sai thứ tự. Ta đổi chỗ để đưa phần tử nhỏ hơn lên trước.",
+              "stage": {
+                "mode": "code",
+                "code": "n = int(input())\ndanh_sach = [input().strip() for _ in range(n)]\n\nfor i in range(n):\n    for j in range(i + 1, n):\n        if danh_sach[i] > danh_sach[j]:\n            danh_sach[i], danh_sach[j] = danh_sach[j], danh_sach[i]\n\nfor ten in danh_sach:\n    print(ten)",
+                "stdin": "4\nMinh\nAn\nDung\nBinh",
+                "expectedOutput": "An\nBinh\nDung\nMinh",
+                "editable": false,
+                "label": "Code đầy đủ để chạy thử"
+              }
             },
             {
               "type": "common_mistakes",
@@ -9261,7 +9332,15 @@
             {
               "type": "line_by_line",
               "title": "Giải Thích Từng Dòng",
-              "contentMd": "Xét ví dụ 2 (tìm từ dài nhất):\n\n```python\n# Dòng 1: nhập câu từ bàn phím\ncau = input()\n\n# Dòng 3: tách câu thành danh sách các từ\n# \"Toi la hoc sinh gioi tin hoc\" → [\"Toi\", \"la\", \"hoc\", \"sinh\", \"gioi\", \"tin\", \"hoc\"]\ncac_tu = cau.split()\n\n# Dòng 5: khởi tạo từ dài nhất bằng từ đầu tiên của danh sách\n# tu_dai_nhat = \"Toi\" (độ dài 3)\ntu_dai_nhat = cac_tu[0]\n\n# Dòng 6-8: duyệt từng từ trong danh sách\nfor tu in cac_tu:\n    # Nếu từ hiện tại dài hơn từ dài nhất đã lưu\n    if len(tu) > len(tu_dai_nhat):\n        # Cập nhật từ dài nhất\n        tu_dai_nhat = tu\n\n# Diễn biến vòng lặp:\n# tu=\"Toi\" → len=3, len(tu_dai_nhat)=3 → 3 > 3? Sai → giữ nguyên\n# tu=\"la\" → len=2, len(tu_dai_nhat)=3 → 2 > 3? Sai → giữ nguyên\n# tu=\"hoc\" → len=3, len(tu_dai_nhat)=3 → 3 > 3? Sai → giữ nguyên\n# tu=\"sinh\" → len=4, len(tu_dai_nhat)=3 → 4 > 3? Đúng → tu_dai_nhat = \"sinh\"\n# tu=\"gioi\" → len=4, len(tu_dai_nhat)=4 → 4 > 4? Sai → giữ nguyên\n# tu=\"tin\" → len=3, len(tu_dai_nhat)=4 → 3 > 4? Sai → giữ nguyên\n# tu=\"hoc\" → len=3, len(tu_dai_nhat)=4 → 3 > 4? Sai → giữ nguyên\n\n# Dòng 10: in từ dài nhất\nprint(tu_dai_nhat)  # \"sinh\"\n```\n\n**Tại sao dùng `>` thay vì `>=`?**\nDùng `>` đảm bảo chỉ cập nhật khi từ mới **thực sự dài hơn**. Nếu dùng `>=`, từ xuất hiện sau cùng độ dài sẽ ghi đè từ xuất hiện trước, không đúng yêu cầu \"in từ đầu tiên\"."
+              "contentMd": "Xét ví dụ 2 (tìm từ dài nhất):\n\n```python\n# Dòng 1: nhập câu từ bàn phím\ncau = input()\n\n# Dòng 3: tách câu thành danh sách các từ\n# \"Toi la hoc sinh gioi tin hoc\" → [\"Toi\", \"la\", \"hoc\", \"sinh\", \"gioi\", \"tin\", \"hoc\"]\ncac_tu = cau.split()\n\n# Dòng 5: khởi tạo từ dài nhất bằng từ đầu tiên của danh sách\n# tu_dai_nhat = \"Toi\" (độ dài 3)\ntu_dai_nhat = cac_tu[0]\n\n# Dòng 6-8: duyệt từng từ trong danh sách\nfor tu in cac_tu:\n    # Nếu từ hiện tại dài hơn từ dài nhất đã lưu\n    if len(tu) > len(tu_dai_nhat):\n        # Cập nhật từ dài nhất\n        tu_dai_nhat = tu\n\n# Diễn biến vòng lặp:\n# tu=\"Toi\" → len=3, len(tu_dai_nhat)=3 → 3 > 3? Sai → giữ nguyên\n# tu=\"la\" → len=2, len(tu_dai_nhat)=3 → 2 > 3? Sai → giữ nguyên\n# tu=\"hoc\" → len=3, len(tu_dai_nhat)=3 → 3 > 3? Sai → giữ nguyên\n# tu=\"sinh\" → len=4, len(tu_dai_nhat)=3 → 4 > 3? Đúng → tu_dai_nhat = \"sinh\"\n# tu=\"gioi\" → len=4, len(tu_dai_nhat)=4 → 4 > 4? Sai → giữ nguyên\n# tu=\"tin\" → len=3, len(tu_dai_nhat)=4 → 3 > 4? Sai → giữ nguyên\n# tu=\"hoc\" → len=3, len(tu_dai_nhat)=4 → 3 > 4? Sai → giữ nguyên\n\n# Dòng 10: in từ dài nhất\nprint(tu_dai_nhat)  # \"sinh\"\n```\n\n**Tại sao dùng `>` thay vì `>=`?**\nDùng `>` đảm bảo chỉ cập nhật khi từ mới **thực sự dài hơn**. Nếu dùng `>=`, từ xuất hiện sau cùng độ dài sẽ ghi đè từ xuất hiện trước, không đúng yêu cầu \"in từ đầu tiên\".",
+              "stage": {
+                "mode": "code",
+                "code": "van_ban = []\nwhile True:\n    try:\n        dong = input()\n    except EOFError:\n        break\n    if dong == '':\n        break\n    van_ban.append(dong)\n\ncac_tu = ' '.join(van_ban).lower().split()\nprint(f\"Tong so tu: {len(cac_tu)}\")\nprint(f\"So tu duy nhat: {len(set(cac_tu))}\")\n\nfreq = {}\nfor tu in cac_tu:\n    freq[tu] = freq.get(tu, 0) + 1\n\ntu_nhieu_nhat = max(freq, key=freq.get)\nprint(f\"Tu xuat hien nhieu nhat: '{tu_nhieu_nhat}' ({freq[tu_nhieu_nhat]} lan)\")",
+                "stdin": "Toi di hoc\nBan di choi\nToi thich hoc\n",
+                "expectedOutput": "Tong so tu: 9\nSo tu duy nhat: 6\nTu xuat hien nhieu nhat: 'toi' (2 lan)",
+                "editable": false,
+                "label": "Code đầy đủ để chạy thử"
+              }
             },
             {
               "type": "common_mistakes",
@@ -9599,7 +9678,15 @@
             {
               "type": "line_by_line",
               "title": "Giải Thích Từng Dòng",
-              "contentMd": "Xét ví dụ 1 (mã hóa Caesar):\n\n```python\n# Dòng 1: nhập chuỗi cần mã hóa\nvan_ban = input()\n\n# Dòng 2: nhập số bước dịch, chuyển sang số nguyên\nbuoc_dich = int(input())\n\n# Dòng 4: khởi tạo chuỗi rỗng để lưu kết quả\nket_qua = ''\n\n# Dòng 6: duyệt từng ký tự trong văn bản\nfor ch in van_ban:\n\n    # Dòng 7: kiểm tra nếu là chữ cái thường ('a' đến 'z')\n    if 'a' <= ch <= 'z':\n        # Công thức mã hóa:\n        # 1. ord(ch) - ord('a'): chuyển 'a'->0, 'b'->1, ..., 'z'->25\n        # 2. + buoc_dich: dịch chuyển lên\n        # 3. % 26: vòng quanh nếu vượt quá 25\n        so = (ord(ch) - ord('a') + buoc_dich) % 26\n        # Chuyển số về ký tự: 0->'a', 1->'b', ...\n        ket_qua += chr(ord('a') + so)\n\n    # Dòng 10: kiểm tra nếu là chữ cái hoa ('A' đến 'Z')\n    elif 'A' <= ch <= 'Z':\n        # Tương tự, nhưng dùng 'A' làm mốc\n        so = (ord(ch) - ord('A') + buoc_dich) % 26\n        ket_qua += chr(ord('A') + so)\n\n    # Dòng 13: nếu không phải chữ cái (khoảng trắng, dấu câu...)\n    else:\n        # Giữ nguyên, không mã hóa\n        ket_qua += ch\n\n# Dòng 16: in kết quả\nprint(ket_qua)\n```\n\n**Tại sao dùng `ord('a')` làm mốc?**\nVì chữ cái thường có mã ASCII từ 97 đến 122. Trừ đi `ord('a')` = 97 để đưa về 0-25 giúp tính toán dễ dàng. Sau đó cộng lại `ord('a')` để trở về đúng mã ASCII."
+              "contentMd": "Xét ví dụ 1 (mã hóa Caesar):\n\n```python\n# Dòng 1: nhập chuỗi cần mã hóa\nvan_ban = input()\n\n# Dòng 2: nhập số bước dịch, chuyển sang số nguyên\nbuoc_dich = int(input())\n\n# Dòng 4: khởi tạo chuỗi rỗng để lưu kết quả\nket_qua = ''\n\n# Dòng 6: duyệt từng ký tự trong văn bản\nfor ch in van_ban:\n\n    # Dòng 7: kiểm tra nếu là chữ cái thường ('a' đến 'z')\n    if 'a' <= ch <= 'z':\n        # Công thức mã hóa:\n        # 1. ord(ch) - ord('a'): chuyển 'a'->0, 'b'->1, ..., 'z'->25\n        # 2. + buoc_dich: dịch chuyển lên\n        # 3. % 26: vòng quanh nếu vượt quá 25\n        so = (ord(ch) - ord('a') + buoc_dich) % 26\n        # Chuyển số về ký tự: 0->'a', 1->'b', ...\n        ket_qua += chr(ord('a') + so)\n\n    # Dòng 10: kiểm tra nếu là chữ cái hoa ('A' đến 'Z')\n    elif 'A' <= ch <= 'Z':\n        # Tương tự, nhưng dùng 'A' làm mốc\n        so = (ord(ch) - ord('A') + buoc_dich) % 26\n        ket_qua += chr(ord('A') + so)\n\n    # Dòng 13: nếu không phải chữ cái (khoảng trắng, dấu câu...)\n    else:\n        # Giữ nguyên, không mã hóa\n        ket_qua += ch\n\n# Dòng 16: in kết quả\nprint(ket_qua)\n```\n\n**Tại sao dùng `ord('a')` làm mốc?**\nVì chữ cái thường có mã ASCII từ 97 đến 122. Trừ đi `ord('a')` = 97 để đưa về 0-25 giúp tính toán dễ dàng. Sau đó cộng lại `ord('a')` để trở về đúng mã ASCII.",
+              "stage": {
+                "mode": "code",
+                "code": "lua_chon = int(input())\nvan_ban = input()\nbuoc_dich = int(input())\n\nket_qua = ''\nfor ch in van_ban:\n    if 'a' <= ch <= 'z':\n        delta = buoc_dich if lua_chon == 1 else -buoc_dich\n        so = (ord(ch) - ord('a') + delta) % 26\n        ket_qua += chr(ord('a') + so)\n    elif 'A' <= ch <= 'Z':\n        delta = buoc_dich if lua_chon == 1 else -buoc_dich\n        so = (ord(ch) - ord('A') + delta) % 26\n        ket_qua += chr(ord('A') + so)\n    else:\n        ket_qua += ch\n\nprint(ket_qua)",
+                "stdin": "2\nKhoor Zruog!\n3",
+                "expectedOutput": "Hello World!",
+                "editable": false,
+                "label": "Code đầy đủ để chạy thử"
+              }
             },
             {
               "type": "common_mistakes",
@@ -9953,7 +10040,14 @@
             {
               "type": "line_by_line",
               "title": "Giải Thích Từng Dòng (Ví dụ 1)",
-              "contentMd": "```python\ndiem = {\"An\": 9, \"Binh\": 8, \"Chi\": 10}\n# Tạo dict với 3 cặp khóa-giá trị: \"An\" -> 9, \"Binh\" -> 8, \"Chi\" -> 10\n\nprint(\"Điểm của Binh:\", diem[\"Binh\"])\n# Truy xuất: dùng khóa \"Binh\" trong cặp ngoặc vuông, Python trả về 8\n\ndiem[\"Dung\"] = 7.5\n# Khóa \"Dung\" chưa tồn tại -> thêm cặp mới \"Dung\": 7.5\n\ndiem[\"An\"] = 9.5\n# Khóa \"An\" đã tồn tại -> cập nhật giá trị từ 9 thành 9.5\n\nif \"Hung\" in diem:\n# Dùng toán tử `in` để kiểm tra: khóa \"Hung\" có trong dict không?\n# Trả về False vì chỉ có \"An\", \"Binh\", \"Chi\", \"Dung\"\n```"
+              "contentMd": "```python\ndiem = {\"An\": 9, \"Binh\": 8, \"Chi\": 10}\n# Tạo dict với 3 cặp khóa-giá trị: \"An\" -> 9, \"Binh\" -> 8, \"Chi\" -> 10\n\nprint(\"Điểm của Binh:\", diem[\"Binh\"])\n# Truy xuất: dùng khóa \"Binh\" trong cặp ngoặc vuông, Python trả về 8\n\ndiem[\"Dung\"] = 7.5\n# Khóa \"Dung\" chưa tồn tại -> thêm cặp mới \"Dung\": 7.5\n\ndiem[\"An\"] = 9.5\n# Khóa \"An\" đã tồn tại -> cập nhật giá trị từ 9 thành 9.5\n\nif \"Hung\" in diem:\n# Dùng toán tử `in` để kiểm tra: khóa \"Hung\" có trong dict không?\n# Trả về False vì chỉ có \"An\", \"Binh\", \"Chi\", \"Dung\"\n```",
+              "stage": {
+                "mode": "code",
+                "code": "tu = \"python\"\ndem = {}\nfor chu in tu:\n    if chu in dem:\n        dem[chu] += 1\n    else:\n        dem[chu] = 1\nprint(dem)",
+                "expectedOutput": "{'p': 1, 'y': 1, 't': 1, 'h': 1, 'o': 1, 'n': 1}",
+                "editable": false,
+                "label": "Code đầy đủ để chạy thử"
+              }
             },
             {
               "type": "common_mistakes",
@@ -10282,7 +10376,14 @@
             {
               "type": "line_by_line",
               "title": "Giải Thích Từng Dòng (Ví dụ 1)",
-              "contentMd": "```python\nn = 5\nchieu_cao = {}\n# Tạo dict rỗng để lưu cặp tên-chiều cao\n\nfor i in range(n):\n    ten = input(f\"Nhập tên bạn thứ {i+1}: \")\n    # Nhập tên -- đây sẽ là khóa của dict\n    cc = float(input(f\"Nhập chiều cao của {ten} (cm): \"))\n    # Nhập chiều cao, đổi sang float -- đây là giá trị\n    chieu_cao[ten] = cc\n    # Gán: chieu_cao[\"An\"] = 150.0, chieu_cao[\"Binh\"] = 162.0, ...\n\ntim = input(\"Bạn muốn xem chiều cao của ai? \")\nif tim in chieu_cao:\n    # Kiểm tra khóa có tồn tại không -- tránh KeyError\n    print(f\"{tim} cao {chieu_cao[tim]} cm\")\nelse:\n    print(f\"Không có dữ liệu của {tim}\")\n```"
+              "contentMd": "```python\nn = 5\nchieu_cao = {}\n# Tạo dict rỗng để lưu cặp tên-chiều cao\n\nfor i in range(n):\n    ten = input(f\"Nhập tên bạn thứ {i+1}: \")\n    # Nhập tên -- đây sẽ là khóa của dict\n    cc = float(input(f\"Nhập chiều cao của {ten} (cm): \"))\n    # Nhập chiều cao, đổi sang float -- đây là giá trị\n    chieu_cao[ten] = cc\n    # Gán: chieu_cao[\"An\"] = 150.0, chieu_cao[\"Binh\"] = 162.0, ...\n\ntim = input(\"Bạn muốn xem chiều cao của ai? \")\nif tim in chieu_cao:\n    # Kiểm tra khóa có tồn tại không -- tránh KeyError\n    print(f\"{tim} cao {chieu_cao[tim]} cm\")\nelse:\n    print(f\"Không có dữ liệu của {tim}\")\n```",
+              "stage": {
+                "mode": "code",
+                "code": "# Cách dùng list (không tiện)\nma_list = [\"M01\", \"M02\", \"M03\", \"M04\"]\ngia_list = [15000, 25000, 10000, 30000]\n\n# Phải tìm chỉ số thủ công\nma_can_tim = \"M03\"\nfor i in range(len(ma_list)):\n    if ma_list[i] == ma_can_tim:\n        print(f\"List: Giá {ma_can_tim} là {gia_list[i]}đ\")\n        break\n\n# Cách dùng dict (tiện hơn nhiều)\ngia_dict = {\"M01\": 15000, \"M02\": 25000, \"M03\": 10000, \"M04\": 30000}\nprint(f\"Dict: Giá {ma_can_tim} là {gia_dict[ma_can_tim]}đ\")",
+                "expectedOutput": "List: Giá M03 là 10000đ\nDict: Giá M03 là 10000đ",
+                "editable": false,
+                "label": "Code đầy đủ để chạy thử"
+              }
             },
             {
               "type": "common_mistakes",
@@ -11318,7 +11419,14 @@
             {
               "type": "line_by_line",
               "title": "Giải Thích Từng Dòng (Ví dụ 1)",
-              "contentMd": "```python\nnhom_mon = {}\n# Dict rỗng, sẽ chứa: {\"Bóng đá\": [\"An\", ...], \"Cầu lông\": [...], ...}\n\nfor ten, mon in dang_ky:\n    # Duyệt từng cặp (tên, môn)\n    if mon not in nhom_mon:\n        # Nếu môn chưa có trong dict, ví dụ \"Bóng đá\" chưa có\n        nhom_mon[mon] = []\n        # Tạo list rỗng: nhom_mon[\"Bóng đá\"] = []\n    nhom_mon[mon].append(ten)\n    # Thêm tên vào list: nhom_mon[\"Bóng đá\"] = [\"An\"]\n\nfor mon, ds in nhom_mon.items():\n    # .items() trả về từng cặp (khóa, giá trị)\n    print(f\"{mon}: {', '.join(ds)}\")\n    # ', '.join(ds) nối list thành chuỗi \"An, Chi, Minh\"\n```"
+              "contentMd": "```python\nnhom_mon = {}\n# Dict rỗng, sẽ chứa: {\"Bóng đá\": [\"An\", ...], \"Cầu lông\": [...], ...}\n\nfor ten, mon in dang_ky:\n    # Duyệt từng cặp (tên, môn)\n    if mon not in nhom_mon:\n        # Nếu môn chưa có trong dict, ví dụ \"Bóng đá\" chưa có\n        nhom_mon[mon] = []\n        # Tạo list rỗng: nhom_mon[\"Bóng đá\"] = []\n    nhom_mon[mon].append(ten)\n    # Thêm tên vào list: nhom_mon[\"Bóng đá\"] = [\"An\"]\n\nfor mon, ds in nhom_mon.items():\n    # .items() trả về từng cặp (khóa, giá trị)\n    print(f\"{mon}: {', '.join(ds)}\")\n    # ', '.join(ds) nối list thành chuỗi \"An, Chi, Minh\"\n```",
+              "stage": {
+                "mode": "code",
+                "code": "# Danh sách (môn học, điểm)\ndiem = [\n    (\"Toán\", 8),\n    (\"Văn\", 7),\n    (\"Toán\", 9),\n    (\"Anh\", 8),\n    (\"Văn\", 6),\n    (\"Toán\", 7),\n    (\"Anh\", 9),\n]\n\n# Gom nhóm và tính điểm trung bình\nfrom collections import defaultdict\n\ntong_diem = defaultdict(int)\nso_lan = defaultdict(int)\n\nfor mon, d in diem:\n    tong_diem[mon] += d\n    so_lan[mon] += 1\n\nprint(\"Điểm trung bình theo môn:\")\nfor mon in sorted(tong_diem):\n    tb = tong_diem[mon] / so_lan[mon]\n    print(f\"{mon}: {tb:.1f}\")",
+                "expectedOutput": "Điểm trung bình theo môn:\nAnh: 8.5\nToán: 8.0\nVăn: 6.5",
+                "editable": false,
+                "label": "Code đầy đủ để chạy thử"
+              }
             },
             {
               "type": "common_mistakes",
@@ -16225,7 +16333,15 @@
             {
               "type": "line_by_line",
               "title": "Giải Thích Từng Dòng",
-              "contentMd": "Phân tích `countdown(3)` trên call stack:\n\n```text\ncountdown(3)\n├── n=3, n≠0 → in 3, gọi countdown(2)\n│   ├── n=2, n≠0 → in 2, gọi countdown(1)\n│   │   ├── n=1, n≠0 → in 1, gọi countdown(0)\n│   │   │   └── n=0 → return (điều kiện dừng)\n│   │   └── kết thúc countdown(1)\n│   └── kết thúc countdown(2)\n└── kết thúc countdown(3)\n```\n\nMỗi lần gọi đệ quy, Python đặt một khung lệnh (stack frame) mới lên đỉnh **call stack** để nhớ vị trí đang chạy dở. Khi gặp điều kiện dừng, nó lần lượt trả kết quả ngược từ trên xuống dưới."
+              "contentMd": "Phân tích `countdown(3)` trên call stack:\n\n```text\ncountdown(3)\n├── n=3, n≠0 → in 3, gọi countdown(2)\n│   ├── n=2, n≠0 → in 2, gọi countdown(1)\n│   │   ├── n=1, n≠0 → in 1, gọi countdown(0)\n│   │   │   └── n=0 → return (điều kiện dừng)\n│   │   └── kết thúc countdown(1)\n│   └── kết thúc countdown(2)\n└── kết thúc countdown(3)\n```\n\nMỗi lần gọi đệ quy, Python đặt một khung lệnh (stack frame) mới lên đỉnh **call stack** để nhớ vị trí đang chạy dở. Khi gặp điều kiện dừng, nó lần lượt trả kết quả ngược từ trên xuống dưới.",
+              "stage": {
+                "mode": "code",
+                "code": "def tong(n):\n    if n == 1:\n        return 1\n    return n + tong(n - 1)\n\nn = int(input())\nprint(tong(n))",
+                "stdin": "5\n",
+                "expectedOutput": "15",
+                "editable": false,
+                "label": "Code đầy đủ để chạy thử"
+              }
             },
             {
               "type": "common_mistakes",
@@ -16554,7 +16670,14 @@
             {
               "type": "line_by_line",
               "title": "Giải Thích Từng Dòng",
-              "contentMd": "Phân tích `fib(4)` chạm vào hai điều kiện dừng:\n\n```text\nfib(4)\n├── fib(3) + fib(2)\n│   ├── fib(2) + fib(1)        [fib(1)=1 → dừng]\n│   │   ├── fib(1) + fib(0)    [fib(1)=1, fib(0)=0 → dừng]\n│   │   └── = 1 + 0 = 1\n│   └── = 1 + 1 = 2\n├── fib(2)\n│   └── fib(1) + fib(0) = 1 + 0 = 1\n└── = 2 + 1 = 3\n```\n\nMọi nhánh dù rẽ trái hay rẽ phải đều kết thúc tại `n <= 1`."
+              "contentMd": "Phân tích `fib(4)` chạm vào hai điều kiện dừng:\n\n```text\nfib(4)\n├── fib(3) + fib(2)\n│   ├── fib(2) + fib(1)        [fib(1)=1 → dừng]\n│   │   ├── fib(1) + fib(0)    [fib(1)=1, fib(0)=0 → dừng]\n│   │   └── = 1 + 0 = 1\n│   └── = 1 + 1 = 2\n├── fib(2)\n│   └── fib(1) + fib(0) = 1 + 0 = 1\n└── = 2 + 1 = 3\n```\n\nMọi nhánh dù rẽ trái hay rẽ phải đều kết thúc tại `n <= 1`.",
+              "stage": {
+                "mode": "code",
+                "code": "def dao_nguoc(s):\n    if len(s) == 0:\n        return \"\"\n    return dao_nguoc(s[1:]) + s[0]\n\nprint(dao_nguoc(\"hello\"))\nprint(dao_nguoc(\"a\"))\nprint(dao_nguoc(\"\"))",
+                "expectedOutput": "olleh\na\n",
+                "editable": false,
+                "label": "Code đầy đủ để chạy thử"
+              }
             },
             {
               "type": "common_mistakes",
@@ -16892,7 +17015,15 @@
             {
               "type": "line_by_line",
               "title": "Giải Thích Từng Dòng",
-              "contentMd": "```python\ndef factorial(n):\n```\nĐịnh nghĩa hàm `factorial` nhận tham số `n`.\n\n```python\n    if n == 0:\n        return 1\n```\nĐiều kiện dừng: `0! = 1` theo định nghĩa toán học.\n\n```python\n    return n * factorial(n - 1)\n```\nBước đệ quy: `n! = n × (n-1)!`. Gọi lại chính hàm với `n - 1` rồi nhân thêm `n`."
+              "contentMd": "```python\ndef factorial(n):\n```\nĐịnh nghĩa hàm `factorial` nhận tham số `n`.\n\n```python\n    if n == 0:\n        return 1\n```\nĐiều kiện dừng: `0! = 1` theo định nghĩa toán học.\n\n```python\n    return n * factorial(n - 1)\n```\nBước đệ quy: `n! = n × (n-1)!`. Gọi lại chính hàm với `n - 1` rồi nhân thêm `n`.",
+              "stage": {
+                "mode": "code",
+                "code": "def factorial(n):\n    if n == 0:\n        return 1\n    return n * factorial(n - 1)\n\ndef to_hop(n, k):\n    return factorial(n) // (factorial(k) * factorial(n - k))\n\nn, k = map(int, input().split())\nprint(to_hop(n, k))",
+                "stdin": "5 2\n",
+                "expectedOutput": "10",
+                "editable": false,
+                "label": "Code đầy đủ để chạy thử"
+              }
             },
             {
               "type": "common_mistakes",
@@ -18295,7 +18426,14 @@
             {
               "type": "line_by_line",
               "title": "Giải Thích Từng Dòng",
-              "contentMd": "Phân tích hàm `tong_uoc(N)`:\n\n```python\n    while i * i <= N:\n        if N % i == 0:\n            tong += i\n            j = N // i\n            if j != i:\n                tong += j\n        i += 1\n```\n\n- Dùng `i * i <= N` thay cho `i <= math.sqrt(N)` để tránh sai số số thực.\n- Với `N = 16`, khi `i = 4` thì `j = 16 // 4 = 4 == i`, điều kiện `if j != i` giúp **không cộng trùng** số `4` hai lần."
+              "contentMd": "Phân tích hàm `tong_uoc(N)`:\n\n```python\n    while i * i <= N:\n        if N % i == 0:\n            tong += i\n            j = N // i\n            if j != i:\n                tong += j\n        i += 1\n```\n\n- Dùng `i * i <= N` thay cho `i <= math.sqrt(N)` để tránh sai số số thực.\n- Với `N = 16`, khi `i = 4` thì `j = 16 // 4 = 4 == i`, điều kiện `if j != i` giúp **không cộng trùng** số `4` hai lần.",
+              "stage": {
+                "mode": "code",
+                "code": "def phan_tu_nhieu_nhat(A):\n    dem = {}\n    for x in A:\n        dem[x] = dem.get(x, 0) + 1\n    best_val = A[0]\n    for x, cnt in dem.items():\n        if cnt > dem[best_val]:\n            best_val = x\n    return best_val, dem[best_val]\n\nA = [1, 3, 2, 3, 4, 1, 3, 2, 3]\nprint(phan_tu_nhieu_nhat(A))",
+                "expectedOutput": "(3, 4)",
+                "editable": false,
+                "label": "Code đầy đủ để chạy thử"
+              }
             },
             {
               "type": "common_mistakes",
@@ -18962,7 +19100,14 @@
             {
               "type": "line_by_line",
               "title": "Giải Thích Từng Dòng",
-              "contentMd": "Trong **Ví Dụ 2 (`dem_bo_ba`)**:\n\n```python\n    for i in range(n):\n        seen = {}\n        for j in range(i + 1, n):\n            can = K - A[i] - A[j]\n            count += seen.get(can, 0)\n            seen[A[j]] = seen.get(A[j], 0) + 1\n```\n\n- Mỗi khi cố định `i`, ta chỉ đưa dần các phần tử ở vị trí `k` (`i < k < j`) vào `seen`.\n- Nhờ vậy mọi bộ tìm được luôn thỏa mãn chặt `i < k < j`, không cần cộng trừ hoàn tác và không bao giờ đếm trùng hoán vị!"
+              "contentMd": "Trong **Ví Dụ 2 (`dem_bo_ba`)**:\n\n```python\n    for i in range(n):\n        seen = {}\n        for j in range(i + 1, n):\n            can = K - A[i] - A[j]\n            count += seen.get(can, 0)\n            seen[A[j]] = seen.get(A[j], 0) + 1\n```\n\n- Mỗi khi cố định `i`, ta chỉ đưa dần các phần tử ở vị trí `k` (`i < k < j`) vào `seen`.\n- Nhờ vậy mọi bộ tìm được luôn thỏa mãn chặt `i < k < j`, không cần cộng trừ hoàn tác và không bao giờ đếm trùng hoán vị!",
+              "stage": {
+                "mode": "code",
+                "code": "def la_nguyen_to(x):\n    if x < 2:\n        return False\n    for i in range(2, int(x ** 0.5) + 1):\n        if x % i == 0:\n            return False\n    return True\n\ndef liet_ke_nguyen_to(N):\n    return [x for x in range(2, N + 1) if la_nguyen_to(x)]\n\nprint(liet_ke_nguyen_to(50))",
+                "expectedOutput": "[2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47]",
+                "editable": false,
+                "label": "Code đầy đủ để chạy thử"
+              }
             },
             {
               "type": "common_mistakes",
@@ -19976,7 +20121,15 @@
             {
               "type": "line_by_line",
               "title": "Giải Thích Từng Dòng",
-              "contentMd": "Trong **Bài 3 (`longest_pal`)**:\n\n```python\n    for i in range(n):\n        for l, r in ((i, i), (i, i + 1)):\n            while l >= 0 and r < n and S[l] == S[r]:\n                best = max(best, r - l + 1)\n                l -= 1\n                r += 1\n```\n\n- Gộp hai vòng lặp tâm lẻ `(i, i)` và tâm chẵn `(i, i + 1)` vào một `for l, r` vừa gọn vừa tránh lặp code.\n- Điều kiện `l >= 0 and r < n` luôn viết trước `S[l] == S[r]` để tận dụng short-circuit, không bao giờ gặp `IndexError`."
+              "contentMd": "Trong **Bài 3 (`longest_pal`)**:\n\n```python\n    for i in range(n):\n        for l, r in ((i, i), (i, i + 1)):\n            while l >= 0 and r < n and S[l] == S[r]:\n                best = max(best, r - l + 1)\n                l -= 1\n                r += 1\n```\n\n- Gộp hai vòng lặp tâm lẻ `(i, i)` và tâm chẵn `(i, i + 1)` vào một `for l, r` vừa gọn vừa tránh lặp code.\n- Điều kiện `l >= 0 and r < n` luôn viết trước `S[l] == S[r]` để tận dụng short-circuit, không bao giờ gặp `IndexError`.",
+              "stage": {
+                "mode": "code",
+                "code": "def longest_pal(S):\n    n = len(S)\n    if n == 0:\n        return 0\n    best = 1\n    for i in range(n):\n        for l, r in ((i, i), (i, i + 1)):\n            while l >= 0 and r < n and S[l] == S[r]:\n                best = max(best, r - l + 1)\n                l -= 1\n                r += 1\n    return best\n\nS = input().strip()\nprint(longest_pal(S))",
+                "stdin": "babad\n",
+                "expectedOutput": "3",
+                "editable": false,
+                "label": "Code đầy đủ để chạy thử"
+              }
             },
             {
               "type": "common_mistakes",
