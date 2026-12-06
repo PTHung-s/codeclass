@@ -74,7 +74,7 @@ export default function CodeDuelHistory() {
  <p className="text-xs text-muted-foreground">{h.difficulty}{h.topic ? ` · ${h.topic}` :""}</p>
  </div>
  {v && (
- <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold text-white">
+ <span className="inline-flex items-center gap-1 rounded-full bg-violet-600 px-2.5 py-0.5 text-xs font-bold text-white">
  <ShieldCheck className="h-3.5 w-3.5" /> {v.fullName}
  </span>
  )}
@@ -89,7 +89,7 @@ export default function CodeDuelHistory() {
  {v.acceptedAt && ` · nộp ${new Date(v.acceptedAt).toLocaleString("vi-VN")}`}
  {v.verifiedComment && <span className="">· “{v.verifiedComment}”</span>}
  </div>
- <pre className="max-h-80 overflow-auto whitespace-pre-wrap rounded-lg bg-slate-950 p-4 font-mono text-xs">
+ <pre className="max-h-80 overflow-auto whitespace-pre-wrap rounded-lg bg-slate-950 p-4 font-mono text-xs text-slate-100">
  {v.code}
  </pre>
  </div>

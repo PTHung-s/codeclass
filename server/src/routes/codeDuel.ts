@@ -4,6 +4,7 @@ import { requireRole } from "../middleware/rbac";
 import prisma from "../utils/prisma";
 import { param } from "../utils/routeHelpers";
 import * as service from "../services/codeDuelService";
+import { canAccessCodeDuel } from "../services/gameWebSocket";
 import { generateProblemDraft, buildContextSummary } from "../services/codeDuelGenerator";
 import { arenaHistoryPrompt, findSimilarArenaQuestion, getRecentArenaQuestions, RepeatedArenaQuestionError } from "../services/arenaQuestionHistory";
 import { presentUserForViewer } from "../utils/userPresentation";
@@ -107,6 +108,26 @@ async function assertStaffCanControl(req: Request, res: Response): Promise<strin
   if (isStaff(req.user!.role)) return matchId;
   res.status(403).json({ error: "Chỉ giáo viên mới thực hiện được thao tác này." });
   return null;
+}
+
+/** Match access guard for GET /:id, /:id/board, /:id/history. */
+async function assertCanAccessMatch(req: Request, res: Response, matchId: string): Promise<boolean> {
+  if (await canAccessCodeDuel(req.user!, matchId)) return true;
+  if (!isStaff(req.user!.role)) {
+    const match = await prisma.codeDuelMatch.findUnique({
+      where: { id: matchId },
+      select: {
+        status: true,
+        players: { where: { userId: req.user!.userId }, select: { kicked: true } },
+      },
+    });
+    if (match && match.status !== "hidden" && match.players[0]?.kicked) {
+      res.status(403).json({ error: "Bạn đã bị loại khỏi trận đấu.", kicked: true });
+      return false;
+    }
+  }
+  res.status(404).json({ error: "Không tìm thấy trận đấu." });
+  return false;
 }
 
 // ── AI draft / revise (teacher): first-phase chat, NOT yet saved ──
@@ -217,7 +238,9 @@ router.post("/:id/lobby", async (req: Request, res: Response) => {
 // ── Get match state (public, role-aware) ──
 router.get("/:id", async (req: Request, res: Response) => {
   try {
-    const state = await service.getCodeDuelState(param(req, "id"), req.user!.userId);
+    const matchId = param(req, "id");
+    if (!(await assertCanAccessMatch(req, res, matchId))) return;
+    const state = await service.getCodeDuelState(matchId, req.user!.userId);
     res.json(state);
   } catch (err: any) {
     console.error("get code duel error:", err);
@@ -228,7 +251,9 @@ router.get("/:id", async (req: Request, res: Response) => {
 // ── Cumulative leaderboard (per-round grid) ──
 router.get("/:id/board", async (req: Request, res: Response) => {
   try {
-    const board = await service.getBoardState(param(req, "id"), req.user!.userId);
+    const matchId = param(req, "id");
+    if (!(await assertCanAccessMatch(req, res, matchId))) return;
+    const board = await service.getBoardState(matchId, req.user!.userId);
     res.json(board);
   } catch (err: any) {
     console.error("get code duel board error:", err);
@@ -509,7 +534,9 @@ router.delete("/:id", async (req: Request, res: Response) => {
 // ── Verified-code history gallery (student-viewable) ──
 router.get("/:id/history", async (req: Request, res: Response) => {
   try {
-    const history = await service.getHistory(param(req, "id"));
+    const matchId = param(req, "id");
+    if (!(await assertCanAccessMatch(req, res, matchId))) return;
+    const history = await service.getHistory(matchId);
     res.json(history);
   } catch (err: any) {
     console.error("code duel history error:", err);

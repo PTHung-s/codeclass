@@ -10,6 +10,7 @@ export interface CodeDuelPlayer {
   totalScore: number;
   finalRank: number | null;
   outTabCount: number;
+  penalty?: number;
 }
 
 export interface CodeDuelRoundPublic {

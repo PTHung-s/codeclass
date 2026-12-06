@@ -5,6 +5,7 @@ import api from "../../lib/api";
 import { Button } from "../../components/ui/button";
 import QuestionPaperView, { buildDisplayPaper } from "../../components/exams/QuestionPaperView";
 import PlagiarismDialog from "../../components/ui/PlagiarismDialog";
+import { useToast } from "../../hooks/useToast";
 import {
   ArrowLeft, ChevronDown, ChevronUp, Download, Play, Save, ShieldAlert, Sparkles, Trophy,
 } from "lucide-react";
@@ -15,6 +16,7 @@ export default function ExamGrading() {
   const { examId } = useParams<{ examId: string }>();
   const navigate = useNavigate();
   const qc = useQueryClient();
+  const toast = useToast();
   const [selectedAttempt, setSelectedAttempt] = useState<string | null>(null);
   const [scoreDraft, setScoreDraft] = useState<Record<string, string>>({});
   const [noteDraft, setNoteDraft] = useState<Record<string, string>>({});
@@ -58,9 +60,27 @@ export default function ExamGrading() {
   const patchMut = useMutation({
     mutationFn: (p: { attemptId: string; questionId: string; finalScore: number; teacherNote?: string }) =>
       api.patch(`/exams/${examId}/grades/${p.attemptId}`, p).then((r) => r.data),
-    onSuccess: () => {
+    onSuccess: (_data, vars) => {
+      const k = `${vars.attemptId}:${vars.questionId}`;
+      setScoreDraft((prev) => {
+        if (!(k in prev)) return prev;
+        const next = { ...prev };
+        delete next[k];
+        return next;
+      });
+      setNoteDraft((prev) => {
+        if (!(k in prev)) return prev;
+        const next = { ...prev };
+        delete next[k];
+        return next;
+      });
       setMsg("Đã chốt điểm câu");
       qc.invalidateQueries({ queryKey: ["exam-grade", examId] });
+    },
+    onError: (e: any) => {
+      const errMsg = e?.response?.data?.error || "Chốt điểm thất bại";
+      setMsg(errMsg);
+      toast.error({ title: "Không chốt được điểm", message: errMsg });
     },
   });
 
@@ -68,12 +88,14 @@ export default function ExamGrading() {
     mutationFn: (p: { attemptId: string; questionId: string; style?: string }) =>
       api.post(`/exams/${examId}/grades/${p.attemptId}/suggest-comment`, p).then((r) => r.data),
     onSuccess: (data: any, vars) => {
-      setSuggestingKey(null);
-      setNoteDraft((prev) => ({ ...prev, [vars.questionId]: data.comment || "" }));
+      const k = `${vars.attemptId}:${vars.questionId}`;
+      setSuggestingKey((cur) => (cur === k ? null : cur));
+      setNoteDraft((prev) => ({ ...prev, [k]: data.comment || "" }));
       setMsg("AI đã viết nhận xét — bạn chỉnh sửa rồi bấm Chốt.");
     },
-    onError: (e: any) => {
-      setSuggestingKey(null);
+    onError: (e: any, vars) => {
+      const k = `${vars.attemptId}:${vars.questionId}`;
+      setSuggestingKey((cur) => (cur === k ? null : cur));
       setMsg(e?.response?.data?.error || "AI nhận xét lỗi");
     },
   });
@@ -136,6 +158,25 @@ export default function ExamGrading() {
 
   const view = paper[Math.min(qIdx, Math.max(0, paper.length - 1))];
   const viewAns = view ? answersByQid.get(view.key) : null;
+  const draftKey = current && view ? `${current.id}:${view.key}` : "";
+
+  if (statusQ.isLoading || examQ.isLoading) {
+    return <div className="flex min-h-[50vh] items-center justify-center text-muted-foreground">Đang tải dữ liệu chấm điểm…</div>;
+  }
+  if (statusQ.isError || examQ.isError) {
+    const errMsg =
+      (statusQ.error as any)?.response?.data?.error ||
+      (examQ.error as any)?.response?.data?.error ||
+      "Không tải được dữ liệu chấm điểm.";
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-8">
+        <Button variant="ghost" size="sm" className="-ml-2 mb-3" onClick={() => navigate(`/exams/${examId}/edit`)}>
+          <ArrowLeft className="h-4 w-4" /> Về soạn đề
+        </Button>
+        <div className="rounded-xl border border-border bg-card p-6 text-sm text-destructive">{errMsg}</div>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-7xl px-3 py-4 sm:px-5">
@@ -331,6 +372,18 @@ export default function ExamGrading() {
                           {viewAns.autoDetail.correct ? "Đúng" : "Sai"}
                         </span>
                       )}
+                      {view.q.loai === "thuc_hanh" && viewAns?.autoDetail && (
+                        <span
+                          className={`rounded px-2 py-1 font-mono ${
+                            viewAns.autoDetail.totalTests > 0 && viewAns.autoDetail.passed === viewAns.autoDetail.totalTests
+                              ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                              : "bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                          }`}
+                        >
+                          Test: {viewAns.autoDetail.passed ?? 0}/{viewAns.autoDetail.totalTests ?? 0}
+                          {viewAns.autoDetail.status ? ` · ${viewAns.autoDetail.status}` : ""}
+                        </span>
+                      )}
                     </div>
 
                     {view.q.loai !== "trac_nghiem" && (
@@ -342,8 +395,8 @@ export default function ExamGrading() {
                             type="number"
                             step="0.5"
                             className="mt-0.5 block h-8 w-24 rounded-md border border-border bg-background px-2 text-xs text-foreground"
-                            value={scoreDraft[view.key] ?? String(viewAns?.finalScore ?? viewAns?.autoScore ?? 0)}
-                            onChange={(e) => setScoreDraft((p) => ({ ...p, [view.key]: e.target.value }))}
+                            value={scoreDraft[draftKey] ?? String(viewAns?.finalScore ?? viewAns?.autoScore ?? 0)}
+                            onChange={(e) => setScoreDraft((p) => ({ ...p, [draftKey]: e.target.value }))}
                           />
                         </label>
                         <label className="min-w-[12rem] flex-1 text-xs">
@@ -352,8 +405,8 @@ export default function ExamGrading() {
                             data-slot="exam-grade-note"
                             rows={3}
                             className="mt-0.5 w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-xs text-foreground"
-                            value={noteDraft[view.key] ?? viewAns?.teacherNote ?? ""}
-                            onChange={(e) => setNoteDraft((p) => ({ ...p, [view.key]: e.target.value }))}
+                            value={noteDraft[draftKey] ?? viewAns?.teacherNote ?? ""}
+                            onChange={(e) => setNoteDraft((p) => ({ ...p, [draftKey]: e.target.value }))}
                             placeholder="Nhận xét sẽ hiển thị trong trang kết quả của học sinh…"
                           />
                         </label>
@@ -361,16 +414,16 @@ export default function ExamGrading() {
                           <Button
                             size="sm"
                             variant="secondary"
-                            disabled={suggestingKey === view.key}
+                            disabled={suggestingKey === draftKey}
                             onClick={() => {
                               try { localStorage.setItem(STYLE_KEY, style); } catch { /* ignore */ }
-                              setSuggestingKey(view.key);
+                              setSuggestingKey(draftKey);
                               suggestMut.mutate({ attemptId: current.id, questionId: view.key, style: style || undefined });
                             }}
                             title="AI viết nháp nhận xét — bạn chỉnh sửa trước khi chốt"
                           >
                             <Sparkles className="h-4 w-4" />
-                            {suggestingKey === view.key ? "Đang viết…" : "AI nhận xét"}
+                            {suggestingKey === draftKey ? "Đang viết…" : "AI nhận xét"}
                           </Button>
                           <Button
                             size="sm"
@@ -378,8 +431,8 @@ export default function ExamGrading() {
                               patchMut.mutate({
                                 attemptId: current.id,
                                 questionId: view.key,
-                                finalScore: Number(scoreDraft[view.key] ?? viewAns?.finalScore ?? viewAns?.autoScore ?? 0),
-                                teacherNote: noteDraft[view.key],
+                                finalScore: Number(scoreDraft[draftKey] ?? viewAns?.finalScore ?? viewAns?.autoScore ?? 0),
+                                teacherNote: noteDraft[draftKey],
                               })
                             }
                             disabled={patchMut.isPending}

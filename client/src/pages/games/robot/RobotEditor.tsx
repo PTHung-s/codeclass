@@ -8,6 +8,7 @@ import { Input } from "../../../components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "../../../components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../../components/ui/tabs";
 import { cn } from "../../../lib/utils";
+import { useDarkMode } from "../../../hooks/useDarkMode";
 import { robotError, type Room } from "./RobotArena";
 
 interface Block { id: string; name: string; code: string }
@@ -19,7 +20,7 @@ interface Version extends Block {
   key: string; library: string; at: number; status: string; output?: string; result?: number | null; input?: number;
 }
 interface Project { blocks: Block[]; library: string; versions: Version[] }
-interface ChainRun { blocks: Block[]; library: string; step: number; runId: string; input: number }
+interface ChainRun { blocks: Block[]; library: string; step: number; runId: string; input: number; startedAt: number }
 
 const previousStarter = "// Xem ô ngay bên phải\ncout << map[row()][col() + 1] << endl;\nmove(RIGHT);";
 const starter = "robotx++;";
@@ -41,6 +42,7 @@ function loadProject(key: string): Project {
 }
 
 export default function RobotEditor({ room, userId, canRun }: { room: Room; userId: string; canRun: boolean }) {
+  const { dark } = useDarkMode();
   const storageKey = `codeclass:robot:${userId}`;
   const [project, setProject] = useState(() => loadProject(storageKey));
   const [selected, setSelected] = useState(project.blocks[0].id);
@@ -57,6 +59,7 @@ export default function RobotEditor({ room, userId, canRun }: { room: Room; user
   const [chainRun, setChainRun] = useState<ChainRun | null>(null);
   const [chainBusy, setChainBusy] = useState(false);
   const chainGeneration = useRef(0);
+  const seenChainRunId = useRef<string | null>(null);
   const client = useQueryClient();
   const editor = useRef<Parameters<OnMount>[0] | null>(null);
   const monaco = useRef<Parameters<OnMount>[1] | null>(null);
@@ -153,7 +156,8 @@ export default function RobotEditor({ room, userId, canRun }: { room: Room; user
     try {
       const runId = await launch(next, library, input);
       if (generation !== chainGeneration.current) { await stop(runId); return; }
-      setChainRun({ blocks, library, step, input, runId });
+      seenChainRunId.current = null;
+      setChainRun({ blocks, library, step, input, runId, startedAt: Date.now() });
     } catch (cause) {
       setError(robotError(cause));
       setChainRun(null);
@@ -162,10 +166,22 @@ export default function RobotEditor({ room, userId, canRun }: { room: Room; user
 
   useEffect(() => {
     if (!chainRun || chainBusy) return;
+    if (!canRun) {
+      setChainRun(null);
+      return;
+    }
     const actual = room.runs.find(({ id }) => id === chainRun.runId);
-    if (actual?.status === "done") void advance(chainRun.blocks, chainRun.library, chainRun.step + 1, actual.result ?? 0);
-    if (actual?.status === "error" || actual?.status === "stopped") setChainRun(null);
-  });
+    if (!actual) {
+      if (seenChainRunId.current === chainRun.runId || Date.now() - chainRun.startedAt > 5_000) {
+        setChainRun(null);
+      }
+      return;
+    }
+    seenChainRunId.current = chainRun.runId;
+    if (actual.status === "done") void advance(chainRun.blocks, chainRun.library, chainRun.step + 1, actual.result ?? 0);
+    else if (!active(actual)) setChainRun(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chainRun, chainBusy, room.runs, canRun]);
 
   async function controlChain(skip: boolean) {
     if (!chainRun || chainBusy) return;
@@ -217,7 +233,7 @@ export default function RobotEditor({ room, userId, canRun }: { room: Room; user
         </form>
         {consoleMode ? <pre className="min-h-0 flex-1 overflow-auto whitespace-pre-wrap break-words px-2.5 py-1.5 text-sm">{room.consoleLines.join("\n")}</pre> :
           <div className="min-h-0 flex-1 overflow-hidden">
-            <Editor height="100%" language="cpp" value={block.code} path={`robot-${block.id}.cpp`} options={editorOptions}
+            <Editor height="100%" language="cpp" theme={dark ? "vs-dark" : "vs"} value={block.code} path={`robot-${block.id}.cpp`} options={editorOptions}
               onChange={(code) => updateBlock({ code: code ?? "" })}
               onMount={(instance, library) => { editor.current = instance; monaco.current = library; }} />
           </div>}
@@ -246,7 +262,7 @@ export default function RobotEditor({ room, userId, canRun }: { room: Room; user
         <DialogContent className={cn("max-h-[90dvh] gap-2.5 overflow-auto p-3 sm:max-w-lg", compare && "sm:max-w-4xl")}>
           <DialogHeader className="min-h-7 pr-8"><DialogTitle>{compare ? "So sánh với bản nháp" : view ? view.name : "Công cụ"}</DialogTitle></DialogHeader>
           {toolsOpen && versionOpen && <Button className="justify-self-start" variant="ghost" size="xs" onClick={clearVersion}>Về công cụ</Button>}
-          {compare && <DiffEditor height="min(360px, 50dvh)" language="cpp" original={compare.code} modified={block.code}
+          {compare && <DiffEditor height="min(360px, 50dvh)" language="cpp" theme={dark ? "vs-dark" : "vs"} original={compare.code} modified={block.code}
             options={{ ...editorOptions, readOnly: true }} />}
           {view && <div className="max-h-[60dvh] space-y-2 overflow-auto text-xs">
             <pre className="overflow-auto rounded-md bg-muted p-2">{view.code}</pre>

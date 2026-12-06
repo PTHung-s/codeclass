@@ -36,13 +36,15 @@ export function useArenaSocket(arenaId: string | null, viewerUserId?: string) {
   const panelQuestionRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (!arenaId) return;
-
+    setState(null);
+    setChaosEvent(null);
     setConnected(socketIsOpen());
     setKicked(false);
     setGenerationError(null);
     setPanelStates({});
     panelQuestionRef.current = null;
+
+    if (!arenaId) return;
 
     const sendJoin = () => socketSend("arena_join", { arenaId });
 
@@ -69,6 +71,9 @@ export function useArenaSocket(arenaId: string | null, viewerUserId?: string) {
         setConnected(false);
         return;
       }
+
+      const msgArenaId = msg.payload?.arenaId ?? msg.payload?.match?.id;
+      if (msg.type.startsWith("arena_") && msgArenaId !== arenaId) return;
 
       switch (msg.type) {
         case "arena_state":

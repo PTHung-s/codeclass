@@ -61,12 +61,12 @@ export default function QuizArenaReview() {
  const ranked = [...data.players].sort((a, b) => (a.finalRank || 99) - (b.finalRank || 99));
  const isParticipant = data.players.some((player) => player.userId === user?.id);
  const wrongQuestions = data.questions.filter((question) =>
-   question.answers.some((answer) => answer.userId === user?.id && answer.isCorrect === false),
+   question.answers.some((answer) => answer.userId === user?.id && answer.isCorrect !== true),
  );
  const questions = wrongOnly && isParticipant ? wrongQuestions : data.questions;
 
  return (
- <div className="dark -m-4 min-h-[calc(100dvh-4rem)] bg-[#0B1220] p-4 text-foreground [color-scheme:dark] md:-m-6 md:p-6">
+ <div className="dark -m-4 min-h-[calc(100dvh-4rem)] bg-[#0B1220] p-4 text-foreground [color-scheme:dark] md:-m-6 md:p-6 lg:-m-8 lg:p-8">
  <div className="mx-auto max-w-4xl space-y-4">
  <Button variant="ghost" onClick={back} className="gap-1 hover:text-white">
  <ArrowLeft className="h-4 w-4" /> Quay lại lịch sử

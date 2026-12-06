@@ -73,16 +73,19 @@ export default function QuestionPaperView({
         <div className="mt-4 space-y-2">
           {(q.lua_chon || []).map((opt: string, oi: number) => {
             const isSel = sel === oi;
-            const isCor = cor === oi;
+            const hasCor = cor !== null;
+            const isCor = hasCor && cor === oi;
             let cls = "border-border opacity-70";
-            if (isSel && isCor) cls = "border-emerald-500 bg-emerald-500/10";
+            if (isSel && !hasCor) cls = "border-primary bg-primary/10";
+            else if (isSel && isCor) cls = "border-emerald-500 bg-emerald-500/10";
             else if (isSel) cls = "border-destructive bg-destructive/5";
             else if (isCor) cls = "border-emerald-500/40 border-dashed";
             return (
               <div key={oi} className={`flex items-start gap-3 rounded-xl border p-3 text-sm ${cls}`}>
                 <span className="mt-0.5">
+                  {isSel && !hasCor && <CircleDot className="h-4 w-4 text-primary" />}
                   {isSel && isCor && <CheckCircle2 className="h-4 w-4 text-emerald-600" />}
-                  {isSel && !isCor && <XCircle className="h-4 w-4 text-destructive" />}
+                  {isSel && hasCor && !isCor && <XCircle className="h-4 w-4 text-destructive" />}
                   {!isSel && isCor && <CheckCircle2 className="h-4 w-4 text-emerald-600/50" />}
                   {!isSel && !isCor && <CircleDot className="h-4 w-4 text-muted-foreground/40" />}
                 </span>

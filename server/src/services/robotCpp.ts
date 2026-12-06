@@ -1,9 +1,18 @@
 import { execFile, spawn } from "node:child_process";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { chmod, chown, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { createInterface } from "node:readline";
-import { acquireSandboxSlot, buildSafeEnv, detectSandboxCapabilities, releaseSandboxSlot, wrapCommandForSandbox } from "../utils/codeSandbox";
+import {
+  acquireSandboxSlot,
+  buildSafeEnv,
+  detectSandboxCapabilities,
+  releaseSandboxSlot,
+  SANDBOX_UNPRIVILEGED_GID,
+  SANDBOX_UNPRIVILEGED_UID,
+  wrapCommandForSandbox,
+} from "../utils/codeSandbox";
+import { validateCppCode } from "../utils/cppRunner";
 import { isRobotRunning, robotCommand, type RobotExecution } from "./robotArena";
 
 const PROTOCOL = "@robot";
@@ -131,7 +140,9 @@ async function checkReadiness(): Promise<Readiness> {
   let workDir: string | undefined;
   try {
     const cap = await detectSandboxCapabilities();
-    if (!cap.bwrapUsable || !cap.hasPrlimit) return { ready: false, error: "Không chạy được Bubblewrap hoặc prlimit trên máy chủ." };
+    if ((!cap.bwrapUsable && !cap.preloadUsable) || !cap.hasPrlimit) {
+      return { ready: false, error: "Không chạy được sandbox C++ (Bubblewrap/LD_PRELOAD) hoặc prlimit trên máy chủ." };
+    }
     const hasCompiler = await new Promise<boolean>((resolve) => {
       execFile("g++", ["--version"], { timeout: 2500 }, (error) => resolve(!error));
     });
@@ -139,7 +150,7 @@ async function checkReadiness(): Promise<Readiness> {
 
     workDir = await mkdtemp(path.join(tmpdir(), "codeclass-robot-check-"));
     const binary = await compileBinary(workDir, "int main() { return 0; }", new AbortController().signal);
-    const { child, completed } = await launch(binary, [], workDir, runtimeTimeout, 128, AbortSignal.timeout(2500));
+    const { child, completed } = await launch(binary, [], workDir, runtimeTimeout, 128, AbortSignal.timeout(2500), true);
     child.stdout.resume();
     if ((await completed).exit === 0) return { ready: true };
   } catch (error) {
@@ -150,15 +161,42 @@ async function checkReadiness(): Promise<Readiness> {
   return { ready: false, error: "Máy chủ chưa biên dịch và chạy được C++ trong sandbox." };
 }
 
-async function launch(command: string, args: string[], dir: string, duration: number, memory: number, signal: AbortSignal) {
+async function launch(
+  command: string,
+  args: string[],
+  dir: string,
+  duration: number,
+  memory: number,
+  signal: AbortSignal,
+  isNativeBinary: boolean,
+) {
   const wrapped = await wrapCommandForSandbox(command, args, {
-    workDir: dir, timeLimitMs: duration, memoryLimitMb: memory, isNativeBinary: true,
-    maxFileBytes: 4_194_304, maxProcs: 32,
+    workDir: dir,
+    timeLimitMs: duration,
+    memoryLimitMb: memory,
+    isNativeBinary,
+    maxFileBytes: isNativeBinary ? 4_194_304 : 32_000_000,
+    maxProcs: 32,
     cpuLimitSeconds: duration === runtimeTimeout ? 3 : undefined,
   });
-  if (!wrapped.wrappedInBwrap || signal.aborted) throw new Error("Sandbox Linux chưa sẵn sàng hoặc khối đã dừng.");
+  if (signal.aborted) throw new Error("Đã dừng");
+  if (wrapped.dropPrivileges) {
+    await chmod(dir, 0o755);
+    if (isNativeBinary) {
+      await chmod(command, 0o755);
+    }
+    await chown(dir, SANDBOX_UNPRIVILEGED_UID, SANDBOX_UNPRIVILEGED_GID);
+  }
+  const extraEnv: Record<string, string> | undefined = wrapped.wrappedInBwrap
+    ? { TMPDIR: "/work", HOME: "/work" }
+    : wrapped.preloadPath
+      ? { LD_PRELOAD: wrapped.preloadPath, SANDBOX_WORK_DIR: dir }
+      : undefined;
   const child = spawn(wrapped.command, wrapped.args, {
-    cwd: dir, detached: true, env: buildSafeEnv(dir, { TMPDIR: "/work", HOME: "/work" }),
+    cwd: wrapped.cwd,
+    detached: true,
+    env: buildSafeEnv(dir, extraEnv),
+    ...(wrapped.dropPrivileges ? { uid: SANDBOX_UNPRIVILEGED_UID, gid: SANDBOX_UNPRIVILEGED_GID } : {}),
   });
   const stop = () => {
     if (child.pid) {
@@ -195,7 +233,7 @@ async function compileBinary(workDir: string, code: string, signal: AbortSignal)
     const binary = path.join(workDir, "robot");
     await writeFile(source, code);
     const { child, completed } = await launch("g++", ["-std=c++17", "-O0", "-fmax-errors=4", source, "-o", binary],
-      workDir, compileTimeout, 384, signal);
+      workDir, compileTimeout, 384, signal, false);
     child.stdout.resume();
     const { exit, stderr } = await completed;
     if (exit !== 0) throw new Error(stderr.trim() || "Biên dịch quá thời gian.");
@@ -208,6 +246,12 @@ async function compileBinary(workDir: string, code: string, signal: AbortSignal)
 export async function compileRobotProgram(
   code: string, library: string, input: number, console: ConsoleState | null, signal: AbortSignal,
 ): Promise<RobotProgram> {
+  const blocked =
+    validateCppCode(code) ??
+    validateCppCode(library) ??
+    console?.lines.map((line) => validateCppCode(line)).find(Boolean) ??
+    null;
+  if (blocked) throw new Error(blocked);
   const status = await robotArenaReadiness();
   if (!status.ready) throw new Error(status.error);
   if (signal.aborted) throw new Error("Đã dừng");
@@ -227,7 +271,7 @@ export async function compileRobotProgram(
 async function runProgram(
   binary: string, dir: string, execution: RobotExecution, console: ConsoleState | null, append: (line: string) => void,
 ) {
-  const { child, completed, stop } = await launch(binary, [], dir, runtimeTimeout, 128, execution.signal);
+  const { child, completed, stop } = await launch(binary, [], dir, runtimeTimeout, 128, execution.signal, true);
   const commands = new AbortController();
   const cancelCommands = () => commands.abort();
   const scopedExecution = { ...execution, signal: commands.signal };

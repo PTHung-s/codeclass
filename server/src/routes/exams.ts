@@ -38,6 +38,7 @@ import {
 } from "../services/examAttemptService";
 import { runPythonCode } from "../utils/pythonRunner";
 import { runCppCode } from "../utils/cppRunner";
+import { compareOutputs } from "../utils/judgeChecker";
 import { publishCentrifugo } from "../services/centrifugo";
 import { broadcastToStaff } from "../services/gameWebSocket";
 import { notifyNotificationChanged } from "../services/notificationEvents";
@@ -200,7 +201,10 @@ router.get("/", authenticate, async (req: Request, res: Response) => {
     if (courseId) where.courseId = courseId;
 
     if (!isStaffRole(role)) {
-      where.status = "published";
+      where.OR = [
+        { status: "published" },
+        { status: "closed", attempts: { some: { studentId: req.user!.userId } } },
+      ];
     }
 
     const exams = await prisma.exam.findMany({
@@ -355,7 +359,19 @@ router.get("/:id", authenticate, async (req: Request, res: Response) => {
       res.status(404).json({ error: ExamMsg.notFound });
       return;
     }
-    res.json(serializeExamDetail(exam, req.user!.role));
+    const staff = isStaffRole(req.user!.role);
+    const detail = serializeExamDetail(exam, req.user!.role);
+    const questionCounts = {
+      mcq: exam.questions.filter((q) => q.type === "trac_nghiem").length,
+      short: exam.questions.filter((q) => q.type === "tra_loi_ngan").length,
+      code: exam.questions.filter((q) => q.type === "thuc_hanh").length,
+    };
+    if (!staff && access.reason !== "has_attempt") {
+      const { questions: _omitted, ...rest } = detail;
+      res.json({ ...rest, questionCounts });
+      return;
+    }
+    res.json({ ...detail, questionCounts });
   } catch (err) {
     console.error("[exams/get]", err);
     res.status(500).json({ error: ExamMsg.getFailed });
@@ -563,7 +579,7 @@ router.post(
   authenticate,
   requireRole(...STAFF),
   async (req: Request, res: Response) => {
-    await handleGenerateTests(req, res, true);
+    await handleGenerateTests(req, res, false);
   },
 );
 
@@ -582,7 +598,14 @@ router.post(
   requireRole(...STAFF),
   async (req: Request, res: Response) => {
     try {
-      const result = await preflightSolution(paramId(req.params.qid));
+      const examId = paramId(req.params.id);
+      const qid = paramId(req.params.qid);
+      const q = await prisma.examQuestion.findFirst({ where: { id: qid, examId }, select: { id: true } });
+      if (!q) {
+        res.status(404).json({ error: ExamMsg.questionNotFound });
+        return;
+      }
+      const result = await preflightSolution(qid);
       res.json(result);
     } catch (err: any) {
       res.status(400).json({ error: err?.message || ExamMsg.preflightFailed });
@@ -596,6 +619,13 @@ router.patch(
   requireRole(...STAFF),
   async (req: Request, res: Response) => {
     try {
+      const examId = paramId(req.params.id);
+      const qid = paramId(req.params.qid);
+      const owned = await prisma.examQuestion.findFirst({ where: { id: qid, examId }, select: { id: true } });
+      if (!owned) {
+        res.status(404).json({ error: ExamMsg.questionNotFound });
+        return;
+      }
       const items = Array.isArray(req.body?.testcases) ? req.body.testcases : [];
       for (const it of items) {
         if (typeof it.id !== "string") continue;
@@ -607,15 +637,15 @@ router.patch(
         if (typeof it.status === "string") data.status = it.status;
         if (typeof it.kind === "string") data.kind = it.kind;
         await prisma.examTestCase.updateMany({
-          where: { id: it.id, questionId: paramId(req.params.qid) },
+          where: { id: it.id, questionId: qid },
           data,
         });
       }
       const full = await prisma.examQuestion.findUnique({
-        where: { id: paramId(req.params.qid) },
+        where: { id: qid },
         include: { testCases: true },
       });
-      await refreshExamReadyStatus(paramId(req.params.id));
+      await refreshExamReadyStatus(examId);
       res.json(serializeQuestionForStaff(full!));
     } catch (err) {
       res.status(500).json({ error: ExamMsg.patchFailed });
@@ -629,9 +659,16 @@ router.post(
   requireRole(...STAFF),
   async (req: Request, res: Response) => {
     try {
+      const examId = paramId(req.params.id);
+      const qid = paramId(req.params.qid);
+      const owned = await prisma.examQuestion.findFirst({ where: { id: qid, examId }, select: { id: true } });
+      if (!owned) {
+        res.status(404).json({ error: ExamMsg.questionNotFound });
+        return;
+      }
       const ids = Array.isArray(req.body?.testCaseIds) ? req.body.testCaseIds.map(String) : undefined;
-      const count = await approveTestcases(paramId(req.params.qid), ids);
-      await refreshExamReadyStatus(paramId(req.params.id));
+      const count = await approveTestcases(qid, ids);
+      await refreshExamReadyStatus(examId);
       res.json({ approved: count });
     } catch (err: any) {
       res.status(400).json({ error: err?.message || ExamMsg.approveTcFailed });
@@ -671,7 +708,9 @@ router.post("/:id/attempt/start", authenticate, async (req: Request, res: Respon
         });
         return;
       }
-      if (!attemptIsWritable(existing)) {
+      const pauseInfo = safeJsonParse<{ paused?: boolean } | null>((existing as any).pauseJson ?? null, null);
+      const isPaused = Boolean(pauseInfo?.paused);
+      if (existing.status !== "in_progress" || (!isPaused && !attemptIsWritable(existing))) {
         res.status(400).json({ error: ExamMsg.timeUp, attemptId: existing.id, ...serverNowPayload() });
         return;
       }
@@ -750,9 +789,12 @@ router.get("/:id/attempt/me", authenticate, async (req: Request, res: Response) 
         }) as typeof attempt;
       } }
     const exam = access.exam;
-    const showGrades = isStaffRole(req.user!.role) || Boolean(exam.showResults);
-    // Học sinh nhận selectedIndex theo thứ tự lựa chọn đã xào (khớp snapshot để resume đúng).
-    if (!isStaffRole(req.user!.role) && (attempt as any).contentSnapshotJson && attempt.answers) {
+    const staff = isStaffRole(req.user!.role);
+    const finished = attempt.status !== "in_progress";
+    const showGrades = staff || (Boolean(exam.showResults) && finished);
+    const includeReviewDetails = staff || (Boolean(exam.showReview) && finished);
+    // Luôn quy đổi selectedIndex sang thứ tự lựa chọn đã xào cho màn hình đang làm bài (cả HS và GV).
+    if (attempt.status === "in_progress" && (attempt as any).contentSnapshotJson && attempt.answers) {
       const meta = snapshotMeta((attempt as any).contentSnapshotJson);
       if (meta.size) {
         (attempt as any).answers = attempt.answers.map((a) => {
@@ -767,7 +809,8 @@ router.get("/:id/attempt/me", authenticate, async (req: Request, res: Response) 
     res.json({
       ...serializeAttempt(attempt as any, {
         includeGrades: showGrades,
-        staff: isStaffRole(req.user!.role),
+        includeReviewDetails,
+        staff,
         examScale: exam.scale,
       }),
       ...serverNowPayload(),
@@ -793,6 +836,11 @@ router.put("/:id/attempt/answers", authenticate, async (req: Request, res: Respo
       if (exp.changed) {
         attempt = await prisma.examAttempt.findUnique({ where: { id: attempt.id } }) as typeof attempt;
       } }
+    const pauseInfo = safeJsonParse<{ paused?: boolean } | null>((attempt as any).pauseJson ?? null, null);
+    if (pauseInfo?.paused) {
+      res.status(400).json({ error: "Bài thi đang tạm dừng", ...serverNowPayload() });
+      return;
+    }
     if (!attemptIsWritable(attempt)) {
       res.status(400).json({ error: ExamMsg.cannotEdit, ...serverNowPayload() });
       return;
@@ -856,20 +904,46 @@ router.put("/:id/attempt/answers", authenticate, async (req: Request, res: Respo
         exMap.set(a.questionId, created);
       } else {
         // So sánh trước khi ghi — bỏ qua câu không đổi để giảm ghi SQLite
-        const changed =
+        const answerChanged =
           (("selectedIndex" in data) && (existing.selectedIndex ?? null) !== (data.selectedIndex as number | null)) ||
           (("textAnswer" in data) && (existing.textAnswer ?? null) !== (data.textAnswer as string | null)) ||
           (("codeAnswer" in data) && (existing.codeAnswer ?? null) !== (data.codeAnswer as string | null)) ||
-          (("codeLanguage" in data) && (existing.codeLanguage ?? null) !== (data.codeLanguage as string | null)) ||
-          (("isFlagged" in data) && existing.isFlagged !== Boolean(data.isFlagged));
-        if (changed) {
-          await prisma.examAnswer.update({ where: { id: existing.id }, data });
+          (("codeLanguage" in data) && (existing.codeLanguage ?? null) !== (data.codeLanguage as string | null));
+        const flagChanged = ("isFlagged" in data) && existing.isFlagged !== Boolean(data.isFlagged);
+        if (answerChanged || flagChanged) {
+          const clearGrades =
+            answerChanged &&
+            (existing.autoScore != null ||
+              existing.finalScore != null ||
+              existing.autoDetailJson != null ||
+              existing.llmSuggestionJson != null ||
+              existing.gradedAt != null);
+          const updateData = clearGrades
+            ? {
+                ...data,
+                autoScore: null,
+                finalScore: null,
+                autoDetailJson: null,
+                llmSuggestionJson: null,
+                gradedAt: null,
+              }
+            : data;
+          await prisma.examAnswer.update({ where: { id: existing.id }, data: updateData });
           Object.assign(existing, {
-            selectedIndex: (data.selectedIndex as number | null) ?? existing.selectedIndex,
-            textAnswer: (data.textAnswer as string | null) ?? existing.textAnswer,
-            codeAnswer: (data.codeAnswer as string | null) ?? existing.codeAnswer,
-            codeLanguage: (data.codeLanguage as string | null) ?? existing.codeLanguage,
+            selectedIndex: "selectedIndex" in data ? (data.selectedIndex as number | null) : existing.selectedIndex,
+            textAnswer: "textAnswer" in data ? (data.textAnswer as string | null) : existing.textAnswer,
+            codeAnswer: "codeAnswer" in data ? (data.codeAnswer as string | null) : existing.codeAnswer,
+            codeLanguage: "codeLanguage" in data ? (data.codeLanguage as string | null) : existing.codeLanguage,
             isFlagged: "isFlagged" in data ? Boolean(data.isFlagged) : existing.isFlagged,
+            ...(clearGrades
+              ? {
+                  autoScore: null,
+                  finalScore: null,
+                  autoDetailJson: null,
+                  llmSuggestionJson: null,
+                  gradedAt: null,
+                }
+              : {}),
           });
         }
       }
@@ -934,6 +1008,11 @@ router.post("/:id/attempt/run-sample", authenticate, async (req: Request, res: R
       if (exp.changed) {
         attempt = await prisma.examAttempt.findUnique({ where: { id: attempt.id } }) as typeof attempt;
       }
+      const pauseInfo = safeJsonParse<{ paused?: boolean } | null>((attempt as any).pauseJson ?? null, null);
+      if (pauseInfo?.paused) {
+        res.status(400).json({ error: "Bài thi đang tạm dừng" });
+        return;
+      }
       if (!attemptIsWritable(attempt)) {
         res.status(400).json({ error: ExamMsg.cannotRun });
         return;
@@ -947,7 +1026,12 @@ router.post("/:id/attempt/run-sample", authenticate, async (req: Request, res: R
     }
     const q = await prisma.examQuestion.findFirst({
       where: { id: questionId, examId, type: "thuc_hanh" },
-      include: { testCases: { where: { kind: "mau" } } },
+      include: {
+        testCases: {
+          where: { kind: "mau", status: { not: "loai_bo" } },
+          orderBy: { orderIndex: "asc" },
+        },
+      },
     });
     if (!q) {
       res.status(404).json({ error: ExamMsg.codingNotFound });
@@ -959,11 +1043,9 @@ router.post("/:id/attempt/run-sample", authenticate, async (req: Request, res: R
     for (let i = 0; i < samples.length; i++) {
       const tc = samples[i];
       const run = language === "cpp" ? await runCppCode(code, tc.input) : await runPythonCode(code, tc.input);
-      const stdout = (run.stdout || "").replace(/\r\n/g, "\n").trimEnd();
-      const expected = (tc.output || "").replace(/\r\n/g, "\n").trimEnd();
       results.push({
         testNum: i + 1,
-        passed: run.status === "success" && stdout === expected,
+        passed: run.status === "success" && compareOutputs(run.stdout || "", tc.output || ""),
         status: run.status,
         stdout: run.stdout,
         stderr: run.stderr,
@@ -1044,18 +1126,37 @@ router.post("/:id/attempt/heartbeat", authenticate, async (req: Request, res: Re
       if (exp.changed) {
         attempt = await prisma.examAttempt.findUnique({ where: { id: attempt.id } }) as typeof attempt;
       } }
+    const now = new Date();
+    if (attempt.status !== "in_progress") {
+      const existingSnap = await prisma.examLiveSnapshot.findUnique({
+        where: { attemptId: attempt.id },
+        select: { violationCount: true },
+      });
+      res.json({
+        ok: true,
+        ...serverNowPayload(),
+        expiresAt: attempt.expiresAt.toISOString(),
+        remainingMs: 0,
+        status: attempt.status,
+        paused: false,
+        violationCount: existingSnap?.violationCount ?? 0,
+        forceSubmitted: false,
+        maxViolations: MAX_VIOLATIONS_BEFORE_FORCE_SUBMIT,
+      });
+      return;
+    }
+
     const exam = await prisma.exam.findUnique({ where: { id: examId } });
     const meta = snapshotMeta((attempt as any).contentSnapshotJson);
     const draftConv = convertDraft(req.body?.draft ?? {}, meta, "toOriginal");
     const pauseInfo = safeJsonParse<{ paused?: boolean } | null>((attempt as any).pauseJson ?? null, null);
     const isPaused = Boolean(pauseInfo?.paused);
-    const now = new Date();
     const remainingMs = Math.max(0, attempt.expiresAt.getTime() - now.getTime());
 
     // Đang tạm dừng (GV pause): ghi nhận presence nhưng BỎ QUA mọi violation.
-    const violations = Array.isArray(req.body?.violations) ? req.body.violations : [];
+    const violations = (Array.isArray(req.body?.violations) ? req.body.violations : []).slice(0, 20);
     if (!isPaused) {
-      for (const v of violations.slice(0, 20)) {
+      for (const v of violations) {
         await prisma.examViolation.create({
           data: {
             attemptId: attempt.id,
@@ -1151,6 +1252,10 @@ router.post("/:id/monitor/:attemptId/pause", authenticate, requireRole(...STAFF)
       res.status(404).json({ error: ExamMsg.notFound });
       return;
     }
+    if (attempt.status !== "in_progress") {
+      res.status(400).json({ error: "Chỉ có thể tạm dừng/tiếp tục bài đang làm." });
+      return;
+    }
     const cur = safeJsonParse<{ paused?: boolean; at?: string } | null>(attempt.pauseJson ?? null, null);
     if (paused === Boolean(cur?.paused)) {
       res.json({ ok: true, paused: Boolean(cur?.paused) });
@@ -1220,15 +1325,30 @@ router.post("/:id/monitor/:attemptId/extend", authenticate, requireRole(...STAFF
         return;
       }
       const expiresAt = new Date(now.getTime() + addMinutes * 60_000);
-      updated = await prisma.examAttempt.update({
-        where: { id: attempt.id },
-        data: {
-          status: "in_progress",
-          submittedAt: null,
-          pauseJson: null,
-          expiresAt,
-          ...(attempt.gradeStatus !== "ungraded" ? { gradeStatus: "ungraded" } : {}),
-        },
+      updated = await prisma.$transaction(async (tx) => {
+        await tx.examAnswer.updateMany({
+          where: { attemptId: attempt.id },
+          data: {
+            autoScore: null,
+            finalScore: null,
+            autoDetailJson: null,
+            llmSuggestionJson: null,
+            gradedAt: null,
+          },
+        });
+        return tx.examAttempt.update({
+          where: { id: attempt.id },
+          data: {
+            status: "in_progress",
+            submittedAt: null,
+            pauseJson: null,
+            expiresAt,
+            gradeStatus: "pending",
+            totalScore: null,
+            maxScore: null,
+            gradeSummaryJson: null,
+          },
+        });
       });
     }
 
@@ -1306,12 +1426,25 @@ router.get("/:id/attempt/review", authenticate, async (req: Request, res: Respon
       res.status(404).json({ error: ExamMsg.notFound });
       return;
     }
-    const attempt = await prisma.examAttempt.findUnique({
+    let attempt = await prisma.examAttempt.findUnique({
       where: { examId_studentId: { examId, studentId: req.user!.userId } },
       include: { answers: true },
     });
     if (!attempt) {
       res.status(404).json({ error: ExamMsg.noAttempt });
+      return;
+    }
+    {
+      const exp = await expireAttemptIfNeeded(attempt);
+      if (exp.changed) {
+        attempt = (await prisma.examAttempt.findUnique({
+          where: { id: attempt.id },
+          include: { answers: true },
+        })) as typeof attempt;
+      }
+    }
+    if (!staff && attempt.status === "in_progress") {
+      res.status(403).json({ error: "Chưa thể xem đáp án khi đang làm bài." });
       return;
     }
     const canSeeAnswers = staff || exam.showReview;
@@ -1376,14 +1509,20 @@ router.get("/:id/monitor", authenticate, requireRole(...STAFF), async (req: Requ
       where: { id: paramId(req.params.id) },
       include: { questions: { include: { testCases: true }, orderBy: { orderIndex: "asc" as const } } },
     });
+    const examScale = examForQs?.scale ?? 100;
 
     res.json({
       examId: paramId(req.params.id),
       channel: examStaffChannel(paramId(req.params.id)),
-      // Đề theo góc nhìn học sinh — monitor render giống màn hình làm bài
-      questions: examForQs ? serializeExamDetail(examForQs, "student").questions : [],
+      // Đề theo góc nhìn học sinh (kèm dap_an_index cho GV xem đúng/sai)
+      questions: examForQs
+        ? examForQs.questions.map((q) => ({
+            ...serializeQuestionForStudent(q as any),
+            dap_an_index: q.correctIndex,
+          }))
+        : [],
       students: attempts.map((a) => ({
-        attempt: serializeAttempt(a, { includeAnswers: true, staff: true }),
+        attempt: serializeAttempt(a, { includeAnswers: true, staff: true, examScale }),
         live: a.liveSnap
           ? {
               currentQuestionId: a.liveSnap.currentQuestionId,
@@ -1478,13 +1617,19 @@ router.post("/:id/grade/start", authenticate, requireRole(...STAFF), async (req:
 
 router.get("/:id/grade/status", authenticate, requireRole(...STAFF), async (req: Request, res: Response) => {
   try {
+    const examId = paramId(req.params.id);
+    const exam = await prisma.exam.findUnique({
+      where: { id: examId },
+      select: { scale: true },
+    });
+    const examScale = exam?.scale ?? 100;
     const jobs = await prisma.examGradeJob.findMany({
-      where: { examId: paramId(req.params.id) },
+      where: { examId },
       orderBy: { startedAt: "desc" },
       take: 5,
     });
     const attempts = await prisma.examAttempt.findMany({
-      where: { examId: paramId(req.params.id), status: { in: ["submitted", "expired"] } },
+      where: { examId, status: { in: ["submitted", "expired"] } },
       include: {
         student: { select: { id: true, fullName: true, email: true, avatarUrl: true } },
         answers: { include: { question: true } },
@@ -1493,7 +1638,7 @@ router.get("/:id/grade/status", authenticate, requireRole(...STAFF), async (req:
     res.json({
       jobs,
       attempts: attempts.map((a) => ({
-        ...serializeAttempt(a as any, { includeAnswers: true, includeGrades: true, staff: true }),
+        ...serializeAttempt(a as any, { includeAnswers: true, includeGrades: true, staff: true, examScale }),
         answers: (a.answers || []).map((ans) => ({
           questionId: ans.questionId,
           selectedIndex: ans.selectedIndex,
@@ -1538,14 +1683,21 @@ router.patch(
   requireRole(...STAFF),
   async (req: Request, res: Response) => {
     try {
+      const examId = paramId(req.params.id);
+      const attemptId = paramId(req.params.attemptId);
       const questionId = String(req.body?.questionId || "");
       const finalScore = Number(req.body?.finalScore);
       if (!questionId || !Number.isFinite(finalScore)) {
         res.status(400).json({ error: ExamMsg.gradePatchNeed });
         return;
       }
+      const attempt = await prisma.examAttempt.findFirst({ where: { id: attemptId, examId }, select: { id: true } });
+      if (!attempt) {
+        res.status(404).json({ error: ExamMsg.notFound });
+        return;
+      }
       const result = await applyTeacherShortGrade({
-        attemptId: paramId(req.params.attemptId),
+        attemptId,
         questionId,
         finalScore,
         teacherNote: typeof req.body?.teacherNote === "string" ? req.body.teacherNote : undefined,
@@ -1661,7 +1813,13 @@ router.get("/:id/grade/export", authenticate, requireRole(...STAFF), async (req:
 // Accept all LLM short suggestions for one attempt
 router.post("/:id/grades/:attemptId/accept-llm-short", authenticate, requireRole(...STAFF), async (req: Request, res: Response) => {
   try {
+    const examId = paramId(req.params.id);
     const attemptId = paramId(req.params.attemptId);
+    const attempt = await prisma.examAttempt.findFirst({ where: { id: attemptId, examId }, select: { id: true } });
+    if (!attempt) {
+      res.status(404).json({ error: ExamMsg.notFound });
+      return;
+    }
     const answers = await prisma.examAnswer.findMany({
       where: { attemptId, finalScore: null, question: { type: "tra_loi_ngan" } },
       include: { question: true },

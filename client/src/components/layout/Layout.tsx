@@ -116,7 +116,7 @@ export default function Layout() {
         </div>
 
         {/* AIChatWidget đã ẩn — học sinh exploit */}
-        <PeerChatWidget compactLauncher={compactNavigation} />
+        <PeerChatWidget compactLauncher={compactNavigation || isArenaGame} />
         <ToastContainer />
         <FloatingRewardContainer />
         <PerfOverlay />

@@ -1,7 +1,8 @@
 import { useNavigate, useParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import api from "../../lib/api";
+import { useAuthContext } from "../../contexts/AuthContext";
 import QuizWidget from "../../components/ui/QuizWidget";
 import { ArrowLeft, ArrowRight, CheckCircle2, Lock, History } from "lucide-react";
 import { Button } from "../../components/ui/button";
@@ -10,7 +11,13 @@ export default function QuizPage() {
   const { lessonId } = useParams<{ lessonId: string }>();
   const navigate = useNavigate();
   const qc = useQueryClient();
+  const { user } = useAuthContext();
+  const isStaff = user?.role === "teacher" || user?.role === "admin" || user?.role === "teaching_assistant";
   const [passed, setPassed] = useState(false);
+
+  useEffect(() => {
+    setPassed(false);
+  }, [lessonId]);
 
   const lessonQ = useQuery({
     queryKey: ["lesson", lessonId],
@@ -34,6 +41,7 @@ export default function QuizPage() {
 
   const lesson = lessonQ.data;
   const current = flatQ.data?.find((l) => l.id === lessonId);
+  const isCheckingLock = lessonQ.isLoading || (!!courseId && flatQ.isLoading);
   const isLocked = !!current?.locked;
   const idx = flatQ.data ? flatQ.data.findIndex((l) => l.id === lessonId) : -1;
   const next = idx >= 0 && flatQ.data ? flatQ.data[idx + 1] : null;
@@ -62,7 +70,11 @@ export default function QuizPage() {
         <h1 className="mt-0.5 text-2xl font-semibold tracking-tight text-foreground">{lesson?.title}</h1>
       </div>
 
-      {isLocked ? (
+      {isCheckingLock ? (
+        <section className="rounded-xl border border-border bg-card p-8 text-center text-sm text-muted-foreground shadow-card">
+          Đang tải bài kiểm tra...
+        </section>
+      ) : isLocked ? (
         <section className="rounded-xl border border-border bg-card p-8 text-center shadow-card">
           <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-muted">
             <Lock className="h-6 w-6 text-muted-foreground" />
@@ -72,7 +84,7 @@ export default function QuizPage() {
           <Button variant="outline" onClick={() => navigate(`/lessons/${lessonId}`)} className="mt-4">Quay lại bài học</Button>
         </section>
       ) : (
-        lessonId && <QuizWidget lessonId={lessonId} onPassed={() => markRead.mutate()} />
+        lessonId && <QuizWidget lessonId={lessonId} onPassed={isStaff ? undefined : () => markRead.mutate()} />
       )}
 
       {passed && (

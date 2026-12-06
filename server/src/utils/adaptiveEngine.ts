@@ -450,8 +450,10 @@ export function computeResult(session: AdaptiveSession): AdaptiveResult {
   const cfg = session.chapterConfig;
   // Chapter config is the single source of truth. The old implementation
   // ignored these thresholds and used hard-coded accuracy percentages.
-  const passed = abilityEnd >= cfg.pass;
-  const partialPass = !passed && abilityEnd >= cfg.partial;
+  // An incomplete session can never pass or partial-pass.
+  const isComplete = session.totalQuestions > 0 && session.answers.length >= session.totalQuestions;
+  const passed = isComplete && abilityEnd >= cfg.pass;
+  const partialPass = isComplete && !passed && abilityEnd >= cfg.partial;
 
   // Per-lesson performance
   const lessonPerf: Record<string, { correct: number; total: number }> = {};

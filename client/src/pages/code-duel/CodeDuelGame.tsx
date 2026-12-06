@@ -79,7 +79,7 @@ function draftStorageKey(matchId: string, roundId: string, language: string) {
  return `code-duel:draft:${matchId}:${roundId}:${language}`;
 }
 
-function readDraft(key: string): { code: string; savedAt: string } | null {
+function readDraft(key: string): { code: string; savedAt: string; roundStartedAt?: string | null } | null {
  try {
  const value = localStorage.getItem(key);
  if (!value) return null;
@@ -142,13 +142,17 @@ export default function CodeDuelGame() {
  useEffect(() => {
  if (round) {
  const draft = draftKey ? readDraft(draftKey) : null;
- const currentDraft = draft && (!round.startedAt || draft.savedAt >= round.startedAt) ? draft : null;
- setCode(currentDraft?.code ?? round.starterCode ??"");
+ const currentDraft = draft && (!round.startedAt || draft.roundStartedAt === round.startedAt) ? draft : null;
+ const starterForLang =
+ state?.match.language === "both" && effLang === "cpp"
+ ? (/^\s*#include\b/m.test(round.starterCode || "") ? round.starterCode : "")
+ : round.starterCode ?? "";
+ setCode(currentDraft?.code ?? starterForLang);
  setDraftSavedAt(currentDraft?.savedAt ?? null);
  }
  setLoadedDraftKey(draftKey);
  setJudgeInfo(null);
- }, [round?.id, round?.startedAt, draftKey]);
+ }, [round?.id, round?.startedAt, draftKey, effLang, state?.match.language]);
 
  // Save locally after typing pauses. The persisted timestamp makes this
  // safety net visible instead of silently implying a server-side save.
@@ -157,14 +161,14 @@ export default function CodeDuelGame() {
  const timeout = window.setTimeout(() => {
  try {
  const savedAt = new Date().toISOString();
- localStorage.setItem(draftKey, JSON.stringify({ code, savedAt }));
+ localStorage.setItem(draftKey, JSON.stringify({ code, savedAt, roundStartedAt: round?.startedAt ?? null }));
  setDraftSavedAt(savedAt);
  } catch {
  // Private browsing / a full storage quota should never block coding.
  }
  }, 500);
  return () => window.clearTimeout(timeout);
- }, [code, draftKey, loadedDraftKey, isStaffUser, state?.match.status]);
+ }, [code, draftKey, loadedDraftKey, isStaffUser, round?.startedAt, state?.match.status]);
 
  // Send the last edit in each throttle window, even when the student stops typing.
  useEffect(() => {
@@ -178,18 +182,23 @@ export default function CodeDuelGame() {
  return () => window.clearTimeout(timer);
  }, [closingSoon, code, connected, draftKey, effLang, id, isStaffUser, loadedDraftKey, round?.id, sendTransientMessage, state?.match.paused, state?.match.status]);
 
- // Out-tab anti-cheat: report tab switches; server returns a lock duration.
+ // Out-tab anti-cheat: only track tab switches for non-staff during active, unpaused rounds.
+ const antiCheatActive = Boolean(id && !isStaffUser && state?.match.status === "in_progress" && !state?.match.paused);
  useEffect(() => {
+ if (!antiCheatActive || !id) return;
+ let wentHidden = false;
  const onVis = () => {
  if (document.visibilityState ==="hidden") {
+ wentHidden = true;
  sendMessage("code_duel_tab_out", { matchId: id });
- } else {
+ } else if (wentHidden) {
+ wentHidden = false;
  sendMessage("code_duel_tab_back", { matchId: id });
  }
  };
  document.addEventListener("visibilitychange", onVis);
  return () => document.removeEventListener("visibilitychange", onVis);
- }, [id]);
+ }, [antiCheatActive, id, sendMessage]);
 
  // Auto clear lock when round transitions to judging/reveal/podium
  useEffect(() => {
@@ -245,6 +254,19 @@ export default function CodeDuelGame() {
  }
  };
 
+ if (kicked && !state) {
+ return (
+ <div className="flex min-h-[60vh] items-center justify-center px-4">
+ <div className="max-w-sm rounded-2xl border border-border bg-card p-8 text-center shadow-lg">
+ <div className="mx-auto grid h-12 w-12 place-items-center rounded-full text-2xl">🚫</div>
+ <h2 className="mt-3 text-xl font-bold text-foreground">Bạn đã bị loại khỏi trận đấu</h2>
+ <p className="mt-2 text-sm text-muted-foreground">
+ Giáo viên đã đưa bạn ra khỏi trận. Bạn không thể nộp bài hay vào lại.
+ </p>
+ </div>
+ </div>
+ );
+ }
  if (!state && error) return <ErrorState title="Không tải được trận đấu" message={error} onRetry={() => void refresh()} />;
  if (!state) return <div className="py-16 text-center text-muted-foreground">Đang tải trận đấu...</div>;
 
@@ -344,16 +366,16 @@ export default function CodeDuelGame() {
  <button
  onClick={toggleReady}
  disabled={!connected}
- className={`inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-bold disabled:opacity-50 ${viewerReady ? "border border-emerald-500/30 bg-emerald-500/10 text-emerald-700" : "bg-primary text-primary-foreground hover:bg-primary/90"}`}
+ className={`inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-bold disabled:opacity-50 ${viewerReady ? "border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" : "bg-primary text-primary-foreground hover:bg-primary/90"}`}
  >
  {viewerReady ?"✓ Bạn đã sẵn sàng" :"Tôi đã sẵn sàng"}
  </button>
  )}
- {!connected && <p className="text-xs">Đang mất kết nối trực tiếp; hãy chờ kết nối lại trước khi báo sẵn sàng.</p>}
+ {!connected && <p className="text-xs text-muted-foreground">Đang mất kết nối trực tiếp; hãy chờ kết nối lại trước khi báo sẵn sàng.</p>}
  {isStaff && (
  <button
  onClick={startNow}
- className="inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-2.5 text-sm font-bold text-white hover:bg-primary"
+ className="inline-flex items-center gap-2 rounded-lg bg-primary px-6 py-2.5 text-sm font-bold text-white hover:bg-primary/90"
  >
  <Play className="h-4 w-4" /> Bắt đầu trận đấu
  </button>
@@ -606,6 +628,7 @@ function Header({ state, status, remaining, paused }: { state: any; status: stri
 }
 
 function RevealView({ reveal, isStaff, matchId, viewerUserId, onRefreshed, onSkip, isLastRound }: { reveal: any; isStaff: boolean; matchId: string; viewerUserId?: string; onRefreshed: () => void; onSkip?: () => void; isLastRound?: boolean }) {
+ const toast = useToast();
  const [hoverVerified, setHoverVerified] = useState<Record<string, boolean>>({});
  const [comments, setComments] = useState<Record<string, string>>({});
  const [verifying, setVerifying] = useState<string | null>(null);
@@ -631,7 +654,7 @@ function RevealView({ reveal, isStaff, matchId, viewerUserId, onRefreshed, onSki
  fireACConfetti();
  onRefreshed();
  } catch (err: any) {
- alert(err?.response?.data?.error ||"Không xác thực được");
+ toast.error({ title: "Không xác thực được", message: err?.response?.data?.error || "Đã có lỗi xảy ra." });
  } finally {
  setVerifying(null);
  }
@@ -649,7 +672,7 @@ function RevealView({ reveal, isStaff, matchId, viewerUserId, onRefreshed, onSki
  {isStaff && onSkip && (
  <button
  onClick={onSkip}
- className="mt-4 inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2 text-sm font-bold text-white shadow-[0_0_12px_rgba(173,198,255,0.4)] hover:bg-primary"
+ className="mt-4 inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2 text-sm font-bold text-white shadow-[0_0_12px_rgba(173,198,255,0.4)] hover:bg-primary/90"
  >
  <Play className="h-4 w-4" /> {isLastRound ?"Kết thúc trận ▶" :"Câu hỏi tiếp theo ▶"}
  </button>
@@ -694,17 +717,17 @@ function RevealView({ reveal, isStaff, matchId, viewerUserId, onRefreshed, onSki
  <p className="font-mono text-xs text-muted-foreground">{s.passedTests}/{s.totalTests} test · {s.verdict ||"—"}</p>
 
  {/* Code pane */}
- <div className={`relative mt-3 w-full rounded-lg bg-black/60 p-3 ${
+ <div className={`relative mt-3 w-full rounded-lg bg-slate-950 p-3 ${
  s.isVerified
- ?"border-2 shadow-[0_0_16px_rgba(139,92,246,0.35)]"
+ ?"border-2 border-violet-500 shadow-[0_0_16px_rgba(139,92,246,0.35)]"
  :"border border-white/10"
  }`} style={{ height: isFirst ? 220 : 170 }}>
  {s.isVerified && (
- <span className="absolute -top-2 right-2 z-20 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold text-white shadow-[0_0_10px_rgba(139,92,246,0.5)]">
+ <span className="absolute -top-2 right-2 z-20 inline-flex items-center gap-1 rounded-full bg-violet-600 px-2 py-0.5 text-[10px] font-bold text-white shadow-[0_0_10px_rgba(139,92,246,0.5)]">
  <ShieldCheck className="h-3 w-3" /> VERIFIED
  </span>
  )}
- <pre className="h-full overflow-y-auto whitespace-pre-wrap font-mono text-xs leading-relaxed text-primary/80">
+ <pre className="h-full overflow-y-auto whitespace-pre-wrap font-mono text-xs leading-relaxed text-slate-100">
  {showCode ? s.code ||"(empty)" :"🔒 Giáo viên chưa xác thực — code được giữ kín."}
  </pre>
  </div>
@@ -716,7 +739,7 @@ function RevealView({ reveal, isStaff, matchId, viewerUserId, onRefreshed, onSki
  value={comments[s.id] ||""}
  onChange={(e) => setComments((c) => ({ ...c, [s.id]: e.target.value }))}
  placeholder="Nhận xét ngắn (tùy chọn)..."
- className="w-full rounded-md border border-white/10 bg-black/40 px-3 py-1.5 text-xs outline-none"
+ className="w-full rounded-md border border-input bg-background px-3 py-1.5 text-xs text-foreground placeholder:text-muted-foreground outline-none focus:border-primary"
  maxLength={500}
  />
  <button
@@ -725,7 +748,7 @@ function RevealView({ reveal, isStaff, matchId, viewerUserId, onRefreshed, onSki
  onMouseEnter={() => setHoverVerified((p) => ({ ...p, [s.id]: true }))}
  onMouseLeave={() => setHoverVerified((p) => ({ ...p, [s.id]: false }))}
  className={`inline-flex w-full items-center justify-center gap-1.5 rounded-md px-3 py-2 text-xs font-bold transition-colors ${
- hoverVerified[s.id] ?"text-white" :"border"
+ hoverVerified[s.id] ?"bg-primary text-white" :"border border-input text-foreground hover:bg-primary hover:text-white"
  }`}
  >
  {verifying === s.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ShieldCheck className="h-3.5 w-3.5" />}
@@ -734,7 +757,7 @@ function RevealView({ reveal, isStaff, matchId, viewerUserId, onRefreshed, onSki
  </div>
  )}
  {s.isVerified && s.verifiedComment && (
- <p className="mt-2 w-full rounded-md bg-blue-950/40 px-2 py-1 text-center text-xs italic">
+ <p className="mt-2 w-full rounded-md bg-primary/10 px-2 py-1 text-center text-xs italic text-foreground">
  “{s.verifiedComment}”
  </p>
  )}
@@ -757,7 +780,11 @@ function RevealView({ reveal, isStaff, matchId, viewerUserId, onRefreshed, onSki
  </Link>
  </div>
 
- {boardData?.rows ? (
+ {boardData?.hidden ? (
+ <p className="py-4 text-center text-xs text-muted-foreground">
+ Bảng xếp hạng tổng hợp đang được giáo viên tạm ẩn.
+ </p>
+ ) : boardData?.rows ? (
  <div className="overflow-x-auto rounded-lg border border-border">
  <table className="w-full text-left text-xs">
  <thead className="bg-muted/50 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
@@ -840,7 +867,7 @@ function RevealView({ reveal, isStaff, matchId, viewerUserId, onRefreshed, onSki
  {mySubmission.code ? (
  <details className="mt-3">
  <summary className="cursor-pointer text-xs font-semibold text-muted-foreground hover:text-foreground">Xem code bạn đã nộp</summary>
- <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded bg-slate-950 p-3 font-mono text-xs">{mySubmission.code}</pre>
+ <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded bg-slate-950 p-3 font-mono text-xs text-slate-100">{mySubmission.code}</pre>
  </details>
  ) : null}
  </div>
@@ -857,11 +884,11 @@ function RevealView({ reveal, isStaff, matchId, viewerUserId, onRefreshed, onSki
  const open = expanded[s.id];
  return (
  <details key={s.id} className="rounded-xl border border-border bg-card p-4" open={open}>
- <summary className="cursor-pointer font-semibold text-foreground" onClick={() => toggle(s.id)}>
+ <summary className="cursor-pointer font-semibold text-foreground" onClick={(e) => { e.preventDefault(); toggle(s.id); }}>
  {s.fullName} · {s.verdict} · {s.passedTests}/{s.totalTests} · {s.score}đ
  {s.isVerified ?" · ✓ Đã xác thực" :""}
  </summary>
- <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded bg-slate-950 p-3 font-mono text-xs">
+ <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded bg-slate-950 p-3 font-mono text-xs text-slate-100">
  {s.code}
  </pre>
  {per.length > 0 && (
@@ -895,10 +922,10 @@ function RevealView({ reveal, isStaff, matchId, viewerUserId, onRefreshed, onSki
  const per = s.testPerTest || [];
  return (
  <details key={s.id} className="rounded-xl border border-border bg-card p-4">
- <summary className="flex items-center justify-between font-semibold text-foreground">
+ <summary className="flex cursor-pointer items-center justify-between font-semibold text-foreground">
  <span>✓ {s.fullName} · {s.verdict} · {s.passedTests}/{s.totalTests} · {s.score}đ</span>
  </summary>
- <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded bg-slate-950 p-3 font-mono text-xs">
+ <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded bg-slate-950 p-3 font-mono text-xs text-slate-100">
  {s.code}
  </pre>
  {per.length > 0 && (
@@ -1013,7 +1040,7 @@ function PodiumView({ players, isStaff, matchId }: { players: any[]; isStaff: bo
  const v = h.verified && h.verified[0];
  return (
  <details key={h.roundId} className="overflow-hidden rounded-xl border border-border bg-card" open={!!openRounds[h.roundId]}>
- <summary className="flex cursor-pointer items-center justify-between gap-3 border-b border-border bg-muted/30 px-4 py-3" onClick={() => toggleRound(h.roundId)}>
+ <summary className="flex cursor-pointer items-center justify-between gap-3 border-b border-border bg-muted/30 px-4 py-3" onClick={(e) => { e.preventDefault(); toggleRound(h.roundId); }}>
  <div className="min-w-0">
  <p className="truncate font-semibold text-foreground">
  Vòng {h.orderIndex + 1} · {h.title}
@@ -1021,7 +1048,7 @@ function PodiumView({ players, isStaff, matchId }: { players: any[]; isStaff: bo
  <p className="truncate text-xs text-muted-foreground">{h.difficulty}{h.topic ? ` · ${h.topic}` :""}</p>
  </div>
  {v && (
- <span className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold text-white">
+ <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-violet-600 px-2.5 py-0.5 text-xs font-bold text-white">
  <ShieldCheck className="h-3.5 w-3.5" /> VERIFIED
  </span>
  )}
@@ -1032,7 +1059,7 @@ function PodiumView({ players, isStaff, matchId }: { players: any[]; isStaff: bo
  {v.fullName} · {v.passedTests}/{v.totalTests} test · {v.verdict ||"—"}
  {v.verifiedComment ? <span className="text-muted-foreground"> · “{v.verifiedComment}”</span> :""}
  </p>
- <pre className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap rounded-lg bg-slate-950 p-4 font-mono text-xs">
+ <pre className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap rounded-lg bg-slate-950 p-4 font-mono text-xs text-slate-100">
  {v.code}
  </pre>
  </div>

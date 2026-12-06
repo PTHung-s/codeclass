@@ -66,10 +66,10 @@ export default function ExamRanking() {
         </div>
         {data?.staff && (
           <span className="inline-flex items-center gap-1.5 rounded-lg bg-muted px-2.5 py-1 text-xs font-medium">
-            {data?.showResults ? (
-              <><Eye className="h-3.5 w-3.5" /> Đã công bố điểm cho học sinh</>
+            {data?.showRanking ? (
+              <><Eye className="h-3.5 w-3.5" /> Đã công bố bảng xếp hạng cho học sinh</>
             ) : (
-              <><EyeOff className="h-3.5 w-3.5" /> Chưa công bố điểm</>
+              <><EyeOff className="h-3.5 w-3.5" /> Chưa công bố bảng xếp hạng</>
             )}
           </span>
         )}
@@ -130,7 +130,7 @@ export default function ExamRanking() {
                         {r.rawScore ?? "—"}/{r.maxScore ?? "—"}
                       </td>
                       <td className="hidden px-3 py-2.5 sm:table-cell">
-                        {r.gradeStatus === "done" ? (
+                        {r.gradeStatus === "graded" ? (
                           <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-xs text-emerald-600 dark:text-emerald-400">Đã chấm</span>
                         ) : r.gradeStatus === "needs_review" ? (
                           <span className="rounded bg-amber-500/10 px-1.5 py-0.5 text-xs text-amber-600 dark:text-amber-400">Chờ duyệt</span>

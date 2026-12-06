@@ -2,7 +2,8 @@ import { Router, Request, Response } from "express";
 import { authenticate } from "../middleware/auth";
 import prisma from "../utils/prisma";
 import { judgePythonCode, parseTestCases, runPythonCode } from "../utils/pythonRunner";
-import { judgeCppCode } from "../utils/cppRunner";
+import { judgeCppCode, runCppCode } from "../utils/cppRunner";
+import { compareOutputs, normalizeCheckerType } from "../utils/judgeChecker";
 import { detectLanguage } from "../utils/codeLanguage";
 import { param, isStaff } from "../utils/routeHelpers";
 
@@ -27,14 +28,13 @@ function isAllPassedNote(note?: string | null) {
 }
 
 async function hasSolvedProblem(studentId: string, problemId: string) {
-  const direct = await prisma.problemSubmission.findFirst({
-    where: { studentId, problemId },
-    select: { note: true },
-    orderBy: { createdAt: "desc" },
+  const directPassed = await prisma.problemSubmission.findFirst({
+    where: { studentId, problemId, passed: true },
+    select: { id: true },
   });
-  if (isAllPassedNote(direct?.note)) return true;
+  if (directPassed) return true;
 
-  const assignmentSubmission = await prisma.submission.findFirst({
+  const assignmentSubmissions = await prisma.submission.findMany({
     where: {
       studentId,
       assignment: { problemId },
@@ -42,9 +42,10 @@ async function hasSolvedProblem(studentId: string, problemId: string) {
     },
     select: { review: { select: { feedback: true } } },
     orderBy: { submittedAt: "desc" },
+    take: 20,
   });
 
-  return isAllPassedNote(assignmentSubmission?.review?.feedback);
+  return assignmentSubmissions.some((s) => isAllPassedNote(s.review?.feedback));
 }
 
 function validateHackTestPayload(input: unknown, expectedOutput: unknown) {
@@ -72,28 +73,76 @@ function findDuplicateTest(testCases: { input: string; output: string }[], input
   );
 }
 
-async function validateWithTeacherSolution(problem: { teacherSolution: string | null }, input: string, expectedOutput: string) {
+function buildJudgeOpts(
+  problem: { timeLimitMs?: number | null; memoryLimitMb?: number | null; checkerType?: string | null },
+  language: "cpp" | "python",
+) {
+  const baseTimeMs = problem.timeLimitMs ?? 2000;
+  return {
+    timeLimitMs: language === "python" ? Math.min(10_000, baseTimeMs * 2) : baseTimeMs,
+    memoryLimitMb: problem.memoryLimitMb ?? 256,
+    checkerType: normalizeCheckerType(problem.checkerType),
+  };
+}
+
+async function validateWithTeacherSolution(
+  problem: {
+    teacherSolution: string | null;
+    timeLimitMs?: number | null;
+    memoryLimitMb?: number | null;
+    checkerType?: string | null;
+  },
+  input: string,
+  expectedOutput: string,
+) {
   if (!problem.teacherSolution?.trim()) {
     return { ok: true, note: "Chưa có lời giải mẫu, cần giáo viên duyệt thủ công." };
   }
 
-  const run = await runPythonCode(problem.teacherSolution, input);
+  const language = detectLanguage(problem.teacherSolution);
+  const { timeLimitMs, memoryLimitMb, checkerType } = buildJudgeOpts(problem, language);
+  const run = language === "cpp"
+    ? await runCppCode(problem.teacherSolution, input, { timeLimitMs, memoryLimitMb })
+    : await runPythonCode(problem.teacherSolution, input, { timeLimitMs, memoryLimitMb });
+
   if (run.status !== "success") {
-    return { ok: false, note: `Lời giải mẫu chạy lỗi với test này: ${run.output}` };
+    const reasonMap: Record<string, string> = {
+      time_limit: "quá giới hạn thời gian",
+      memory_limit: "quá giới hạn bộ nhớ",
+      output_limit: "vượt giới hạn output",
+      compile_error: "lỗi biên dịch",
+      blocked: "bị chặn bởi sandbox",
+    };
+    const reason = reasonMap[run.status] || "gặp lỗi khi chạy";
+    return {
+      ok: false,
+      note: `Lời giải mẫu không chạy thành công với test này (${reason}). Vui lòng kiểm tra lại định dạng input theo đề bài.`,
+    };
   }
 
-  if (normalizeOutput(run.stdout) !== normalizeOutput(expectedOutput)) {
+  if (!compareOutputs(run.stdout, expectedOutput, checkerType)) {
     return { ok: false, note: "Output kỳ vọng không khớp với lời giải mẫu." };
   }
 
   return { ok: true, note: "Đã khớp với lời giải mẫu." };
 }
 
-async function estimateImpact(problemId: string, proposerId: string, input: string, expectedOutput: string) {
+async function estimateImpact(
+  problem: {
+    id: string;
+    timeLimitMs?: number | null;
+    memoryLimitMb?: number | null;
+    checkerType?: string | null;
+  },
+  proposerId: string,
+  input: string,
+  expectedOutput: string,
+) {
   const submissions = await prisma.problemSubmission.findMany({
     where: {
-      problemId,
+      problemId: problem.id,
       studentId: { not: proposerId },
+      passed: true,
       code: { not: "" },
     },
     select: { code: true, note: true },
@@ -101,15 +150,15 @@ async function estimateImpact(problemId: string, proposerId: string, input: stri
     take: MAX_IMPACT_CHECK_SUBMISSIONS,
   });
 
-  const solvedSubmissions = submissions.filter((submission) => isAllPassedNote(submission.note));
   let impactedCount = 0;
 
-  for (const submission of solvedSubmissions) {
-    // Chạy đúng ngôn ngữ của bài nộp — trước đây ép Python nên bài nộp C++ bị oan là "bị hack".
+  for (const submission of submissions) {
+    // Chạy đúng ngôn ngữ và giới hạn/checker của bài — tránh đánh trượt oan.
     const language = detectLanguage(submission.code || "");
+    const judgeOpts = buildJudgeOpts(problem, language);
     const result = language === "cpp"
-      ? await judgeCppCode(submission.code || "", [{ input, output: expectedOutput, hidden: false }])
-      : await judgePythonCode(submission.code || "", [{ input, output: expectedOutput, hidden: false }]);
+      ? await judgeCppCode(submission.code || "", [{ input, output: expectedOutput, hidden: false }], undefined, judgeOpts)
+      : await judgePythonCode(submission.code || "", [{ input, output: expectedOutput, hidden: false }], undefined, judgeOpts);
     if (result.status !== "all_passed") impactedCount += 1;
   }
 
@@ -225,7 +274,7 @@ router.post("/problems/:problemId/hacktests", authenticate, async (req: Request,
       return;
     }
 
-    const impactedCount = await estimateImpact(problemId, userId, input, expectedOutput);
+    const impactedCount = await estimateImpact(problem, userId, input, expectedOutput);
     const hackTest = await prisma.hackTest.create({
       data: {
         problemId,
@@ -267,15 +316,15 @@ router.post("/hacktests/:hackTestId/approve", authenticate, async (req: Request,
       res.status(404).json({ error: "Hacktest not found" });
       return;
     }
-    if (hackTest.status === "approved") {
-      res.status(409).json({ error: "Hacktest đã được duyệt trước đó." });
+    if (hackTest.status !== "pending") {
+      res.status(409).json({ error: "Hacktest đã được xử lý trước đó." });
       return;
     }
 
     const validation = await validateWithTeacherSolution(hackTest.problem, hackTest.input, hackTest.expectedOutput);
     if (!validation.ok) {
-      const rejected = await prisma.hackTest.update({
-        where: { id: hackTestId },
+      const rejClaim = await prisma.hackTest.updateMany({
+        where: { id: hackTestId, status: "pending" },
         data: {
           status: "rejected",
           validationNote: validation.note,
@@ -283,32 +332,53 @@ router.post("/hacktests/:hackTestId/approve", authenticate, async (req: Request,
           reviewedAt: new Date(),
         },
       });
+      if (rejClaim.count === 0) {
+        res.status(409).json({ error: "Hacktest đã được xử lý trước đó." });
+        return;
+      }
+      const rejected = await prisma.hackTest.findUnique({ where: { id: hackTestId } });
       res.status(422).json({ error: validation.note, hackTest: rejected });
       return;
     }
 
-    const testCases = parseTestCases(hackTest.problem.testCases);
-    if (!findDuplicateTest(testCases, hackTest.input, hackTest.expectedOutput)) {
-      testCases.push({ input: hackTest.input, output: hackTest.expectedOutput, hidden: true });
-      await prisma.problem.update({
-        where: { id: hackTest.problemId },
-        data: { testCases: JSON.stringify(testCases, null, 2) },
+    const approved = await prisma.$transaction(async (tx) => {
+      const claimed = await tx.hackTest.updateMany({
+        where: { id: hackTestId, status: "pending" },
+        data: {
+          status: "approved",
+          validationNote: validation.note,
+          reviewedById: userId,
+          reviewedAt: new Date(),
+        },
       });
-    }
+      if (claimed.count === 0) return null;
 
-    const approved = await prisma.hackTest.update({
-      where: { id: hackTestId },
-      data: {
-        status: "approved",
-        validationNote: validation.note,
-        reviewedById: userId,
-        reviewedAt: new Date(),
-      },
-      include: {
-        proposer: { select: { id: true, fullName: true, email: true } },
-        reviewedBy: { select: { id: true, fullName: true, email: true } },
-      },
+      const freshProblem = await tx.problem.findUnique({
+        where: { id: hackTest.problemId },
+        select: { testCases: true },
+      });
+      const testCases = parseTestCases(freshProblem?.testCases);
+      if (!findDuplicateTest(testCases, hackTest.input, hackTest.expectedOutput)) {
+        testCases.push({ input: hackTest.input, output: hackTest.expectedOutput, hidden: true });
+        await tx.problem.update({
+          where: { id: hackTest.problemId },
+          data: { testCases: JSON.stringify(testCases, null, 2) },
+        });
+      }
+
+      return tx.hackTest.findUnique({
+        where: { id: hackTestId },
+        include: {
+          proposer: { select: { id: true, fullName: true, email: true } },
+          reviewedBy: { select: { id: true, fullName: true, email: true } },
+        },
+      });
     });
+
+    if (!approved) {
+      res.status(409).json({ error: "Hacktest đã được xử lý trước đó." });
+      return;
+    }
 
     res.json(serializeHackTest(approved));
 
@@ -328,9 +398,10 @@ router.post("/hacktests/:hackTestId/approve", authenticate, async (req: Request,
       let demoted = 0;
       for (const submission of acSubmissions) {
         const language = detectLanguage(submission.code || "");
+        const judgeOpts = buildJudgeOpts(hackTest.problem, language);
         const result = language === "cpp"
-          ? await judgeCppCode(submission.code || "", [{ input: hackTest.input, output: hackTest.expectedOutput, hidden: false }])
-          : await judgePythonCode(submission.code || "", [{ input: hackTest.input, output: hackTest.expectedOutput, hidden: false }]);
+          ? await judgeCppCode(submission.code || "", [{ input: hackTest.input, output: hackTest.expectedOutput, hidden: false }], undefined, judgeOpts)
+          : await judgePythonCode(submission.code || "", [{ input: hackTest.input, output: hackTest.expectedOutput, hidden: false }], undefined, judgeOpts);
         if (result.status === "all_passed") continue;
         demoted += 1;
         const baseNote = (submission.note || "").replace(
@@ -371,15 +442,36 @@ router.post("/hacktests/:hackTestId/reject", authenticate, async (req: Request, 
       return;
     }
 
-    const reason = typeof req.body.reason === "string" ? req.body.reason.trim().slice(0, 1000) : "Giáo viên đã từ chối.";
-    const rejected = await prisma.hackTest.update({
+    const existing = await prisma.hackTest.findUnique({
       where: { id: hackTestId },
+      select: { id: true, status: true },
+    });
+    if (!existing) {
+      res.status(404).json({ error: "Hacktest not found" });
+      return;
+    }
+    if (existing.status !== "pending") {
+      res.status(409).json({ error: "Chỉ có thể từ chối hacktest đang chờ duyệt." });
+      return;
+    }
+
+    const reason = typeof req.body.reason === "string" ? req.body.reason.trim().slice(0, 1000) : "Giáo viên đã từ chối.";
+    const claimed = await prisma.hackTest.updateMany({
+      where: { id: hackTestId, status: "pending" },
       data: {
         status: "rejected",
         validationNote: reason || "Giáo viên đã từ chối.",
         reviewedById: userId,
         reviewedAt: new Date(),
       },
+    });
+    if (claimed.count === 0) {
+      res.status(409).json({ error: "Hacktest đã được xử lý trước đó." });
+      return;
+    }
+
+    const rejected = await prisma.hackTest.findUnique({
+      where: { id: hackTestId },
       include: {
         proposer: { select: { id: true, fullName: true, email: true } },
         reviewedBy: { select: { id: true, fullName: true, email: true } },

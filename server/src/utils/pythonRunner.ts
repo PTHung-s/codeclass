@@ -384,7 +384,7 @@ export async function judgePythonCode(
         input: hidden ? undefined : tc.input,
         expected: hidden ? undefined : tc.output,
         stdout: hidden && !passed ? undefined : trimOutput(exec.stdout),
-        stderr: trimOutput(exec.stderr, 16_000),
+        stderr: hidden ? undefined : trimOutput(exec.stderr, 16_000),
         status: exec.status,
         durationMs: exec.durationMs,
         subtask: tc.subtask,
@@ -452,9 +452,15 @@ export function formatJudgeFeedback(result: {
               ? " - bỏ qua (TLE/MLE liên tiếp)"
               : test.status === "compile_error"
                 ? " - lỗi biên dịch"
-                : test.status === "runtime_error" || test.status === "blocked"
-                  ? ` - ${test.stderr || "lỗi chạy code"}`
-                  : "";
+                : test.status === "blocked"
+                  ? test.hidden
+                    ? " - Blocked"
+                    : ` - ${test.stderr || "Blocked"}`
+                  : test.status === "runtime_error"
+                    ? test.hidden
+                      ? " - Runtime Error"
+                      : ` - ${test.stderr || "lỗi chạy code"}`
+                    : "";
     return `${label}: ${mark}${extra}`;
   });
 

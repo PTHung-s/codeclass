@@ -19,18 +19,21 @@ export default function ExamResult() {
     queryKey: ["exam", examId],
     queryFn: () => api.get(`/exams/${examId}`).then((r) => r.data),
     enabled: !!examId,
+    retry: false,
   });
 
   const attemptQ = useQuery({
     queryKey: ["exam-attempt", examId],
     queryFn: () => api.get(`/exams/${examId}/attempt/me`).then((r) => r.data),
     enabled: !!examId,
+    retry: false,
   });
 
   const reviewQ = useQuery({
     queryKey: ["exam-review", examId],
     queryFn: () => api.get(`/exams/${examId}/attempt/review`).then((r) => r.data),
     enabled: !!examId && !staff,
+    retry: false,
   });
   // GV dùng dữ liệu từ attempt/me (đã có grades + teacherNote)
   const exam = examQ.data;
@@ -53,7 +56,7 @@ export default function ExamResult() {
         raws: ((exam?.questions || []) as any[]).map((q) => ({
           id: q.id,
           dap_an_index: q.dap_an_index,
-          explanation: q.explanation,
+          explanation: q.giai_thich || q.explanation,
         })),
         answers: (attempt?.answers || []) as any[],
       };
@@ -81,6 +84,22 @@ export default function ExamResult() {
 
   if (examQ.isLoading || attemptQ.isLoading) {
     return <div className="p-6 text-muted-foreground">Đang tải…</div>;
+  }
+  if (examQ.isError || attemptQ.isError) {
+    const errMsg =
+      (attemptQ.error as any)?.response?.data?.error ||
+      (examQ.error as any)?.response?.data?.error ||
+      "Không tải được kết quả bài thi.";
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+        <Button variant="ghost" size="sm" className="-ml-2 mb-4" onClick={() => navigate("/exams")}>
+          <ArrowLeft className="h-4 w-4" /> Danh sách đề
+        </Button>
+        <div className="rounded-2xl border border-border bg-card p-6 text-sm text-destructive shadow-card">
+          {errMsg}
+        </div>
+      </div>
+    );
   }
 
   const scrollToQ = (i: number) => {
@@ -209,7 +228,9 @@ export default function ExamResult() {
                 })}
               </div>
               <div className="space-y-4">
-                {paper.map((p, i) => (
+                {paper.map((p, i) => {
+                  const ans = answersByQid.get(p.key);
+                  return (
                   <div key={p.key} id={`rev-q-${i}`}>
                     <QuestionPaperView idx={i} q={p.q} answer={p.answer} correctIndex={p.correctIndex}>
                       <div className="mt-4 space-y-2 rounded-xl border border-primary/20 bg-primary/[0.03] p-3 text-sm">
@@ -222,13 +243,22 @@ export default function ExamResult() {
                             / {p.scoreInfo.maxScore ?? "?"}
                           </p>
                         )}
-                        {(answersByQid.get(p.key)?.teacherNote || "").trim() ? (
+                        {p.q.loai === "thuc_hanh" && ans?.autoDetail && (
+                          <p className="font-mono text-xs text-muted-foreground">
+                            Test:{" "}
+                            <strong className="text-foreground">
+                              {ans.autoDetail.passed ?? 0}/{ans.autoDetail.totalTests ?? 0}
+                            </strong>
+                            {ans.autoDetail.status ? ` · ${ans.autoDetail.status}` : ""}
+                          </p>
+                        )}
+                        {(ans?.teacherNote || "").trim() ? (
                           <div>
                             <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                               Nhận xét của giáo viên
                             </p>
                             <p className="whitespace-pre-wrap text-sm">
-                              {answersByQid.get(p.key)?.teacherNote}
+                              {ans?.teacherNote}
                             </p>
                           </div>
                         ) : null}
@@ -243,9 +273,18 @@ export default function ExamResult() {
                       </div>
                     </QuestionPaperView>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             </>
+          ) : !staff && reviewQ.isLoading ? (
+            <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
+              Đang tải chi tiết bài làm…
+            </p>
+          ) : !staff && reviewQ.isError ? (
+            <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
+              {(reviewQ.error as any)?.response?.data?.error || "Chưa thể xem lại bài làm."}
+            </p>
           ) : (
             paperSource.snapshot.length ? (
               <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">

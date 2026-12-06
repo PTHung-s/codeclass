@@ -15,6 +15,8 @@ export function ArenaShell({
   phase,
   remainingSeconds,
   secondsPerQuestion,
+  revealSeconds,
+  countdownSeconds = 3,
   onSkip,
   skipping,
   onEnd,
@@ -32,6 +34,8 @@ export function ArenaShell({
   phase: ArenaPhase;
   remainingSeconds: number;
   secondsPerQuestion: number;
+  revealSeconds?: number;
+  countdownSeconds?: number;
   onSkip?: () => void;
   skipping?: boolean;
   onEnd?: () => void;
@@ -45,7 +49,14 @@ export function ArenaShell({
 
   // Time as a shrinking bar, not just a number — peripheral vision picks it up
   // while your eyes are on the code.
-  const total = phase === "question" ? secondsPerQuestion : Math.max(remainingSeconds, 1);
+  const total =
+    phase === "question"
+      ? secondsPerQuestion
+      : phase === "reveal"
+        ? Math.max(revealSeconds ?? 30, remainingSeconds, 1)
+        : phase === "countdown"
+          ? Math.max(countdownSeconds, remainingSeconds, 1)
+          : Math.max(remainingSeconds, 1);
   const pct = timed ? Math.max(0, Math.min(100, (remainingSeconds / Math.max(total, 1)) * 100)) : 0;
 
   return (

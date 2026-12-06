@@ -212,6 +212,18 @@ async function subscribe(instance: Centrifuge, channel: string) {
   subscriptions.set(channel, sub);
 }
 
+function unsubscribe(channel: string) {
+  const sub = subscriptions.get(channel);
+  if (!sub) return;
+  try {
+    sub.unsubscribe();
+    client?.removeSubscription(sub);
+  } catch {
+    /* ignore teardown errors */
+  }
+  subscriptions.delete(channel);
+}
+
 export async function subscribeCentrifugo(channel: string) {
   await startCentrifugo();
   if (transportMode === "native_ws") return;
@@ -226,11 +238,20 @@ function subscribeRoomsForCommand(type: string, payload: any) {
     void subscribeCentrifugo(`arena:${arenaId}`);
     if (staff) void subscribeCentrifugo(`arena_staff:${arenaId}`);
   }
+  if (type === "arena_leave" && arenaId) {
+    unsubscribe(`arena:${arenaId}`);
+    unsubscribe(`arena_staff:${arenaId}`);
+  }
   if (type === "code_duel_join" && matchId) {
     void subscribeCentrifugo(`duel:${matchId}`);
     if (staff) void subscribeCentrifugo(`duel_staff:${matchId}`);
   }
+  if (type === "code_duel_leave" && matchId) {
+    unsubscribe(`duel:${matchId}`);
+    unsubscribe(`duel_staff:${matchId}`);
+  }
   if (type === "join_match" && matchId) void subscribeCentrifugo(`match:${matchId}`);
+  if (type === "leave_match" && matchId) unsubscribe(`match:${matchId}`);
 }
 
 export function sendCentrifugoCommand(type: string, payload: any, queue = true): boolean {

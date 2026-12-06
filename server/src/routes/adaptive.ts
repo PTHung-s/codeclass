@@ -6,6 +6,7 @@ import crypto from "crypto";
 import { getEffectiveDifficulty } from "../services/questionCalibration";
 import { permuteIndices } from "../utils/quizOptionOrder";
 import {
+  ALGO_COURSE_ID,
   createSession,
   getSession,
   deleteSession,
@@ -20,10 +21,27 @@ import {
   getAdaptiveQuestionCount,
   type BankQuestion,
   type AdaptiveSession,
+  type AdaptiveResult,
 } from "../utils/adaptiveEngine";
 import { recordSkillEvidenceBatch, fromAdaptiveAttempt } from "../services/skillEvidence";
 
 const router = Router();
+
+function safeJsonParse<T>(raw: string | null | undefined, fallback: T): T {
+  if (!raw) return fallback;
+  try {
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(fallback)) {
+      return (Array.isArray(parsed) ? parsed : fallback) as T;
+    }
+    if (fallback !== null && typeof fallback === "object") {
+      return (parsed !== null && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : fallback) as T;
+    }
+    return parsed as T;
+  } catch {
+    return fallback;
+  }
+}
 
 // Remove abandoned persisted sessions periodically; completed attempts remain
 // in adaptive_test_attempts for history and analytics.
@@ -36,7 +54,11 @@ adaptiveCleanupTimer.unref();
 
 /** Persist the completed attempt to DB so every test (pass/partial/fail) is
  *  recorded in history. Idempotent via session.attemptId. */
-async function ensureAttemptPersisted(userId: string, session: AdaptiveSession): Promise<boolean> {
+async function ensureAttemptPersisted(
+  userId: string,
+  session: AdaptiveSession,
+  resultOverride?: AdaptiveResult,
+): Promise<boolean> {
   if (session.attemptId) return false;
   const existing = await prisma.adaptiveTestAttempt.findUnique({
     where: { sessionId: session.sessionId },
@@ -46,7 +68,7 @@ async function ensureAttemptPersisted(userId: string, session: AdaptiveSession):
     session.attemptId = existing.id;
     return false;
   }
-  const result = computeResult(session);
+  const result = resultOverride ?? computeResult(session);
   try {
     const created = await prisma.adaptiveTestAttempt.create({
       data: {
@@ -156,10 +178,18 @@ router.post("/adaptive/start", authenticate, async (req: Request, res: Response)
       return;
     }
 
-    // Get chapter config based on course type + module order
-    const moduleIndex = (mod.orderIndex ?? 0) + 1; // orderIndex is 0-based
+    // Get chapter config based on course type + sorted 1-based position within the course
+    // (handles both 0-based Python orderIndex and 1-based C++ orderIndex uniformly).
+    const courseModules = await prisma.module.findMany({
+      where: { courseId },
+      orderBy: [{ orderIndex: "asc" }, { id: "asc" }],
+      select: { id: true },
+    });
+    const modPos = courseModules.findIndex((m) => m.id === moduleId);
+    const moduleIndex = modPos >= 0 ? modPos + 1 : 1;
     const chapterConfig = getChapterConfig(moduleIndex, courseId);
     const scale = chapterConfig.scale;
+    const isAlgoCourse = courseId === ALGO_COURSE_ID;
 
     // Fetch all quiz questions from all lessons in this module
     const lessons = await prisma.lesson.findMany({
@@ -177,13 +207,17 @@ router.post("/adaptive/start", authenticate, async (req: Request, res: Response)
     const bank: BankQuestion[] = [];
     for (const quiz of quizzes) {
       for (const q of quiz.questions) {
-        const options: string[] = JSON.parse(q.options || "[]");
+        const options = safeJsonParse<string[]>(q.options, []);
         // Shuffle A/B/C/D once per session, then carry the shuffled array and
         // the remapped key together from here on. Unlike the lesson quiz there
         // is no round trip to undo: this session's questions are stored with
         // their options beside their indices, so nothing downstream — grading,
         // the attempt row, the history page — ever consults bank order again.
         const order = permuteIndices(options.length);
+        // ALGO_COURSE_ID authors difficulties on a 1-10 scale; do not clamp down to 5.
+        const baseDiff = isAlgoCourse
+          ? Math.max(1, Math.min(10, Number(q.difficulty) || 3))
+          : getEffectiveDifficulty(q);
         bank.push({
           id: q.id,
           lessonId: quiz.lessonId,
@@ -192,8 +226,8 @@ router.post("/adaptive/start", authenticate, async (req: Request, res: Response)
           correctIndex: Math.max(0, order.indexOf(q.correctIndex)),
           // Calibrated difficulty is gated by confidence; chapter scaling stays
           // for compatibility with the current adaptive pass thresholds.
-          difficulty: Math.round(getEffectiveDifficulty(q) * scale),
-          baseDifficulty: getEffectiveDifficulty(q),
+          difficulty: Math.round(baseDiff * scale),
+          baseDifficulty: baseDiff,
           explanation: q.explanation,
           // Carry the approved skill tag so mastery can map each question precisely
           skillId: q.skillTagStatus === "approved" ? q.skillId : null,
@@ -347,7 +381,7 @@ router.post("/adaptive/next", authenticate, async (req: Request, res: Response) 
           )
           .catch(() => {});
         import("../utils/xpLedger")
-          .then(({ awardAdaptivePassXp }) => awardAdaptivePassXp(req.user!.userId, result.passed, session.attemptId))
+          .then(({ awardAdaptivePassXp }) => awardAdaptivePassXp(req.user!.userId, result.passed, session.moduleId))
           .catch(() => {});
       }
       // Trigger mastery recalculation after test completion
@@ -377,7 +411,7 @@ router.post("/adaptive/next", authenticate, async (req: Request, res: Response) 
           )
           .catch(() => {});
         import("../utils/xpLedger")
-          .then(({ awardAdaptivePassXp }) => awardAdaptivePassXp(req.user!.userId, result.passed, session.attemptId))
+          .then(({ awardAdaptivePassXp }) => awardAdaptivePassXp(req.user!.userId, result.passed, session.moduleId))
           .catch(() => {});
       }
       import("../services/skillMastery")
@@ -441,19 +475,58 @@ router.get("/adaptive/:sessionId/state", authenticate, async (req: Request, res:
       return;
     }
 
-    // If all questions done but not yet applied, return result
+    // If all questions done but not yet applied, persist & return result
     if (session.answers.length >= session.totalQuestions) {
       const result = computeResult(session);
-      res.json({ complete: true, result });
+      const persistedNow = await ensureAttemptPersisted(req.user!.userId, session);
+      await persistSession(session);
+      res.json({
+        complete: true,
+        result,
+        passThreshold: session.chapterConfig.pass,
+        partialThreshold: session.chapterConfig.partial,
+        maxAbility: session.maxAbility,
+      });
+      if (persistedNow) {
+        import("../utils/tokens")
+          .then(({ awardAdaptivePassTokens }) =>
+            awardAdaptivePassTokens(req.user!.userId, result.passed, result.partialPass, session.moduleId)
+          )
+          .catch(() => {});
+        import("../utils/xpLedger")
+          .then(({ awardAdaptivePassXp }) => awardAdaptivePassXp(req.user!.userId, result.passed, session.moduleId))
+          .catch(() => {});
+      }
       return;
     }
 
     const answeredIds = new Set(session.answers.map((a) => a.questionId));
-    const nextQ = selectNextQuestion(session.questions, answeredIds, session.currentAbility);
+    const currentQ = session.currentQuestionId
+      ? session.questions.find((q) => q.id === session.currentQuestionId && !answeredIds.has(q.id))
+      : null;
+    const nextQ = currentQ || selectNextQuestion(session.questions, answeredIds, session.currentAbility);
     if (!nextQ) {
-      // All questions exhausted → force complete
+      // All questions exhausted → persist & complete
       const result = computeResult(session);
-      res.json({ complete: true, result });
+      const persistedNow = await ensureAttemptPersisted(req.user!.userId, session);
+      await persistSession(session);
+      res.json({
+        complete: true,
+        result,
+        passThreshold: session.chapterConfig.pass,
+        partialThreshold: session.chapterConfig.partial,
+        maxAbility: session.maxAbility,
+      });
+      if (persistedNow) {
+        import("../utils/tokens")
+          .then(({ awardAdaptivePassTokens }) =>
+            awardAdaptivePassTokens(req.user!.userId, result.passed, result.partialPass, session.moduleId)
+          )
+          .catch(() => {});
+        import("../utils/xpLedger")
+          .then(({ awardAdaptivePassXp }) => awardAdaptivePassXp(req.user!.userId, result.passed, session.moduleId))
+          .catch(() => {});
+      }
       return;
     }
 
@@ -481,8 +554,9 @@ router.get("/adaptive/:sessionId/state", authenticate, async (req: Request, res:
 });
 
 /* ── POST /adaptive/:sessionId/force-complete ──
-   Called when anti-cheat hearts reach 0. Persists whatever answers
-   were given and returns the result (likely a fail, but saved to DB). */
+   Called when anti-cheat hearts reach 0 or timer expires. Always records a
+   failed attempt (never awards pass tokens/XP or unlocks chapters) and closes
+   the session so it cannot be re-submitted or /apply'd. */
 router.post("/adaptive/:sessionId/force-complete", authenticate, async (req: Request, res: Response) => {
   try {
     const sessionId = param(req, "sessionId");
@@ -492,24 +566,25 @@ router.post("/adaptive/:sessionId/force-complete", authenticate, async (req: Req
       return;
     }
 
-    const result = computeResult(session);
-    const persistedNow = await ensureAttemptPersisted(req.user!.userId, session);
-    await persistSession(session);
+    const baseResult = computeResult(session);
+    const allLessonIds = [...new Set(session.questions.map((q) => q.lessonId))];
+    const result: AdaptiveResult = {
+      ...baseResult,
+      passed: false,
+      partialPass: false,
+      skipableLessonIds: [],
+      requiredLessonIds: allLessonIds,
+    };
+    await ensureAttemptPersisted(req.user!.userId, session, result);
+
+    // Close & delete the session so it cannot be re-submitted or /apply'd
+    deleteSession(sessionId);
+    await deletePersistedSession(sessionId);
 
     res.json({
       complete: true,
       result,
     });
-    if (persistedNow) {
-      import("../utils/tokens")
-        .then(({ awardAdaptivePassTokens }) =>
-          awardAdaptivePassTokens(req.user!.userId, result.passed, result.partialPass, session.moduleId)
-        )
-        .catch(() => {});
-      import("../utils/xpLedger")
-        .then(({ awardAdaptivePassXp }) => awardAdaptivePassXp(req.user!.userId, result.passed, session.attemptId))
-        .catch(() => {});
-    }
   } catch (err) {
     console.error("adaptive force-complete error:", err);
     res.status(500).json({ error: "Failed to force-complete test." });
@@ -525,6 +600,11 @@ router.post("/adaptive/:sessionId/apply", authenticate, async (req: Request, res
     const session = await getOwnedSession(req, sessionId);
     if (!session) {
       res.status(404).json({ error: "Session not found or expired." });
+      return;
+    }
+
+    if (session.totalQuestions <= 0 || session.answers.length < session.totalQuestions) {
+      res.status(400).json({ error: "Bài kiểm tra chưa hoàn thành." });
       return;
     }
 
@@ -575,7 +655,7 @@ router.post("/adaptive/:sessionId/apply", authenticate, async (req: Request, res
         )
         .catch(() => {});
       import("../utils/xpLedger")
-        .then(({ awardAdaptivePassXp }) => awardAdaptivePassXp(userId, result.passed, session.attemptId))
+        .then(({ awardAdaptivePassXp }) => awardAdaptivePassXp(userId, result.passed, session.moduleId))
         .catch(() => {});
     }
     import("../utils/badgeEngine").then(({ checkBadges }) => checkBadges(userId)).catch(() => {});
@@ -654,8 +734,8 @@ router.get("/adaptive/history/:courseId/attempt/:id", authenticate, async (req: 
       passed: attempt.passed,
       partialPass: attempt.partialPass,
       skippedCount: attempt.skippedCount,
-      answers: JSON.parse(attempt.answers),
-      lessonBreakdown: JSON.parse(attempt.lessonBreakdown),
+      answers: safeJsonParse<any[]>(attempt.answers, []),
+      lessonBreakdown: safeJsonParse<Record<string, any>>(attempt.lessonBreakdown, {}),
       createdAt: attempt.createdAt,
     });
   } catch (err) {

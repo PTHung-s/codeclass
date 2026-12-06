@@ -28,24 +28,32 @@ export default function ExamMonitor() {
 
   useEffect(() => {
     if (!examId || !monQ.data?.channel) return;
+    let cancelled = false;
     let unsub = () => {};
     void (async () => {
       try {
         await startCentrifugo();
+        if (cancelled) return;
         await subscribeCentrifugo(monQ.data.channel);
-        unsub = onCentrifugoEvent((ev) => {
-          if (!ev) return;
+        if (cancelled) return;
+        const fn = onCentrifugoEvent((ev) => {
+          if (cancelled || !ev) return;
           const p = ev.payload || {};
           if (p.examId !== examId) return;
           if (
             ev.type !== "exam_heartbeat" &&
             ev.type !== "exam_live" &&
             ev.type !== "exam_submitted" &&
-            ev.type !== "exam_pause"
+            ev.type !== "exam_pause" &&
+            ev.type !== "exam_force_submit"
           ) {
             return;
           }
-          if (ev.type === "exam_submitted" || ev.type === "exam_pause") {
+          if (
+            ev.type === "exam_submitted" ||
+            ev.type === "exam_pause" ||
+            ev.type === "exam_force_submit"
+          ) {
             qc.invalidateQueries({ queryKey: ["exam-monitor", examId] });
             return;
           }
@@ -58,11 +66,17 @@ export default function ExamMonitor() {
             },
           }));
         });
+        if (cancelled) {
+          fn();
+        } else {
+          unsub = fn;
+        }
       } catch {
         /* centrifugo optional — poll fallback */
       }
     })();
     return () => {
+      cancelled = true;
       unsub();
     };
   }, [examId, monQ.data?.channel, qc]);
@@ -71,6 +85,11 @@ export default function ExamMonitor() {
     mutationFn: (p: { attemptId: string; paused: boolean }) =>
       api.post(`/exams/${examId}/monitor/${p.attemptId}/pause`, { paused: p.paused }).then((r) => r.data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["exam-monitor", examId] }),
+    onError: (e: any) =>
+      toast.error({
+        title: "Không thể tạm dừng/tiếp tục",
+        message: e?.response?.data?.error || "Vui lòng thử lại.",
+      }),
   });
 
   const extendMut = useMutation({
@@ -91,11 +110,21 @@ export default function ExamMonitor() {
     onError: (e: any) => toast.error({ title: "Không thể gia hạn", message: e?.response?.data?.error }),
   });
 
+  const getFreshExtra = (extraObj: any, polledLive: any) => {
+    if (!extraObj) return null;
+    const polledTs = polledLive?.lastSeenAt ? Date.parse(polledLive.lastSeenAt) : 0;
+    const extraTs = extraObj.lastSeenAt ? Date.parse(extraObj.lastSeenAt) : (extraObj._ts ?? 0);
+    if (Number.isFinite(polledTs) && polledTs > 0 && Number.isFinite(extraTs) && extraTs < polledTs) {
+      return null;
+    }
+    return extraObj;
+  };
+
   const students = monQ.data?.students || [];
   const allQuestions: any[] = monQ.data?.questions || [];
   const active = students.find((s: any) => s.attempt.studentId === selected) || students[0];
   const activeId = active?.attempt?.studentId;
-  const extra = activeId ? liveExtra[activeId] : null;
+  const extra = getFreshExtra(activeId ? liveExtra[activeId] : null, active?.live);
 
   // Gộp đáp án đã lưu + draft live (server đã convert về index gốc)
   const mergedAnswers = useMemo(() => {
@@ -116,7 +145,7 @@ export default function ExamMonitor() {
   const paper = useMemo(
     () =>
       buildDisplayPaper(active?.attempt?.contentSnapshot, allQuestions, mergedAnswers),
-    [active?.attempt?.contentSnapshotJson, active?.attempt?.contentSnapshot, allQuestions, mergedAnswers],
+    [active?.attempt?.contentSnapshot, allQuestions, mergedAnswers],
   );
 
   // Mặc định mở câu HS đang làm
@@ -128,6 +157,21 @@ export default function ExamMonitor() {
   }, [activeId, currentQuestionId, paper.length]);
 
   const view = paper[Math.min(qIdx, Math.max(0, paper.length - 1))];
+
+  if (monQ.isLoading) {
+    return <div className="flex min-h-[50vh] items-center justify-center text-muted-foreground">Đang tải giám sát phòng thi…</div>;
+  }
+  if (monQ.isError) {
+    const errMsg = (monQ.error as any)?.response?.data?.error || "Không tải được dữ liệu giám sát.";
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-8">
+        <Button variant="ghost" size="sm" className="-ml-2 mb-3" onClick={() => navigate(`/exams/${examId}/edit`)}>
+          <ArrowLeft className="h-4 w-4" /> Về soạn đề
+        </Button>
+        <div className="rounded-xl border border-border bg-card p-6 text-sm text-destructive">{errMsg}</div>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-7xl px-3 py-4 sm:px-5">
@@ -156,10 +200,12 @@ export default function ExamMonitor() {
           )}
           {students.map((s: any) => {
             const id = s.attempt.studentId;
-            const live = liveExtra[id];
+            const live = getFreshExtra(liveExtra[id], s.live);
             const name = s.attempt.student?.fullName || id.slice(0, 8);
             const isPaused = Boolean(s.attempt.pause?.paused);
-            const statusLabel = s.attempt.status === "in_progress" ? "Đang thi" : s.attempt.status === "submitted" ? "Đã nộp" : "Hết giờ";
+            const inProgress = s.attempt.status === "in_progress";
+            const statusLabel = inProgress ? "Đang thi" : s.attempt.status === "submitted" ? "Đã nộp" : "Hết giờ";
+            const lastSeenAt = live?.lastSeenAt || s.live?.lastSeenAt;
             return (
               <button
                 key={id}
@@ -179,33 +225,35 @@ export default function ExamMonitor() {
                 </div>
                 <div className="mt-0.5 flex items-center gap-2 text-[11px] text-muted-foreground">
                   <span>{statusLabel}</span>
-                  {(live?.lastSeenAt || s.live?.lastSeenAt) && (
-                    <span>· {new Date(live?.lastSeenAt || s.live.lastSeenAt).toLocaleTimeString()}</span>
+                  {lastSeenAt && (
+                    <span>· {new Date(lastSeenAt).toLocaleTimeString()}</span>
                   )}
                 </div>
                 <div className="mt-1 flex items-center justify-between text-[11px]">
                   <span>Vi phạm: {live?.violationCount ?? s.live?.violationCount ?? 0}</span>
-                  <span
-                    role="button"
-                    tabIndex={0}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      pauseMut.mutate({ attemptId: s.attempt.id, paused: !isPaused });
-                    }}
-                    onKeyDown={(e) => e.stopPropagation()}
-                    className={`rounded-md px-2 py-1 font-semibold ${
-                      isPaused
-                        ? "bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 dark:text-emerald-400"
-                        : "bg-amber-500/10 text-amber-600 hover:bg-amber-500/20 dark:text-amber-400"
-                    }`}
-                    title={isPaused ? "Cho học sinh làm tiếp" : "Tạm dừng bài học sinh này"}
-                  >
-                    {isPaused ? (
-                      <span className="inline-flex items-center gap-1"><Play className="h-3 w-3" /> Tiếp tục</span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1"><Pause className="h-3 w-3" /> Tạm dừng</span>
-                    )}
-                  </span>
+                  {inProgress && (
+                    <span
+                      role="button"
+                      tabIndex={0}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        pauseMut.mutate({ attemptId: s.attempt.id, paused: !isPaused });
+                      }}
+                      onKeyDown={(e) => e.stopPropagation()}
+                      className={`rounded-md px-2 py-1 font-semibold ${
+                        isPaused
+                          ? "bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 dark:text-emerald-400"
+                          : "bg-amber-500/10 text-amber-600 hover:bg-amber-500/20 dark:text-amber-400"
+                      }`}
+                      title={isPaused ? "Cho học sinh làm tiếp" : "Tạm dừng bài học sinh này"}
+                    >
+                      {isPaused ? (
+                        <span className="inline-flex items-center gap-1"><Play className="h-3 w-3" /> Tiếp tục</span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1"><Pause className="h-3 w-3" /> Tạm dừng</span>
+                      )}
+                    </span>
+                  )}
                 </div>
               </button>
             );
@@ -271,23 +319,25 @@ export default function ExamMonitor() {
                       <RotateCcw className="h-3.5 w-3.5" /> Mở lại (+10p)
                     </Button>
                   )}
-                  <Button
-                    size="sm"
-                    variant={Boolean(active.attempt.pause?.paused) ? "secondary" : "destructive"}
-                    disabled={pauseMut.isPending}
-                    onClick={() =>
-                      pauseMut.mutate({
-                        attemptId: active.attempt.id,
-                        paused: !Boolean(active.attempt.pause?.paused),
-                      })
-                    }
-                  >
-                    {Boolean(active.attempt.pause?.paused) ? (
-                      <><Play className="h-4 w-4" /> Cho làm tiếp</>
-                    ) : (
-                      <><Pause className="h-4 w-4" /> Tạm dừng bài</>
-                    )}
-                  </Button>
+                  {active.attempt.status === "in_progress" && (
+                    <Button
+                      size="sm"
+                      variant={Boolean(active.attempt.pause?.paused) ? "secondary" : "destructive"}
+                      disabled={pauseMut.isPending}
+                      onClick={() =>
+                        pauseMut.mutate({
+                          attemptId: active.attempt.id,
+                          paused: !Boolean(active.attempt.pause?.paused),
+                        })
+                      }
+                    >
+                      {Boolean(active.attempt.pause?.paused) ? (
+                        <><Play className="h-4 w-4" /> Cho làm tiếp</>
+                      ) : (
+                        <><Pause className="h-4 w-4" /> Tạm dừng bài</>
+                      )}
+                    </Button>
+                  )}
                 </div>
               </div>
 

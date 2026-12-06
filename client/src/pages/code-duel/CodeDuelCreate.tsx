@@ -68,6 +68,10 @@ export default function CodeDuelCreate() {
  }
  setSubmitting(true);
  try {
+ const scheduledIso =
+ scheduledStartAt && !Number.isNaN(new Date(scheduledStartAt).getTime())
+ ? new Date(scheduledStartAt).toISOString()
+ : null;
  const res = await api.post("/code-duel", {
  title: title.trim(),
  courseId: courseId || undefined,
@@ -76,7 +80,7 @@ export default function CodeDuelCreate() {
  level,
  totalRounds: totalRounds && Number(totalRounds) > 0 ? Number(totalRounds) : null,
  pointsPerProblem: Number(pointsPerProblem) > 0 ? Number(pointsPerProblem) : 1,
- scheduledStartAt: scheduledStartAt || null,
+ scheduledStartAt: scheduledIso,
  rewards: reward,
  });
  navigate(`/code-duel/${res.data.id}`);
@@ -199,6 +203,29 @@ export default function CodeDuelCreate() {
  <p className="mb-2 text-xs text-muted-foreground">
  Không cần chọn trước. Học sinh mở link trận là được đăng ký tham gia tự động. Bạn có thể chọn trước một số ai đó muốn ghim trước.
  </p>
+ {players.length > 0 && (
+ <div className="mb-2 flex flex-wrap gap-1.5">
+ {players.map((pid) => {
+ const stu = students.find((s) => s.id === pid);
+ return (
+ <span
+ key={pid}
+ className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary"
+ >
+ <span>{stu?.fullName || pid}</span>
+ <button
+ type="button"
+ onClick={() => togglePlayer(pid)}
+ aria-label={`Bỏ chọn ${stu?.fullName || pid}`}
+ className="ml-0.5 rounded-full px-1 hover:bg-primary/20"
+ >
+ ✕
+ </button>
+ </span>
+ );
+ })}
+ </div>
+ )}
  <input
  value={search}
  onChange={(e) => setSearch(e.target.value)}
@@ -271,7 +298,7 @@ export default function CodeDuelCreate() {
  <button
  onClick={create}
  disabled={submitting}
- className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary disabled:opacity-50"
+ className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary/90 disabled:opacity-50"
  >
  {submitting ?"Đang tạo..." :"Tạo trận đấu"}
  </button>

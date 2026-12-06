@@ -63,20 +63,28 @@ export function QuizQuestion({
     setMessage(null);
   }, [selected]);
 
-  const submit = useCallback(async () => {
-    if (selected === null || effLocked || !isPlayer || !q || state.remainingSeconds <= 0) return;
+  const submitAnswer = useCallback(async (index: number, { auto = false } = {}) => {
+    if (effLocked || !isPlayer || !q) return;
+    if (!auto && state.remainingSeconds <= 0) return;
     try {
-      const result = await mutateAnswer(selected);
+      const result = await mutateAnswer(index);
       if (result.ok) {
         setLocked(true);
-        setMessage("Đã chốt đáp án");
+        setMessage(auto ? "⏰ Hết giờ — hệ thống tự nộp đáp án." : "Đã chốt đáp án");
       } else {
         setMessage("Câu này đã đóng.");
       }
     } catch (error: any) {
-      setMessage(error?.response?.data?.error || "Không thể nộp đáp án");
+      if (!auto) {
+        setMessage(error?.response?.data?.error || "Không thể nộp đáp án");
+      }
     }
-  }, [effLocked, isPlayer, mutateAnswer, q, selected, state.remainingSeconds]);
+  }, [effLocked, isPlayer, mutateAnswer, q, state.remainingSeconds]);
+
+  const submit = useCallback(async () => {
+    if (selected === null) return;
+    await submitAnswer(selected);
+  }, [selected, submitAnswer]);
 
   useEffect(() => {
     if (!isPlayer || !q || effLocked || state.remainingSeconds <= 0) return;
@@ -99,14 +107,30 @@ export function QuizQuestion({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [choose, effLocked, isPlayer, q, selected, state.remainingSeconds, submit]);
 
-  // Auto-submit the current pick on the last tick, once per question.
+  const latestQuizRef = useRef({ selected, effLocked, submitAnswer });
+  latestQuizRef.current = { selected, effLocked, submitAnswer };
+
+  // Auto-submit the current pick on the final tick (<= 1s), once per question.
   useEffect(() => {
-    if (!isPlayer || !q || effLocked) return;
-    if (state.remainingSeconds !== 1 || selected === null) return;
+    if (!isPlayer || !q || effLocked || selected === null) return;
+    if (state.remainingSeconds > 1) return;
     if (autoFiredRef.current === q.id) return;
     autoFiredRef.current = q.id;
-    void submit();
-  }, [state.remainingSeconds, q?.id, selected, effLocked, isPlayer, submit]);
+    void submitAnswer(selected, { auto: true });
+  }, [state.remainingSeconds, q?.id, selected, effLocked, isPlayer, submitAnswer]);
+
+  // Fallback timer from 2s so a dropped/jittered 1s tick never cancels auto-submit.
+  useEffect(() => {
+    if (!isPlayer || !q || effLocked || state.remainingSeconds !== 2) return;
+    if (autoFiredRef.current === q.id) return;
+    const timer = window.setTimeout(() => {
+      const { selected: curSelected, effLocked: curLocked, submitAnswer: doSubmit } = latestQuizRef.current;
+      if (curLocked || curSelected === null || autoFiredRef.current === q.id) return;
+      autoFiredRef.current = q.id;
+      void doSubmit(curSelected, { auto: true });
+    }, 1100);
+    return () => window.clearTimeout(timer);
+  }, [state.remainingSeconds, q?.id, effLocked, isPlayer]);
 
   if (!q) return <div className="flex flex-1 items-center justify-center text-sm text-slate-400">Đang tải câu hỏi...</div>;
 

@@ -34,21 +34,27 @@ export function useCodeDuelSocket(matchId: string | null, viewerUserId?: string)
   const [liveTestResults, setLiveTestResults] = useState<Record<string, Record<string, any>>>({});
 
   useEffect(() => {
-    if (!matchId) return;
-    setConnected(socketIsOpen());
+    setState(null);
     setPanelStates({});
     setTabEvents({});
     setReadyStates({});
     setLock(null);
     setKicked(false);
     setJudgingResults({});
+    setJudgingTotal(0);
     setLiveTestResults({});
+    if (!matchId) return;
+    setConnected(socketIsOpen());
 
     const sendJoin = () => socketSend("code_duel_join", { matchId });
 
     sendJoin();
 
     const unsub = socketSubscribe((msg) => {
+      if (typeof msg.type === "string" && msg.type.startsWith("code_duel_")) {
+        const eventMatchId = msg.payload?.matchId ?? msg.payload?.match?.id;
+        if (eventMatchId && eventMatchId !== matchId) return;
+      }
       switch (msg.type) {
         case "__socket_open":
           setConnected(true);
@@ -123,8 +129,13 @@ export function useCodeDuelSocket(matchId: string | null, viewerUserId?: string)
           break;
         case "code_duel_tab_lock":
           // Only the targeted viewer receives this; apply the darken overlay.
+          // Compute lockUntil from relative `seconds` to avoid client/server clock skew.
           if (!viewerUserId || viewerUserId === msg.payload?.userId || !msg.payload?.userId) {
-            setLock({ seconds: msg.payload.seconds, lockId: Date.now(), lockUntil: msg.payload?.lockUntil || Date.now() + Number(msg.payload.seconds || 0) * 1000 });
+            const sec = Math.max(0, Number(msg.payload?.seconds) || 0);
+            if (sec > 0) {
+              const now = Date.now();
+              setLock({ seconds: sec, lockId: now, lockUntil: now + sec * 1000 });
+            }
           }
           break;
         case "code_duel_judging":
@@ -150,6 +161,11 @@ export function useCodeDuelSocket(matchId: string | null, viewerUserId?: string)
         case "code_duel_kicked":
           // This viewer was removed by the teacher — lock them out.
           setKicked(true);
+          break;
+        case "code_duel_error":
+          if (msg.payload?.kicked || /loại|kicked/i.test(String(msg.payload?.message || ""))) {
+            setKicked(true);
+          }
           break;
         case "code_duel_unlocked":
           // Staff restored access while this page was open: clear the local

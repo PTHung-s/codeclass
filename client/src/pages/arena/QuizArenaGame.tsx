@@ -5,6 +5,7 @@ import api from "../../lib/api";
 import { useArenaMatch } from "../../hooks/useArenaMatch";
 import { useAuthContext } from "../../contexts/AuthContext";
 import { useConfirmContext } from "../../hooks/useConfirm";
+import { useToast } from "../../hooks/useToast";
 import { Button } from "../../components/ui/button";
 import { ErrorBoundary } from "../../components/ui/ErrorBoundary";
 import { ArenaShell } from "../../components/arena/ArenaShell";
@@ -30,6 +31,7 @@ export default function QuizArenaGame() {
   const navigate = useNavigate();
   const { user } = useAuthContext();
   const confirm = useConfirmContext();
+  const toast = useToast();
 
   const {
     connected,
@@ -44,9 +46,21 @@ export default function QuizArenaGame() {
     kicked,
   } = useArenaMatch(arenaId || null, user?.id, user?.role);
 
-  const startMu = useMutation({ mutationFn: () => api.post(`/arenas/${arenaId}/start`).then((r) => r.data) });
-  const skipMu = useMutation({ mutationFn: () => api.post(`/arenas/${arenaId}/skip`).then((r) => r.data) });
-  const endMu = useMutation({ mutationFn: () => api.post(`/arenas/${arenaId}/end`).then((r) => r.data) });
+  const startMu = useMutation({
+    mutationFn: () => api.post(`/arenas/${arenaId}/start`).then((r) => r.data),
+    onError: (err: any) =>
+      toast.error({ title: "Không thể bắt đầu Quiz Arena", message: err?.response?.data?.error || "Đã có lỗi xảy ra." }),
+  });
+  const skipMu = useMutation({
+    mutationFn: () => api.post(`/arenas/${arenaId}/skip`).then((r) => r.data),
+    onError: (err: any) =>
+      toast.error({ title: "Không thể bỏ qua", message: err?.response?.data?.error || "Đã có lỗi xảy ra." }),
+  });
+  const endMu = useMutation({
+    mutationFn: () => api.post(`/arenas/${arenaId}/end`).then((r) => r.data),
+    onError: (err: any) =>
+      toast.error({ title: "Không thể kết thúc Quiz Arena", message: err?.response?.data?.error || "Đã có lỗi xảy ra." }),
+  });
 
   const handleEnd = async () => {
     const ok = await confirm({
@@ -109,6 +123,7 @@ export default function QuizArenaGame() {
         phase={phase}
         remainingSeconds={state.remainingSeconds}
         secondsPerQuestion={state.match.secondsPerQuestion}
+        revealSeconds={state.match.revealSeconds}
         showHostControls={isHost && status === "in_progress"}
         onSkip={() => skipMu.mutate()}
         skipping={skipMu.isPending}

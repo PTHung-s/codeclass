@@ -1,9 +1,10 @@
 ﻿import { ReactNode } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import { LogIn, Users, X, Zap } from "lucide-react";
 import api from "../../lib/api";
 import { cn } from "../../lib/utils";
+import { useToast } from "../../hooks/useToast";
 import { Button } from "../ui/button";
 import StudentAvatar from "../ui/StudentAvatar";
 import type { ArenaState } from "../../lib/arenaTypes";
@@ -40,10 +41,29 @@ export function ArenaLobby({
   /** Set when a previous start attempt failed to generate questions. */
   generationError?: string | null;
 }) {
+  const queryClient = useQueryClient();
+  const toast = useToast();
   const alreadyJoined = state.players.some((p) => p.userId === userId);
-  const joinMu = useMutation({ mutationFn: () => api.post(`/arenas/${arenaId}/join`).then((r) => r.data) });
+  const joinMu = useMutation({
+    mutationFn: () => api.post(`/arenas/${arenaId}/join`).then((r) => r.data),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["arena", arenaId] });
+    },
+    onError: (err: any) => {
+      toast.error({
+        title: "Không thể tham gia phòng",
+        message: err?.response?.data?.error || "Đã có lỗi xảy ra.",
+      });
+    },
+  });
   const kickMu = useMutation({
     mutationFn: (uid: string) => api.post(`/arenas/${arenaId}/kick`, { userId: uid }).then((r) => r.data),
+    onError: (err: any) => {
+      toast.error({
+        title: "Không thể mời người chơi ra",
+        message: err?.response?.data?.error || "Đã có lỗi xảy ra.",
+      });
+    },
   });
 
   return (
@@ -114,7 +134,7 @@ export function ArenaLobby({
                     <button
                       onClick={() => kickMu.mutate(p.userId)}
                       disabled={kickMu.isPending}
-                      className="absolute right-0 top-0 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-white opacity-0 shadow transition hover:bg-red-600 group-hover:opacity-100"
+                      className="absolute right-0 top-0 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-white opacity-100 shadow transition hover:bg-red-600 sm:opacity-0 sm:group-hover:opacity-100"
                       title={`Mời ${p.fullName} ra`}
                     >
                       <X className="h-3 w-3" />
@@ -147,12 +167,32 @@ export function ArenaLobby({
             )}
           </Button>
         ) : state.match.mode === "practice" ? (
-          // Practice matches start themselves server-side (startPractice calls
-          // startArena), so there is deliberately no button here.
-          <div className="text-center">
-            <div className="mx-auto h-6 w-6 animate-spin rounded-full border-2 border-blue-500/30 border-t-blue-400" />
-            <p className="mt-2 text-sm text-slate-400">Đang khởi động luyện tập...</p>
-          </div>
+          generationError ? (
+            <Button
+              onClick={onStart}
+              disabled={starting}
+              className="w-full gap-2 bg-blue-600 hover:bg-blue-500"
+              size="lg"
+            >
+              {starting ? (
+                <>
+                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" /> Đang thử
+                  lại...
+                </>
+              ) : (
+                <>
+                  <Zap className="h-4 w-4" /> Thử lại
+                </>
+              )}
+            </Button>
+          ) : (
+            // Practice matches start themselves server-side (startPractice calls
+            // startArena), so there is deliberately no button here.
+            <div className="text-center">
+              <div className="mx-auto h-6 w-6 animate-spin rounded-full border-2 border-blue-500/30 border-t-blue-400" />
+              <p className="mt-2 text-sm text-slate-400">Đang khởi động luyện tập...</p>
+            </div>
+          )
         ) : alreadyJoined ? (
           <p className="text-center text-sm text-slate-400">Đã tham gia — đợi host bắt đầu... ⏳</p>
         ) : (

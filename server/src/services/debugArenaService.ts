@@ -8,6 +8,7 @@ import { computeQuizCalibration } from "./quizArenaCalibration";
 import { getBulkLessonObjectives, formatObjectives, getModuleContext, formatModuleContext } from "../utils/courseContent";
 import { recordSkillEvidenceBatch, fromArenaQuizAnswer } from "./skillEvidence";
 import { arenaHistoryPrompt, assertFreshArenaQuestion, findSimilarArenaQuestion, getRecentArenaQuestions, RepeatedArenaQuestionError, type RecentArenaQuestion } from "./arenaQuestionHistory";
+import { notifyWalletChanged } from "../utils/realtimeEvents";
 
 // ── Scoring matrix ──
 // Code luôn có bug. 2 luồng chấm điểm ĐỘC LẬP:
@@ -157,7 +158,11 @@ function stopArenaTimer(matchId: string) {
 
 async function broadcast(matchId: string, type: string, payload: any) {
   const { broadcastToArena } = await import("./gameWebSocket");
-  broadcastToArena(matchId, { type, payload });
+  const enrichedPayload =
+    payload && typeof payload === "object" && !Array.isArray(payload)
+      ? { arenaId: matchId, ...payload }
+      : payload;
+  broadcastToArena(matchId, { type, payload: enrichedPayload });
 }
 
 async function syncState(matchId: string, viewerUserId?: string) {
@@ -411,7 +416,7 @@ export async function useChaosPower(
     : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
   const actionKey = `${matchId}:${userId}:${actionId}`;
 
-  let result: { balance: number; effect: ArenaChaosEffectPublic };
+  let result: { balance: number; effect: ArenaChaosEffectPublic; spent?: boolean };
   try {
     result = await prisma.$transaction(async (tx) => {
       const duplicate = await tx.arenaChaosEffect.findUnique({ where: { actionKey } });
@@ -420,6 +425,7 @@ export async function useChaosPower(
         return {
           balance,
           effect: { id: duplicate.id, power: duplicate.power as ChaosPower, sourceUserId: duplicate.sourceUserId, targetUserIds: parseTargetUserIds(duplicate.targetUserIds), questionIndex: duplicate.questionIndex, endsAt: duplicate.endsAt.toISOString() },
+          spent: false,
         };
       }
 
@@ -435,6 +441,20 @@ export async function useChaosPower(
       }
       if (!match.players.some((player) => player.userId === userId)) throw new Error("Bạn không phải người chơi trong arena này.");
 
+      const currentQuestion = await tx.debugArenaQuestion.findFirst({
+        where: { matchId, orderIndex: match.currentQuestionIndex },
+        select: { id: true },
+      });
+      if (currentQuestion) {
+        const myAnswer = await tx.debugArenaAnswer.findUnique({
+          where: { questionId_userId: { questionId: currentQuestion.id, userId } },
+          select: { answeredAt: true },
+        });
+        if (myAnswer?.answeredAt) {
+          throw new Error("Bạn đã nộp bài câu này nên không thể dùng phép.");
+        }
+      }
+
       const now = new Date();
       const remaining = match.phaseEndsAt ? Math.max(0, Math.ceil((match.phaseEndsAt.getTime() - now.getTime()) / 1000)) : 0;
       if (remaining < 15) throw new Error("Không thể dùng phép trong 15 giây cuối.");
@@ -442,7 +462,9 @@ export async function useChaosPower(
         throw new Error("Bạn đã dùng phép này ở câu hiện tại.");
       }
 
-      const activeEffects = match.chaosEffects.filter((effect) => effect.endsAt > now);
+      const activeEffects = match.chaosEffects.filter(
+        (effect) => effect.questionIndex === match.currentQuestionIndex && effect.endsAt > now,
+      );
       let targets: string[];
       let endsAt: Date;
       if (power === "blackout") {
@@ -485,7 +507,11 @@ export async function useChaosPower(
         },
       });
       await tx.user.update({ where: { id: userId }, data: { tokenBalance: balance } });
-      return { balance, effect: { id: effect.id, power, sourceUserId: userId, targetUserIds: targets, questionIndex: effect.questionIndex, endsAt: effect.endsAt.toISOString() } };
+      return {
+        balance,
+        effect: { id: effect.id, power, sourceUserId: userId, targetUserIds: targets, questionIndex: effect.questionIndex, endsAt: effect.endsAt.toISOString() },
+        spent: true,
+      };
     });
   } catch (error: any) {
     // A network retry racing the initial commit can hit the unique action key.
@@ -493,13 +519,14 @@ export async function useChaosPower(
       const duplicate = await prisma.arenaChaosEffect.findUnique({ where: { actionKey } });
       if (duplicate) {
         const balance = (await prisma.user.findUnique({ where: { id: userId }, select: { tokenBalance: true } }))?.tokenBalance ?? 0;
-        result = { balance, effect: { id: duplicate.id, power: duplicate.power as ChaosPower, sourceUserId: duplicate.sourceUserId, targetUserIds: parseTargetUserIds(duplicate.targetUserIds), questionIndex: duplicate.questionIndex, endsAt: duplicate.endsAt.toISOString() } };
+        result = { balance, effect: { id: duplicate.id, power: duplicate.power as ChaosPower, sourceUserId: duplicate.sourceUserId, targetUserIds: parseTargetUserIds(duplicate.targetUserIds), questionIndex: duplicate.questionIndex, endsAt: duplicate.endsAt.toISOString() }, spent: false };
       } else throw error;
     } else throw error;
   }
+  if (result.spent) notifyWalletChanged(userId);
   await syncState(matchId);
   await broadcast(matchId, "arena_chaos", { power: result.effect.power, sourceUserId: result.effect.sourceUserId, targetUserIds: result.effect.targetUserIds, endsAt: result.effect.endsAt });
-  return result;
+  return { balance: result.balance, effect: result.effect };
 }
 
 /** A student joins an open versus lobby. Blocked if kicked or already started. */
@@ -522,6 +549,13 @@ export async function joinArena(matchId: string, userId: string) {
 
 /** A player leaves on their own (only meaningful while in lobby). */
 export async function leaveArena(matchId: string, userId: string) {
+  const match = await prisma.debugArenaMatch.findUnique({
+    where: { id: matchId },
+    select: { status: true, mode: true },
+  });
+  if (!match) throw new Error("Không tìm thấy arena");
+  if (match.mode === "practice") throw new Error("Không thể rời phòng luyện tập");
+  if (match.status !== "lobby") throw new Error("Arena đã bắt đầu, không thể rời phòng");
   await prisma.debugArenaPlayer.deleteMany({ where: { matchId, userId } });
   await syncState(matchId);
 }
@@ -530,6 +564,7 @@ export async function leaveArena(matchId: string, userId: string) {
 export async function kickPlayer(matchId: string, userId: string) {
   const match = await prisma.debugArenaMatch.findUnique({ where: { id: matchId }, select: { status: true } });
   if (!match) throw new Error("Không tìm thấy arena");
+  if (match.status !== "lobby") throw new Error("Chỉ có thể mời người chơi ra khi đang ở phòng chờ");
   await prisma.debugArenaPlayer.deleteMany({ where: { matchId, userId } });
   await prisma.debugArenaKick.upsert({
     where: { matchId_userId: { matchId, userId } },
@@ -597,18 +632,20 @@ export async function startPractice(
  *  Remaining questions are generated in the background (always one ahead). */
 export async function startArena(matchId: string) {
   const initialMatch = await prisma.debugArenaMatch.findUnique({ where: { id: matchId }, select: { arenaType: true } });
-  if (initialMatch?.arenaType === "quiz") return startQuizArena(matchId);
+  if (!initialMatch) throw new Error("Không tìm thấy arena");
+  if (initialMatch.arenaType === "quiz") return startQuizArena(matchId);
+
+  const claimed = await prisma.debugArenaMatch.updateMany({
+    where: { id: matchId, status: "lobby" },
+    data: { status: "generating", phase: "generating" },
+  });
+  if (claimed.count === 0) throw new Error("Arena đã bắt đầu hoặc kết thúc");
+
   const match = await prisma.debugArenaMatch.findUnique({
     where: { id: matchId },
     include: { players: true },
   });
   if (!match) throw new Error("Không tìm thấy arena");
-  if (match.status !== "lobby") throw new Error("Arena đã bắt đầu hoặc kết thúc");
-
-  await prisma.debugArenaMatch.update({
-    where: { id: matchId },
-    data: { status: "generating", phase: "generating" },
-  });
   await broadcast(matchId, "arena_generating", { status: "generating" });
 
   const languages = JSON.parse(match.languages) as ("python" | "cpp")[];
@@ -663,9 +700,14 @@ export async function startArena(matchId: string) {
 }
 
 async function startQuizArena(matchId: string) {
+  const claimed = await prisma.debugArenaMatch.updateMany({
+    where: { id: matchId, status: "lobby" },
+    data: { status: "generating", phase: "generating" },
+  });
+  if (claimed.count === 0) throw new Error("Arena đã bắt đầu hoặc kết thúc");
+
   const match = await prisma.debugArenaMatch.findUnique({ where: { id: matchId }, include: { players: true } });
   if (!match) throw new Error("Khong tim thay quiz arena");
-  await prisma.debugArenaMatch.update({ where: { id: matchId }, data: { status: "generating", phase: "generating" } });
   await broadcast(matchId, "arena_generating", { status: "generating" });
 
   const note = match.moduleId
@@ -1403,12 +1445,12 @@ async function tickArena(matchId: string) {
 
 async function enterQuestion(matchId: string, index: number) {
   const match = await prisma.debugArenaMatch.findUnique({ where: { id: matchId } });
-  if (!match) return;
+  if (!match || match.status !== "in_progress") return;
 
   if (match.arenaType === "quiz") {
     const existingQuiz = await prisma.debugArenaQuestion.findFirst({ where: { matchId, orderIndex: index } });
     if (!existingQuiz) {
-      await prisma.debugArenaMatch.update({ where: { id: matchId }, data: { phase: "generating" } });
+      await prisma.debugArenaMatch.updateMany({ where: { id: matchId, status: "in_progress" }, data: { phase: "generating" } });
       await syncState(matchId);
       await broadcast(matchId, "arena_phase", { phase: "generating" });
       try {
@@ -1425,38 +1467,39 @@ async function enterQuestion(matchId: string, index: number) {
         }
       } catch (error) {
         console.error("quiz question generation failed:", error);
-        await finishArena(matchId);
+        await finishArena(matchId).catch(() => {});
         return;
       }
     }
-  }
-
-  // If the question isn't ready yet, show a loading phase ("Đang lựa chọn câu
-  // hỏi...") while we generate it. Retry until valid — no canned fallback.
-  const existing = await prisma.debugArenaQuestion.findFirst({ where: { matchId, orderIndex: index } });
-  if (!existing) {
-    await prisma.debugArenaMatch.update({ where: { id: matchId }, data: { phase: "generating" } });
-    await syncState(matchId);
-    await broadcast(matchId, "arena_phase", { phase: "generating" });
-  }
-  try {
-    await ensureQuestionGenerated(matchId, index);
-  } catch (error) {
-    console.error("arena question generation failed:", error);
-    await finishArena(matchId);
-    return;
+  } else {
+    // If the question isn't ready yet, show a loading phase ("Đang lựa chọn câu
+    // hỏi...") while we generate it. Retry until valid — no canned fallback.
+    const existing = await prisma.debugArenaQuestion.findFirst({ where: { matchId, orderIndex: index } });
+    if (!existing) {
+      await prisma.debugArenaMatch.updateMany({ where: { id: matchId, status: "in_progress" }, data: { phase: "generating" } });
+      await syncState(matchId);
+      await broadcast(matchId, "arena_phase", { phase: "generating" });
+    }
+    try {
+      await ensureQuestionGenerated(matchId, index);
+    } catch (error) {
+      console.error("arena question generation failed:", error);
+      await finishArena(matchId).catch(() => {});
+      return;
+    }
   }
 
   const latest = await prisma.debugArenaMatch.findUnique({ where: { id: matchId } });
-  if (!latest) return;
-  await prisma.debugArenaMatch.update({
-    where: { id: matchId },
+  if (!latest || latest.status !== "in_progress") return;
+  const updated = await prisma.debugArenaMatch.updateMany({
+    where: { id: matchId, status: "in_progress" },
     data: {
       phase: "question",
       currentQuestionIndex: index,
       phaseEndsAt: new Date(Date.now() + latest.secondsPerQuestion * 1000),
     },
   });
+  if (updated.count === 0) return;
   // CRITICAL: send full state BEFORE phase change so the client has question
   // data. Otherwise arena_phase arrives with phase="question" but question=null
   // (carried over from reveal), causing a blank/flash until arena_state lands.
@@ -1483,6 +1526,10 @@ async function revealAnswers(matchId: string, expectedQuestionId?: string) {
   if (!match || match.status !== "in_progress" || match.phase !== "question") return;
   const q = match.questions[match.currentQuestionIndex];
   if (expectedQuestionId && q?.id !== expectedQuestionId) return;
+  const now = new Date();
+  await prisma.arenaChaosEffect
+    .updateMany({ where: { matchId, endsAt: { gt: now } }, data: { endsAt: now } })
+    .catch(() => {});
   if (match.arenaType === "quiz") return enterQuizReveal(match);
   if (q) {
     // Grade everyone for this question (answereds already graded on submit; grade the rest as 0)
@@ -1622,10 +1669,15 @@ async function advanceFromReveal(matchId: string) {
 
 /** Host skip: immediately end the current phase. */
 export async function skipPhase(matchId: string) {
-  const match = await prisma.debugArenaMatch.findUnique({ where: { id: matchId } });
-  if (!match || match.status !== "in_progress") return;
-  await prisma.debugArenaMatch.update({ where: { id: matchId }, data: { phaseEndsAt: new Date(0) } });
-  await tickArena(matchId);
+  if (arenaTicksInFlight.has(matchId)) return;
+  const task = (async () => {
+    const match = await prisma.debugArenaMatch.findUnique({ where: { id: matchId } });
+    if (!match || match.status !== "in_progress" || match.phase === "generating") return;
+    await prisma.debugArenaMatch.update({ where: { id: matchId }, data: { phaseEndsAt: new Date(0) } });
+    await tickArena(matchId);
+  })().finally(() => arenaTicksInFlight.delete(matchId));
+  arenaTicksInFlight.set(matchId, task);
+  await task;
 }
 
 /**
@@ -1651,7 +1703,24 @@ async function autoAdvanceIfComplete(matchId: string, questionId: string) {
 }
 
 export async function finishArena(matchId: string) {
+  const existing = await prisma.debugArenaMatch.findUnique({ where: { id: matchId } });
+  if (!existing) throw new Error("Không tìm thấy arena");
+  if (existing.status !== "in_progress") {
+    throw new Error("Arena chưa diễn ra hoặc đã kết thúc");
+  }
+
   stopArenaTimer(matchId);
+  const claimed = await prisma.debugArenaMatch.updateMany({
+    where: { id: matchId, status: "in_progress" },
+    data: { status: "finished", phase: "podium", phaseEndsAt: null },
+  });
+  if (claimed.count === 0) return;
+
+  const now = new Date();
+  await prisma.arenaChaosEffect
+    .updateMany({ where: { matchId, endsAt: { gt: now } }, data: { endsAt: now } })
+    .catch(() => {});
+
   // Compute final ranks
   const players = await prisma.debugArenaPlayer.findMany({
     where: { matchId },
@@ -1669,8 +1738,6 @@ export async function finishArena(matchId: string) {
     await prisma.debugArenaPlayer.update({ where: { id: players[i].id }, data: { finalRank: rank } });
   }
 
-  await prisma.debugArenaMatch.update({ where: { id: matchId }, data: { status: "finished", phase: "podium", phaseEndsAt: null } });
-
   const match = await prisma.debugArenaMatch.findUnique({ where: { id: matchId } });
   const isPractice = match?.mode === "practice";
 
@@ -1686,8 +1753,8 @@ export async function finishArena(matchId: string) {
         refType: "ArenaParticipate",
         refId: `${matchId}_${p.userId}`,
       }).catch(() => {});
-      // Podium reward
-      if (p.finalRank && p.finalRank >= 1 && p.finalRank <= 3) {
+      // Podium reward — only award Top-N bonuses to players with score > 0
+      if (p.totalScore > 0 && p.finalRank && p.finalRank >= 1 && p.finalRank <= 3) {
         const amount = rewards[p.finalRank - 1];
         if (typeof amount === "number" && amount > 0) {
           await awardTokens(p.userId, amount, {
@@ -1702,18 +1769,28 @@ export async function finishArena(matchId: string) {
   }
 
   // Practice completion contributes to XP via the ledger (PRACTICE_XP_PER_MATCH)
-  // + streak day. Idempotent on the match id.
-  if (isPractice) {
-    import("../utils/xpLedger")
-      .then(({ awardXp, awardStreakDay, PRACTICE_XP_PER_MATCH }) =>
-        awardXp(match.createdById, PRACTICE_XP_PER_MATCH, {
-          reason: "arena_practice",
-          description: `Luyện tập: ${match.title || "Debug Arena"}`,
-          refType: "ArenaPractice",
-          refId: match.id,
-        }).then(() => awardStreakDay(match.createdById)),
-      )
-      .catch(() => {});
+  // + streak day ONLY when the player actually submitted at least 1 answer.
+  if (isPractice && match) {
+    const submittedAnswers = await prisma.debugArenaAnswer.count({
+      where: {
+        matchId,
+        userId: match.createdById,
+        answeredAt: { not: null },
+        decision: { not: "" },
+      },
+    });
+    if (submittedAnswers > 0) {
+      import("../utils/xpLedger")
+        .then(({ awardXp, awardStreakDay, PRACTICE_XP_PER_MATCH }) =>
+          awardXp(match.createdById, PRACTICE_XP_PER_MATCH, {
+            reason: "arena_practice",
+            description: `Luyện tập: ${match.title || "Debug Arena"}`,
+            refType: "ArenaPractice",
+            refId: match.id,
+          }).then(() => awardStreakDay(match.createdById)),
+        )
+        .catch(() => {});
+    }
   }
 
   // Send full state BEFORE phase change so client has podium data immediately
@@ -1771,10 +1848,13 @@ async function recordArenaAnswer(
   if (!question || question.matchId !== matchId || question.orderIndex !== match.currentQuestionIndex) {
     return rejectedAnswer;
   }
-  // Idempotent: update existing answer or create
+  // Lock once submitted — reject re-submits for the same question
   const existing = await prisma.debugArenaAnswer.findUnique({
     where: { questionId_userId: { questionId: question.id, userId } },
   });
+  if (existing?.answeredAt) {
+    return rejectedAnswer;
+  }
 
   const highlightedLines = Array.isArray(body.highlightedLines) ? body.highlightedLines.filter((n) => Number.isInteger(n) && n > 0) : [];
   const { identifyScore, fixScore, identified, fixed } = await gradeAnswer(question, highlightedLines, body.submittedCode);
@@ -1957,9 +2037,25 @@ export async function runArenaCode(
   userId: string,
   body: { questionId: string; code: string },
 ): Promise<{ ok: boolean; output: string; expectedOutput: string; matches: boolean; error?: string }> {
-  const question = await prisma.debugArenaQuestion.findUnique({ where: { id: body.questionId } });
-  if (!question || question.matchId !== matchId) {
-    return { ok: false, output: "", expectedOutput: "", matches: false, error: "Không tìm thấy câu hỏi" };
+  if (body.code.length > 32_768) {
+    return { ok: false, output: "", expectedOutput: "", matches: false, error: "Code quá dài (tối đa 32KB)." };
+  }
+  const [player, match, question] = await Promise.all([
+    prisma.debugArenaPlayer.findUnique({ where: { matchId_userId: { matchId, userId } }, select: { id: true } }),
+    prisma.debugArenaMatch.findUnique({
+      where: { id: matchId },
+      select: { status: true, phase: true, currentQuestionIndex: true },
+    }),
+    prisma.debugArenaQuestion.findUnique({ where: { id: body.questionId } }),
+  ]);
+  if (!player) {
+    return { ok: false, output: "", expectedOutput: "", matches: false, error: "Bạn không phải người chơi trong arena này." };
+  }
+  if (!match || match.status !== "in_progress" || match.phase !== "question") {
+    return { ok: false, output: "", expectedOutput: "", matches: false, error: "Câu hỏi hiện không mở để chạy code." };
+  }
+  if (!question || question.matchId !== matchId || question.orderIndex !== match.currentQuestionIndex) {
+    return { ok: false, output: "", expectedOutput: "", matches: false, error: "Không tìm thấy câu hỏi hiện tại." };
   }
   const run = await executeCode(question.language, body.code, question.input);
   const matches = run.ok && run.output.trim() === question.expectedOutput.trim();
@@ -1989,6 +2085,39 @@ export async function getArenaState(matchId: string, viewerUserId?: string): Pro
   if (!match) throw new Error("Arena not found");
 
   const viewerKicked = !!(viewerUserId && match.kicks.some((k) => k.userId === viewerUserId));
+  if (viewerKicked) {
+    return {
+      match: {
+        id: match.id,
+        title: getArenaDisplayTitle(match),
+        status: match.status,
+        phase: match.phase,
+        mode: match.mode,
+        arenaType: match.arenaType,
+        questionSource: match.questionSource,
+        currentQuestionIndex: match.currentQuestionIndex,
+        questionCount: match.questionCount,
+        secondsPerQuestion: match.secondsPerQuestion,
+        revealSeconds: match.revealSeconds,
+        tokenRewards: JSON.parse(match.tokenRewards) as number[],
+        languages: JSON.parse(match.languages) as string[],
+        knowledgeScope: match.knowledgeScope,
+        scopeNote: null,
+        chaosEnabled: match.chaosEnabled,
+        createdAt: match.createdAt.toISOString(),
+      },
+      players: [],
+      remainingSeconds: 0,
+      question: null,
+      reveal: null,
+      submittedUserIds: [],
+      choseCorrectCount: 0,
+      choseBugCount: 0,
+      chaosEffects: [],
+      myAnswer: undefined,
+      viewerKicked: true,
+    };
+  }
 
   const remaining = match.phaseEndsAt ? Math.max(0, Math.ceil((match.phaseEndsAt.getTime() - Date.now()) / 1000)) : 0;
 
@@ -2155,7 +2284,7 @@ export async function getArenaState(matchId: string, viewerUserId?: string): Pro
         answeredAt: a.answeredAt ? a.answeredAt.toISOString() : null,
         score: match.phase === "reveal" || match.phase === "podium" ? a.score : 0,
         selectedIndex: a.selectedIndex,
-        isCorrect: a.isCorrect ?? undefined,
+        isCorrect: match.phase === "reveal" || match.phase === "podium" ? (a.isCorrect ?? undefined) : undefined,
       };
     }
   }
@@ -2206,8 +2335,20 @@ export function arenaTimerRunning(matchId: string): boolean {
 
 // Restart ticker on server restart for in-progress arenas (best-effort)
 export async function resumeInProgressArenas() {
+  await prisma.debugArenaMatch.updateMany({
+    where: { status: "generating" },
+    data: { status: "lobby", phase: "lobby", phaseEndsAt: null },
+  });
   const matches = await prisma.debugArenaMatch.findMany({ where: { status: "in_progress" } });
   for (const m of matches) {
     startTicker(m.id);
+    if (m.phase === "generating") {
+      const nextIndex = Math.max(0, m.currentQuestionIndex + 1);
+      if (nextIndex >= m.questionCount) {
+        finishArena(m.id).catch((e) => console.error("resume finishArena error:", e));
+      } else {
+        enterQuestion(m.id, nextIndex).catch((e) => console.error("resume enterQuestion error:", e));
+      }
+    }
   }
 }

@@ -9,13 +9,14 @@ import { useConfirmContext } from"../../hooks/useConfirm";
 import { CodeDuelJudging } from"../../components/code-duel/CodeDuelJudging";
 import { socketSubscribe } from"../../lib/socket";
 import { StudentName } from"../../components/ui/StudentName";
+import { ErrorState } from"../../components/ui/StateViews";
 
 export default function CodeDuelMonitor() {
  const { id } = useParams<{ id: string }>();
  const { user } = useAuthContext();
  const toast = useToast();
  const confirm = useConfirmContext();
- const { state, panelStates, tabEvents, connected, refresh, judgingResults, judgingTotal } = useCodeDuelMatch(id || null, user?.id);
+ const { state, error, panelStates, tabEvents, connected, refresh, judgingResults, judgingTotal } = useCodeDuelMatch(id || null, user?.id);
  const [viewFull, setViewFull] = useState<Record<string, boolean>>({});
  const [oversub, setOversub] = useState<Record<string, { passed: number; total: number }>>({});
 
@@ -23,6 +24,7 @@ export default function CodeDuelMonitor() {
  // each mini-terminal can show"% tests passed" live, like the mockup.
  useEffect(() => {
  if (!id) return;
+ const loadBoard = () => {
  api.get(`/code-duel/${id}/board`).then((res) => {
  if (res.data?.rows) {
  const idx = res.data.currentRoundIndex ?? -1;
@@ -34,6 +36,16 @@ export default function CodeDuelMonitor() {
  setOversub(map);
  }
  }).catch(() => {});
+ };
+ loadBoard();
+ if (state?.match?.status !== "in_progress") return;
+ const unsub = socketSubscribe((message) => {
+ if (message.type !== "code_duel_state") return;
+ const eventMatchId = message.payload?.matchId ?? message.payload?.match?.id;
+ if (eventMatchId && eventMatchId !== id) return;
+ loadBoard();
+ });
+ return () => unsub();
  }, [id, state?.match?.status, state?.match?.currentRoundIndex]);
 
  const toggleFull = (userId: string) => setViewFull((v) => ({ ...v, [userId]: !v[userId] }));
@@ -122,6 +134,7 @@ export default function CodeDuelMonitor() {
  }
  };
 
+ if (!state && error) return <ErrorState title="Không tải được phòng giám sát" message={error} onRetry={() => void refresh()} />;
  if (!state) return <div className="py-16 text-center text-muted-foreground">Đang tải...</div>;
 
  const players = state.players || [];

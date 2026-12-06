@@ -48,13 +48,23 @@ export default function ExamTake({ preview = false }: { preview?: boolean }) {
   const [idx, setIdx] = useState(0);
   const [drafts, setDrafts] = useState<Record<string, AnswerDraft>>({});
   const [remainingMs, setRemainingMs] = useState<number | null>(null);
+  const [liveExpiresAt, setLiveExpiresAt] = useState<string | null>(null);
   const [runResult, setRunResult] = useState<any>(null);
   const [clockOffsetMs, setClockOffsetMs] = useState(0); // serverNow - clientNow
   const [violCount, setViolCount] = useState(0);
   const violationQueue = useRef<{ type: string; detail?: string }[]>([]);
   const lastSave = useRef(0);
-  // Các câu đã sửa chưa được lưu — autosave chỉ gửi những câu này
-  const dirtyRef = useRef<Set<string>>(new Set());
+  // Theo dõi revision từng câu đã sửa để không mất edit mới gõ trong lúc PUT /answers đang chạy
+  const dirtyRef = useRef<Map<string, number>>(new Map());
+  const editRevRef = useRef(0);
+  const seededAttemptIdRef = useRef<string | null>(null);
+  const wasPausedRef = useRef(false);
+  const finishingRef = useRef(false);
+
+  const markDirty = useCallback((questionId: string) => {
+    editRevRef.current += 1;
+    dirtyRef.current.set(questionId, editRevRef.current);
+  }, []);
 
   const applyServerTime = (serverTime?: string) => {
     if (!serverTime) return;
@@ -106,16 +116,64 @@ export default function ExamTake({ preview = false }: { preview?: boolean }) {
   const paused = attemptPaused || hbPaused;
   const antiEnabled = !preview && !paused && exam?.antiCheatMode === "nghiem" && attempt?.status === "in_progress";
 
+  const draftsRef = useRef(drafts);
+  draftsRef.current = drafts;
+  const currentQIdRef = useRef<string | undefined>(q?.id);
+  currentQIdRef.current = q?.id;
+  const questionsRef = useRef(questions);
+  questionsRef.current = questions;
+  const attemptRef = useRef(attempt);
+  attemptRef.current = attempt;
+  const pausedRef = useRef(paused);
+  pausedRef.current = paused;
+  const saveMutRef = useRef<{ mutate: () => void; mutateAsync: () => Promise<any> } | null>(null);
+  const heartbeatRef = useRef<() => Promise<void>>(async () => {});
+
+  useEffect(() => {
+    if (attemptPaused) wasPausedRef.current = true;
+  }, [attemptPaused]);
+
+  useEffect(() => {
+    finishingRef.current = false;
+  }, [attempt?.id, examId]);
+
+  useEffect(() => {
+    if (attempt?.expiresAt) setLiveExpiresAt(attempt.expiresAt);
+  }, [attempt?.expiresAt]);
+
   const finishToResult = useCallback(async () => {
+    if (preview || finishingRef.current) return;
+    finishingRef.current = true;
     try {
-      await api.post(`/exams/${examId}/attempt/submit`);
-    } catch { /* may already be submitted/expired */ }
-    if (examId && attemptQ.data?.id) {
-      try { localStorage.removeItem(`exam:draft:${examId}:${attemptQ.data.id}`); } catch { /* ignore */ }
+      if (dirtyRef.current.size > 0 && saveMutRef.current) {
+        try {
+          await saveMutRef.current.mutateAsync();
+        } catch { /* best-effort flush before submit */ }
+      }
+      const pendingViols = violationQueue.current.splice(0, 20);
+      if (pendingViols.length > 0 && examId) {
+        try {
+          const curQId = currentQIdRef.current;
+          await api.post(`/exams/${examId}/attempt/heartbeat`, {
+            currentQuestionId: curQId,
+            draft: curQId ? { [curQId]: draftsRef.current[curQId] || {} } : {},
+            violations: pendingViols,
+          });
+        } catch { /* best-effort flush */ }
+      }
+      try {
+        await api.post(`/exams/${examId}/attempt/submit`);
+      } catch { /* may already be submitted/expired */ }
+      const attId = attemptRef.current?.id;
+      if (examId && attId) {
+        try { localStorage.removeItem(`exam:draft:${examId}:${attId}`); } catch { /* ignore */ }
+      }
+      qc.invalidateQueries({ queryKey: ["exam-attempt", examId] });
+      navigate(`/exams/${examId}/result`, { replace: true });
+    } catch {
+      finishingRef.current = false;
     }
-    qc.invalidateQueries({ queryKey: ["exam-attempt", examId] });
-    navigate(`/exams/${examId}/result`);
-  }, [examId, attemptQ.data?.id, navigate, qc]);
+  }, [examId, navigate, preview, qc]);
 
   const anti = useAntiCheat({
     enabled: Boolean(antiEnabled),
@@ -128,12 +186,14 @@ export default function ExamTake({ preview = false }: { preview?: boolean }) {
     },
   });
 
-  // seed drafts from attempt + merge any newer localStorage backup (anti-loss on network drop)
+  // seed drafts from attempt + merge any newer localStorage backup (once per attempt.id)
   useEffect(() => {
-    if (!attempt?.answers) return;
+    if (!attempt?.id || !attempt?.answers) return;
+    if (seededAttemptIdRef.current === attempt.id) return;
+    seededAttemptIdRef.current = attempt.id;
     const map: Record<string, AnswerDraft> = {};
     for (const a of attempt.answers) {
-      const qq = questions.find((x) => x.id === a.questionId);
+      const qq = questionsRef.current.find((x) => x.id === a.questionId);
       map[a.questionId] = {
         selectedIndex: a.selectedIndex,
         textAnswer: a.textAnswer ?? "",
@@ -152,15 +212,18 @@ export default function ExamTake({ preview = false }: { preview?: boolean }) {
               const serverDraft = map[qid] || {};
               const merged = { ...serverDraft, ...localDraft };
               map[qid] = merged;
-              dirtyRef.current.add(qid);
+              markDirty(qid);
             }
           }
         }
       } catch { /* ignore */ }
     }
     setDrafts((prev) => ({ ...map, ...prev }));
-    if ((attempt as any).serverTime) applyServerTime((attempt as any).serverTime);
-  }, [attempt?.id, examId, preview, questions]);
+  }, [attempt?.id, examId, markDirty, preview]);
+
+  useEffect(() => {
+    if ((attempt as any)?.serverTime) applyServerTime((attempt as any).serverTime);
+  }, [(attempt as any)?.serverTime]);
 
   // Đánh dấu "đang thi" để các widget khác (peer chat) chặn gửi ảnh trong giờ làm bài.
   useEffect(() => {
@@ -179,14 +242,17 @@ export default function ExamTake({ preview = false }: { preview?: boolean }) {
 
   const saveMut = useMutation({
     mutationFn: async () => {
-      if (preview) return null;
-      // Chỉ gửi các câu ĐÃ SỬA chưa lưu — giảm mạnh tải autosave
-      const sent = new Set(dirtyRef.current);
-      const answers = Array.from(sent)
-        .filter((questionId) => drafts[questionId])
-        .map((questionId) => {
-          const d = drafts[questionId];
-          const qq = questions.find((x) => x.id === questionId);
+      if (preview || pausedRef.current) return null;
+      // Chỉ gửi các câu ĐÃ SỬA chưa lưu — giữ revision để không xóa mất edit phát sinh trong lúc gửi
+      const sentEntries = Array.from(dirtyRef.current.entries());
+      const curDrafts = draftsRef.current;
+      const curQuestions = questionsRef.current;
+      const curQId = currentQIdRef.current;
+      const answers = sentEntries
+        .filter(([questionId]) => curDrafts[questionId])
+        .map(([questionId]) => {
+          const d = curDrafts[questionId];
+          const qq = curQuestions.find((x) => x.id === questionId);
           return {
             questionId,
             selectedIndex: d.selectedIndex ?? null,
@@ -198,38 +264,54 @@ export default function ExamTake({ preview = false }: { preview?: boolean }) {
         });
       return api.put(`/exams/${examId}/attempt/answers`, {
         answers,
-        currentQuestionId: q?.id,
-        draft: q
+        currentQuestionId: curQId,
+        draft: curQId
           ? {
-              [q.id]: drafts[q.id] || {},
+              [curQId]: curDrafts[curQId] || {},
             }
           : {},
       }).then((r) => {
-        // Chỉ xóa những câu vừa gửi — câu sửa trong lúc gửi vẫn giữ dirty
-        for (const id of sent) dirtyRef.current.delete(id);
+        // Chỉ xóa những câu không có edit mới hơn revision vừa gửi
+        for (const [id, rev] of sentEntries) {
+          if (dirtyRef.current.get(id) === rev) {
+            dirtyRef.current.delete(id);
+          }
+        }
         return r.data;
       });
     },
-    onSuccess: (data) => applyServerTime(data?.serverTime),
+    onSuccess: (data) => {
+      applyServerTime(data?.serverTime);
+      if (data?.expiresAt) setLiveExpiresAt(data.expiresAt);
+    },
   });
+  saveMutRef.current = saveMut;
 
   const heartbeat = useCallback(async () => {
-    if (!examId || !attempt) return;
+    const curAttempt = attemptRef.current;
+    if (!examId || !curAttempt) return;
     const viols = violationQueue.current.splice(0, 20);
+    const curQId = currentQIdRef.current;
     try {
       const r = await api.post(`/exams/${examId}/attempt/heartbeat`, {
-        currentQuestionId: q?.id,
-        draft: q ? { [q.id]: drafts[q.id] || {} } : {},
+        currentQuestionId: curQId,
+        draft: curQId ? { [curQId]: draftsRef.current[curQId] || {} } : {},
         violations: viols,
       });
       applyServerTime(r.data.serverTime);
+      if (r.data.expiresAt) setLiveExpiresAt(r.data.expiresAt);
       if (typeof r.data.violationCount === "number") setViolCount(r.data.violationCount);
       setRemainingMs(r.data.remainingMs);
       if (typeof r.data.paused === "boolean") {
-        if (r.data.paused) setHbPaused(true);
-        else {
+        if (r.data.paused) {
+          wasPausedRef.current = true;
+          setHbPaused(true);
+        } else {
           setHbPaused(false);
-          qc.invalidateQueries({ queryKey: ["exam-attempt", examId] });
+          if (wasPausedRef.current) {
+            wasPausedRef.current = false;
+            qc.invalidateQueries({ queryKey: ["exam-attempt", examId] });
+          }
         }
       }
       if (
@@ -241,47 +323,67 @@ export default function ExamTake({ preview = false }: { preview?: boolean }) {
         await finishToResult();
       }
     } catch { /* ignore transient / 429 */ }
-  }, [examId, attempt, q?.id, drafts, finishToResult, qc]);
+  }, [examId, finishToResult, qc]);
+  heartbeatRef.current = heartbeat;
 
+  const effectiveExpiresAt = liveExpiresAt || attempt?.expiresAt || null;
   useEffect(() => {
-    if (!attempt || attempt.status !== "in_progress") return;
-    const t0 = Date.parse(attempt.expiresAt);
-    const tick = () => setRemainingMs(Math.max(0, t0 - (Date.now() + clockOffsetMs)));
+    if (!attempt || attempt.status !== "in_progress" || !effectiveExpiresAt) return;
+    const t0 = Date.parse(effectiveExpiresAt);
+    if (!Number.isFinite(t0)) return;
+    const tick = () => {
+      const rem = Math.max(0, t0 - (Date.now() + clockOffsetMs));
+      setRemainingMs(rem);
+      if (!preview && !pausedRef.current && rem === 0) {
+        void finishToResult();
+      }
+    };
     tick();
     const id = setInterval(tick, 500);
     return () => clearInterval(id);
-  }, [attempt?.expiresAt, attempt?.status, clockOffsetMs]);
+  }, [effectiveExpiresAt, attempt?.status, clockOffsetMs, preview, finishToResult]);
 
   useEffect(() => {
     if (preview) return;
-    if (!attempt || attempt.status !== "in_progress") return;
+    if (!attempt?.id || attempt.status !== "in_progress") return;
     const id = setInterval(() => {
-      void heartbeat();
-      if (Date.now() - lastSave.current > 8000) {
+      void heartbeatRef.current();
+      if (!pausedRef.current && Date.now() - lastSave.current > 8000) {
         lastSave.current = Date.now();
-        saveMut.mutate();
+        saveMutRef.current?.mutate();
       }
     }, 4000);
     return () => clearInterval(id);
-  }, [attempt?.id, attempt?.status, heartbeat]);
+  }, [preview, attempt?.id, attempt?.status]);
 
   const submitMut = useMutation({
     mutationFn: async () => {
-      await saveMut.mutateAsync();
+      try {
+        await saveMut.mutateAsync();
+      } catch { /* best-effort flush before submit */ }
       return api.post(`/exams/${examId}/attempt/submit`).then((r) => r.data);
     },
     onSuccess: () => {
+      finishingRef.current = true;
       if (examId && attempt?.id) {
         try { localStorage.removeItem(`exam:draft:${examId}:${attempt.id}`); } catch { /* ignore */ }
       }
       qc.invalidateQueries({ queryKey: ["exam-attempt", examId] });
-      navigate(`/exams/${examId}/result`);
+      navigate(`/exams/${examId}/result`, { replace: true });
     },
+    onError: (e: any) =>
+      toast.error({
+        title: "Không thể nộp bài",
+        message: e?.response?.data?.error || "Vui lòng thử lại.",
+      }),
   });
 
   const resumeMut = useMutation({
     mutationFn: () => api.post(`/exams/${examId}/attempt/resume-pause`).then((r) => r.data),
-    onSuccess: () => {
+    onSuccess: (data) => {
+      if (data?.expiresAt) setLiveExpiresAt(data.expiresAt);
+      applyServerTime(data?.serverTime);
+      wasPausedRef.current = false;
       setHbPaused(false);
       qc.invalidateQueries({ queryKey: ["exam-attempt", examId] });
     },
@@ -289,16 +391,17 @@ export default function ExamTake({ preview = false }: { preview?: boolean }) {
   });
 
   const runMut = useMutation({
-    mutationFn: () =>
+    mutationFn: (vars: { questionId: string; code: string; language: string; qIdx: number }) =>
       api.post(`/exams/${examId}/attempt/run-sample`, {
-        questionId: q.id,
-        code: drafts[q.id]?.codeAnswer || "",
-        language: q.ngon_ngu || "python",
+        questionId: vars.questionId,
+        code: vars.code,
+        language: vars.language,
       }).then((r) => r.data),
-    onSuccess: (data) => {
-      setRunResult(data);
+    onSuccess: (data, vars) => {
       applyServerTime(data?.serverTime);
-      if (!preview && q) {
+      if (currentQIdRef.current !== vars.questionId) return;
+      setRunResult(data);
+      if (!preview) {
         const allPassed =
           Array.isArray(data?.results) && data.results.length > 0
             ? data.results.every((r: any) => r?.passed === true)
@@ -306,16 +409,23 @@ export default function ExamTake({ preview = false }: { preview?: boolean }) {
               ? data.passed
               : null;
         reportRecordingRun(
-          `Bài thi: ${exam?.title || "Đề thi"} · Câu ${idx + 1}`,
+          `Bài thi: ${exam?.title || "Đề thi"} · Câu ${vars.qIdx + 1}`,
           allPassed,
-          drafts[q.id]?.codeAnswer || "",
+          vars.code,
         );
       }
+    },
+    onError: (e: any, vars) => {
+      if (currentQIdRef.current !== vars.questionId) return;
+      toast.error({
+        title: "Không chạy được sample",
+        message: e?.response?.data?.error || "Vui lòng thử lại.",
+      });
     },
   });
 
   const setDraft = (questionId: string, patch: Partial<AnswerDraft>) => {
-    dirtyRef.current.add(questionId);
+    markDirty(questionId);
     setDrafts((prev) => {
       const next = {
         ...prev,
@@ -369,7 +479,7 @@ export default function ExamTake({ preview = false }: { preview?: boolean }) {
     return () => clearLiveEditor("exam");
   }, []);
 
-  if (examQ.isLoading || attemptQ.isLoading) {
+  if (examQ.isLoading || (!preview && (attemptQ.isLoading || (attemptQ.isFetching && !attempt)))) {
     return <div className="flex min-h-[50vh] items-center justify-center text-muted-foreground">Đang tải phòng thi…</div>;
   }
   if (!exam || !attempt) {
@@ -647,7 +757,20 @@ export default function ExamTake({ preview = false }: { preview?: boolean }) {
                   <span className="rounded-md border border-border bg-muted px-2 py-1 text-xs font-medium uppercase">
                     {q.ngon_ngu || "python"}
                   </span>
-                  <Button size="sm" variant="secondary" className="h-8 text-xs" disabled={runMut.isPending} onClick={() => runMut.mutate()}>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    className="h-8 text-xs"
+                    disabled={runMut.isPending}
+                    onClick={() =>
+                      runMut.mutate({
+                        questionId: q.id,
+                        code: drafts[q.id]?.codeAnswer || "",
+                        language: q.ngon_ngu || "python",
+                        qIdx: idx,
+                      })
+                    }
+                  >
                     <Play className="h-3.5 w-3.5" /> {runMut.isPending ? "Đang chạy…" : "Chạy sample"}
                   </Button>
                 </div>
@@ -672,12 +795,48 @@ export default function ExamTake({ preview = false }: { preview?: boolean }) {
                     <p className="font-semibold">
                       Sample: {runResult.passedCount}/{runResult.totalTests} passed
                     </p>
-                    <ul className="mt-1 space-y-1">
-                      {(runResult.results || []).map((r: any) => (
-                        <li key={r.testNum} className={r.passed ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}>
-                          #{r.testNum} {r.passed ? "OK" : r.status}
-                        </li>
-                      ))}
+                    <ul className="mt-1.5 space-y-2">
+                      {(runResult.results || []).map((r: any) => {
+                        const statusLabel = r.passed
+                          ? "OK"
+                          : r.status === "success"
+                            ? "Sai kết quả (WA)"
+                            : r.status || "Lỗi";
+                        return (
+                          <li
+                            key={r.testNum}
+                            className={r.passed ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}
+                          >
+                            <div className="font-medium">
+                              #{r.testNum} {statusLabel}
+                            </div>
+                            {!r.passed && (
+                              <div className="mt-1 space-y-1 rounded border border-border/70 bg-muted/40 p-2 font-mono text-[11px] text-foreground">
+                                {r.stderr ? (
+                                  <div>
+                                    <span className="font-sans text-[10px] font-semibold uppercase text-destructive">Stderr: </span>
+                                    <pre className="whitespace-pre-wrap break-all text-destructive">{r.stderr}</pre>
+                                  </div>
+                                ) : null}
+                                {r.stdout != null && r.stdout !== "" ? (
+                                  <div>
+                                    <span className="font-sans text-[10px] font-semibold uppercase text-muted-foreground">Output: </span>
+                                    <pre className="whitespace-pre-wrap break-all">{r.stdout}</pre>
+                                  </div>
+                                ) : !r.stderr ? (
+                                  <div className="font-sans text-[10px] italic text-muted-foreground">(Không có output)</div>
+                                ) : null}
+                                {r.expected != null ? (
+                                  <div>
+                                    <span className="font-sans text-[10px] font-semibold uppercase text-muted-foreground">Expected: </span>
+                                    <pre className="whitespace-pre-wrap break-all">{r.expected}</pre>
+                                  </div>
+                                ) : null}
+                              </div>
+                            )}
+                          </li>
+                        );
+                      })}
                     </ul>
                   </div>
                 )}

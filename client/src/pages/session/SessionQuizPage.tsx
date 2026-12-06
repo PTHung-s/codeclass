@@ -1,7 +1,7 @@
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useParams, useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, CheckCircle2, Info } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import api from "../../lib/api";
 import { useAntiCheat } from "../../hooks/useAntiCheat";
 import {
@@ -18,6 +18,7 @@ import { cn } from "../../lib/utils";
 export default function SessionQuizPage() {
   const { courseId, lessonId } = useParams();
   const navigate = useNavigate();
+  const qc = useQueryClient();
 
   const lessonQ = useQuery<any>({
     queryKey: ["session-lesson", lessonId],
@@ -29,6 +30,8 @@ export default function SessionQuizPage() {
     queryFn: () => api.get(`/session-course/lesson/${lessonId}/quiz`).then((r) => r.data),
     enabled: !!lessonId,
   });
+
+  const questions: any[] = qzQ.data?.quiz ?? [];
 
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [cur, setCur] = useState(0);
@@ -44,17 +47,29 @@ export default function SessionQuizPage() {
           ),
         })
         .then((r) => r.data),
-    onSuccess: (res: any) => setResult(res),
+    onSuccess: (res: any) => {
+      setResult(res);
+      qc.invalidateQueries({ queryKey: ["session-course", courseId] });
+      qc.invalidateQueries({ queryKey: ["session-lesson", lessonId] });
+    },
     onError: (err: any) => alert(err.response?.data?.error || "Không nộp được quiz"),
   });
 
   const antiCheat = useAntiCheat({
-    enabled: !result && (qzQ.data?.quiz?.length || 0) > 0,
+    enabled: !result && !gameOver && questions.length > 0,
     onZeroHearts: () => {
       setGameOver(true);
       submit.mutate();
     },
   });
+
+  useEffect(() => {
+    setAnswers({});
+    setCur(0);
+    setResult(null);
+    setGameOver(false);
+    antiCheat.resetHearts();
+  }, [lessonId, antiCheat.resetHearts]);
 
   const loading = lessonQ.isLoading || qzQ.isLoading;
   const error = lessonQ.isError || qzQ.isError;
@@ -67,7 +82,6 @@ export default function SessionQuizPage() {
   }
 
   const { lesson } = lessonQ.data;
-  const questions: any[] = qzQ.data?.quiz ?? [];
 
   const handleSubmit = () => submit.mutate();
 
@@ -99,12 +113,12 @@ export default function SessionQuizPage() {
         <p
           className={cn(
             "mt-3 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold sm:text-sm",
-            percent >= (result.passScore ?? 70)
+            passed
               ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
               : "border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-400",
           )}
         >
-          {percent >= (result.passScore ?? 70)
+          {passed
             ? "✓ Buổi học đã được Verified"
             : "Chưa đạt — làm lại để hoàn thành"}
         </p>
@@ -197,6 +211,7 @@ export default function SessionQuizPage() {
               setCur={setCur}
               onSubmit={handleSubmit}
               submitting={submit.isPending}
+              disabled={gameOver}
             />
           )}
         </CardContent>
@@ -213,10 +228,12 @@ function QuizBody({
   setCur,
   onSubmit,
   submitting,
+  disabled,
 }: any) {
   const q = questions[cur];
   const total = questions.length;
   const answered = Object.values(answers).filter((v) => v !== null && v !== undefined).length;
+  const locked = Boolean(disabled || submitting);
 
   return (
     <div className="mt-5 overflow-hidden rounded-xl border border-border bg-card">
@@ -253,9 +270,13 @@ function QuizBody({
             return (
               <button
                 key={i}
-                onClick={() => setAnswers((prev: any) => ({ ...prev, [cur]: i }))}
+                disabled={locked}
+                onClick={() => {
+                  if (locked) return;
+                  setAnswers((prev: any) => ({ ...prev, [cur]: i }));
+                }}
                 className={cn(
-                  "flex w-full items-center gap-3 rounded-lg border px-3.5 py-2.5 text-left text-sm transition-all duration-150",
+                  "flex w-full items-center gap-3 rounded-lg border px-3.5 py-2.5 text-left text-sm transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-50",
                   selected
                     ? "option-selected border-primary bg-primary/10 text-foreground shadow-sm"
                     : "border-border bg-card text-foreground hover:border-primary/30 hover:bg-muted/50",
@@ -284,14 +305,14 @@ function QuizBody({
           <Button
             variant="outline"
             onClick={() => setCur((c: number) => Math.max(0, c - 1))}
-            disabled={cur === 0}
+            disabled={cur === 0 || locked}
           >
             <ArrowLeft className="h-4 w-4" />
             Câu trước
           </Button>
           <Button
             onClick={() => (cur < total - 1 ? setCur((c: number) => c + 1) : onSubmit())}
-            disabled={answers[cur] === undefined || submitting}
+            disabled={answers[cur] === undefined || locked}
           >
             {submitting ? "Đang nộp..." : cur < total - 1 ? "Tiếp tục" : "Nộp bài"}
             <ArrowRight className="h-4 w-4" />

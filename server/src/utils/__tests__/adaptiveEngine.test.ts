@@ -260,22 +260,46 @@ check("all correct → all lessons skipable",
    ════════════════════════════════════════════════════════ */
 console.log("\n── 6. Threshold Boundaries ──");
 
-// Default config: pass=5.5, partial=4.5. Clear answers so MLE falls back to currentAbility.
-const emptySession = { ...session, answers: [], currentAbility: 3 };
-check("ability >= 5.5 → passed",
-  computeResult({ ...emptySession, currentAbility: 5.5 } as any).passed, true);
+// Default config: pass=5.5, partial=4.5.
+// 1) Incomplete sessions (answers.length < totalQuestions) MUST never pass or partial-pass.
+const incompleteSession = { ...session, answers: [], totalQuestions: 10, currentAbility: 6.0 };
+const incompleteResult = computeResult(incompleteSession as any);
+check("incomplete session (0/10 answers) → passed = false", incompleteResult.passed, false);
+check("incomplete session (0/10 answers) → partialPass = false", incompleteResult.partialPass, false);
 
-const partialResult = computeResult({ ...emptySession, currentAbility: 5.0 } as any);
-check("ability 5.0 → not passed (below 5.5)",
-  partialResult.passed, false);
-check("ability 5.0 → partialPass (above 4.5)",
-  partialResult.partialPass, true);
+// 2) Completed sessions (answers.length === totalQuestions) obey exact pass/partial thresholds.
+const mkAns = (difficulty: number, isCorrect: boolean) => ({
+  questionId: `tb-${difficulty}-${isCorrect ? 1 : 0}`,
+  lessonId: "L1",
+  difficulty,
+  selectedIndex: 0,
+  correctIndex: isCorrect ? 0 : 1,
+  isCorrect,
+  abilityBefore: 3,
+  abilityAfter: 3,
+});
+const passDone = computeResult({
+  ...session,
+  totalQuestions: 2,
+  answers: [mkAns(6, true), mkAns(6, true)],
+} as any);
+check("completed session high ability (>= 5.5) → passed", passDone.passed, true);
 
-const failResult = computeResult({ ...emptySession, currentAbility: 4.0 } as any);
-check("ability 4.0 → not passed, not partial",
-  failResult.passed, false);
-check("ability 4.0 → partialPass = false",
-  failResult.partialPass, false);
+const partialDone = computeResult({
+  ...session,
+  totalQuestions: 4,
+  answers: [mkAns(5, true), mkAns(5, true), mkAns(5, false), mkAns(6, false)],
+} as any);
+check("completed session mid ability (~5.0) → not passed (below 5.5)", partialDone.passed, false);
+check("completed session mid ability (~5.0) → partialPass (above 4.5)", partialDone.partialPass, true);
+
+const failDone = computeResult({
+  ...session,
+  totalQuestions: 2,
+  answers: [mkAns(4, false), mkAns(4, false)],
+} as any);
+check("completed session low ability (< 4.5) → not passed", failDone.passed, false);
+check("completed session low ability (< 4.5) → partialPass = false", failDone.partialPass, false);
 
 /* ════════════════════════════════════════════════════════
    7. K_FACTOR AND INIT CONSTANTS

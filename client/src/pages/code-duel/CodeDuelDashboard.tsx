@@ -32,10 +32,14 @@ const statusLabel: Record<string, string> = {
  judging:"Đang chấm", reveal:"Công bố", podium:"Vinh danh", finished:"Kết thúc",
 };
 const statusColor: Record<string, string> = {
- draft:"", lobby:"",
- in_progress:"", judging:"",
- reveal:"bg-primary/10 text-primary", podium:"",
- finished:"",
+ draft:"bg-muted text-muted-foreground",
+ lobby:"bg-sky-500/10 text-sky-700 dark:text-sky-300",
+ countdown:"bg-violet-500/10 text-violet-700 dark:text-violet-300",
+ in_progress:"bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+ judging:"bg-amber-500/10 text-amber-700 dark:text-amber-300",
+ reveal:"bg-primary/10 text-primary",
+ podium:"bg-amber-500/15 text-amber-700 dark:text-amber-300",
+ finished:"bg-muted text-muted-foreground",
 };
 
 function card(label: string, value: number | string, icon: React.ReactNode, accent: string) {
@@ -92,7 +96,7 @@ export default function CodeDuelDashboard() {
  <Link to="/code-duel" className="inline-flex items-center gap-1.5 rounded-lg border border-input px-3 py-2 text-sm font-semibold text-foreground hover:bg-muted">
  <Swords className="h-4 w-4" /> Danh sách trận
  </Link>
- <Link to="/code-duel/new" className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary">
+ <Link to="/code-duel/new" className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary/90">
  <Plus className="h-4 w-4" /> Tạo trận
  </Link>
  </div>
@@ -101,13 +105,13 @@ export default function CodeDuelDashboard() {
  {/* Summary cards */}
  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
  {card("Tổng trận", s.totalMatches, <Activity className="h-5 w-5" />,"text-primary")}
- {card("Đang diễn ra", s.live, <Play className="h-5 w-5" />,"")}
- {card("Học sinh tham gia", s.totalPlayers, <Users className="h-5 w-5" />,"")}
- {card("Bài nộp", s.totalSubmissions, <FileCode2 className="h-5 w-5" />,"")}
- {card("Chờ (lobby)", s.lobby, <Sparkles className="h-5 w-5" />,"")}
- {card("Đã kết thúc", s.finished, <Trophy className="h-5 w-5" />,"")}
- {card("XP đã phát", s.totalXpAwarded.toLocaleString("vi-VN"), <Coins className="h-5 w-5" />,"")}
- {card("Token đã phát", s.totalTokensAwarded.toLocaleString("vi-VN"), <Coins className="h-5 w-5" />,"")}
+ {card("Đang diễn ra", s.live, <Play className="h-5 w-5" />,"text-emerald-500")}
+ {card("Học sinh tham gia", s.totalPlayers, <Users className="h-5 w-5" />,"text-sky-500")}
+ {card("Bài nộp", s.totalSubmissions, <FileCode2 className="h-5 w-5" />,"text-violet-500")}
+ {card("Chờ (lobby)", s.lobby, <Sparkles className="h-5 w-5" />,"text-sky-500")}
+ {card("Đã kết thúc", s.finished, <Trophy className="h-5 w-5" />,"text-amber-500")}
+ {card("XP đã phát", s.totalXpAwarded.toLocaleString("vi-VN"), <Coins className="h-5 w-5" />,"text-amber-500")}
+ {card("Token đã phát", s.totalTokensAwarded.toLocaleString("vi-VN"), <Coins className="h-5 w-5" />,"text-amber-500")}
  </div>
 
  {/* Matches table */}
@@ -127,7 +131,7 @@ export default function CodeDuelDashboard() {
  <Link to={`/code-duel/${m.id}`} className="truncate font-semibold text-foreground hover:text-primary">
  {m.title}
  </Link>
- <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusColor[m.status] ||""}`}>
+ <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusColor[m.status] ||"bg-muted text-muted-foreground"}`}>
  {statusLabel[m.status] || m.status}
  </span>
  </div>

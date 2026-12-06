@@ -5,7 +5,7 @@ import prisma from "../utils/prisma";
 import { judgePythonCode } from "../utils/pythonRunner";
 import { judgeCppCode } from "../utils/cppRunner";
 import { safeJsonParse } from "./examTypes";
-import { resolveCodeLanguage } from "./examAttemptService";
+import { expireStaleAttempts, resolveCodeLanguage } from "./examAttemptService";
 import { chatCompletion, hasLLM } from "../utils/llmClient";
 import { recordSkillEvidenceBatch, fromExamAttempt } from "./skillEvidence";
 import { queueMasteryRecalculation } from "./skillMastery";
@@ -116,7 +116,7 @@ async function gradeShortWithLlm(params: {
   }
 }
 
-async function gradeOneAttempt(attemptId: string) {
+async function gradeOneAttempt(attemptId: string, force = false) {
   const attempt = await prisma.examAttempt.findUnique({
     where: { id: attemptId },
     include: {
@@ -127,7 +127,7 @@ async function gradeOneAttempt(attemptId: string) {
   });
   if (!attempt) return;
   console.log(
-    `[grade-one] attempt=${attemptId} student=${attempt.student?.fullName ?? "?"} status=${attempt.status} gradeStatus=${attempt.gradeStatus} finals=${JSON.stringify(attempt.answers.filter((a) => a.finalScore != null).map((a) => `${a.questionId.slice(0, 6)}:${a.finalScore}`))}`,
+    `[grade-one] attempt=${attemptId} student=${attempt.student?.fullName ?? "?"} status=${attempt.status} gradeStatus=${attempt.gradeStatus} force=${force} finals=${JSON.stringify(attempt.answers.filter((a) => a.finalScore != null).map((a) => `${a.questionId.slice(0, 6)}:${a.finalScore}`))}`,
   );
   if (attempt.status === "in_progress") {
     // force expire path may call grade later
@@ -142,6 +142,20 @@ async function gradeOneAttempt(attemptId: string) {
     maxTotal += q.points;
     let answer = answerMap.get(q.id);
     if (!answer) {
+      let emptyDetail: string | null = null;
+      if (q.type === "trac_nghiem") {
+        emptyDetail = JSON.stringify({ correct: false, correctIndex: q.correctIndex });
+      } else if (q.type === "thuc_hanh") {
+        const hiddenCount = q.testCases.filter((t) => t.kind === "an" && t.status === "da_duyet").length;
+        const totalTests = hiddenCount > 0
+          ? hiddenCount
+          : q.testCases.filter((t) => t.kind === "mau" && t.status !== "loai_bo").length;
+        emptyDetail = JSON.stringify({
+          status: totalTests === 0 ? "no_tests" : "no_code",
+          passed: 0,
+          totalTests,
+        });
+      }
       answer = await prisma.examAnswer.create({
         data: {
           attemptId: attempt.id,
@@ -149,12 +163,14 @@ async function gradeOneAttempt(attemptId: string) {
           maxScore: q.points,
           autoScore: 0,
           finalScore: q.type === "tra_loi_ngan" ? null : 0,
+          autoDetailJson: emptyDetail,
+          gradedAt: q.type === "tra_loi_ngan" ? null : new Date(),
         },
       });
     }
 
-    // BẢO VỆ: câu này đã có finalScore (GV chốt / chấm xong) → GIỮ NGUYÊN TUYỆT ĐỐI
-    if (answer.finalScore != null) {
+    // BẢO VỆ: câu này đã có finalScore (GV chốt / chấm xong) → GIỮ NGUYÊN trừ khi force=true
+    if (!force && answer.finalScore != null) {
       continue;
     }
 
@@ -176,7 +192,7 @@ async function gradeOneAttempt(attemptId: string) {
       const lang = resolveCodeLanguage(q.language, answer.codeLanguage);
       const code = answer.codeAnswer || "";
       const hidden = q.testCases.filter((t) => t.kind === "an" && t.status === "da_duyet");
-      const cases = (hidden.length ? hidden : q.testCases.filter((t) => t.kind === "mau")).map((t) => ({
+      const cases = (hidden.length ? hidden : q.testCases.filter((t) => t.kind === "mau" && t.status !== "loai_bo")).map((t) => ({
         input: t.input,
         output: t.output,
         hidden: t.kind === "an",
@@ -200,7 +216,8 @@ async function gradeOneAttempt(attemptId: string) {
         detail = { status: r.status, passed, totalTests, results: r.results };
       }
 
-      const score = totalTests > 0 ? (passed / totalTests) * q.points : 0;
+      const rawScore = totalTests > 0 ? (passed / totalTests) * q.points : 0;
+      const score = Math.round(rawScore * 100) / 100;
       total += score;
       await prisma.examAnswer.update({
         where: { id: answer.id },
@@ -214,26 +231,38 @@ async function gradeOneAttempt(attemptId: string) {
       });
     } else if (q.type === "tra_loi_ngan") {
       needsReview = true;
-      const accepted = safeJsonParse<string[]>(q.acceptedAnswersJson, []);
-      // TỐI ƯU: đã có gợi ý LLM cho đúng câu trả lời này → dùng lại, không gọi API
-      const cached = safeJsonParse<{ suggestedScore?: number; rationale?: string; confidence?: number } | null>(
-        answer.llmSuggestionJson ?? null,
-        null,
-      );
-      const suggestion =
-        cached && typeof cached.suggestedScore === "number"
-          ? {
-              suggestedScore: Math.max(0, Math.min(q.points, cached.suggestedScore)),
-              rationale: String(cached.rationale || ""),
-              confidence: typeof cached.confidence === "number" ? cached.confidence : 0.5,
-            }
-          : await gradeShortWithLlm({
-              stem: q.stem,
-              guide: q.gradingGuide,
-              accepted,
-              student: answer.textAnswer || "",
-              maxPoints: q.points,
-            });
+      const studentText = (answer.textAnswer || "").trim();
+      let suggestion: { suggestedScore: number; rationale: string; confidence: number };
+      if (!studentText) {
+        suggestion = {
+          suggestedScore: 0,
+          rationale: "Học sinh bỏ trống câu trả lời.",
+          confidence: 1,
+        };
+      } else {
+        const accepted = safeJsonParse<string[]>(q.acceptedAnswersJson, []);
+        // TỐI ƯU: đã có gợi ý LLM cho đúng câu trả lời này → dùng lại, không gọi API (trừ khi force)
+        const cached = force
+          ? null
+          : safeJsonParse<{ suggestedScore?: number; rationale?: string; confidence?: number } | null>(
+              answer.llmSuggestionJson ?? null,
+              null,
+            );
+        suggestion =
+          cached && typeof cached.suggestedScore === "number"
+            ? {
+                suggestedScore: Math.max(0, Math.min(q.points, cached.suggestedScore)),
+                rationale: String(cached.rationale || ""),
+                confidence: typeof cached.confidence === "number" ? cached.confidence : 0.5,
+              }
+            : await gradeShortWithLlm({
+                stem: q.stem,
+                guide: q.gradingGuide,
+                accepted,
+                student: answer.textAnswer || "",
+                maxPoints: q.points,
+              });
+      }
       // Do NOT set finalScore — teacher must approve
       await prisma.examAnswer.update({
         where: { id: answer.id },
@@ -250,7 +279,8 @@ async function gradeOneAttempt(attemptId: string) {
 
   // Sum finals where present; short pending counts 0 until approved
   const refreshed = await prisma.examAnswer.findMany({ where: { attemptId } });
-  total = refreshed.reduce((s, a) => s + (a.finalScore ?? 0), 0);
+  total = Math.round(refreshed.reduce((s, a) => s + (a.finalScore ?? 0), 0) * 100) / 100;
+  maxTotal = Math.round(maxTotal * 100) / 100;
 
   await prisma.examAttempt.update({
     where: { id: attemptId },
@@ -403,15 +433,8 @@ export async function startExamGradeJob(examId: string, startedById: string, for
     });
   }
 
-  // Ensure late submits that only expired are included
-  await prisma.examAttempt.updateMany({
-    where: {
-      examId,
-      status: "in_progress",
-      expiresAt: { lte: new Date() },
-    },
-    data: { status: "expired", submittedAt: new Date() },
-  });
+  // Ensure late submits that only expired are included (respecting paused attempts)
+  await expireStaleAttempts(examId);
 
   const attempts = await prisma.examAttempt.findMany({
     where: {
@@ -442,7 +465,7 @@ export async function startExamGradeJob(examId: string, startedById: string, for
           where: { id: a.id },
           data: { gradeStatus: "grading" },
         });
-        await gradeOneAttempt(a.id);
+        await gradeOneAttempt(a.id, force);
         await prisma.examGradeJob.update({
           where: { id: job.id },
           data: { doneAttempts: { increment: 1 } },
@@ -473,52 +496,74 @@ export async function applyTeacherShortGrade(params: {
   finalScore: number;
   teacherNote?: string;
 }) {
-  const answer = await prisma.examAnswer.findUnique({
-    where: {
-      attemptId_questionId: {
+  const attempt = await prisma.examAttempt.findUnique({
+    where: { id: params.attemptId },
+    include: {
+      exam: { include: { questions: true } },
+      answers: true,
+    },
+  });
+  if (!attempt) throw new Error("Không tìm thấy bài làm");
+  const question = attempt.exam.questions.find((q) => q.id === params.questionId);
+  if (!question) throw new Error("Không tìm thấy câu hỏi");
+
+  const existing = attempt.answers.find((a) => a.questionId === params.questionId);
+  const max = existing?.maxScore ?? question.points;
+  const finalScore = Math.round(Math.max(0, Math.min(max, params.finalScore)) * 100) / 100;
+
+  if (existing) {
+    await prisma.examAnswer.update({
+      where: { id: existing.id },
+      data: {
+        maxScore: max,
+        finalScore,
+        teacherNote: params.teacherNote,
+        gradedAt: new Date(),
+      },
+    });
+  } else {
+    await prisma.examAnswer.create({
+      data: {
         attemptId: params.attemptId,
         questionId: params.questionId,
+        maxScore: max,
+        autoScore: 0,
+        finalScore,
+        teacherNote: params.teacherNote,
+        gradedAt: new Date(),
       },
-    },
-    include: { question: true, attempt: { include: { answers: true } } },
-  });
-  if (!answer) throw new Error("Không tìm thấy bài làm");
-  const max = answer.maxScore ?? answer.question.points;
-  const finalScore = Math.max(0, Math.min(max, params.finalScore));
-
-  await prisma.examAnswer.update({
-    where: { id: answer.id },
-    data: {
-      finalScore,
-      teacherNote: params.teacherNote,
-      gradedAt: new Date(),
-    },
-  });
+    });
+  }
 
   const answers = await prisma.examAnswer.findMany({ where: { attemptId: params.attemptId } });
-  const total = answers.reduce((s, a) => {
-    if (a.id === answer.id) return s + finalScore;
-    return s + (a.finalScore ?? 0);
-  }, 0);
-  const pendingShort = await prisma.examAnswer.count({
-    where: {
-      attemptId: params.attemptId,
-      finalScore: null,
-      question: { type: "tra_loi_ngan" },
-    },
-  });
+  const ansByQid = new Map(answers.map((a) => [a.questionId, a]));
+  const total = Math.round(answers.reduce((s, a) => s + (a.finalScore ?? 0), 0) * 100) / 100;
+  const maxScore = Math.round(attempt.exam.questions.reduce((s, q) => s + q.points, 0) * 100) / 100;
+
+  const hasPendingShort = attempt.exam.questions.some(
+    (q) => q.type === "tra_loi_ngan" && ansByQid.get(q.id)?.finalScore == null,
+  );
+  const hasUngradedOther = attempt.exam.questions.some(
+    (q) => q.type !== "tra_loi_ngan" && ansByQid.get(q.id)?.finalScore == null,
+  );
+  const nextGradeStatus = !hasPendingShort && !hasUngradedOther
+    ? "graded"
+    : hasPendingShort
+      ? "needs_review"
+      : "pending";
 
   await prisma.examAttempt.update({
     where: { id: params.attemptId },
     data: {
       totalScore: total,
-      gradeStatus: pendingShort > 0 ? "needs_review" : "graded",
+      maxScore,
+      gradeStatus: nextGradeStatus,
     },
   });
 
-  if (pendingShort === 0) {
+  if (nextGradeStatus === "graded") {
     await finalizeGradedAttemptEffects(params.attemptId);
   }
 
-  return { finalScore, totalScore: total };
+  return { finalScore, totalScore: total, maxScore, gradeStatus: nextGradeStatus };
 }

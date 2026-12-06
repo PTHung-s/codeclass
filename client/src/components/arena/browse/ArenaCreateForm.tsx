@@ -330,7 +330,7 @@ export function ArenaCreateForm({ cfg }: { cfg: ArenaTypeConfig }) {
               >
                 <span
                   className={cn(
-                    "absolute top-1 size-5 rounded-full bg-white shadow transition-all",
+                    "absolute top-1 size-5 rounded-full bg-[#ffffff] shadow transition-all",
                     chaosEnabled ? "left-6" : "left-1",
                   )}
                 />

@@ -20,6 +20,16 @@ function shuffle<T>(arr: T[]): T[] {
   return a;
 }
 
+function safeJsonArray<T = any>(raw: string | null | undefined): T[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
 // Get quiz(zes) for a lesson.
 // Students get a randomized subset (no answer/difficulty/explanation leaked) + attempt summary.
 // Teachers get the full bank.
@@ -48,7 +58,7 @@ router.get("/lessons/:lessonId/quizzes", authenticate, async (req: Request, res:
         questions: q.questions.map((qq) => ({
           id: qq.id,
           question: qq.question,
-          options: JSON.parse(qq.options || "[]"),
+          options: safeJsonArray<string>(qq.options),
           correctIndex: qq.correctIndex,
           difficulty: qq.difficulty,
           explanation: qq.explanation,
@@ -76,8 +86,8 @@ router.get("/lessons/:lessonId/quizzes", authenticate, async (req: Request, res:
       const bank = quiz.questions;
       const take = Math.min(quiz.questionCount || bank.length, bank.length);
       const subset = quiz.shuffle ? shuffle(bank).slice(0, take) : bank.slice(0, take);
-      const safe = shuffle(subset).map((qq, i) => {
-        const options: string[] = JSON.parse(qq.options || "[]");
+      const safe = subset.map((qq, i) => {
+        const options = safeJsonArray<string>(qq.options);
         // A fresh permutation per fetch, per question: the correct answer no
         // longer sits on the letter it sat on last time.
         const optionOrder = permuteIndices(options.length);
@@ -137,12 +147,38 @@ router.post("/quizzes/:id/attempt", authenticate, async (req: Request, res: Resp
     }> = Array.isArray(req.body?.answers) ? req.body.answers : [];
     const qMap = new Map(quiz.questions.map((q) => [q.id, q]));
 
+    // Grade against the full drawn paper, never the answered subset. The client
+    // requires all questions answered, but the API must enforce it too: without
+    // this, POSTing just the one question you know, correct, would score 100%
+    // of the answered set and pass a 15-question quiz. Skipping questions
+    // therefore caps the best achievable percent.
+    const drawnTotal = Math.min(quiz.questionCount || quiz.questions.length, quiz.questions.length);
+    const maxAllowedAnswers = role === "student" ? drawnTotal : quiz.questions.length;
+    if (answers.length > maxAllowedAnswers) {
+      res.status(400).json({ error: `Too many answers submitted (max ${maxAllowedAnswers})` });
+      return;
+    }
+
+    const seenQuestionIds = new Set<string>();
     let score = 0;
     const details: any[] = [];
     for (const a of answers) {
+      if (!a || typeof a.questionId !== "string" || !a.questionId) {
+        res.status(400).json({ error: "Invalid questionId in answers" });
+        return;
+      }
+      if (seenQuestionIds.has(a.questionId)) {
+        res.status(400).json({ error: "Duplicate questionId in answers" });
+        return;
+      }
+      seenQuestionIds.add(a.questionId);
+      if (!Number.isInteger(a.selectedIndex)) {
+        res.status(400).json({ error: "selectedIndex must be an integer" });
+        return;
+      }
       const q = qMap.get(a.questionId);
       if (!q) continue;
-      const options: string[] = JSON.parse(q.options || "[]");
+      const options = safeJsonArray<string>(q.options);
       const optionOrder = safeOptionOrder(a.optionOrder, options.length);
       // Everything from here down is canonical. The browser sent us a position
       // in its own shuffled list; translate it once, at the boundary.
@@ -173,12 +209,6 @@ router.post("/quizzes/:id/attempt", authenticate, async (req: Request, res: Resp
     }
 
     const total = details.length;
-    // Grade against the full drawn paper, never the answered subset. The client
-    // requires all questions answered, but the API must enforce it too: without
-    // this, POSTing just the one question you know, correct, would score 100%
-    // of the answered set and pass a 15-question quiz. Skipping questions
-    // therefore caps the best achievable percent.
-    const drawnTotal = Math.min(quiz.questionCount || quiz.questions.length, quiz.questions.length);
     const gradeTotal = Math.max(drawnTotal, total); // never below what was answered
     const percent = gradeTotal > 0 ? Math.round((score / gradeTotal) * 100) : 0;
     const passed = percent >= quiz.passScore;
@@ -195,42 +225,46 @@ router.post("/quizzes/:id/attempt", authenticate, async (req: Request, res: Resp
         prisma.quizAttempt.findFirst({ where: { quizId, userId, passed: true }, select: { id: true } }),
       ]);
       previouslyPassed = priorPass !== null;
-      const attempt = await prisma.quizAttempt.create({
-        data: {
-          quizId,
-          userId,
-          score,
-          totalQuestions: gradeTotal,
-          passed,
-          // Canonical indices only — questionCalibration's distractor histogram
-          // and the teacher export both read these raw. optionOrder rides along
-          // so a review opened later can be re-lettered the way it was sat.
-          answers: JSON.stringify(details.map((d) => ({ questionId: d.questionId, difficulty: d.difficulty, correctIndex: d.correctIndex, selectedIndex: d.selectedIndex, isCorrect: d.isCorrect, optionOrder: d.optionOrder ?? undefined }))),
-        },
-      });
-
-      if (QUESTION_CALIBRATION_ENABLED && details.length > 0) {
-        await prisma.quizQuestionResponse.createMany({
-          data: details.map((d) => ({
-            attemptId: attempt.id,
-            questionId: d.questionId,
+      const attempt = await prisma.$transaction(async (tx) => {
+        const created = await tx.quizAttempt.create({
+          data: {
+            quizId,
             userId,
-            context: "lesson_quiz",
-            attemptOrdinal: previousAttempts + 1,
-            contentVersion: d.contentVersion,
-            authoredDifficulty: d.difficulty,
-            difficultyUsed: d.effectiveDifficulty,
-            selectedIndex: d.selectedIndex,
-            correctIndex: d.correctIndex,
-            isCorrect: d.isCorrect,
-            responseTimeMs: d.responseTimeMs,
-            activeTimeMs: d.activeTimeMs,
-            changeCount: d.changeCount,
-            skillId: d.skillId,
-            skillTagStatus: d.skillTagStatus,
-          })),
+            score,
+            totalQuestions: gradeTotal,
+            passed,
+            // Canonical indices only — questionCalibration's distractor histogram
+            // and the teacher export both read these raw. optionOrder rides along
+            // so a review opened later can be re-lettered the way it was sat.
+            answers: JSON.stringify(details.map((d) => ({ questionId: d.questionId, difficulty: d.difficulty, correctIndex: d.correctIndex, selectedIndex: d.selectedIndex, isCorrect: d.isCorrect, optionOrder: d.optionOrder ?? undefined }))),
+          },
         });
-      }
+
+        if (QUESTION_CALIBRATION_ENABLED && details.length > 0) {
+          await tx.quizQuestionResponse.createMany({
+            data: details.map((d) => ({
+              attemptId: created.id,
+              questionId: d.questionId,
+              userId,
+              context: "lesson_quiz",
+              attemptOrdinal: previousAttempts + 1,
+              contentVersion: d.contentVersion,
+              authoredDifficulty: d.difficulty,
+              difficultyUsed: d.effectiveDifficulty,
+              selectedIndex: d.selectedIndex,
+              correctIndex: d.correctIndex,
+              isCorrect: d.isCorrect,
+              responseTimeMs: d.responseTimeMs,
+              activeTimeMs: d.activeTimeMs,
+              changeCount: d.changeCount,
+              skillId: d.skillId,
+              skillTagStatus: d.skillTagStatus,
+            })),
+          });
+        }
+
+        return created;
+      });
 
       // Skill evidence → unified sink (fail-soft: never blocks the answer).
       // Apply empirical guessing weights when question calibration exists.
@@ -244,10 +278,8 @@ router.post("/quizzes/:id/attempt", authenticate, async (req: Request, res: Resp
           : [];
         const distByQuestion = new Map<string, number[]>();
         for (const cr of calibRows) {
-          try {
-            const dist = JSON.parse(cr.optionDistribution || "[]");
-            if (Array.isArray(dist)) distByQuestion.set(cr.questionId, dist);
-          } catch { /* ignore */ }
+          const dist = safeJsonArray<number>(cr.optionDistribution);
+          if (dist.length > 0) distByQuestion.set(cr.questionId, dist);
         }
         const weightedDetails = details.map((d) => {
           const dist = distByQuestion.get(d.questionId);
@@ -289,18 +321,21 @@ router.post("/quizzes/:id/attempt", authenticate, async (req: Request, res: Resp
           where: { quizId, userId },
           _max: { score: true },
         });
-        const bestScore = best._max.score ?? score;
-        const target = bestScore * rates.quizXpPerPoint;
-        const already = await sumXpForRef(userId, "Quiz", quizId);
-        const delta = target - already;
-        await awardXp(userId, delta, {
-          reason: "quiz_best",
-          description: `Quiz: ${quiz.title} (best ${bestScore}/${gradeTotal})`,
-          refType: "Quiz",
-          refId: quizId,
-          // Variable amount — dedup on the best score reached, not the quiz id.
-          dedupKey: `${userId}_Quiz_${quizId}_${bestScore}`,
-        });
+        const rawBest = best._max.score ?? score;
+        const bestScore = Math.max(0, Math.min(drawnTotal, rawBest));
+        const target = Math.max(0, bestScore * rates.quizXpPerPoint);
+        const already = Math.max(0, Number(await sumXpForRef(userId, "Quiz", quizId)) || 0);
+        const delta = Math.max(0, target - already);
+        if (delta > 0) {
+          await awardXp(userId, delta, {
+            reason: "quiz_best",
+            description: `Quiz: ${quiz.title} (best ${bestScore}/${drawnTotal})`,
+            refType: "Quiz",
+            refId: quizId,
+            // Variable amount — dedup on the best score reached, not the quiz id.
+            dedupKey: `${userId}_Quiz_${quizId}_${bestScore}`,
+          });
+        }
         await awardStreakDay(userId);
       } catch { /* silent */ }
     }
@@ -362,6 +397,20 @@ router.post("/lessons/:lessonId/quizzes", authenticate, requireRole("admin", "te
       res.status(400).json({ error: "Title is required" });
       return;
     }
+    const rawQuestions = Array.isArray(questions) ? questions : [];
+    for (let i = 0; i < rawQuestions.length; i++) {
+      const q = rawQuestions[i];
+      const opts = Array.isArray(q?.options) ? q.options : [];
+      const ci = q?.correctIndex === undefined ? 0 : q.correctIndex;
+      if (typeof q?.question !== "string" || !q.question.trim() || opts.length < 2) {
+        res.status(400).json({ error: `Question #${i + 1} requires text and at least two options` });
+        return;
+      }
+      if (!Number.isInteger(ci) || ci < 0 || ci >= opts.length) {
+        res.status(400).json({ error: `Question #${i + 1} has out-of-range correctIndex` });
+        return;
+      }
+    }
     const maxOrder = await prisma.quiz.findFirst({ where: { lessonId }, orderBy: { orderIndex: "desc" }, select: { orderIndex: true } });
     const quiz = await prisma.quiz.create({
       data: {
@@ -371,10 +420,10 @@ router.post("/lessons/:lessonId/quizzes", authenticate, requireRole("admin", "te
         passScore: passScore ?? 80,
         questionCount: questionCount ?? 15,
         questions: {
-          create: (questions || []).map((q: any, i: number) => ({
-            question: q.question,
-            options: JSON.stringify(q.options || []),
-            correctIndex: q.correctIndex || 0,
+          create: rawQuestions.map((q: any, i: number) => ({
+            question: q.question.trim(),
+            options: JSON.stringify(q.options),
+            correctIndex: q.correctIndex === undefined ? 0 : q.correctIndex,
             orderIndex: i,
             difficulty: q.difficulty ?? 3,
             explanation: q.explanation ?? null,
@@ -403,13 +452,18 @@ router.post("/quizzes/:quizId/questions", authenticate, requireRole("admin", "te
       res.status(400).json({ error: "Question and at least two options are required" });
       return;
     }
+    const resolvedCorrectIndex = correctIndex === undefined ? 0 : correctIndex;
+    if (!Number.isInteger(resolvedCorrectIndex) || resolvedCorrectIndex < 0 || resolvedCorrectIndex >= options.length) {
+      res.status(400).json({ error: `correctIndex must be an integer between 0 and ${options.length - 1}` });
+      return;
+    }
     const maxOrder = await prisma.quizQuestion.findFirst({ where: { quizId }, orderBy: { orderIndex: "desc" }, select: { orderIndex: true } });
     const created = await prisma.quizQuestion.create({
       data: {
         quizId,
         question: question.trim(),
         options: JSON.stringify(options),
-        correctIndex: Number.isInteger(correctIndex) ? correctIndex : 0,
+        correctIndex: resolvedCorrectIndex,
         orderIndex: (maxOrder?.orderIndex ?? -1) + 1,
         difficulty: Math.max(1, Math.min(5, Number(difficulty) || 3)),
         explanation: typeof explanation === "string" ? explanation : null,
@@ -432,9 +486,26 @@ router.patch("/quizzes/:quizId/questions/:questionId", authenticate, requireRole
       return;
     }
     const { question, options, correctIndex, difficulty, explanation } = req.body || {};
+    if (question !== undefined && (typeof question !== "string" || !question.trim())) {
+      res.status(400).json({ error: "Question must be a non-empty string" });
+      return;
+    }
+    if (options !== undefined && (!Array.isArray(options) || options.length < 2)) {
+      res.status(400).json({ error: "At least two options are required" });
+      return;
+    }
+    if (correctIndex !== undefined && !Number.isInteger(correctIndex)) {
+      res.status(400).json({ error: "correctIndex must be an integer" });
+      return;
+    }
+    const effectiveOptions = Array.isArray(options) ? options : safeJsonArray<string>(existing.options);
     const nextQuestion = typeof question === "string" ? question.trim() : existing.question;
     const nextOptions = Array.isArray(options) ? JSON.stringify(options) : existing.options;
     const nextCorrectIndex = Number.isInteger(correctIndex) ? correctIndex : existing.correctIndex;
+    if (nextCorrectIndex < 0 || nextCorrectIndex >= effectiveOptions.length) {
+      res.status(400).json({ error: `correctIndex must be between 0 and ${Math.max(0, effectiveOptions.length - 1)}` });
+      return;
+    }
     const contentChanged = nextQuestion !== existing.question || nextOptions !== existing.options || nextCorrectIndex !== existing.correctIndex;
     const updated = await prisma.quizQuestion.update({
       where: { id: questionId },
@@ -547,12 +618,12 @@ router.get("/quizzes/attempt/:id", authenticate, async (req: Request, res: Respo
 
     // Parse stored answers. optionOrder is absent on anything sat before
     // per-attempt shuffling existed — those attempts were canonical-order.
-    const rawAnswers: Array<{
+    const rawAnswers = safeJsonArray<{
       questionId: string;
       selectedIndex: number;
       isCorrect: boolean;
       optionOrder?: number[];
-    }> = JSON.parse(attempt.answers || "[]");
+    }>(attempt.answers);
 
     // Enrich with question content from bank
     const questionIds = rawAnswers.map((a) => a.questionId);
@@ -564,7 +635,7 @@ router.get("/quizzes/attempt/:id", authenticate, async (req: Request, res: Respo
 
     const details = rawAnswers.map((a) => {
       const q = qMap.get(a.questionId);
-      const options: string[] = q ? JSON.parse(q.options || "[]") : [];
+      const options = q ? safeJsonArray<string>(q.options) : [];
       // Re-letter the question the way this student saw it, months later.
       return toDisplayFrame(
         {
@@ -639,7 +710,7 @@ router.get("/quizzes/export-responses/:courseId", authenticate, async (req: Requ
     const rows: any[] = [];
     for (const a of attempts) {
       const lesson = lessonMap.get(a.quiz.lessonId);
-      const answers = JSON.parse(a.answers || "[]");
+      const answers = safeJsonArray<any>(a.answers);
       for (const ans of answers) {
         rows.push({
           userId: a.userId,

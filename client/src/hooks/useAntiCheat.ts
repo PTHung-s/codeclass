@@ -39,6 +39,8 @@ export function useAntiCheat({
   const [awayCountdown, setAwayCountdown] = useState<number | null>(null);
 
   const heartsRef = useRef(hearts);
+  const onZeroHeartsRef = useRef(onZeroHearts);
+  onZeroHeartsRef.current = onZeroHearts;
   const violationTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastLossTime = useRef(0);
   const zeroHeartsCalled = useRef(false);
@@ -99,7 +101,7 @@ export function useAntiCheat({
       const next = Math.max(0, prev - 1);
       if (next === 0 && !zeroHeartsCalled.current) {
         zeroHeartsCalled.current = true;
-        setTimeout(() => onZeroHearts?.(), 600);
+        setTimeout(() => onZeroHeartsRef.current?.(), 600);
       }
       return next;
     });

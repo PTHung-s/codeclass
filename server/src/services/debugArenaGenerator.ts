@@ -275,20 +275,35 @@ Trả về JSON array đúng định dạng.`;
 }
 
 function buildFallbackPlan(count: number, language: "python" | "cpp"): PlanItem[] {
-  const plans: PlanItem[] = [
-    { topic: "Vòng lặp for cơ bản", bugType: "off-by-one", difficulty: "easy", titleHint: "Tính tổng từ 1 đến N" },
-    { topic: "Chuỗi và chỉ mục", bugType: "sai chỉ mục", difficulty: "easy", titleHint: "In ký tự giữa chuỗi" },
-    { topic: "Điều kiện if/else", bugType: "sai điều kiện (< vs <=)", difficulty: "medium", titleHint: "Kiểm tra số trong khoảng" },
-    { topic: "List và duyệt mảng", bugType: "nhầm biến đếm", difficulty: "medium", titleHint: "Đếm số chẵn trong dãy" },
-    { topic: "Ép kiểu dữ liệu", bugType: "quên ép kiểu int()", difficulty: "easy", titleHint: "Tổng các chữ số" },
-    { topic: "Thứ tự thực thi", bugType: "sai thứ tự lệnh", difficulty: "medium", titleHint: "Hoán đổi giá trị 2 biến" },
-    { topic: "Vòng lặp while", bugType: "vòng lặp vô hạn", difficulty: "hard", titleHint: "Tìm chữ số đầu tiên" },
-    { topic: "Mảng 2 chiều", bugType: "nhầm hàng/cột", difficulty: "hard", titleHint: "Tổng đường chéo chính" },
-    { topic: "Xử lý biên", bugType: "không xử lý rỗng", difficulty: "medium", titleHint: "Tìm max trong dãy" },
-    { topic: "Đệ quy đơn giản", bugType: "thiếu điều kiện dừng", difficulty: "hard", titleHint: "Tính giai thừa" },
-    { topic: "Dictionary", bugType: "sai key", difficulty: "medium", titleHint: "Đếm tần suất ký tự" },
-    { topic: "Sắp xếp", bugType: "sai logic so sánh", difficulty: "medium", titleHint: "Sắp xếp dãy tăng dần" },
-  ];
+  const plans: PlanItem[] = language === "cpp"
+    ? [
+        { topic: "Vòng lặp for cơ bản", bugType: "off-by-one (< vs <=)", difficulty: "easy", titleHint: "Tính tổng từ 1 đến N" },
+        { topic: "Chuỗi string và chỉ số", bugType: "sai chỉ số ký tự", difficulty: "easy", titleHint: "In ký tự giữa chuỗi" },
+        { topic: "Điều kiện if/else", bugType: "sai điều kiện (< vs <=)", difficulty: "medium", titleHint: "Kiểm tra số trong khoảng" },
+        { topic: "Mảng và vector", bugType: "nhầm biến đếm", difficulty: "medium", titleHint: "Đếm số chẵn trong dãy" },
+        { topic: "Kiểu dữ liệu và phép chia nguyên", bugType: "chia nguyên mất phần lẻ hoặc sai kiểu", difficulty: "easy", titleHint: "Tính tổng chữ số" },
+        { topic: "Thứ tự câu lệnh", bugType: "sai thứ tự gán biến", difficulty: "medium", titleHint: "Hoán đổi giá trị 2 biến" },
+        { topic: "Vòng lặp while", bugType: "sai điều kiện dừng while", difficulty: "hard", titleHint: "Tìm chữ số đầu tiên" },
+        { topic: "Mảng 2 chiều", bugType: "nhầm chỉ số hàng/cột", difficulty: "hard", titleHint: "Tổng đường chéo chính" },
+        { topic: "Giá trị khởi tạo max/min", bugType: "khởi tạo max bằng 0 với số âm", difficulty: "medium", titleHint: "Tìm số lớn nhất trong dãy" },
+        { topic: "Hàm và tham chiếu", bugType: "sai điều kiện dừng hoặc giá trị trả về", difficulty: "hard", titleHint: "Tính giai thừa" },
+        { topic: "Mảng đếm tần suất", bugType: "nhầm chỉ số ký tự", difficulty: "medium", titleHint: "Đếm số lần xuất hiện ký tự" },
+        { topic: "Sắp xếp và so sánh", bugType: "sai dấu so sánh khi sắp xếp", difficulty: "medium", titleHint: "Sắp xếp dãy tăng dần" },
+      ]
+    : [
+        { topic: "Vòng lặp for cơ bản", bugType: "off-by-one", difficulty: "easy", titleHint: "Tính tổng từ 1 đến N" },
+        { topic: "Chuỗi và chỉ mục", bugType: "sai chỉ mục", difficulty: "easy", titleHint: "In ký tự giữa chuỗi" },
+        { topic: "Điều kiện if/else", bugType: "sai điều kiện (< vs <=)", difficulty: "medium", titleHint: "Kiểm tra số trong khoảng" },
+        { topic: "List và duyệt mảng", bugType: "nhầm biến đếm", difficulty: "medium", titleHint: "Đếm số chẵn trong dãy" },
+        { topic: "Ép kiểu dữ liệu", bugType: "quên ép kiểu int()", difficulty: "easy", titleHint: "Tổng các chữ số" },
+        { topic: "Thứ tự thực thi", bugType: "sai thứ tự lệnh", difficulty: "medium", titleHint: "Hoán đổi giá trị 2 biến" },
+        { topic: "Vòng lặp while", bugType: "vòng lặp vô hạn", difficulty: "hard", titleHint: "Tìm chữ số đầu tiên" },
+        { topic: "Mảng 2 chiều", bugType: "nhầm hàng/cột", difficulty: "hard", titleHint: "Tổng đường chéo chính" },
+        { topic: "Xử lý biên", bugType: "không xử lý rỗng", difficulty: "medium", titleHint: "Tìm max trong dãy" },
+        { topic: "Đệ quy đơn giản", bugType: "thiếu điều kiện dừng", difficulty: "hard", titleHint: "Tính giai thừa" },
+        { topic: "Dictionary", bugType: "sai key", difficulty: "medium", titleHint: "Đếm tần suất ký tự" },
+        { topic: "Sắp xếp", bugType: "sai logic so sánh", difficulty: "medium", titleHint: "Sắp xếp dãy tăng dần" },
+      ];
   // Shuffle and pick unique ones
   const shuffled = [...plans].sort(() => Math.random() - 0.5);
   return shuffled.slice(0, count);

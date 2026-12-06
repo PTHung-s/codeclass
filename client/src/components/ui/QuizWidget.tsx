@@ -77,7 +77,7 @@ function QuizMarkdown({ content, compact = false }: { content: string; compact?:
         remarkPlugins={[remarkGfm]}
         components={{
           code({ className, children, ...props }) {
-            const match = /language-(\w+)/.exec(className || "");
+            const match = /language-([\w+-]+)/.exec(className || "");
             const codeStr = String(children).replace(/\n$/, "");
             if (match) {
               return (
@@ -140,7 +140,7 @@ export default function QuizWidget({ lessonId, onPassed }: { lessonId: string; o
   const { user } = useAuthContext();
   const isStaff = user?.role === "teacher" || user?.role === "admin" || user?.role === "teaching_assistant";
 
-  const { data, isLoading, refetch } = useQuery<QuizDTO[]>({
+  const { data, isLoading, isError, error, refetch } = useQuery<QuizDTO[]>({
     queryKey: ["quizzes", lessonId],
     queryFn: () => api.get(`/lessons/${lessonId}/quizzes`).then((r) => r.data),
     enabled: !!lessonId,
@@ -148,6 +148,20 @@ export default function QuizWidget({ lessonId, onPassed }: { lessonId: string; o
   });
 
   if (isLoading) return null;
+  if (isError) {
+    const errMsg = (error as any)?.response?.data?.error || (error as any)?.message || "Không tải được bài kiểm tra. Vui lòng thử lại.";
+    return (
+      <section className="mt-5 rounded-2xl border border-red-500/25 bg-red-500/10 p-6 text-center">
+        <p className="text-sm font-medium text-red-700 dark:text-red-400">{errMsg}</p>
+        <button
+          onClick={() => refetch()}
+          className="mt-3 inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground shadow-sm transition hover:bg-muted"
+        >
+          <RotateCcw className="h-4 w-4" /> Thử lại
+        </button>
+      </section>
+    );
+  }
   const quiz = data?.[0];
   if (!quiz || quiz.questions.length === 0) return null;
 
@@ -287,7 +301,7 @@ function MiniNavGrid({ questions, currentIdx, answers, onSelect, locked }: { que
 }
 
 /* ── Circular score banner ── */
-function ScoreBanner({ score, total, percent, passed, onRetry, incorrectCount }: { score: number; total: number; percent: number; passed: boolean; onRetry: () => void; incorrectCount: number }) {
+function ScoreBanner({ score, total, percent, passed, onRetry, incorrectCount, starting }: { score: number; total: number; percent: number; passed: boolean; onRetry: () => void; incorrectCount: number; starting?: boolean }) {
   const radius = 54;
   const circumference = 2 * Math.PI * radius;
   const [animatedPercent, setAnimatedPercent] = useState(0);
@@ -343,9 +357,10 @@ function ScoreBanner({ score, total, percent, passed, onRetry, incorrectCount }:
           <div className="mt-4 flex flex-wrap justify-center gap-2 sm:justify-start">
             <button
               onClick={onRetry}
-              className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-5 py-2.5 text-sm font-semibold text-foreground shadow-sm transition hover:bg-muted"
+              disabled={starting}
+              className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-5 py-2.5 text-sm font-semibold text-foreground shadow-sm transition hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <RotateCcw className="h-4 w-4" /> Làm lại
+              <RotateCcw className="h-4 w-4" /> {starting ? "Đang tải..." : "Làm lại"}
             </button>
           </div>
         </div>
@@ -376,8 +391,8 @@ function ReviewItem({ detail, index, isExpanded, onToggle }: { detail: Detail; i
               <div className="flex items-start gap-2">
                 <X className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />
                 <div>
-                  <span className="text-xs font-semibold uppercase text-red-600">Bạn chọn: </span>
-                  <span className="text-foreground/90 dark:text-muted-foreground/50"><QuizMarkdownInline content={options[selectedIndex] ?? "—"} /></span>
+                  <span className="text-xs font-semibold uppercase text-red-600 dark:text-red-400">Bạn chọn: </span>
+                  <span className="text-foreground/90 dark:text-foreground/90"><QuizMarkdownInline content={options[selectedIndex] ?? "—"} /></span>
                 </div>
               </div>
             )}
@@ -387,7 +402,7 @@ function ReviewItem({ detail, index, isExpanded, onToggle }: { detail: Detail; i
               <div className="flex items-start gap-2">
                 <Lock className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
                 <div className="text-muted-foreground dark:text-muted-foreground">
-                  <span className="text-xs font-semibold uppercase text-amber-600">Chưa mở đáp án. </span>
+                  <span className="text-xs font-semibold uppercase text-amber-600 dark:text-amber-400">Chưa mở đáp án. </span>
                   Xem lại bài học rồi làm lại — đáp án và giải thích sẽ hiện đầy đủ khi bạn qua bài.
                 </div>
               </div>
@@ -396,8 +411,8 @@ function ReviewItem({ detail, index, isExpanded, onToggle }: { detail: Detail; i
                 <div className="flex items-start gap-2">
                   <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
                   <div>
-                    <span className="text-xs font-semibold uppercase text-emerald-600">Đáp án đúng: </span>
-                    <span className="text-foreground/90 dark:text-muted-foreground/50"><QuizMarkdownInline content={options[correctIndex] ?? "—"} /></span>
+                    <span className="text-xs font-semibold uppercase text-emerald-600 dark:text-emerald-400">Đáp án đúng: </span>
+                    <span className="text-foreground/90 dark:text-foreground/90"><QuizMarkdownInline content={options[correctIndex] ?? "—"} /></span>
                   </div>
                 </div>
                 {explanation && (
@@ -416,15 +431,16 @@ function ReviewItem({ detail, index, isExpanded, onToggle }: { detail: Detail; i
 }
 
 /* ── Main quiz runner ── */
-function QuizRunner({ quiz, isStaff, lessonId, onPassed, redraw }: { quiz: QuizDTO; isStaff: boolean; lessonId: string; onPassed?: () => void; redraw: () => void }) {
+function QuizRunner({ quiz, isStaff, lessonId, onPassed, redraw }: { quiz: QuizDTO; isStaff: boolean; lessonId: string; onPassed?: () => void; redraw: () => Promise<any> }) {
   const qc = useQueryClient();
   const toast = useToast();
-  const [phase, setPhase] = useState<"intro" | "taking" | "result">(quiz.summary?.passed ? "intro" : "intro");
+  const [phase, setPhase] = useState<"intro" | "taking" | "result">("intro");
   const [idx, setIdx] = useState(0);
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [result, setResult] = useState<Result | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [gameOver, setGameOver] = useState(false);
+  const [starting, setStarting] = useState(false);
   const [fullscreenBypassed, setFullscreenBypassed] = useState(false);
   const forceExitRef = useRef(false);
   const questionOpenedAtRef = useRef<Record<string, number>>({});
@@ -435,14 +451,20 @@ function QuizRunner({ quiz, isStaff, lessonId, onPassed, redraw }: { quiz: QuizD
     mutationFn: (payload: { answers: { questionId: string; selectedIndex: number; optionOrder?: number[]; responseTimeMs?: number; activeTimeMs?: number; changeCount?: number }[] }) =>
       api.post(`/quizzes/${quiz.id}/attempt`, payload).then((r) => r.data as Result),
     onSuccess: (res) => {
-      if (forceExitRef.current) { forceExitRef.current = false; return; }
+      qc.invalidateQueries({ queryKey: ["quizzes", lessonId] });
+      if (forceExitRef.current) {
+        forceExitRef.current = false;
+        return;
+      }
       setResult(res);
       setPhase("result");
-      qc.invalidateQueries({ queryKey: ["quizzes", lessonId] });
       if (res.passed && onPassed) onPassed();
       if ((res.tokensAwarded ?? 0) > 0) {
         toast.success({ title: `+${res.tokensAwarded ?? 0} tokens 🪙`, message: "Đỗ quiz" });
       }
+    },
+    onSettled: () => {
+      forceExitRef.current = false;
     },
   });
 
@@ -475,31 +497,44 @@ function QuizRunner({ quiz, isStaff, lessonId, onPassed, redraw }: { quiz: QuizD
     },
   });
 
-  function start() {
-    setAnswers({});
-    setIdx(0);
-    setResult(null);
-    setExpandedId(null);
-    setGameOver(false);
-    questionOpenedAtRef.current = {};
-    questionElapsedRef.current = {};
-    questionChangesRef.current = {};
-    // Hearts are mount-scoped, and a game-over does not unmount the runner —
-    // without this a student who just ran out would start the retake on zero
-    // and be locked out before answering anything.
-    antiCheat.resetHearts();
-    // Pull a fresh draw. The server rotates the subset out of the bank on every
-    // fetch, so re-running the identical question ids — whose answer key the
-    // previous attempt handed back — stops being the default path.
-    redraw();
-    setPhase("taking");
-    // Request fullscreen after state update
-    setTimeout(() => antiCheat.requestFullscreen(), 100);
+  async function start() {
+    if (starting) return;
+    setStarting(true);
+    try {
+      forceExitRef.current = false;
+      submitMutation.reset();
+      setAnswers({});
+      setIdx(0);
+      setResult(null);
+      setExpandedId(null);
+      setGameOver(false);
+      questionOpenedAtRef.current = {};
+      questionElapsedRef.current = {};
+      questionChangesRef.current = {};
+      // Hearts are mount-scoped, and a game-over does not unmount the runner —
+      // without this a student who just ran out would start the retake on zero
+      // and be locked out before answering anything.
+      antiCheat.resetHearts();
+      // Pull a fresh draw and await completion before entering "taking" phase
+      // so the student never selects indices against an old optionOrder.
+      const res = await redraw();
+      if (res?.isError) return;
+      setAnswers({});
+      setIdx(0);
+      setPhase("taking");
+      // Request fullscreen after state update
+      setTimeout(() => antiCheat.requestFullscreen(), 100);
+    } finally {
+      setStarting(false);
+    }
   }
 
   /* ── INTRO ── */
   if (phase === "intro") {
     const s = quiz.summary;
+    const submitErrMsg = submitMutation.isError
+      ? (submitMutation.error as any)?.response?.data?.error || (submitMutation.error as any)?.message || "Không thể nộp bài. Vui lòng thử lại."
+      : null;
     return (
       <section className="mt-5 rounded-2xl border border-primary/20 bg-primary/5 p-8 sm:p-10">
         <div className="mx-auto max-w-lg text-center">
@@ -526,11 +561,18 @@ function QuizRunner({ quiz, isStaff, lessonId, onPassed, redraw }: { quiz: QuizD
             </div>
           )}
 
+          {submitErrMsg && (
+            <div className="mt-4 rounded-xl border border-red-500/25 bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-400">
+              {submitErrMsg}
+            </div>
+          )}
+
           <button
             onClick={start}
-            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-md transition hover:bg-primary/90 hover:shadow-lg active:scale-95"
+            disabled={starting}
+            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground shadow-md transition hover:bg-primary/90 hover:shadow-lg active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {s && s.attempts > 0 ? "Làm lại bài" : "Bắt đầu làm bài"} <ChevronRight className="h-4 w-4" />
+            {starting ? "Đang chuẩn bị..." : s && s.attempts > 0 ? "Làm lại bài" : "Bắt đầu làm bài"} <ChevronRight className="h-4 w-4" />
           </button>
           {isStaff && <p className="mt-3 text-xs text-muted-foreground">(Giáo viên làm thử sẽ không lưu kết quả)</p>}
         </div>
@@ -550,6 +592,7 @@ function QuizRunner({ quiz, isStaff, lessonId, onPassed, redraw }: { quiz: QuizD
           passed={result.passed}
           onRetry={start}
           incorrectCount={incorrectCount}
+          starting={starting}
         />
         <div className="rounded-2xl border border-border bg-card p-5 shadow-sm dark:border-border dark:bg-card">
           <h4 className="mb-4 text-sm font-bold uppercase tracking-wide text-muted-foreground">Đáp án & giải thích</h4>
@@ -715,8 +758,14 @@ function QuizRunner({ quiz, isStaff, lessonId, onPassed, redraw }: { quiz: QuizD
               </button>
             )}
           </div>
+          {submitMutation.isError && (
+            <div className="mt-4 rounded-xl border border-red-500/25 bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-400">
+              {(submitMutation.error as any)?.response?.data?.error || (submitMutation.error as any)?.message || "Không thể nộp bài. Vui lòng thử lại."}
+            </div>
+          )}
+
           {!allAnswered && idx === total - 1 && (
-            <p className="mt-2 text-center text-xs text-amber-600">
+            <p className="mt-2 text-center text-xs text-amber-600 dark:text-amber-400">
               Hãy trả lời tất cả {total} câu trước khi nộp.
             </p>
           )}

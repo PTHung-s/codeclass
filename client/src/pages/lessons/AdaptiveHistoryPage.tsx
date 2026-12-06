@@ -81,14 +81,14 @@ export default function AdaptiveHistoryPage() {
  const [expandedId, setExpandedId] = useState<string | null>(null);
  const [expandedDetailIdx, setExpandedDetailIdx] = useState<number | null>(null);
 
- const { data: history = [], isLoading } = useQuery<HistoryItem[]>({
+ const { data: history = [], isLoading, isError, refetch } = useQuery<HistoryItem[]>({
  queryKey: ["adaptive-history", courseId],
  queryFn: () => api.get(`/adaptive/history/${courseId}`).then((r) => r.data || []),
  enabled: !!courseId,
  });
 
- const { data: detail } = useQuery<AttemptDetail>({
- queryKey: ["adaptive-attempt", expandedId],
+ const { data: detail, isError: isDetailError } = useQuery<AttemptDetail>({
+ queryKey: ["adaptive-attempt", courseId, expandedId],
  queryFn: () => api.get(`/adaptive/history/${courseId}/attempt/${expandedId}`).then((r) => r.data),
  enabled: !!expandedId && !!courseId,
  });
@@ -142,6 +142,15 @@ export default function AdaptiveHistoryPage() {
  <Skeleton key={i} className="h-24 w-full rounded-xl" />
  ))}
  </div>
+ ) : isError ? (
+ <div className="mt-8 rounded-2xl border border-red-500/25 bg-red-500/10 p-8 text-center">
+ <p className="text-sm font-medium text-red-700 dark:text-red-400">
+ Không tải được lịch sử bài test vượt chương. Vui lòng thử lại.
+ </p>
+ <Button variant="outline" size="sm" onClick={() => refetch()} className="mt-3">
+ <RotateCcw className="h-3.5 w-3.5" /> Thử lại
+ </Button>
+ </div>
  ) : history.length === 0 ? (
  <div className="mt-8 rounded-2xl border border-dashed bg-card p-10 text-center">
  <BarChart3 className="mx-auto h-10 w-10" />
@@ -157,7 +166,7 @@ export default function AdaptiveHistoryPage() {
  <Button
  variant="ghost"
  onClick={() => { setExpandedId(expandedId === item.id ? null : item.id); setExpandedDetailIdx(null); }}
- className={`w-full rounded-2xl border border-border p-5 text-left justify-start hover:shadow-sm ${
+ className={`h-auto whitespace-normal w-full rounded-2xl border border-border p-5 text-left justify-start hover:shadow-sm ${
  item.passed
  ?"bg-emerald-500/10 dark:bg-emerald-950/20"
  : item.partialPass
@@ -165,7 +174,7 @@ export default function AdaptiveHistoryPage() {
  :"bg-red-500/10 dark:bg-red-950/20"
  }`}
  >
- <div className="flex items-center gap-4">
+ <div className="flex w-full items-center gap-4">
  <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
  item.passed ?"bg-emerald-500/15 text-emerald-700 dark:text-emerald-400" : item.partialPass ?"bg-amber-500/15 text-amber-700 dark:text-amber-400" :"bg-rose-500/15 text-rose-700 dark:text-rose-400"
  }`}>
@@ -198,7 +207,12 @@ export default function AdaptiveHistoryPage() {
  </Button>
 
  {/* Expanded detail */}
- {expandedId === item.id && detail && (
+ {expandedId === item.id && isDetailError && (
+ <div className="mt-2 rounded-xl border border-red-500/25 bg-red-500/10 p-4 text-sm text-red-700 dark:text-red-400">
+ Không tải được chi tiết bài làm. Vui lòng thử lại.
+ </div>
+ )}
+ {expandedId === item.id && detail?.id === item.id && (
  <div className="mt-2 animate-slide-up rounded-xl border border-border bg-card p-5">
  <div className="grid grid-cols-3 gap-3 text-center text-sm">
  <div className="rounded-lg bg-muted/40 p-3">
@@ -250,11 +264,11 @@ export default function AdaptiveHistoryPage() {
  {a.isCorrect ? <CheckCircle2 className="h-4 w-4" /> : <XCircle className="h-4 w-4" />}
  </span>
  <span className="flex-1 min-w-0 text-sm font-medium dark:text-foreground">
- <span className="">Câu {i + 1}.</span>{""}
+ <span className="">Câu {i + 1}.</span>{" "}
  <MdInline content={a.question || `Câu ${i + 1}`} />
  </span>
  <div className="flex items-center gap-2 text-xs">
- <span>Độ khó {a.difficulty}/5</span>
+ <span>Độ khó {a.difficulty}/{a.difficulty > 5 ? 10 : 5}</span>
  <ChevronDown className={`h-4 w-4 shrink-0 transition-transform duration-200 ${expandedDetailIdx === i ?"rotate-180" :""}`} />
  </div>
  </button>
@@ -344,14 +358,14 @@ function QuizHistoryTab({ courseId }: { courseId: string }) {
  const navigate = useNavigate();
  const [expandedAttemptId, setExpandedAttemptId] = useState<string | null>(null);
 
- const { data: quizHistory = [], isLoading } = useQuery<LessonQuizHistory[]>({
+ const { data: quizHistory = [], isLoading, isError, refetch } = useQuery<LessonQuizHistory[]>({
  queryKey: ["quiz-history", courseId],
  queryFn: () => api.get(`/quizzes/history/${courseId}`).then((r) => r.data || []),
  enabled: !!courseId,
  });
 
- const { data: attemptDetail } = useQuery<any>({
- queryKey: ["quiz-attempt-detail", expandedAttemptId],
+ const { data: attemptDetail, isError: isAttemptDetailError } = useQuery<any>({
+ queryKey: ["quiz-attempt-detail", courseId, expandedAttemptId],
  queryFn: () => api.get(`/quizzes/attempt/${expandedAttemptId}`).then((r) => r.data),
  enabled: !!expandedAttemptId,
  });
@@ -362,6 +376,19 @@ function QuizHistoryTab({ courseId }: { courseId: string }) {
  {[1, 2, 3].map((i) => (
  <Skeleton key={i} className="h-20 w-full rounded-xl" />
  ))}
+ </div>
+ );
+ }
+
+ if (isError) {
+ return (
+ <div className="mt-8 rounded-2xl border border-red-500/25 bg-red-500/10 p-8 text-center">
+ <p className="text-sm font-medium text-red-700 dark:text-red-400">
+ Không tải được lịch sử quiz. Vui lòng thử lại.
+ </p>
+ <Button variant="outline" size="sm" onClick={() => refetch()} className="mt-3">
+ <RotateCcw className="h-3.5 w-3.5" /> Thử lại
+ </Button>
  </div>
  );
  }
@@ -410,7 +437,7 @@ function QuizHistoryTab({ courseId }: { courseId: string }) {
  variant="ghost"
  size="sm"
  onClick={() => setExpandedAttemptId(expandedAttemptId === a.id ? null : a.id)}
- className={`flex w-full gap-2 text-xs text-left justify-start ${
+ className={`h-auto whitespace-normal py-2 flex w-full gap-2 text-xs text-left justify-start ${
  a.passed ?"bg-emerald-500/10 dark:bg-emerald-950/20" : i === 0 ?"bg-amber-500/10 dark:bg-amber-950/20" :"bg-muted/40 "
  }`}
  >
@@ -427,7 +454,12 @@ function QuizHistoryTab({ courseId }: { courseId: string }) {
  </Button>
 
  {/* Expanded detail */}
- {expandedAttemptId === a.id && attemptDetail && attemptDetail.id === a.id && (
+ {expandedAttemptId === a.id && isAttemptDetailError && (
+ <div className="mt-1 rounded-xl border border-red-500/25 bg-red-500/10 p-3 text-xs text-red-700 dark:text-red-400">
+ Không tải được chi tiết lần làm này.
+ </div>
+ )}
+ {expandedAttemptId === a.id && attemptDetail?.id === a.id && (
  <div className="mt-1 animate-slide-up space-y-2 rounded-xl border border-border bg-card p-4">
  {/* Score summary */}
  <div className="mb-3 flex items-center gap-3 rounded-lg bg-muted/40 p-3">

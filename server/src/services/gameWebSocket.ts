@@ -173,6 +173,9 @@ export async function canAccessArena(user: JwtPayload, arenaId: string): Promise
   });
   if (!arena || arena.status === "hidden" || arena.kicks.length) return false;
   const staff = ["teacher", "admin", "teaching_assistant"].includes(user.role);
+  if (arena.mode === "practice") {
+    return staff || arena.createdById === user.userId || arena.players.length > 0;
+  }
   return staff || arena.createdById === user.userId || arena.players.length > 0 || arena.status !== "lobby" || arena.mode === "versus";
 }
 
@@ -950,23 +953,18 @@ async function handleMessage(user: JwtPayload, ws: WebSocket, raw: string) {
     case "code_duel_tab_back": {
       const matchId = msg.payload?.matchId;
       if (!matchId) return;
-      let player = await prisma.codeDuelPlayer.findUnique({
-        where: { matchId_userId: { matchId, userId: user.userId } },
-        select: { id: true, outTabCount: true },
+      const isStaff = ["teacher", "admin", "teaching_assistant"].includes(user.role);
+      if (isStaff) return;
+      const match = await prisma.codeDuelMatch.findUnique({
+        where: { id: matchId },
+        select: { status: true, paused: true },
       });
-      if (!player) {
-        const isStaff = ["teacher", "admin", "teaching_assistant"].includes(user.role);
-        if (isStaff) return;
-        try {
-          const { ensurePlayer } = await import("./codeDuelService");
-          await ensurePlayer(matchId, user.userId);
-          player = await prisma.codeDuelPlayer.findUnique({
-            where: { matchId_userId: { matchId, userId: user.userId } },
-            select: { id: true, outTabCount: true },
-          });
-          if (!player) return;
-        } catch { return; }
-      }
+      if (!match || match.status !== "in_progress" || match.paused) return;
+      const player = await prisma.codeDuelPlayer.findUnique({
+        where: { matchId_userId: { matchId, userId: user.userId } },
+        select: { id: true, outTabCount: true, kicked: true },
+      });
+      if (!player || player.kicked) return;
       const isOut = msg.type === "code_duel_tab_out";
       if (isOut) {
         const count = player.outTabCount + 1;
@@ -975,20 +973,18 @@ async function handleMessage(user: JwtPayload, ws: WebSocket, raw: string) {
       broadcastToCodeDuel(matchId, {
         type: "code_duel_tab",
         payload: {
+          matchId,
           userId: user.userId,
           out: isOut,
           outTabCount: player.outTabCount + (isOut ? 1 : 0),
         },
       });
-      // On return, lock the screen for 10s × 1.5^(prior out-tabs) (anti-cheat,
-      // no point loss). First offense = 10s; count is already incremented by the
-      // preceding tab_out, so subtract one from the exponent. The expiry is
-      // stored so a page reload (F5) re-applies the lock instead of clearing it.
+      // On return, lock the screen for 10s × 1.5^(prior out-tabs), capped at 5 min.
       if (!isOut) {
-        const lockSeconds = Math.round(10 * Math.pow(1.5, Math.max(0, player.outTabCount - 1)));
+        const lockSeconds = Math.min(300, Math.round(10 * Math.pow(1.5, Math.max(0, player.outTabCount - 1))));
         const lockUntil = Date.now() + lockSeconds * 1000;
         codeDuelTabLocks.set(`${matchId}:${user.userId}`, lockUntil);
-        sendToUser(user.userId, { type: "code_duel_tab_lock", payload: { seconds: lockSeconds, lockUntil } });
+        sendToUser(user.userId, { type: "code_duel_tab_lock", payload: { matchId, seconds: lockSeconds, lockUntil } });
       }
       break;
     }

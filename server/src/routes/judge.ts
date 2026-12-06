@@ -7,6 +7,7 @@ import { judgeCppCode } from "../utils/cppRunner";
 import { normalizeCheckerType } from "../utils/judgeChecker";
 import { notifyNotificationChanged } from "../services/notificationEvents";
 import { detectLanguage } from "../utils/codeLanguage";
+import { isStaff } from "../utils/routeHelpers";
 
 // Judging spawns compiler processes per request — cap the flood risk, but a
 // whole classroom shares one NAT IP, so keep the ceiling class-friendly.
@@ -26,7 +27,10 @@ router.post("/submissions/:id/judge", judgeLimiter, authenticate, async (req: Re
 
     const sub = await prisma.submission.findUnique({
       where: { id: submissionId },
-      include: { assignment: { include: { problem: true } } },
+      include: {
+        assignment: { include: { problem: true } },
+        review: { include: { reviewer: { select: { role: true } } } },
+      },
     });
 
     if (!sub) {
@@ -34,8 +38,14 @@ router.post("/submissions/:id/judge", judgeLimiter, authenticate, async (req: Re
       return;
     }
 
-    if (req.user!.role === "student" && sub.studentId !== req.user!.userId) {
+    const callerIsStaff = isStaff(req.user!.role);
+    if (!callerIsStaff && sub.studentId !== req.user!.userId) {
       res.status(403).json({ error: "Access denied" });
+      return;
+    }
+
+    if (!callerIsStaff && sub.review?.reviewer && isStaff(sub.review.reviewer.role)) {
+      res.status(403).json({ error: "Bài nộp đã được giáo viên chấm điểm, không thể tự chấm đè." });
       return;
     }
 
@@ -63,6 +73,17 @@ router.post("/submissions/:id/judge", judgeLimiter, authenticate, async (req: Re
       ? await judgeCppCode(code, testCases, undefined, judgeOpts)
       : await judgePythonCode(code, testCases, undefined, judgeOpts);
     const feedback = formatJudgeFeedback(result);
+
+    if (!callerIsStaff) {
+      const latestReview = await prisma.review.findUnique({
+        where: { submissionId: sub.id },
+        include: { reviewer: { select: { role: true } } },
+      });
+      if (latestReview?.reviewer && isStaff(latestReview.reviewer.role)) {
+        res.status(403).json({ error: "Bài nộp đã được giáo viên chấm điểm, không thể tự chấm đè." });
+        return;
+      }
+    }
 
     await prisma.review.upsert({
       where: { submissionId: sub.id },
@@ -99,7 +120,18 @@ router.post("/submissions/:id/judge", judgeLimiter, authenticate, async (req: Re
     });
     notifyNotificationChanged(sub.studentId);
 
-    res.json(result);
+    const sanitizedResult = {
+      ...result,
+      results: Array.isArray(result.results)
+        ? result.results.map((r: any) =>
+            r.hidden
+              ? { ...r, stdout: undefined, stderr: undefined, input: undefined, expected: undefined }
+              : r,
+          )
+        : [],
+    };
+
+    res.json(sanitizedResult);
   } catch (err) {
     console.error("Judge error:", err);
     res.status(500).json({ error: "Judge failed" });

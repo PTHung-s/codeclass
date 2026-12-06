@@ -52,14 +52,15 @@ export function ArenaPodium({ state, onExit }: { state: ArenaState; onExit: () =
         {top3.length > 0 && (
           <div className="flex items-end justify-center gap-2">
             {podiumOrder.map((p) => {
-              const rank = sorted.findIndex((x) => x.userId === p.userId) + 1;
+              const idx = sorted.findIndex((x) => x.userId === p.userId);
+              const rank = p.finalRank || idx + 1;
               return (
                 <div key={p.userId} className="flex w-24 flex-col items-center gap-1">
                   <Crown className={cn("h-5 w-5", rank === 1 ? "text-amber-400" : "opacity-0")} />
                   <div className="text-center">
                     <p className="truncate text-xs font-bold text-slate-100">{p.fullName}</p>
                     <p className="text-lg font-black tabular-nums text-blue-300">{p.totalScore}</p>
-                    {rewards[rank - 1] ? <p className="text-[10px] text-amber-400">+{rewards[rank - 1]} 🪙</p> : null}
+                    {p.totalScore > 0 && rewards[rank - 1] ? <p className="text-[10px] text-amber-400">+{rewards[rank - 1]} 🪙</p> : null}
                   </div>
                   <motion.div
                     initial={{ height: 0 }}
@@ -82,7 +83,7 @@ export function ArenaPodium({ state, onExit }: { state: ArenaState; onExit: () =
           <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-slate-400">Bảng xếp hạng tổng</p>
           {sorted.length === 0 && <p className="text-xs text-slate-500">Không có người chơi.</p>}
           {sorted.map((p, i) => {
-            const rank = i + 1;
+            const rank = p.finalRank || i + 1;
             return (
               <div key={p.userId} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs">
                 <span
@@ -94,7 +95,7 @@ export function ArenaPodium({ state, onExit }: { state: ArenaState; onExit: () =
                   {rank}
                 </span>
                 <span className="min-w-0 flex-1 truncate font-medium text-slate-200">{p.fullName}</span>
-                {rewards[rank - 1] ? (
+                {p.totalScore > 0 && rewards[rank - 1] ? (
                   <span className="rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
                     +{rewards[rank - 1]} 🪙
                   </span>

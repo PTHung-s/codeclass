@@ -137,11 +137,14 @@ export function computeJudgeScore(
   }
 
   const sortedIds = Array.from(groups.keys()).sort((a, b) => a - b);
-  const explicitSum = sortedIds.reduce(
+  const positiveIds = sortedIds.filter((id) => id > 0);
+  const explicitSum = positiveIds.reduce(
     (acc, id) => acc + (groups.get(id)!.explicitPoints ?? 0),
     0,
   );
-  const useExplicit = explicitSum > 0 && sortedIds.every((id) => (groups.get(id)!.explicitPoints ?? 0) > 0);
+  const useExplicit =
+    explicitSum > 0 &&
+    positiveIds.every((id) => (groups.get(id)!.explicitPoints ?? 0) > 0);
   const evenWeight = 10 / Math.max(1, sortedIds.length);
 
   let totalWeight = 0;
@@ -150,7 +153,7 @@ export function computeJudgeScore(
 
   for (const id of sortedIds) {
     const g = groups.get(id)!;
-    const pts = useExplicit ? g.explicitPoints! : evenWeight;
+    const pts = useExplicit ? (id === 0 ? 0 : g.explicitPoints!) : evenWeight;
     const passed = g.indices.filter((idx) => results[idx]?.passed).length;
     const total = g.indices.length;
     const allPassed = total > 0 && passed === total;

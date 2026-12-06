@@ -112,30 +112,46 @@ export function DebugQuestion({
     return () => clearTimeout(t);
   }, [code, highlighted, isPlayer, arenaId, q, sendMessage]);
 
-  // Auto-submit on the last tick. Keyed by question id so it fires exactly once
-  // per question even as the timer keeps ticking down past zero.
+  const latestDraftRef = useRef({ code, highlighted, effLocked, pending: submitMu.isPending });
+  latestDraftRef.current = { code, highlighted, effLocked, pending: submitMu.isPending };
+
+  // Auto-submit on the final tick (<= 1s), plus a fallback timer from 2s so a
+  // dropped/jittered 1s tick never cancels auto-submit.
   useEffect(() => {
     if (!isPlayer || !q || effLocked || submitMu.isPending) return;
-    if (state.remainingSeconds !== 1) return;
     if (autoFiredRef.current === q.id) return;
-    autoFiredRef.current = q.id;
-    void (async () => {
-      try {
-        const edited = code !== q.shownCode;
-        const res = await submitMu.mutateAsync({
-          highlightedLines: highlighted,
-          submittedCode: edited ? code : undefined,
-        });
-        if (res?.ok) {
-          setLocked(true);
-          setSubmitMsg("⏰ Hết giờ — hệ thống tự nộp bài của bạn.");
+
+    const triggerAutoSubmit = () => {
+      const { code: curCode, highlighted: curHighlighted, effLocked: curLocked, pending } = latestDraftRef.current;
+      if (curLocked || pending || autoFiredRef.current === q.id) return;
+      autoFiredRef.current = q.id;
+      void (async () => {
+        try {
+          const edited = curCode !== q.shownCode;
+          const res = await submitMu.mutateAsync({
+            highlightedLines: curHighlighted,
+            submittedCode: edited ? curCode : undefined,
+          });
+          if (res?.ok) {
+            setLocked(true);
+            setSubmitMsg("⏰ Hết giờ — hệ thống tự nộp bài của bạn.");
+          }
+        } catch {
+          /* best-effort auto-submit */
         }
-      } catch {
-        /* best-effort auto-submit */
-      }
-    })();
+      })();
+    };
+
+    if (state.remainingSeconds <= 1) {
+      triggerAutoSubmit();
+      return;
+    }
+    if (state.remainingSeconds === 2) {
+      const timer = window.setTimeout(triggerAutoSubmit, 1100);
+      return () => window.clearTimeout(timer);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.remainingSeconds, q?.id]);
+  }, [state.remainingSeconds, q?.id, isPlayer, effLocked]);
 
   if (!q) return <div className="flex flex-1 items-center justify-center text-sm text-slate-400">Đang tải câu hỏi...</div>;
 

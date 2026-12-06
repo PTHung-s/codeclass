@@ -34,20 +34,25 @@ export function useArenaMatch(arenaId: string | null, viewerId: string | undefin
     staleTime: 2000,
     refetchInterval: (query) => {
       const s = query.state.data;
-      if (!connected && s && s.match.status === "in_progress") return 5000;
+      if (!connected && s && s.match.status !== "finished") return 5000;
       return false;
     },
   });
 
   const state = useMemo<ArenaState | null>(() => {
     if (!wsState || !restState) return wsState || restState || null;
+    const sameQuestion =
+      restState.match.currentQuestionIndex === wsState.match.currentQuestionIndex;
+    const canFallbackQuestion =
+      wsState.match.phase === "question" &&
+      restState.question != null &&
+      restState.question.orderIndex === wsState.match.currentQuestionIndex;
     return {
       ...restState,
       ...wsState,
       match: { ...restState.match, ...wsState.match },
-      ...(wsState.question !== null || restState.question === undefined
-        ? { question: wsState.question }
-        : { question: restState.question }),
+      myAnswer: wsState.myAnswer ?? (sameQuestion ? restState.myAnswer : undefined),
+      question: wsState.question ?? (canFallbackQuestion ? restState.question : null),
     };
   }, [wsState, restState]);
 

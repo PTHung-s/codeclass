@@ -12,6 +12,27 @@ router.use(authenticate);
 router.use(requireRole("teacher", "admin", "teaching_assistant"));
 
 const VALID_SKILLS = new Set(SKILL_SEEDS.map((s) => s.skillId));
+let pipelineRunning = false;
+
+function clampLimit(raw: unknown, max: number, def: number): number {
+  return Math.max(1, Math.min(max, Math.floor(Number(raw)) || def));
+}
+
+function safeJsonParse<T>(raw: string | null | undefined, fallback: T): T {
+  if (!raw) return fallback;
+  try {
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(fallback)) {
+      return (Array.isArray(parsed) ? parsed : fallback) as T;
+    }
+    if (fallback !== null && typeof fallback === "object") {
+      return (parsed !== null && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : fallback) as T;
+    }
+    return parsed as T;
+  } catch {
+    return fallback;
+  }
+}
 
 /** Stable fingerprint for dedupe: hash of normalized stem + options. */
 function fingerprint(stem: string, options: string[]): string {
@@ -46,7 +67,7 @@ router.get("/items", async (req: Request, res: Response) => {
     const qcParam = typeof req.query.qc === "string" ? req.query.qc : "";
     const qc = ["pass", "flag", "reject"].includes(qcParam) ? qcParam : undefined;
     const hasIssues = req.query.hasIssues === "1" ? true : undefined;
-    const limit = Math.min(100, Number(req.query.limit) || 30);
+    const limit = clampLimit(req.query.limit, 100, 30);
 
     const items = await prisma.quizBankItem.findMany({
       where: {
@@ -61,14 +82,14 @@ router.get("/items", async (req: Request, res: Response) => {
     });
     res.json(items.map((it) => ({
       ...it,
-      options: JSON.parse(it.options || "[]"),
-      testsSkillWeights: JSON.parse(it.testsSkillWeights || "{}"),
-      secondarySkillIds: JSON.parse(it.secondarySkillIds || "[]"),
-      requiresSkills: JSON.parse(it.requiresSkills || "[]"),
-      suitableFor: JSON.parse(it.suitableFor || "[]"),
-      qcIssues: JSON.parse(it.qcIssues || "[]"),
-      qualityScores: JSON.parse(it.qualityScores || "{}"),
-      misconceptions: JSON.parse(it.misconceptions || "{}"),
+      options: safeJsonParse<string[]>(it.options, []),
+      testsSkillWeights: safeJsonParse<Record<string, number>>(it.testsSkillWeights, {}),
+      secondarySkillIds: safeJsonParse<string[]>(it.secondarySkillIds, []),
+      requiresSkills: safeJsonParse<string[]>(it.requiresSkills, []),
+      suitableFor: safeJsonParse<string[]>(it.suitableFor, []),
+      qcIssues: safeJsonParse<string[]>(it.qcIssues, []),
+      qualityScores: safeJsonParse<Record<string, number>>(it.qualityScores, {}),
+      misconceptions: safeJsonParse<Record<string, string>>(it.misconceptions, {}),
     })));
   } catch (err) {
     console.error("quiz-bank list error:", err);
@@ -125,17 +146,25 @@ router.post("/import", async (req: Request, res: Response) => {
 // body: { limit?, sourceFilePrefix? }  — prefix lọc theo khóa (vd "C++", "Python", "Tư Duy Thuật Toán")
 router.post("/run-pipeline", async (req: Request, res: Response) => {
   try {
-    const limit = Math.min(5000, Number(req.body?.limit) || 50);
+    if (pipelineRunning) {
+      res.status(409).json({ error: "Pipeline phân loại đang chạy, vui lòng đợi hoàn tất." });
+      return;
+    }
+    const limit = clampLimit(req.body?.limit, 5000, 50);
     const sourceFilePrefix = typeof req.body?.sourceFilePrefix === "string" && req.body.sourceFilePrefix.trim()
       ? req.body.sourceFilePrefix.trim()
       : undefined;
+    pipelineRunning = true;
     res.json({
       ok: true,
       message: `Đang chạy pipeline phân loại (tối đa ${limit} câu${sourceFilePrefix ? `, lọc "${sourceFilePrefix}"` : ""}). Làm mới sau 1-2 phút.`,
     });
-    runPipeline(limit, sourceFilePrefix ? { sourceFilePrefix } : undefined)
-      .catch((err) => console.error("[QuizBank] pipeline error:", err));
+    Promise.resolve()
+      .then(() => runPipeline(limit, sourceFilePrefix ? { sourceFilePrefix } : undefined))
+      .catch((err) => console.error("[QuizBank] pipeline error:", err))
+      .finally(() => { pipelineRunning = false; });
   } catch (err: any) {
+    pipelineRunning = false;
     res.status(500).json({ error: err?.message || "Không chạy được pipeline." });
   }
 });
@@ -167,11 +196,20 @@ router.post("/bulk-reject", async (req: Request, res: Response) => {
 router.post("/items/:id/approve", async (req: Request, res: Response) => {
   try {
     const id = param(req, "id");
-    const overrideSkill = typeof req.body?.testsSkill === "string" ? req.body.testsSkill.trim() : null;
+    const rawSkill = req.body?.testsSkill;
+    if (rawSkill !== undefined && rawSkill !== null && typeof rawSkill !== "string") {
+      res.status(400).json({ error: "testsSkill không hợp lệ." });
+      return;
+    }
+    const overrideSkill = typeof rawSkill === "string" ? rawSkill.trim() : "";
+    if (overrideSkill && !VALID_SKILLS.has(overrideSkill)) {
+      res.status(400).json({ error: `testsSkill không hợp lệ: "${overrideSkill}".` });
+      return;
+    }
     const item = await prisma.quizBankItem.findUnique({ where: { id } });
     if (!item) { res.status(404).json({ error: "Không tìm thấy câu hỏi." }); return; }
 
-    const finalSkill = overrideSkill && VALID_SKILLS.has(overrideSkill) ? overrideSkill : item.testsSkill;
+    const finalSkill = overrideSkill || item.testsSkill;
     if (!finalSkill || !VALID_SKILLS.has(finalSkill)) {
       res.status(400).json({ error: "Cần testsSkill hợp lệ để duyệt." });
       return;
@@ -181,6 +219,7 @@ router.post("/items/:id/approve", async (req: Request, res: Response) => {
       where: { id },
       data: {
         status: "approved",
+        needsReview: false,
         testsSkill: finalSkill,
         reviewedBy: req.user!.userId,
         reviewedAt: new Date(),
@@ -197,9 +236,14 @@ router.post("/items/:id/approve", async (req: Request, res: Response) => {
 router.post("/items/:id/reject", async (req: Request, res: Response) => {
   try {
     const id = param(req, "id");
+    const existing = await prisma.quizBankItem.findUnique({ where: { id }, select: { id: true } });
+    if (!existing) {
+      res.status(404).json({ error: "Không tìm thấy câu hỏi." });
+      return;
+    }
     await prisma.quizBankItem.update({
       where: { id },
-      data: { status: "rejected", reviewedBy: req.user!.userId, reviewedAt: new Date() },
+      data: { status: "rejected", needsReview: false, reviewedBy: req.user!.userId, reviewedAt: new Date() },
     });
     res.json({ ok: true });
   } catch (err) {
@@ -208,16 +252,23 @@ router.post("/items/:id/reject", async (req: Request, res: Response) => {
   }
 });
 
-// ── POST /quiz-bank/bulk-approve — approve all ai_pending with a valid testsSkill ──
+// ── POST /quiz-bank/bulk-approve — approve all QC-passed ai_pending with a valid testsSkill ──
 router.post("/bulk-approve", async (req: Request, res: Response) => {
   try {
-    const validIds = SKILL_SEEDS.map((s) => `'${s.skillId.replace(/'/g, "''")}'`).join(", ");
-    const count = await prisma.$executeRawUnsafe(
-      `UPDATE quiz_bank_items
-       SET status = 'approved', reviewed_at = datetime('now')
-       WHERE status = 'ai_pending' AND tests_skill IS NOT NULL AND tests_skill IN (${validIds})`,
-    );
-    res.json({ ok: true, approved: count });
+    const result = await prisma.quizBankItem.updateMany({
+      where: {
+        status: "ai_pending",
+        qcStatus: "pass",
+        needsReview: false,
+        testsSkill: { in: Array.from(VALID_SKILLS) },
+      },
+      data: {
+        status: "approved",
+        reviewedBy: req.user!.userId,
+        reviewedAt: new Date(),
+      },
+    });
+    res.json({ ok: true, approved: result.count });
   } catch (err) {
     console.error("quiz-bank bulk-approve error:", err);
     res.status(500).json({ error: "Không duyệt hàng loạt được." });

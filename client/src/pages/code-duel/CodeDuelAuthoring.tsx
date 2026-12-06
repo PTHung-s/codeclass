@@ -257,7 +257,7 @@ export default function CodeDuelAuthoring() {
  <button
  onClick={start}
  disabled={readyCount < 1}
- className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary disabled:opacity-50"
+ className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary/90 disabled:opacity-50"
  >
  <Play className="h-4 w-4" /> {match?.match?.status ==="lobby" ?"Vào phòng chờ" :"Mở phòng chờ"}
  </button>
@@ -420,7 +420,7 @@ export default function CodeDuelAuthoring() {
  <button
  onClick={requestDraft}
  disabled={busy}
- className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-white disabled:opacity-50"
+ className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-white hover:bg-primary/90 disabled:opacity-50"
  >
  {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
  Tạo
@@ -438,13 +438,13 @@ export default function CodeDuelAuthoring() {
  <div className="flex gap-1.5">
  <button
  onClick={() => setDraftTab("preview")}
- className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold ${draftTab ==="preview" ?"text-white" :"border border-border text-muted-foreground hover:bg-muted"}`}
+ className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold ${draftTab ==="preview" ?"bg-primary text-white" :"border border-border text-muted-foreground hover:bg-muted"}`}
  >
  <Eye className="h-3.5 w-3.5" /> Xem trước
  </button>
  <button
  onClick={() => setDraftTab("edit")}
- className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold ${draftTab ==="edit" ?"text-white" :"border border-border text-muted-foreground hover:bg-muted"}`}
+ className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold ${draftTab ==="edit" ?"bg-primary text-white" :"border border-border text-muted-foreground hover:bg-muted"}`}
  >
  <FileText className="h-3.5 w-3.5" /> Sửa tay
  </button>
@@ -517,7 +517,7 @@ export default function CodeDuelAuthoring() {
  <button
  onClick={requestRevision}
  disabled={busy || !revisePrompt.trim()}
- className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+ className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-primary px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-primary/90 disabled:opacity-50"
  >
  {revising ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Wand2 className="h-3.5 w-3.5" />}
  Sửa
@@ -547,7 +547,7 @@ export default function CodeDuelAuthoring() {
  <button
  onClick={finalize}
  disabled={finalizing || busy}
- className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-white hover:bg-primary disabled:opacity-50"
+ className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-white hover:bg-primary/90 disabled:opacity-50"
  >
  {finalizing ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
  Chốt + chạy sinh test

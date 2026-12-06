@@ -9,7 +9,7 @@ export const rankPill = (rank: number) =>
   rank === 1
     ? "bg-amber-400 text-amber-950"
     : rank === 2
-      ? "bg-slate-300 text-slate-800"
+      ? "bg-slate-300 text-[#0f172a]"
       : rank === 3
         ? "bg-orange-500 text-orange-50"
         : "bg-slate-700 text-slate-300";
@@ -110,7 +110,7 @@ export function ArenaScoreboard({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex shrink-0 items-center gap-2 overflow-hidden border-b border-slate-800 bg-[#0E1728] px-3 py-1.5 text-left lg:hidden"
+        className="order-first flex shrink-0 items-center gap-2 overflow-hidden border-b border-slate-800 bg-[#0E1728] px-3 py-1.5 text-left lg:order-none lg:hidden"
       >
         <Trophy className="size-3.5 shrink-0 text-amber-400" />
         <div className="flex min-w-0 flex-1 items-center gap-3 overflow-x-auto">

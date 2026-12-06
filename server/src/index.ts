@@ -117,6 +117,8 @@ const trackingLimiter = rateLimit({
 });
 app.use("/api/run", codeRunLimiter);
 app.use("/api/adaptive", codeRunLimiter);
+app.use("/api/arenas/:id/questions/:questionId/run", codeRunLimiter);
+app.use("/api/exams/:id/attempt/run-sample", codeRunLimiter);
 app.use("/api/tracking", trackingLimiter);
 
 // Count every API request for the admin monitor's requests/sec metric.

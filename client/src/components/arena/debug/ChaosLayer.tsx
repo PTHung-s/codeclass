@@ -23,11 +23,11 @@ export interface ChaosView {
  */
 export function readChaos(state: ArenaState, userId: string, now: number): ChaosView {
   const all = state.chaosEffects || [];
-  const active = all.filter((e) => new Date(e.endsAt).getTime() > now);
+  const qi = state.match.currentQuestionIndex;
+  const active = all.filter((e) => e.questionIndex === qi && new Date(e.endsAt).getTime() > now);
   const hasGenerator = active.some((e) => e.power === "generator" && e.targetUserIds.includes(userId));
   const blackout = active.find((e) => e.power === "blackout" && e.targetUserIds.includes(userId));
   const caster = active.find((e) => e.power === "blackout" && e.sourceUserId === userId);
-  const qi = state.match.currentQuestionIndex;
   return {
     hasGenerator,
     blackedOut: !!blackout && !hasGenerator,
@@ -96,7 +96,15 @@ function useStillActive(endsAt: string | null) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (!endsAt) return;
-    const timer = window.setInterval(() => setNow(Date.now()), 200);
+    const targetMs = new Date(endsAt).getTime();
+    const current = Date.now();
+    setNow(current);
+    if (!Number.isFinite(targetMs) || current >= targetMs) return;
+    const timer = window.setInterval(() => {
+      const t = Date.now();
+      setNow(t);
+      if (t >= targetMs) window.clearInterval(timer);
+    }, 200);
     return () => window.clearInterval(timer);
   }, [endsAt]);
   return !!endsAt && new Date(endsAt).getTime() > now;
@@ -263,8 +271,10 @@ export function BlackoutCasterFrame({ endsAt }: { endsAt: string | null }) {
 }
 
 export function StaffChaosStatus({ state, effects }: { state: ArenaState; effects: ArenaState["chaosEffects"] }) {
-  const blackouts = effects.filter((e) => e.power === "blackout");
-  const generators = effects.filter((e) => e.power === "generator");
+  const qi = state.match.currentQuestionIndex;
+  const currentEffects = effects.filter((e) => e.questionIndex === qi);
+  const blackouts = currentEffects.filter((e) => e.power === "blackout");
+  const generators = currentEffects.filter((e) => e.power === "generator");
   const affected = new Set(blackouts.flatMap((e) => e.targetUserIds));
   generators.forEach((e) => e.targetUserIds.forEach((uid) => affected.delete(uid)));
   const nameOf = (uid: string) => state.players.find((p) => p.userId === uid)?.fullName || "Người chơi";

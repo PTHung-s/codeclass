@@ -1,9 +1,9 @@
 import { useEffect, useState } from"react";
 import { useParams, Link } from"react-router-dom";
-import { ArrowLeft, Users, ShieldCheck } from"lucide-react";
+import { ArrowLeft, EyeOff, ShieldCheck } from"lucide-react";
 import api from"../../lib/api";
 import { useAuthContext } from"../../contexts/AuthContext";
-import { socketIsOpen, socketSubscribe } from"../../lib/socket";
+import { socketIsOpen, socketSend, socketSubscribe } from"../../lib/socket";
 
 interface RoundStat {
  orderIndex: number;
@@ -37,7 +37,11 @@ interface Board {
  rows: BoardRow[];
 }
 
-const medalColor = ["/60","/60","/60"];
+const medalColor = [
+  "border-amber-400/80 bg-amber-500/15 text-amber-600 dark:text-amber-300",
+  "border-slate-400/80 bg-slate-400/15 text-slate-600 dark:text-slate-300",
+  "border-orange-400/80 bg-orange-500/15 text-orange-600 dark:text-orange-300",
+];
 
 function fmtClock(s: number) {
  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
@@ -53,6 +57,7 @@ export default function CodeDuelLeaderboard() {
  const [prevRank, setPrevRank] = useState<Record<string, number>>({});
 
  const load = () => {
+ if (!id) return;
  api.get<Board>(`/code-duel/${id}/board`).then((res) => {
  setBoard(res.data);
  setError(null);
@@ -60,19 +65,56 @@ export default function CodeDuelLeaderboard() {
  };
 
  useEffect(() => {
+ setBoard(null);
+ setError(null);
+ setPrevRank({});
+ if (!id) return;
+
+ const sendJoin = () => socketSend("code_duel_join", { matchId: id });
  load();
+ sendJoin();
+
  // A server state change is an immediate refresh signal. Keep a slow REST
  // fallback only if the shared socket is unavailable.
  const unsub = socketSubscribe((message) => {
- if (["code_duel_state","code_duel_phase","__socket_open"].includes(message.type)) load();
+ if (message.type === "__socket_open") {
+ sendJoin();
+ load();
+ return;
+ }
+ if (typeof message.type === "string" && message.type.startsWith("code_duel_")) {
+ const eventMatchId = message.payload?.matchId ?? message.payload?.match?.id;
+ if (eventMatchId && eventMatchId !== id) return;
+ }
+ if (message.type === "code_duel_timer") {
+ setBoard((prev) =>
+ prev
+ ? {
+ ...prev,
+ remainingSeconds: Number(message.payload?.remainingSeconds ?? prev.remainingSeconds),
+ match: {
+ ...prev.match,
+ status: message.payload?.status ?? prev.match.status,
+ paused: Boolean(message.payload?.paused),
+ },
+ }
+ : prev,
+ );
+ return;
+ }
+ if (["code_duel_state","code_duel_phase"].includes(message.type)) load();
  });
  const t = setInterval(() => { if (!socketIsOpen()) load(); }, 15_000);
- return () => { unsub(); clearInterval(t); };
+ return () => {
+ unsub();
+ clearInterval(t);
+ socketSend("code_duel_leave", { matchId: id });
+ };
  }, [id]);
 
  // Track rank movements for the ▲▼ delta arrows.
  useEffect(() => {
- if (!board?.rows) return;
+ if (!board?.rows?.length) return;
  const map: Record<string, number> = {};
  board.rows.forEach((r, i) => (map[r.userId] = i + 1));
  if (Object.keys(prevRank).length === 0) setPrevRank(map);
@@ -86,11 +128,15 @@ export default function CodeDuelLeaderboard() {
  return"same";
  };
 
+ if (error && !board) return <div className="py-16 text-center text-muted-foreground">{error}</div>;
  if (!board) return <div className="py-16 text-center text-muted-foreground">Đang tải bảng xếp hạng…</div>;
- if (error) return <div className="py-16 text-center text-muted-foreground">{error}</div>;
 
  const roundCount = Math.max(board.match.roundsCount, board.match.currentRoundIndex + 1);
- const progressPct = roundCount > 0 ? Math.round(((board.match.currentRoundIndex + 1) / roundCount) * 100) : 0;
+ const colCount = board.rows[0]?.rounds.length ?? board.match.roundsCount;
+ const gridCols = colCount > 0
+ ? `3rem minmax(0,1fr) 5rem repeat(${colCount}, minmax(4.5rem,1fr))`
+ : "3rem minmax(0,1fr) 5rem";
+ const progressPct = roundCount > 0 ? Math.min(100, Math.max(0, Math.round(((board.match.currentRoundIndex + 1) / roundCount) * 100))) : 0;
  const lowTime = board.match.status ==="in_progress" && board.remainingSeconds <= 60 && !board.match.paused;
 
  return (
@@ -115,7 +161,7 @@ export default function CodeDuelLeaderboard() {
  </div>
  <div className="flex flex-col items-end">
  {board.match.status ==="in_progress" && (
- <span className={`font-mono text-2xl font-bold tracking-wider ${lowTime ?" animate-pulse" :"text-foreground"}`}>
+ <span className={`font-mono text-2xl font-bold tracking-wider ${lowTime ?"text-red-600 dark:text-red-400 animate-pulse" :"text-foreground"}`}>
  {fmtClock(board.remainingSeconds)} CÒN LẠI
  </span>
  )}
@@ -131,9 +177,18 @@ export default function CodeDuelLeaderboard() {
  </header>
 
  {/* Table */}
+ {board.hidden ? (
+ <div className="rounded-xl border border-dashed border-border bg-card p-12 text-center">
+ <EyeOff className="mx-auto h-8 w-8 text-muted-foreground" />
+ <p className="mt-3 text-base font-semibold text-foreground">Bảng xếp hạng đang được giáo viên tạm ẩn</p>
+ <p className="mt-1 text-sm text-muted-foreground">
+ Bảng điểm sẽ tự động cập nhật ngay khi giáo viên bật hiển thị hoặc khi trận đấu kết thúc.
+ </p>
+ </div>
+ ) : (
  <div className="overflow-x-auto rounded-xl border border-border bg-card">
- <div className="grid min-w-[640px] grid-cols-[3rem_minmax(0,1fr)_5rem_repeat(1,minmax(4.5rem,1fr))] items-center gap-2 border-b border-border px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
- style={{ gridTemplateColumns: `3rem minmax(0,1fr) 5rem repeat(${roundCount}, minmax(4.5rem,1fr))` }}>
+ <div className="grid min-w-[640px] items-center gap-2 border-b border-border px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground"
+ style={{ gridTemplateColumns: gridCols }}>
  <span className="text-center">Hạng</span>
  <span>Coder</span>
  <span className="text-right">Điểm</span>
@@ -146,16 +201,16 @@ export default function CodeDuelLeaderboard() {
  {board.rows.map((row, i) => {
  const rank = i + 1;
  const isMe = user?.id === row.userId;
- const medal = i < 3 ? medalColor[i] :"border-white/10";
+ const medal = i < 3 ? medalColor[i] :"border-border bg-muted text-foreground";
  const delta = rankDelta(row.userId, rank);
  return (
  <div key={row.userId} className={`relative grid items-center border-b border-border/50 px-3 py-2.5 text-sm transition-colors ${isMe ?"scan-row bg-primary-con" :"hover:bg-muted/40"}`}
- style={{ gridTemplateColumns: `3rem minmax(0,1fr) 5rem repeat(${roundCount}, minmax(4.5rem,1fr))` }}>
+ style={{ gridTemplateColumns: gridCols }}>
  <span className="flex items-center justify-center text-center">
  <span className={`font-mono text-lg font-bold ${i < 3 ?"text-foreground" :"text-muted-foreground"}`}>{rank}</span>
  </span>
  <span className="flex items-center gap-2 min-w-0">
- <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full border bg-muted text-xs font-bold ${medal}`}>
+ <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full border text-xs font-bold ${medal}`}>
  {row.avatarUrl ? <img src={row.avatarUrl} className="h-full w-full rounded-full object-cover" alt="" /> : row.fullName.charAt(0).toUpperCase()}
  </span>
  <span className="truncate font-semibold text-foreground">
@@ -185,6 +240,7 @@ export default function CodeDuelLeaderboard() {
  })}
  </div>
  </div>
+ )}
  </div>
  );
 }

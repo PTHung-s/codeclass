@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { stopRobotRuns } from "./robotBlocks";
 
 export const UNKNOWN = -2;
 export const STEP_MS = 500;
@@ -55,9 +56,18 @@ export interface RobotExecution {
 
 const rooms = new Map<string, RobotRoom>();
 
+function expireRoom(room: RobotRoom) {
+  room.status = "finished";
+  for (const userId of room.players.keys()) {
+    stopRobotRuns(room, userId);
+  }
+  rooms.delete(room.id);
+}
+
 function pruneRooms() {
-  for (const [id, room] of rooms) {
-    if (Date.now() - room.createdAt >= ROOM_TTL) rooms.delete(id);
+  const now = Date.now();
+  for (const [, room] of rooms) {
+    if (now - room.createdAt >= ROOM_TTL) expireRoom(room);
   }
 }
 
@@ -69,7 +79,7 @@ export function listRobotRooms() {
 export function getRobotRoom(id: string) {
   const room = rooms.get(id);
   if (room && Date.now() - room.createdAt >= ROOM_TTL) {
-    rooms.delete(id);
+    expireRoom(room);
     return undefined;
   }
   return room;

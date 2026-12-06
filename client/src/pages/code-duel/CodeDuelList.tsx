@@ -88,7 +88,7 @@ export default function CodeDuelList() {
  </Link>
  <Link
  to="/code-duel/new"
- className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary"
+ className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary/90"
  >
  <Plus className="h-4 w-4" /> Tạo trận đấu
  </Link>
@@ -166,7 +166,7 @@ export default function CodeDuelList() {
  <button
  onClick={() => act(m.id,"end", { ok:"Đã kết thúc trận đấu", fail:"Không kết thúc được" })}
  disabled={busy === m.id}
- className="inline-flex items-center gap-1 rounded-md border border-error/60 px-2 py-1 text-xs font-semibold hover:bg-red-500/10 disabled:opacity-50"
+ className="inline-flex items-center gap-1 rounded-md border border-destructive/60 px-2 py-1 text-xs font-semibold text-destructive hover:bg-red-500/10 disabled:opacity-50"
  >
  {busy === m.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <XCircle className="h-3.5 w-3.5" />}
  Kết thúc

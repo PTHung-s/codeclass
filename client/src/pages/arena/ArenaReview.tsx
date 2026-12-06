@@ -63,7 +63,7 @@ export default function ArenaReview() {
  const ranked = [...data.players].sort((a, b) => (a.finalRank || 99) - (b.finalRank || 99));
 
  return (
- <div className="dark -m-4 min-h-[calc(100dvh-4rem)] bg-[#0B1220] p-4 text-foreground [color-scheme:dark] md:-m-6 md:p-6">
+ <div className="dark -m-4 min-h-[calc(100dvh-4rem)] bg-[#0B1220] p-4 text-foreground [color-scheme:dark] md:-m-6 md:p-6 lg:-m-8 lg:p-8">
  <div className="mx-auto max-w-5xl space-y-4">
  <Button
  variant="ghost"

@@ -6,7 +6,7 @@ import remarkGfm from "remark-gfm";
 import { SyntaxHighlighter, oneDark } from "../../components/ui/CodeHighlighter";
 import api from "../../lib/api";
 import { useAntiCheat } from "../../hooks/useAntiCheat";
-import { Hearts, FullscreenModal, ViolationToast, GameOverModal } from "../../components/ui/AntiCheat";
+import { Hearts, FullscreenModal, ViolationToast, GameOverModal, AwayCountdownToast } from "../../components/ui/AntiCheat";
 import { Button } from "../../components/ui/button";
 import {
   ArrowLeft, ArrowRight, Zap, Target, TrendingUp, CheckCircle2,
@@ -88,7 +88,7 @@ function MdBlock({ content }: { content: string }) {
         remarkPlugins={[remarkGfm]}
         components={{
           code({ className, children, ...props }) {
-            const match = /language-(\w+)/.exec(className || "");
+            const match = /language-([\w+-]+)/.exec(className || "");
             const codeStr = String(children).replace(/\n$/, "");
             if (match) {
               return (
@@ -167,7 +167,7 @@ function AbilityMeter({ ability, prevAbility, maxAbility = 10 }: { ability: numb
             style={{ width: `${pct}%` }}
           />
         </div>
-        <div className="mt-0.5 flex justify-between text-[9px] text-muted-foreground/40 dark:text-muted-foreground">
+        <div className="mt-0.5 flex justify-between text-[9px] text-muted-foreground dark:text-muted-foreground">
           <span>0</span><span>{mid}</span><span>{maxAbility}</span>
         </div>
       </div>
@@ -200,6 +200,7 @@ export default function AdaptiveTestPage() {
   const [phase, setPhase] = useState<"intro" | "taking" | "feedback" | "result">("intro");
   const [sessionId, setSessionId] = useState("");
   const [passThreshold, setPassThreshold] = useState(6.0);
+  const [partialThreshold, setPartialThreshold] = useState(5.0);
   const [maxAbility, setMaxAbility] = useState(10.0);
   const [question, setQuestion] = useState<SafeQ | null>(null);
   const [qIndex, setQIndex] = useState(1);
@@ -233,13 +234,6 @@ export default function AdaptiveTestPage() {
     return () => { if (countdownRef.current) clearInterval(countdownRef.current); };
   }, [phase, gameOver]);
 
-  // Auto-submit when time runs out — skip if game over
-  useEffect(() => {
-    if (timeLeft === 0 && (phase === "taking" || phase === "feedback") && !nextMutation.isPending && question && !gameOver) {
-      nextMutation.mutate({ selectedIndex: selectedIndex ?? -1 });
-    }
-  }, [timeLeft, gameOver]);
-
   // Resume interrupted test on mount
   const [resuming, setResuming] = useState(false);
   useEffect(() => {
@@ -255,9 +249,13 @@ export default function AdaptiveTestPage() {
     api.get(`/adaptive/${parsed.sessionId}/state`)
       .then((r) => {
         const data = r.data;
+        if (data.passThreshold !== undefined) setPassThreshold(data.passThreshold);
+        if (data.partialThreshold !== undefined) setPartialThreshold(data.partialThreshold);
+        if (data.maxAbility !== undefined) setMaxAbility(data.maxAbility);
         if (data.complete) {
           // Test was already finished — show result
           localStorage.removeItem(LS_KEY);
+          setSessionId(parsed.sessionId);
           setResult(data.result);
           setAbility(data.result.abilityEnd);
           setPhase("result");
@@ -265,6 +263,7 @@ export default function AdaptiveTestPage() {
         }
         setSessionId(parsed.sessionId);
         setPassThreshold(data.passThreshold ?? 6);
+        setPartialThreshold(data.partialThreshold ?? 5);
         setMaxAbility(data.maxAbility ?? 10);
         setQuestion(data.question);
         setQIndex(data.questionIndex);
@@ -311,6 +310,11 @@ export default function AdaptiveTestPage() {
   });
 
   function handleGameOverExit() {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    forceExitRef.current = true;
     localStorage.removeItem(LS_KEY);
     setGameOver(false);
     // Force-complete the test: submit current progress to server
@@ -325,9 +329,23 @@ export default function AdaptiveTestPage() {
   const startMutation = useMutation({
     mutationFn: () => api.post("/adaptive/start", { moduleId, courseId }).then((r) => r.data as StartR),
     onSuccess: (data) => {
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+      forceExitRef.current = false;
       setError(null);
+      setFeedback(null);
+      setSelectedIndex(null);
+      setResult(null);
+      setPrevAbility(undefined);
+      setExpandedIdx(null);
+      setGameOver(false);
+      setFullscreenBypassed(false);
+      antiCheat.resetHearts();
       setSessionId(data.sessionId);
       setPassThreshold(data.passThreshold ?? 6);
+      setPartialThreshold(data.partialThreshold ?? 5);
       setMaxAbility(data.maxAbility ?? 10);
       setQuestion(data.question);
       setQIndex(data.questionIndex);
@@ -367,6 +385,7 @@ export default function AdaptiveTestPage() {
 
         // Auto-advance after 2s
         timerRef.current = setTimeout(() => {
+          if (forceExitRef.current) return;
           if (data.complete && data.result) {
             localStorage.removeItem(LS_KEY);
             setResult(data.result);
@@ -384,19 +403,24 @@ export default function AdaptiveTestPage() {
       }
     },
     onError: (err: any) => {
+      setSelectedIndex(null);
       setError(err?.response?.data?.error || err?.message || "Lỗi khi xử lý câu trả lời.");
     },
   });
 
   const handleSelect = (index: number) => {
-    if (selectedIndex !== null || nextMutation.isPending) return;
+    if (selectedIndex !== null || nextMutation.isPending || gameOver) return;
     setSelectedIndex(index);
     nextMutation.mutate({ selectedIndex: index });
   };
 
   const handleSkipFeedback = () => {
-    if (timerRef.current) clearTimeout(timerRef.current);
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
     if (nextMutation.data?.complete && nextMutation.data.result) {
+      localStorage.removeItem(LS_KEY);
       setResult(nextMutation.data.result);
       setAbility(nextMutation.data.result.abilityEnd);
       setPhase("result");
@@ -414,11 +438,12 @@ export default function AdaptiveTestPage() {
     return () => { if (timerRef.current) clearTimeout(timerRef.current); };
   }, []);
 
-  /* Force-complete — called when hearts reach 0 */
+  /* Force-complete — called when hearts reach 0 or timer runs out */
   const forceCompleteMutation = useMutation({
     mutationFn: () => api.post(`/adaptive/${sessionId}/force-complete`).then((r) => r.data),
     onSuccess: (data: any) => {
       forceExitRef.current = false;
+      localStorage.removeItem(LS_KEY);
       if (data.result) {
         setResult(data.result);
         setAbility(data.result.abilityEnd);
@@ -427,11 +452,33 @@ export default function AdaptiveTestPage() {
         setPhase("intro");
       }
     },
-    onError: () => {
+    onError: (err: any) => {
       forceExitRef.current = false;
+      localStorage.removeItem(LS_KEY);
+      setError(err?.response?.data?.error || "Không thể kết thúc bài test.");
       setPhase("intro");
     },
   });
+
+  // Auto-submit via force-complete when time runs out — skip if game over
+  useEffect(() => {
+    if (
+      timeLeft === 0 &&
+      (phase === "taking" || phase === "feedback") &&
+      sessionId &&
+      !gameOver &&
+      !forceCompleteMutation.isPending &&
+      !forceExitRef.current
+    ) {
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+      forceExitRef.current = true;
+      localStorage.removeItem(LS_KEY);
+      forceCompleteMutation.mutate();
+    }
+  }, [timeLeft, phase, sessionId, gameOver, forceCompleteMutation.isPending]);
 
   /* Apply skip */
   const applyMutation = useMutation({
@@ -473,7 +520,7 @@ export default function AdaptiveTestPage() {
             </div>
             <p className="text-xs font-semibold uppercase tracking-wide text-primary">Test vượt chương</p>
             <h1 className="mt-1 text-xl font-extrabold text-foreground dark:text-foreground">{mod?.title || "Chương"}</h1>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground dark:text-muted-foreground/40">
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground dark:text-muted-foreground">
               Bài test thích ứng <span className="font-bold text-primary">25 câu</span> — độ khó tự điều chỉnh theo năng lực của bạn.
             </p>
 
@@ -545,6 +592,7 @@ export default function AdaptiveTestPage() {
           />
         )}
         {antiCheat.lastViolation && <ViolationToast reason={antiCheat.lastViolation} />}
+        {antiCheat.awayCountdown !== null && <AwayCountdownToast seconds={antiCheat.awayCountdown} />}
         {gameOver && <GameOverModal mode="submit" onExit={handleGameOverExit} />}
         {/* Top bar */}
         <div className="mb-4 flex items-center justify-between gap-3 text-xs text-muted-foreground dark:text-muted-foreground">
@@ -557,11 +605,17 @@ export default function AdaptiveTestPage() {
           </span>
           <span className="inline-flex items-center gap-1.5">
             <Stars difficulty={currentDifficulty} />
-            <span className="text-muted-foreground/40 dark:text-muted-foreground">|</span>
+            <span className="text-muted-foreground dark:text-muted-foreground">|</span>
             <span className="tabular-nums font-semibold">MLE {ability.toFixed(2)}</span>
           </span>
         </div>
         <AbilityMeter ability={ability} prevAbility={prevAbility} maxAbility={maxAbility} />
+
+        {error && (
+          <div className="mt-3 rounded-xl border border-red-200 bg-red-500/10 p-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/30 dark:text-red-400">
+            {error}
+          </div>
+        )}
 
         {/* Question card */}
         <div className="mt-4 rounded-2xl border border-border bg-card p-5 shadow-sm dark:border-border dark:bg-card sm:p-6">
@@ -589,9 +643,9 @@ export default function AdaptiveTestPage() {
                 <Button
                   key={oi}
                   variant="ghost"
-                  disabled={!!feedback}
+                  disabled={!!feedback || gameOver || nextMutation.isPending}
                   onClick={() => handleSelect(oi)}
-                  className={`w-full justify-start gap-3 rounded-xl border-2 px-4 py-3 text-left text-sm transition-all duration-200 ${ringClass} ${!feedback ? "hover:border-primary/30 hover:bg-muted dark:hover:bg-muted/50" : ""}`}
+                  className={`h-auto whitespace-normal w-full justify-start gap-3 rounded-xl border-2 px-4 py-3 text-left text-sm transition-all duration-200 ${ringClass} ${!feedback && !gameOver ? "hover:border-primary/30 hover:bg-muted dark:hover:bg-muted/50" : ""}`}
                 >
                   <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold transition ${isSelected && !feedback ? "bg-primary text-white" : feedback && isCorrectOption ? "bg-emerald-600 text-white" : feedback && isSelected && !feedback.isCorrect ? "bg-red-500 text-white" : "border-2 border-border text-muted-foreground dark:border-border dark:text-muted-foreground"}`}>
                     {String.fromCharCode(65 + oi)}
@@ -615,13 +669,14 @@ export default function AdaptiveTestPage() {
                 )}
               </div>
               {feedback.explanation && (
-                <div className="text-sm text-muted-foreground dark:text-muted-foreground/40">
+                <div className="text-sm text-muted-foreground dark:text-foreground/90">
                   <MdInline content={feedback.explanation} />
                 </div>
               )}
               <Button
                 variant="ghost"
                 size="sm"
+                disabled={gameOver}
                 onClick={handleSkipFeedback}
                 className="mt-2 text-xs font-medium text-primary hover:text-primary dark:text-primary"
               >
@@ -648,20 +703,38 @@ export default function AdaptiveTestPage() {
                 <circle cx="60" cy="60" r={54} fill="none" stroke={passed ? "#10b981" : partialPass ? "#f59e0b" : "#ef4444"} strokeWidth="8" strokeLinecap="round" strokeDasharray={2 * Math.PI * 54} strokeDashoffset={2 * Math.PI * 54 * (1 - accuracyPercent / 100)} className="transition-all duration-1000 ease-out" />
               </svg>
               <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className={`text-2xl font-extrabold tabular-nums ${passed ? "text-emerald-600" : partialPass ? "text-amber-600" : "text-red-600"}`}>{accuracyPercent}%</span>
+                <span className={`text-2xl font-extrabold tabular-nums ${passed ? "text-emerald-600 dark:text-emerald-400" : partialPass ? "text-amber-600 dark:text-amber-400" : "text-red-600 dark:text-red-400"}`}>{accuracyPercent}%</span>
                 <span className="text-xs text-muted-foreground tabular-nums">{correctCount}/{totalQuestions}</span>
               </div>
             </div>
             <div className="text-center sm:text-left">
-              <h3 className={`text-xl font-extrabold ${passed ? "text-emerald-700" : partialPass ? "text-amber-700" : "text-red-700"}`}>
-                {passed ? "🎉 Xuất sắc! Bạn có thể vượt toàn bộ chương!" : partialPass ? "👍 Khá! Bạn có thể vượt một phần chương." : `💪 Chưa đạt — cần đúng ≥ 22/25 câu (sai tối đa 3 câu).`}
+              <h3 className={`text-xl font-extrabold ${passed ? "text-emerald-700 dark:text-emerald-400" : partialPass ? "text-amber-700 dark:text-amber-400" : "text-red-700 dark:text-red-400"}`}>
+                {passed
+                  ? "🎉 Xuất sắc! Bạn có thể vượt toàn bộ chương!"
+                  : partialPass
+                    ? "👍 Khá! Bạn có thể vượt một phần chương."
+                    : `💪 Chưa đạt — cần năng lực ≥ ${passThreshold.toFixed(1)} (vượt một phần ≥ ${partialThreshold.toFixed(1)}).`}
               </h3>
               <p className="mt-1 text-sm text-muted-foreground dark:text-muted-foreground">
-                Đúng {correctCount}/{totalQuestions} câu ({accuracyPercent}%){passed ? " — đủ điều kiện vượt chương (≥88%)" : partialPass ? " — đủ điều kiện vượt một phần (≥60%)" : ` — còn thiếu ${22 - correctCount} câu đúng nữa`}
+                Đúng {correctCount}/{totalQuestions} câu ({accuracyPercent}%) · Năng lực:{" "}
+                <span className="font-semibold text-foreground">{abilityEnd.toFixed(2)}</span>
+                {passed
+                  ? ` — đạt ngưỡng vượt chương (≥ ${passThreshold.toFixed(1)})`
+                  : partialPass
+                    ? ` — đạt ngưỡng vượt một phần (≥ ${partialThreshold.toFixed(1)}, vượt toàn bộ ≥ ${passThreshold.toFixed(1)})`
+                    : result.answers.length < totalQuestions
+                      ? ` — chưa hoàn thành đủ ${totalQuestions} câu (${result.answers.length}/${totalQuestions})`
+                      : ` — cần ≥ ${partialThreshold.toFixed(1)} để vượt một phần hoặc ≥ ${passThreshold.toFixed(1)} để vượt toàn bộ`}
               </p>
             </div>
           </div>
         </div>
+
+        {error && (
+          <div className="mt-4 rounded-xl border border-red-200 bg-red-500/10 p-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/30 dark:text-red-400">
+            {error}
+          </div>
+        )}
 
         {/* Lesson breakdown */}
         <div className="mt-6 rounded-2xl border border-border bg-card p-5 shadow-sm dark:border-border dark:bg-card">
@@ -673,7 +746,7 @@ export default function AdaptiveTestPage() {
                 <div key={lid} className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm ${canSkip ? "bg-emerald-500/10 dark:bg-emerald-950/20" : "bg-muted/40 dark:bg-background/30"}`}>
                   {canSkip ? <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500" /> : <Lock className="h-4 w-4 shrink-0 text-muted-foreground" />}
                   <span className="flex-1 font-medium text-foreground/90 dark:text-foreground/90">{lessonMap.get(lid) || lid}</span>
-                  <span className={`tabular-nums font-semibold ${canSkip ? "text-emerald-600" : "text-muted-foreground"}`}>{perf.correct}/{perf.total} ({perf.percent}%)</span>
+                  <span className={`tabular-nums font-semibold ${canSkip ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground"}`}>{perf.correct}/{perf.total} ({perf.percent}%)</span>
                 </div>
               );
             })}
@@ -692,7 +765,7 @@ export default function AdaptiveTestPage() {
                     <Button
                       variant="ghost"
                       onClick={() => setExpandedIdx((prev) => (prev === i ? null : i))}
-                      className="w-full justify-start gap-3 px-4 py-3 text-left"
+                      className="h-auto whitespace-normal w-full justify-start gap-3 px-4 py-3 text-left"
                     >
                       <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${a.isCorrect ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300" : "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300"}`}>
                         {a.isCorrect ? <CheckCircle2 className="h-4 w-4" /> : <XCircle className="h-4 w-4" />}
@@ -731,16 +804,16 @@ export default function AdaptiveTestPage() {
                             <div className="flex items-start gap-2 text-sm">
                               <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />
                               <div>
-                                <span className="text-xs font-semibold uppercase text-red-600">Bạn chọn: </span>
-                                <span className="text-foreground/90 dark:text-muted-foreground/40"><MdInline content={a.options?.[a.selectedIndex] ?? "—"} /></span>
+                                <span className="text-xs font-semibold uppercase text-red-600 dark:text-red-400">Bạn chọn: </span>
+                                <span className="text-foreground/90 dark:text-foreground/90"><MdInline content={a.options?.[a.selectedIndex] ?? "—"} /></span>
                               </div>
                             </div>
                           )}
                           <div className="flex items-start gap-2 text-sm">
                             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
                             <div>
-                              <span className="text-xs font-semibold uppercase text-emerald-600">Đáp án đúng: </span>
-                              <span className="text-foreground/90 dark:text-muted-foreground/40"><MdInline content={a.options?.[a.correctIndex] ?? "—"} /></span>
+                              <span className="text-xs font-semibold uppercase text-emerald-600 dark:text-emerald-400">Đáp án đúng: </span>
+                              <span className="text-foreground/90 dark:text-foreground/90"><MdInline content={a.options?.[a.correctIndex] ?? "—"} /></span>
                             </div>
                           </div>
                           {a.explanation && (

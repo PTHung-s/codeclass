@@ -1,5 +1,5 @@
 import { useNavigate, useParams } from "react-router-dom";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "../../lib/api";
 import { Button } from "../../components/ui/button";
 import { useAuthContext } from "../../contexts/AuthContext";
@@ -10,6 +10,7 @@ import ExamMarkdown from "../../components/ui/ExamMarkdown";
 export default function ExamLobby() {
   const { examId } = useParams<{ examId: string }>();
   const navigate = useNavigate();
+  const qc = useQueryClient();
   const { user } = useAuthContext();
   const staff = isStaff(user?.role);
 
@@ -17,6 +18,7 @@ export default function ExamLobby() {
     queryKey: ["exam", examId],
     queryFn: () => api.get(`/exams/${examId}`).then((r) => r.data),
     enabled: !!examId,
+    retry: false,
   });
 
   const attemptQ = useQuery({
@@ -28,23 +30,49 @@ export default function ExamLobby() {
 
   const startMut = useMutation({
     mutationFn: () => api.post(`/exams/${examId}/attempt/start`).then((r) => r.data),
-    onSuccess: () => navigate(`/exams/${examId}/take`),
+    onSuccess: () => {
+      qc.removeQueries({ queryKey: ["exam-attempt", examId] });
+      qc.invalidateQueries({ queryKey: ["exam", examId] });
+      navigate(`/exams/${examId}/take`);
+    },
     onError: (err: any) => alert(err?.response?.data?.error || "Không vào thi được"),
   });
 
   const exam = examQ.data;
   if (examQ.isLoading) return <div className="p-6 text-muted-foreground">Đang tải…</div>;
-  if (!exam) return <div className="p-6 text-destructive">Không tìm thấy đề</div>;
+  if (!exam) {
+    const errMsg = (examQ.error as any)?.response?.data?.error || "Không tìm thấy đề";
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6">
+        <Button variant="ghost" size="sm" className="-ml-2 mb-4" onClick={() => navigate("/exams")}>
+          <ArrowLeft className="h-4 w-4" /> Danh sách
+        </Button>
+        <div className="rounded-xl border border-border bg-card p-6 text-sm text-destructive">
+          {errMsg}
+        </div>
+      </div>
+    );
+  }
 
   const attempt = attemptQ.data;
   const done = attempt && (attempt.status === "submitted" || attempt.status === "expired");
   const canResume = attempt && attempt.status === "in_progress";
   const qs = exam.questions || [];
-  const counts = {
-    mcq: qs.filter((q: any) => q.loai === "trac_nghiem").length,
-    short: qs.filter((q: any) => q.loai === "tra_loi_ngan").length,
-    code: qs.filter((q: any) => q.loai === "thuc_hanh").length,
-  };
+  const counts = exam.questionCounts
+    ? {
+        mcq: Number(exam.questionCounts.mcq) || 0,
+        short: Number(exam.questionCounts.short) || 0,
+        code: Number(exam.questionCounts.code) || 0,
+      }
+    : {
+        mcq: qs.filter((q: any) => q.loai === "trac_nghiem").length,
+        short: qs.filter((q: any) => q.loai === "tra_loi_ngan").length,
+        code: qs.filter((q: any) => q.loai === "thuc_hanh").length,
+      };
+  const totalCount =
+    exam.questionCount ??
+    (counts.mcq + counts.short + counts.code || qs.length || 0);
+  const hasBreakdown = counts.mcq + counts.short + counts.code > 0;
   const fmt = (d?: string | null) => (d ? new Date(d).toLocaleString() : "—");
 
   return (
@@ -77,8 +105,8 @@ export default function ExamLobby() {
             <div>
               <dt className="text-xs text-muted-foreground">Số câu</dt>
               <dd className="font-medium">
-                {qs.length || exam.questionCount || "—"}
-                {qs.length > 0 && (
+                {totalCount || "—"}
+                {hasBreakdown && (
                   <span className="font-normal text-muted-foreground">
                     {" "}({counts.mcq} TN · {counts.short} ngắn · {counts.code} code)
                   </span>
@@ -113,7 +141,7 @@ export default function ExamLobby() {
           {done ? (
             <>
               <p className="w-full text-sm">Bạn đã nộp bài ({attempt.status}).</p>
-              {(exam.showResults || staff) && (
+              {(exam.showResults || exam.showReview || exam.showRanking || staff) && (
                 <Button onClick={() => navigate(`/exams/${examId}/result`)}>Xem kết quả</Button>
               )}
             </>

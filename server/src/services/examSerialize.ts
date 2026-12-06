@@ -149,15 +149,23 @@ export function serializeAttempt(
   opts: {
     includeAnswers?: boolean;
     includeGrades?: boolean;
+    includeReviewDetails?: boolean;
     staff?: boolean;
     examScale?: number;
   } = {},
 ) {
-  const { includeAnswers = true, includeGrades = false, staff = false, examScale = 100 } = opts;
+  const {
+    includeAnswers = true,
+    includeGrades = false,
+    includeReviewDetails = false,
+    staff = false,
+    examScale = 100,
+  } = opts;
   const pendingShort = (attempt.answers || []).filter(
     (a) => a.finalScore == null && (a.question?.type === "tra_loi_ngan" || a.llmSuggestionJson),
   ).length;
   const showScore = includeGrades || staff;
+  const showReviewDetails = staff || includeReviewDetails;
   const scaledTotal = showScore
     ? scaleScore(attempt.totalScore, attempt.maxScore, examScale)
     : undefined;
@@ -206,10 +214,14 @@ export function serializeAttempt(
                 needsTeacherReview:
                   a.finalScore == null &&
                   (a.question?.type === "tra_loi_ngan" || Boolean(a.llmSuggestionJson)),
-                autoDetail: safeJsonParse(a.autoDetailJson, null),
-                llmSuggestion: safeJsonParse(a.llmSuggestionJson, null),
                 teacherNote: a.teacherNote,
                 gradedAt: a.gradedAt,
+              }
+            : {}),
+          ...(showReviewDetails
+            ? {
+                autoDetail: safeJsonParse(a.autoDetailJson, null),
+                llmSuggestion: safeJsonParse(a.llmSuggestionJson, null),
               }
             : {}),
         }))

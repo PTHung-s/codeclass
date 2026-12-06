@@ -4,6 +4,7 @@ import { requireRole } from "../middleware/rbac";
 import prisma from "../utils/prisma";
 import { param } from "../utils/routeHelpers";
 import * as arenaService from "../services/debugArenaService";
+import { canAccessArena } from "../services/gameWebSocket";
 import { presentUserForViewer } from "../utils/userPresentation";
 
 const router = Router();
@@ -191,22 +192,28 @@ router.get("/history/versus", async (req: Request, res: Response) => {
 router.get("/:id/review", async (req: Request, res: Response) => {
   try {
     const matchId = param(req, "id");
+    const user = req.user!;
     const match = await prisma.debugArenaMatch.findUnique({
       where: { id: matchId },
       include: {
         questions: { orderBy: { orderIndex: "asc" } },
-        players: { include: { user: { select: { id: true, fullName: true, avatarUrl: true } } } },
-        createdBy: { select: { id: true, fullName: true } },
+        players: { include: { user: { select: { id: true, fullName: true, nickname: true, role: true, avatarUrl: true } } } },
+        createdBy: { select: { id: true, fullName: true, nickname: true, role: true } },
       },
     });
     if (!match || match.status !== "finished") {
       res.status(404).json({ error: "Không tìm thấy hoặc chưa kết thúc." });
       return;
     }
+    const allowed = await canAccessArena(user, matchId);
+    if (!allowed) {
+      res.status(403).json({ error: "Bạn không có quyền xem chi tiết arena này." });
+      return;
+    }
     // Fetch all answers grouped by question
     const answers = await prisma.debugArenaAnswer.findMany({
       where: { matchId },
-      include: { user: { select: { id: true, fullName: true } } },
+      include: { user: { select: { id: true, fullName: true, nickname: true, role: true } } },
     });
     const answersByQuestion = new Map<string, typeof answers>();
     for (const a of answers) {
@@ -214,6 +221,7 @@ router.get("/:id/review", async (req: Request, res: Response) => {
       arr.push(a);
       answersByQuestion.set(a.questionId, arr);
     }
+    const presentedCreator = presentUserForViewer(match.createdBy, user.role);
     res.json({
       match: {
         id: match.id,
@@ -221,7 +229,10 @@ router.get("/:id/review", async (req: Request, res: Response) => {
         mode: match.mode,
         arenaType: match.arenaType,
         createdAt: match.createdAt,
-        createdBy: match.createdBy,
+        createdBy: {
+          id: presentedCreator.id,
+          fullName: presentedCreator.fullName,
+        },
       },
       questions: match.questions.map((q) => ({
         id: q.id,
@@ -255,7 +266,7 @@ router.get("/:id/review", async (req: Request, res: Response) => {
         calibrationStatus: q.quizCalibrationStatus,
         answers: (answersByQuestion.get(q.id) || []).map((a) => ({
           userId: a.userId,
-          fullName: a.user.fullName,
+          fullName: presentUserForViewer(a.user, user.role).fullName,
           decision: a.decision,
           submittedCode: a.submittedCode,
           score: a.score,
@@ -273,7 +284,7 @@ router.get("/:id/review", async (req: Request, res: Response) => {
       })),
       players: match.players.map((p) => ({
         userId: p.user.id,
-        fullName: p.user.fullName,
+        fullName: presentUserForViewer(p.user, user.role).fullName,
         totalScore: p.totalScore,
         finalRank: p.finalRank,
       })),
@@ -287,7 +298,35 @@ router.get("/:id/review", async (req: Request, res: Response) => {
 // ── Get arena detail (public state) ──
 router.get("/:id", async (req: Request, res: Response) => {
   try {
-    const state = await arenaService.getArenaState(param(req, "id"), req.user!.userId);
+    const matchId = param(req, "id");
+    const user = req.user!;
+    const meta = await prisma.debugArenaMatch.findUnique({
+      where: { id: matchId },
+      select: {
+        status: true,
+        mode: true,
+        createdById: true,
+        players: { where: { userId: user.userId }, select: { userId: true } },
+        kicks: { where: { userId: user.userId }, select: { userId: true } },
+      },
+    });
+    if (!meta || meta.status === "hidden") {
+      res.status(404).json({ error: "Không tìm thấy arena." });
+      return;
+    }
+    if (meta.mode === "practice" && !isStaff(user.role) && meta.createdById !== user.userId && meta.players.length === 0) {
+      res.status(403).json({ error: "Bạn không có quyền xem arena này." });
+      return;
+    }
+    const viewerKicked = meta.kicks.length > 0;
+    if (!viewerKicked) {
+      const allowed = await canAccessArena(user, matchId);
+      if (!allowed) {
+        res.status(403).json({ error: "Bạn không có quyền xem arena này." });
+        return;
+      }
+    }
+    const state = await arenaService.getArenaState(matchId, user.userId);
     res.json(state);
   } catch (err: any) {
     console.error("get arena error:", err);
@@ -485,6 +524,18 @@ router.post("/:id/questions/:questionId/run", async (req: Request, res: Response
     const { code } = req.body;
     if (typeof code !== "string" || !code.trim()) {
       res.status(400).json({ error: "Cần code." });
+      return;
+    }
+    if (code.length > 32_768) {
+      res.status(400).json({ error: "Code quá dài (tối đa 32KB)." });
+      return;
+    }
+    const player = await prisma.debugArenaPlayer.findUnique({
+      where: { matchId_userId: { matchId, userId: req.user!.userId } },
+      select: { id: true },
+    });
+    if (!player) {
+      res.status(403).json({ error: "Bạn không phải người chơi trong arena này." });
       return;
     }
     const result = await arenaService.runArenaCode(matchId, req.user!.userId, { questionId, code });
