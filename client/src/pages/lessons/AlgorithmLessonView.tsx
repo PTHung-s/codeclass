@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import PythonRunner from "../../components/ui/PythonRunner";
 import { BlockStageVisualizer, resolveBlockVizScene } from "../../components/lessons/blockViz";
+import LessonVideoPlayer from "../../components/lessons/LessonVideoPlayer";
 import { DiffEditor } from "@monaco-editor/react";
 import { exerciseLevels, getStructuredCourseKind, type ExerciseLevelKey } from "../../lib/courseExperience";
 import {
@@ -263,10 +264,13 @@ export default function AlgorithmLessonView({ lesson, flatLessons, lessonId, cou
 
             <div ref={contentScrollRef} className="min-h-0 flex-1 space-y-6 pr-1 lg:overflow-y-auto">
 
-              {structuredLesson?.video?.url && (
-                <div className="mb-6 aspect-video overflow-hidden rounded-xl bg-slate-950">
-                  <iframe src={structuredLesson.video.url} title={lesson.title} className="h-full w-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen />
-                </div>
+              {(structuredLesson?.video?.url || structuredLesson?.video?.youtubeId) && (
+                <LessonVideoPlayer
+                  video={structuredLesson.video}
+                  lessonTitle={lesson.title}
+                  lessonKey={lessonId || structuredLesson.slug}
+                  isOpeningSlide={activeBlockIdx === 0}
+                />
               )}
 
               <div className="space-y-6">

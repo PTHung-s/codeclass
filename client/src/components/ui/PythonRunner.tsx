@@ -1,8 +1,9 @@
-import { useState, useRef, useCallback, useEffect } from "react";
+import { useState, useRef, useCallback, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import Editor from "@monaco-editor/react";
-import { Play, Loader2, CheckCircle2, XCircle, Terminal } from "lucide-react";
+import { Play, Loader2, CheckCircle2, XCircle, Terminal, RotateCcw, Lightbulb } from "lucide-react";
 import { runCode as executeCode, type SupportedLanguage } from "../../lib/codeRunner";
+import { diagnoseCodeError } from "../../lib/codeErrorHints";
 import { openInCodeLab } from "../../lib/codeLabBridge";
 import { useDarkMode } from "../../hooks/useDarkMode";
 import api from "../../lib/api";
@@ -79,6 +80,7 @@ export default function PythonRunner({
   const [userInput, setUserInput] = useState(stdin || "");
   const [showInput, setShowInput] = useState(false);
   const [output, setOutput] = useState("");
+  const [durationMs, setDurationMs] = useState<number | null>(null);
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<"pass" | "fail" | null>(null);
   const [editorPct, setEditorPct] = useState(58);
@@ -89,6 +91,7 @@ export default function PythonRunner({
   // Auto-save code to localStorage on change (debounced)
   const saveTimer = useRef<ReturnType<typeof setTimeout>>();
   const rootRef = useRef<HTMLDivElement>(null);
+  const runCodeRef = useRef<() => void>(() => {});
 
   // Detect C++ from explicit language prop or code heuristics
   const isCpp = language === "cpp" || language === "c++" || language === "c"
@@ -145,12 +148,14 @@ export default function PythonRunner({
     setRunning(true);
     setResult(null);
     setOutput("");
+    setDurationMs(null);
     if (revealAfterRun) setHasRun(true);
 
     const effectiveStdin = showInput ? userInput : (stdin || "");
     const res = await executeCode(runLanguage, code.trim(), effectiveStdin);
     const combined = [res.stdout, res.stderr].filter(Boolean).join(res.stdout && res.stderr ? "\n" : "") || res.output;
     setOutput(combined || "(không có output)");
+    setDurationMs(typeof res.durationMs === "number" ? res.durationMs : null);
 
     let graded: boolean | null = null;
     if (expectedOutput !== undefined) {
@@ -194,6 +199,32 @@ export default function PythonRunner({
     recordChallengeKey,
     recordTitle,
   ]);
+
+  // Always keep latest runCode in ref so Monaco's Ctrl+Enter command never runs stale code
+  useEffect(() => {
+    runCodeRef.current = runCode;
+  }, [runCode]);
+
+  const handleResetCode = useCallback(() => {
+    setCode(initialCode);
+    setResult(null);
+    setOutput("");
+    setDurationMs(null);
+    const key = saveKey ? `lesson_code_${saveKey}` : null;
+    if (key) {
+      try {
+        localStorage.removeItem(key);
+      } catch {
+        /* ignore */
+      }
+    }
+  }, [initialCode, saveKey]);
+
+  const isDirty = !readOnly && initialCode.length > 0 && code !== initialCode;
+  const errorHint = useMemo(
+    () => (output ? diagnoseCodeError(output, runLanguage, code) : null),
+    [output, runLanguage, code],
+  );
 
   // Cleanup save timer on unmount
   useEffect(() => {
@@ -258,7 +289,7 @@ export default function PythonRunner({
       onMount={(editor, monaco) => {
         editor.updateOptions({ tabFocusMode: false });
         editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => {
-          runCode();
+          runCodeRef.current();
         });
         // Highlight specific lines with a yellow stripe
         if (highlightLines.length > 0) {
@@ -306,19 +337,35 @@ export default function PythonRunner({
       )}
 
       {output && (
-        <div className={`border-t-2 ${result === "pass" ? "border-green-400" : result === "fail" || isErr ? "border-red-400" : "border-primary"}`}>
-          <div className={`flex items-center justify-between px-4 py-2 ${result === "pass" ? "bg-green-50" : result === "fail" || isErr ? "bg-red-50" : "bg-muted/50"}`}>
-            <span className={`inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider ${result === "pass" ? "text-emerald-700 dark:text-emerald-400" : result === "fail" || isErr ? "text-red-700" : "text-muted-foreground"}`}>Output</span>
-            {result === "pass" && <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/40 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-400"><CheckCircle2 className="h-3 w-3" /> PASS</span>}
-            {result === "fail" && <span className="inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-100 px-2 py-0.5 text-[10px] font-bold text-red-700"><XCircle className="h-3 w-3" /> FAIL</span>}
+        <div className={`border-t-2 ${result === "pass" ? "border-emerald-400 dark:border-emerald-600" : result === "fail" || isErr ? "border-red-400 dark:border-red-600" : "border-primary"}`}>
+          <div className={`flex items-center justify-between px-4 py-2 ${result === "pass" ? "bg-emerald-50 dark:bg-emerald-950/40" : result === "fail" || isErr ? "bg-red-50 dark:bg-red-950/40" : "bg-muted/50"}`}>
+            <span className={`inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider ${result === "pass" ? "text-emerald-700 dark:text-emerald-400" : result === "fail" || isErr ? "text-red-700 dark:text-red-400" : "text-muted-foreground"}`}>
+              <span>Output</span>
+              {durationMs !== null && (
+                <span className="rounded bg-background/70 px-1.5 py-0.5 font-mono text-[10px] font-medium normal-case tracking-normal text-muted-foreground">
+                  {durationMs} ms
+                </span>
+              )}
+            </span>
+            {result === "pass" && <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"><CheckCircle2 className="h-3 w-3" /> PASS</span>}
+            {result === "fail" && <span className="inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-100 px-2 py-0.5 text-[10px] font-bold text-red-700 dark:border-red-800 dark:bg-red-950/60 dark:text-red-300"><XCircle className="h-3 w-3" /> FAIL</span>}
           </div>
-          <pre className={`whitespace-pre-wrap break-words px-5 py-4 font-mono text-sm leading-relaxed ${fill ? "" : "max-h-56 overflow-y-auto"} ${result === "pass" ? "bg-emerald-50/40 dark:bg-emerald-950/20 text-emerald-900 dark:text-emerald-200" : result === "fail" || isErr ? "bg-red-50/40 text-red-900 dark:bg-red-950/20 dark:text-red-200" : "bg-muted/40 text-foreground"}`}>{output}</pre>
+          <pre className={`whitespace-pre-wrap break-words px-5 py-4 font-mono text-sm leading-relaxed ${fill ? "" : "max-h-56 overflow-y-auto"} ${result === "pass" ? "bg-emerald-50/40 text-emerald-900 dark:bg-emerald-950/20 dark:text-emerald-200" : result === "fail" || isErr ? "bg-red-50/40 text-red-900 dark:bg-red-950/20 dark:text-red-200" : "bg-muted/40 text-foreground"}`}>{output}</pre>
+          {errorHint && (
+            <div className="flex items-start gap-2.5 border-t border-amber-300/70 bg-amber-50/80 px-4 py-2.5 text-xs text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-200">
+              <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+              <div className="min-w-0">
+                <p className="font-bold">{errorHint.title}</p>
+                <p className="mt-0.5 leading-relaxed opacity-90">{errorHint.tip}</p>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
       {hasChallenge && result === "fail" && (
-        <div className="border-t-2 border-amber-300 bg-amber-50 px-5 py-3 text-xs text-amber-800">
-          Output mong đợi: <code className="ml-1 rounded border border-amber-200 bg-card px-2 py-1 font-mono text-xs text-amber-900 dark:bg-card">{expectedOutput}</code>
+        <div className="border-t-2 border-amber-300 bg-amber-50 px-5 py-3 text-xs text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
+          Output mong đợi: <code className="ml-1 rounded border border-amber-200 bg-card px-2 py-1 font-mono text-xs text-amber-900 dark:border-amber-800 dark:bg-card dark:text-amber-200">{expectedOutput}</code>
         </div>
       )}
     </>
@@ -339,6 +386,17 @@ export default function PythonRunner({
         {result === "pass" && <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600 dark:text-emerald-400"><CheckCircle2 className="h-3.5 w-3.5" /> Chính xác</span>}
         {result === "fail" && <span className="inline-flex items-center gap-1 text-xs font-medium text-red-500"><XCircle className="h-3.5 w-3.5" /> Chưa đúng</span>}
         <span className="hidden text-[10px] text-muted-foreground sm:inline dark:text-muted-foreground">Ctrl+Enter</span>
+        {isDirty && (
+          <button
+            type="button"
+            onClick={handleResetCode}
+            title="Khôi phục về code mẫu ban đầu"
+            className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-2 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            <span className="hidden xl:inline">Khôi phục</span>
+          </button>
+        )}
         <button
           type="button"
           onClick={() =>

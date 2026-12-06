@@ -30,6 +30,8 @@ export interface StructuredLesson {
   estimatedMinutes?: number;
   video?: {
     url?: string;
+    youtubeId?: string;
+    title?: string;
     durationSeconds?: number | null;
     transcript?: string;
     chapters?: Array<{ title: string; startSeconds: number }>;
@@ -60,6 +62,7 @@ export type BlockStage =
   | { mode: "predict"; code: string; stdin?: string; revealAfterRun?: boolean; label?: string }
   | { mode: "compare"; label?: string }
   | { mode: "viz"; kind: string; config?: Record<string, any> }
+  | { mode: "none" }
   | { mode: "inherit" };
 
 interface BlockBase {

@@ -33,3 +33,6 @@ __pycache__/
 /meeting/server/dist/
 /meeting/client/dist/
 /meeting/mediasoup-server/dist/
+
+# Local exported lesson packs for external tools (video agent, etc.)
+/exports/
