@@ -273,6 +273,10 @@
                 ]
               }
             ]
+          },
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/01-bai-1.1-n-p-b-i-u-ti-n.mp4",
+            "durationSeconds": 267
           }
         },
         {
@@ -532,6 +536,10 @@
                 ]
               }
             ]
+          },
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/02-bai-1.2-nh-p-xu-t-file.mp4",
+            "durationSeconds": 270
           }
         },
         {
@@ -804,6 +812,10 @@
                 ]
               }
             ]
+          },
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/03-bai-1.3-c-r-ng-bu-c-ch-n-ki-u-d-li-u.mp4",
+            "durationSeconds": 275
           }
         },
         {
@@ -1065,6 +1077,10 @@
                 ]
               }
             ]
+          },
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/04-bai-1.4-nh-n-r-ng-bu-c-o-n-l-i-gi-i.mp4",
+            "durationSeconds": 285
           }
         }
       ]
@@ -1342,6 +1358,10 @@
                 ]
               }
             ]
+          },
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/05-bai-2-1-duyet-tong-dem.mp4",
+            "durationSeconds": 269
           }
         },
         {
@@ -1611,6 +1631,10 @@
                 ]
               }
             ]
+          },
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/06-bai-2-2-tim-max-vi-tri.mp4",
+            "durationSeconds": 311
           }
         },
         {
@@ -1875,6 +1899,10 @@
                 ]
               }
             ]
+          },
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/07-bai-2-3-mang-dem.mp4",
+            "durationSeconds": 312
           }
         },
         {
@@ -2138,6 +2166,10 @@
                 ]
               }
             ]
+          },
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/08-bai-2-4-phan-tu-nhieu-nhat.mp4",
+            "durationSeconds": 312
           }
         },
         {
@@ -2400,6 +2432,10 @@
                 ]
               }
             ]
+          },
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/09-bai-2-5-mo-phong.mp4",
+            "durationSeconds": 319
           }
         }
       ]
@@ -2676,6 +2712,10 @@
                 ]
               }
             ]
+          },
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/10-bai-3.1-s-p-x-p-c-b-n.mp4",
+            "durationSeconds": 334
           }
         },
         {
@@ -2937,6 +2977,10 @@
                 ]
               }
             ]
+          },
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/11-bai-3.2-sau-khi-sort-min-max-m-gi-tr-kh-c-nhau.mp4",
+            "durationSeconds": 295
           }
         },
         {
@@ -3203,6 +3247,10 @@
                 ]
               }
             ]
+          },
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/12-bai-3.3-t-m-c-p-c-t-ng-b-ng-x-brute-force.mp4",
+            "durationSeconds": 283
           }
         },
         {
@@ -3473,6 +3521,10 @@
                 ]
               }
             ]
+          },
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/13-bai-3.4-sort-t-m-c-p-nhanh-h-n.mp4",
+            "durationSeconds": 310
           }
         },
         {
@@ -3747,6 +3799,10 @@
                 ]
               }
             ]
+          },
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/14-bai-3.5-hai-con-tr-hai-u-t-m-c-p-c-hi-u-b-ng-x.mp4",
+            "durationSeconds": 310
           }
         }
       ]
@@ -4039,7 +4095,11 @@
             "Đã hiểu công thức `p[i] = p[i - 1] + a[i]` với `p[0] = 0`",
             "Nhớ đúng công thức tổng `[L, R]` là `p[R] - p[L - 1]` (không phải `p[L]`)",
             "Dùng kiểu `long long` cho mảng `p[]` khi tổng có thể vượt $2 \\cdot 10^9$"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/15-bai-4-1-prefix-sum-1d.mp4",
+            "durationSeconds": 322
+          }
         },
         {
           "slug": "bai-4-2-prefix-dem-dieu-kien",
@@ -4317,7 +4377,11 @@
             "Biết cách quy đổi điều kiện bất kỳ thành `0/1` để dùng Prefix Sum",
             "Không quên nhánh `else f[i] = f[i - 1]`",
             "Cẩn thận khi kiểm tra tính chẵn/lẻ với số âm (`x % 2 != 0`)"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/16-bai-4-2-prefix-dem-dieu-kien.mp4",
+            "durationSeconds": 283
+          }
         },
         {
           "slug": "bai-4-3-mang-hieu",
@@ -4577,7 +4641,11 @@
             "Hiểu quy tắc 2 đầu: `d[L] += x` và `d[R + 1] -= x`",
             "Nhớ cấp phát mảng `d` ít nhất `n + 2` ô để tránh lỗi khi `R == n`",
             "Biết cách khởi tạo `d[i] = a[i] - a[i - 1]` khi mảng đầu khác 0"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/17-bai-4-3-mang-hieu.mp4",
+            "durationSeconds": 277
+          }
         },
         {
           "slug": "bai-4-4-mang-hieu-prefix",
@@ -4840,7 +4908,11 @@
             "Biết thứ tự bắt buộc: xử lý hết Mảng hiệu `d` $\\rightarrow$ cộng dồn ra `b` $\\rightarrow$ cộng dồn ra `p`",
             "Không bao giờ truy vấn bằng mảng `p` cũ trước khi hoàn tất các lệnh cập nhật",
             "Hiểu rằng cách kết hợp này áp dụng cho bài toán mọi cập nhật đứng trước mọi truy vấn"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/18-bai-4-4-mang-hieu-prefix.mp4",
+            "durationSeconds": 285
+          }
         },
         {
           "slug": "bai-4-5-prefix-sum-2d",
@@ -5098,7 +5170,11 @@
             "Thuộc lòng cả 2 công thức: dựng `p[i][j]` và truy vấn 4 góc",
             "Đặt `long long p[1005][1005]` toàn cục để tránh tràn bộ nhớ stack và tràn số `int`",
             "Biết ứng dụng Prefix Sum 2D tìm hình vuông/chữ nhật kích thước cố định có tổng lớn nhất"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/19-bai-4-5-prefix-sum-2d.mp4",
+            "durationSeconds": 281
+          }
         }
       ]
     },
@@ -5377,7 +5453,11 @@
             "Biết cách dùng `break` để lấy vị trí đầu tiên và bỏ `break` để lấy vị trí cuối",
             "Luôn reset biến kết quả `-1` bên trong mỗi truy vấn",
             "Hiểu giới hạn TLE của Linear Search khi cả $N$ và $Q$ cùng lớn ($2 \\cdot 10^5$)"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/20-bai-5-1-tim-tuyen-tinh.mp4",
+            "durationSeconds": 272
+          }
         },
         {
           "slug": "bai-5-2-binary-search-tu-viet",
@@ -5650,7 +5730,11 @@
             "Viết đúng `while (l <= r)` và `mid = l + (r - l) / 2`",
             "Biết thu `r = mid - 1` để tìm vị trí đầu tiên, đẩy `l = mid + 1` để tìm vị trí cuối cùng",
             "Không quên xử lý riêng trường hợp `vi_tri == -1` khi đổi sang 1-based"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/21-bai-5-2-binary-search-tu-viet.mp4",
+            "durationSeconds": 312
+          }
         },
         {
           "slug": "bai-5-3-lower-upper-bound",
@@ -5919,7 +6003,11 @@
             "Nhớ rõ `lower_bound` là đầu tiên `>= x`, `upper_bound` là đầu tiên `> x`",
             "Không quên `sort` mảng trước khi dùng hai hàm trên",
             "Biết công thức đếm đoạn giá trị `[x, y]`: `upper_bound(y) - lower_bound(x)`"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/22-bai-5-3-lower-upper-bound.mp4",
+            "durationSeconds": 286
+          }
         },
         {
           "slug": "bai-5-4-binary-search-dap-an",
@@ -6184,7 +6272,11 @@
             "Biết chứng minh tính đơn điệu trước khi dùng Binary Search trên đáp án",
             "Đặt biên `l = 1` khi công thức `check` có phép chia `L`",
             "Dùng `long long` cho cả `l, r, mid` và biến tổng trong hàm `check`"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/23-bai-5-4-binary-search-dap-an.mp4",
+            "durationSeconds": 297
+          }
         },
         {
           "slug": "bai-5-5-bs-tong-hop",
@@ -6453,7 +6545,11 @@
             "Phân biệt được bài tìm MAX (`l = mid + 1`) và bài tìm MIN (`r = mid - 1`)",
             "Xác định đúng biên `[l, r]` (đặc biệt `r = sum(w)` cho bài chia mảng)",
             "Biết kết hợp `sort` + tham lam bên trong hàm `check(mid)`"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/24-bai-5-5-bs-tong-hop.mp4",
+            "durationSeconds": 276
+          }
         }
       ]
     },
@@ -6738,7 +6834,11 @@
             "Phân biệt được Hai con trỏ hai đầu (Ch3) và Hai con trỏ cùng chiều (Ch6)",
             "Biết lý do phải có điều kiện mảng không âm $a_i \\ge 0$ để giữ tính đơn điệu",
             "Đặt đúng vị trí cập nhật đáp án cho bài dài nhất (`<= S`) và ngắn nhất (`>= S`)"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/25-bai-6.1-two-pointers-c-ng-chi-u-o-n-li-n-ti-p.mp4",
+            "durationSeconds": 292
+          }
         },
         {
           "slug": "bai-6.2-sliding-window-duy-tr-t-ng",
@@ -7009,7 +7109,11 @@
             "Biết cách tính cửa sổ đầu tiên `[0..k-1]` rồi trượt `tong += a[i] - a[i - k]`",
             "Khởi tạo `best = tong` thay vì `0` để xử lý đúng mảng có số âm",
             "Nhận ra các bài toán gom nhóm/tối ưu đoạn độ dài cố định đều quy về Sliding Window"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/26-bai-6.2-sliding-window-duy-tr-t-ng.mp4",
+            "durationSeconds": 269
+          }
         },
         {
           "slug": "bai-6.3-c-a-s-duy-tr-m-s-lo-i-trong-o-n",
@@ -7281,7 +7385,11 @@
             "Biết thứ tự cập nhật `loai` khi thêm (`== 0` rồi `++`) và khi bớt (`--` rồi `== 0`)",
             "Khai báo mảng `dem[]` đủ lớn theo miền giá trị `a[i]` ở phạm vi toàn cục",
             "Giải được cả bài dài nhất (`<= k` loại) và ngắn nhất (`>= k` loại)"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/27-bai-6.3-c-a-s-duy-tr-m-s-lo-i-trong-o-n.mp4",
+            "durationSeconds": 297
+          }
         },
         {
           "slug": "bai-6.4-c-a-s-kh-ng-tr-ng-l-p",
@@ -7554,7 +7662,11 @@
             "Biết dùng mảng `last_pos[]` để đẩy thẳng `l` khi gặp phần tử trùng",
             "Không quên điều kiện `last_pos[a[r]] >= l` để tránh kéo lùi `l`",
             "Biết chuyển sang `map<int, int>` khi miền giá trị $|a_i| \\le 10^9$"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/28-bai-6.4-c-a-s-kh-ng-tr-ng-l-p.mp4",
+            "durationSeconds": 290
+          }
         },
         {
           "slug": "bai-6.5-m-o-n-con",
@@ -7825,7 +7937,11 @@
             "Hiểu rõ vì sao mỗi vị trí `r` đóng góp đúng `r - l + 1` đoạn con thỏa mãn",
             "Luôn khai báo biến đếm `dem` kiểu `long long` để chứa tới $2 \\cdot 10^{10}$",
             "Biết kết hợp công thức `r - l + 1` với cả điều kiện tổng $\\le S$ và điều kiện số loại $\\le K$"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/29-bai-6.5-m-o-n-con.mp4",
+            "durationSeconds": 275
+          }
         }
       ]
     },
@@ -8115,7 +8231,11 @@
             "Đảm bảo mỗi lời gọi đệ quy đều thu nhỏ đầu vào về phía base case",
             "Hình dung được thứ tự push/pop của Call Stack trên các test nhỏ N = 3..4",
             "Kiểm tra kiểu dữ liệu trả về (dùng long long nếu kết quả vượt 2 × 10⁹)"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/30-bai-7-1-de-quy-co-ban.mp4",
+            "durationSeconds": 276
+          }
         },
         {
           "slug": "bai-7-2-de-quy-co-nho",
@@ -8392,7 +8512,11 @@
             "Biết khởi tạo memo[] bằng -1 và kiểm tra memo[n] != -1 trước khi gọi đệ quy",
             "Gán lại giá trị vào memo[n] trước khi return",
             "Thực hiện chia dư % MOD ở mỗi bước cộng để tránh tràn số"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/31-bai-7-2-de-quy-co-nho.mp4",
+            "durationSeconds": 303
+          }
         },
         {
           "slug": "bai-7-3-sinh-nhi-phan",
@@ -8653,7 +8777,11 @@
             "Đảm bảo thứ tự chọn 0 trước 1 để giữ thứ tự từ điển",
             "Giải thích được vì sao phép gán x[vt] = 1 tự ghi đè không cần xóa",
             "Dùng '\\n' và fast I/O khi số lượng cấu hình sinh ra lớn"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/32-bai-7-3-sinh-nhi-phan.mp4",
+            "durationSeconds": 280
+          }
         },
         {
           "slug": "bai-7-4-sinh-to-hop",
@@ -8909,7 +9037,11 @@
             "Truyền đúng giá trị v vào tham số last của lời gọi đệ quy tiếp theo",
             "Áp dụng được cận trên n - k + vt để tránh các nhánh cụt",
             "Biết kết hợp kiểm tra điều kiện sớm (sum > S) để tăng tốc quay lui"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/33-bai-7-4-sinh-to-hop.mp4",
+            "durationSeconds": 286
+          }
         },
         {
           "slug": "bai-7-5-hoan-vi-backtracking",
@@ -9168,7 +9300,11 @@
             "Kiểm tra điều kiện used[v] trước khi chọn phần tử",
             "Đặt kiểm tra cắt tỉa trước khi gọi đệ quy tiếp theo",
             "Nhận biết ngưỡng N ≤ 8..10 khi dùng hoán vị quay lui"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/34-bai-7-5-hoan-vi-backtracking.mp4",
+            "durationSeconds": 286
+          }
         }
       ]
     },
@@ -9448,7 +9584,11 @@
             "Biết kiểm tra chẵn/lẻ với (x & 1) và luôn đặt dấu ngoặc quanh phép toán bit",
             "Dùng 1LL << k thay cho 1 << k khi k ≥ 31",
             "Áp dụng được tính chất triệt tiêu của XOR (a ^ a = 0)"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/35-bai-8.1-s-nh-ph-n-v-to-n-t-bit.mp4",
+            "durationSeconds": 298
+          }
         },
         {
           "slug": "bai-8.2-bi-u-di-n-t-p-h-p-b-ng-bitmask",
@@ -9717,7 +9857,11 @@
             "Sử dụng chính xác (mask >> i) & 1 để kiểm tra phần tử i",
             "Không nhầm lẫn += với |= khi bật bit và &= ~(1 << i) khi tắt bit",
             "Phân biệt 0-indexed và 1-indexed khi in kết quả từ bitmask"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/36-bai-8.2-bi-u-di-n-t-p-h-p-b-ng-bitmask.mp4",
+            "durationSeconds": 305
+          }
         },
         {
           "slug": "bai-8.3-duy-t-m-i-t-p-con",
@@ -9985,7 +10129,11 @@
             "Biết phân biệt khi nào bắt đầu từ mask = 0 vs mask = 1",
             "Đánh giá đúng độ phức tạp O(N × 2^N) phù hợp cho N ≤ 20",
             "Sử dụng kiểu long long cho biến tổng để tránh tràn số"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/37-bai-8.3-duy-t-m-i-t-p-con.mp4",
+            "durationSeconds": 281
+          }
         },
         {
           "slug": "bai-8.4-bitmask-ng-d-ng-chia-nh-m",
@@ -10251,7 +10399,11 @@
             "Áp dụng công thức |2 * sumGroup1 - totalSum| không bị tràn int",
             "Biết tận dụng bitmask cho các bài Subset Sum / Knapsack khi N ≤ 20",
             "Luôn khởi tạo biến tổng nội bộ về 0 bên trong vòng lặp mask"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/38-bai-8.4-bitmask-ng-d-ng-chia-nh-m.mp4",
+            "durationSeconds": 294
+          }
         }
       ]
     },
@@ -10537,7 +10689,11 @@
             "Kiểm tra i != n / i để tránh lặp ước ở số chính phương",
             "Biết dùng 2 vector nho/lon để thu thập ước theo thứ tự tăng dần không cần sort",
             "Ước lượng được số bước tối đa là √10¹² = 10⁶ phép tính"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/39-bai-9-1-liet-ke-uoc.mp4",
+            "durationSeconds": 303
+          }
         },
         {
           "slug": "bai-9-2-dem-tong-uoc",
@@ -10807,7 +10963,11 @@
             "Dùng long long cho biến tổng các ước",
             "Hiểu cách chỉnh điểm bắt đầu j = 2*i để tính tổng ước thực sự (không gồm chính nó)",
             "Kiểm tra kỹ điều kiện bằng nhau (> vs >=) khi chọn phần tử tốt nhất"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/40-bai-9-2-dem-tong-uoc.mp4",
+            "durationSeconds": 295
+          }
         },
         {
           "slug": "bai-9-3-so-nguyen-to",
@@ -11066,7 +11226,11 @@
             "Không đặt return true vào nhánh else trong vòng lặp",
             "Dùng long long i cho điều kiện i * i <= n",
             "Nhớ xử lý phần dư if (n > 1) khi phân tích thừa số nguyên tố"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/41-bai-9-3-so-nguyen-to.mp4",
+            "durationSeconds": 308
+          }
         },
         {
           "slug": "bai-9-4-sang-eratosthenes",
@@ -11333,7 +11497,11 @@
             "Dùng long long cho biến p và j để tránh tràn int ở p * p",
             "Luôn khởi tạo sang[0] = sang[1] = false",
             "Biết kết hợp Sàng với Prefix Sum để trả lời truy vấn O(1)"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/42-bai-9-4-sang-eratosthenes.mp4",
+            "durationSeconds": 291
+          }
         },
         {
           "slug": "bai-9.5-gcd-lcm-v-euclid",
@@ -11601,7 +11769,11 @@
             "Luôn chia trước nhân sau khi tính LCM: a / gcd(a, b) * b",
             "Biết dùng std::gcd và std::lcm trong <numeric> (C++17)",
             "Kiểm tra khả năng tràn long long của LCM khi a, b lên tới 10^12"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/43-bai-9.5-gcd-lcm-v-euclid.mp4",
+            "durationSeconds": 304
+          }
         }
       ]
     },
@@ -11881,7 +12053,11 @@
             "Lấy được ít nhất một phản ví dụ làm Tham lam bị sai (như bộ `{1, 5, 20, 25}` với $40$ hoặc `{1, 3, 4}` với $6$).",
             "Giải thích được vì sao dùng `/` và `%` nhanh hơn vòng lặp `while` trừ dần khi $A \\le 10^{12}$.",
             "Hoàn thành đủ 3 bài tập Hỗ trợ, Cốt lõi và Thử thách."
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/44-bai-10-1-tu-duy-tham-lam.mp4",
+            "durationSeconds": 287
+          }
         },
         {
           "slug": "bai-10-2-chon-hoat-dong",
@@ -12143,7 +12319,11 @@
             "Giải thích được ý nghĩa của `ketThucChon` khi duyệt từ trái sang phải.",
             "Xử lý đúng trường hợp `batDau[i] == 0` hoặc `batDau[i] < 0` khi khởi tạo `ketThucChon`.",
             "Hoàn thành đủ 3 bài tập Hỗ trợ, Cốt lõi và Thử thách."
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/45-bai-10-2-chon-hoat-dong.mp4",
+            "durationSeconds": 275
+          }
         },
         {
           "slug": "bai-10-3-ghep-cap",
@@ -12410,7 +12590,11 @@
             "Chạy tay được vòng lặp `while (l <= r)` kể cả khi còn đúng 1 người (`l == r`).",
             "Tránh lỗi tràn số `int` khi tính `can[l] + can[r]` và đọc `W`.",
             "Hoàn thành đủ 3 bài tập Hỗ trợ, Cốt lõi và Thử thách."
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/46-bai-10-3-ghep-cap.mp4",
+            "durationSeconds": 311
+          }
         },
         {
           "slug": "bai-10-4-greedy-tong-hop",
@@ -12666,7 +12850,11 @@
             "Giải thích được vì sao xếp việc theo `deadline` tăng dần đúng và tăng `daDung` sai khi bỏ việc.",
             "Phân biệt được bài toán dùng được Tham lam với bài toán cần Quy hoạch động.",
             "Hoàn thành đủ 3 bài tập Hỗ trợ, Cốt lõi và Thử thách."
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/47-bai-10-4-greedy-tong-hop.mp4",
+            "durationSeconds": 271
+          }
         }
       ]
     },
@@ -12937,7 +13125,11 @@
             "Trình bày được 3 câu hỏi khi thiết kế một lời giải Quy hoạch động.",
             "Điền tay đúng bảng `dp[0..6]` cho bài toán leo cầu thang 1 hoặc 2 bậc.",
             "Hoàn thành đủ 3 bài tập Hỗ trợ, Cốt lõi và Thử thách."
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/48-bai-11-1-tu-de-quy-sang-bang.mp4",
+            "durationSeconds": 282
+          }
         },
         {
           "slug": "bai-11-2-dp-min",
@@ -13197,7 +13389,11 @@
             "Điền tay đúng bảng `dp[0..6]` của bài Đổi tiền `{1, 3, 4}` với $S = 6$ (ra `2` tờ).",
             "Không bị nhầm giữa `INF = 1e9` (dùng cộng `+1` an toàn) với `INT_MAX` (cộng `+1` bị tràn số!).",
             "Hoàn thành đủ 3 bài tập Hỗ trợ, Cốt lõi và Thử thách."
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/49-bai-11-2-dp-min.mp4",
+            "durationSeconds": 273
+          }
         },
         {
           "slug": "bai-11.3-dp-m-c-ch",
@@ -13456,7 +13652,11 @@
             "Phân biệt được `1+2` và `2+1` là 2 cách hay 1 cách qua thứ tự 2 vòng `for`.",
             "Chia dư `% MOD` đúng cách sau mỗi lần cộng dồn trên kiểu `long long`.",
             "Hoàn thành đủ 3 bài tập Hỗ trợ, Cốt lõi và Thử thách."
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/50-bai-11.3-dp-m-c-ch.mp4",
+            "durationSeconds": 272
+          }
         },
         {
           "slug": "bai-11.4-knapsack-0-1-c-b-n",
@@ -13714,7 +13914,11 @@
             "Điền tay đúng bảng 2D `dp[i][j]` cho `W = 5`, 3 vật `(2,3), (3,4), (4,5)`.",
             "Giải thích được vì sao bản 1D bắt buộc phải duyệt `j` từ `W` về `w[i]` (nếu duyệt xuôi sẽ biến thành chọn 1 vật nhiều lần).",
             "Hoàn thành đủ 3 bài tập Hỗ trợ, Cốt lõi, Thử thách và tổng kết lộ trình sau khóa học."
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/lap-trinh-thi-dau-nhap-mon/51-bai-11.4-knapsack-0-1-c-b-n.mp4",
+            "durationSeconds": 281
+          }
         }
       ]
     }

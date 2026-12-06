@@ -292,7 +292,11 @@
             "Gõ đúng #include <iostream> và using namespace std; ở đầu chương trình.",
             "Đặt toàn bộ câu lệnh in bên trong cặp ngoặc nhọn { ... } của int main() và kết thúc bằng return 0;.",
             "Dùng dấu nháy kép \" \" cho chuỗi chữ và đặt dấu ; ở cuối mỗi câu lệnh."
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/cpp-co-ban/01-hello-world---chuong-trinh-dau-tien.mp4",
+            "durationSeconds": 475
+          }
         },
         {
           "slug": "cau-truc-mot-chuong-trinh-c",
@@ -554,7 +558,11 @@
             "Luôn đặt #include <iostream> và các thư viện cần dùng ở đầu file (không có dấu ; ở cuối).",
             "Thêm using namespace std; ngay dưới phần #include để viết gọn cout.",
             "Đóng đủ */ khi dùng ghi chú nhiều dòng /* ... */ để tránh nuốt nhầm code phía sau."
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/cpp-co-ban/02-cau-truc-mot-chuong-trinh-c.mp4",
+            "durationSeconds": 316
+          }
         }
       ]
     },
@@ -844,7 +852,11 @@
             "Khai báo biến (như int x;) trước khi gán hoặc in giá trị của biến.",
             "Chỉ khai báo kiểu dữ liệu một lần duy nhất cho cùng một tên biến; khi đổi giá trị chỉ viết x = ...;.",
             "Không đặt tên biến trong dấu nháy kép \" \" khi muốn in giá trị bên trong biến."
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/cpp-co-ban/03-bien-la-gi.mp4",
+            "durationSeconds": 301
+          }
         },
         {
           "slug": "kieu-so-nguyen",
@@ -1141,7 +1153,11 @@
             "Dùng int làm mặc định cho số nguyên thông thường (trong khoảng -2 tỷ đến 2 tỷ).",
             "Chuyển sang long long (kèm hậu tố LL ở hằng số lớn) ngay khi giá trị hoặc kết quả phép tính vượt 2 tỷ.",
             "Tuyệt đối không lưu số âm vào biến unsigned và không dùng char để lưu/in số tuổi."
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/cpp-co-ban/04-kieu-so-nguyen.mp4",
+            "durationSeconds": 317
+          }
         },
         {
           "slug": "kieu-so-thuc",
@@ -1413,7 +1429,11 @@
             "Ưu tiên dùng double cho hầu hết bài toán có số thập phân.",
             "Đảm bảo ít nhất một số trong phép chia là số thực (ví dụ 3.0 hoặc 10.0) khi cần kết quả thập phân.",
             "Không dùng == để kiểm tra hai số thực bằng nhau tuyệt đối; thay bằng kiểm tra hiệu đủ nhỏ."
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/cpp-co-ban/05-kieu-so-thuc.mp4",
+            "durationSeconds": 285
+          }
         },
         {
           "slug": "kieu-ky-tu-va-chuoi",
@@ -1702,7 +1722,11 @@
             "Luôn dùng nháy đơn ' ' cho đúng 1 ký tự char (vd: 'A') và nháy kép \" \" cho string (vd: \"Linh\").",
             "Thêm #include <string> ở đầu file mỗi khi chương trình sử dụng kiểu string.",
             "Không bao giờ nhồi từ 2 ký tự trở lên vào biến char như 'Yes'."
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/cpp-co-ban/06-kieu-ky-tu-va-chuoi.mp4",
+            "durationSeconds": 276
+          }
         },
         {
           "slug": "kieu-bool-va-toan-tu-logic",
@@ -1956,7 +1980,11 @@
             "Nhớ bảng chân trị: && cần cả hai vế đúng; || chỉ cần một vế đúng; ! đảo ngược true ↔ false.",
             "Luôn thêm ngoặc đơn () khi kết hợp nhiều điều kiện như (a > b) && (b < c) hoặc khi in biểu thức logic qua cout.",
             "Dùng == để so sánh bằng nhau, tuyệt đối không viết nhầm thành = (gán)."
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/cpp-co-ban/07-kieu-bool-va-toan-tu-logic.mp4",
+            "durationSeconds": 276
+          }
         }
       ]
     },
@@ -2229,7 +2257,11 @@
             "Luôn dùng mũi tên << hướng về phía cout (cout << duLieu), không dùng >>.",
             "Dùng \\n bên trong chuỗi hoặc '\\n' khi in nhiều dòng để chương trình chạy nhanh hơn.",
             "Không đặt endl trong dấu nháy kép (viết cout << endl; chứ không phải cout << \"endl\";)."
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/cpp-co-ban/08-xuat-du-lieu-voi-cout.mp4",
+            "durationSeconds": 301
+          }
         },
         {
           "slug": "nhap-du-lieu-voi-cin",
@@ -2491,7 +2523,11 @@
             "Luôn khai báo biến trước khi viết cin >> ten_bien;.",
             "Dùng toán tử >> cho cin (ngược với << của cout).",
             "Gọi cin.ignore() trước getline(cin, s) nếu ngay trước đó vừa dùng cin >>."
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/cpp-co-ban/09-nhap-du-lieu-voi-cin.mp4",
+            "durationSeconds": 314
+          }
         },
         {
           "slug": "format-output-dep-mat",
@@ -2752,7 +2788,11 @@
             "Luôn thêm #include <iomanip> ở đầu file khi dùng setprecision hoặc setw.",
             "Dùng đủ cặp fixed << setprecision(k) khi đề yêu cầu in đúng k chữ số sau dấu thập phân.",
             "Đặt lại setw(n) trước từng cột cần căn độ rộng."
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/cpp-co-ban/10-format-output-dep-mat.mp4",
+            "durationSeconds": 335
+          }
         },
         {
           "slug": "xu-ly-loi-nhap-lieu",
@@ -3014,7 +3054,11 @@
             "Luôn gọi cin.clear() trước cin.ignore(1000, '\\n') khi phát hiện cin.fail().",
             "Không để quên kiểm tra thêm phạm vi hợp lệ (như tuoi > 0) khi bài toán yêu cầu.",
             "Kiểm tra thử chương trình với dữ liệu sai (như abc) để chắc chắn không bị treo vòng lặp vô hạn."
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/cpp-co-ban/11-xu-ly-loi-nhap-lieu.mp4",
+            "durationSeconds": 321
+          }
         }
       ]
     },
@@ -3310,7 +3354,11 @@
             "Chỉ dùng toán tử % với số nguyên, không dùng với float hoặc double.",
             "Kiểm tra mẫu số khác 0 trước khi thực hiện / hoặc %.",
             "Dùng long long khi phép nhân hai số có thể vượt quá 2 tỷ (2 * 10^9)."
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/cpp-co-ban/12-toan-tu-so-hoc.mp4",
+            "durationSeconds": 300
+          }
         },
         {
           "slug": "toan-tu-gan",
@@ -3595,7 +3643,11 @@
             "Luôn đặt ký tự toán tử trước dấu bằng (+=, -=), tuyệt đối không viết ngược (=+, =-).",
             "Ghi nhớ x -= y nghĩa là x = x - y (giữ nguyên thứ tự toán hạng).",
             "Dùng kiểu double cho biến nếu cần giữ phần thập phân khi dùng *= hoặc /=."
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/cpp-co-ban/13-toan-tu-gan.mp4",
+            "durationSeconds": 314
+          }
         },
         {
           "slug": "toan-tu-so-sanh",
@@ -3864,7 +3916,11 @@
             "Kiểm tra đã viết đủ hai dấu bằng (==) khi muốn so sánh bằng, không nhầm sang =.",
             "Nhớ rằng <= và >= đúng khi hai vế bằng nhau, còn < và > thì sai.",
             "Không dùng == để so sánh trực tiếp số thực (double); hãy kiểm tra fabs(a - b) < 1e-9."
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/cpp-co-ban/14-toan-tu-so-sanh.mp4",
+            "durationSeconds": 326
+          }
         },
         {
           "slug": "toan-tu-logic",
@@ -4152,7 +4208,11 @@
             "Tách khoảng giá trị thành hai phép so sánh ghép bằng && (ví dụ 1 < x && x < 10).",
             "Đặt điều kiện bảo vệ (như n != 0) ở vế trái của && để tận dụng short-circuit.",
             "Luôn đóng ngoặc tròn khi kết hợp !, && và || trong cùng biểu thức."
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/cpp-co-ban/15-toan-tu-logic.mp4",
+            "durationSeconds": 314
+          }
         },
         {
           "slug": "thu-tuu-uu-tien",
@@ -4424,7 +4484,11 @@
             "Đóng ngoặc () rõ ràng bất cứ khi nào trộn && với || hoặc nhiều phép tính dài.",
             "Nhớ phép gán (=) luôn chạy sau cùng sau khi vế phải đã tính xong.",
             "Không viết i++ + i++ trong cùng một câu lệnh; luôn tách thành từng dòng riêng."
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/cpp-co-ban/16-thu-tuu-uu-tien.mp4",
+            "durationSeconds": 330
+          }
         }
       ]
     },
@@ -4717,7 +4781,11 @@
             "Luôn mở ngoặc nhọn {} cho thân lệnh if ngay cả khi chỉ có 1 dòng.",
             "Không đặt dấu chấm phẩy ; ngay sau if (dieu_kien).",
             "Kiểm tra đã viết == thay vì = khi muốn so sánh bằng."
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/cpp-co-ban/17-cau-lenh-if.mp4",
+            "durationSeconds": 301
+          }
         },
         {
           "slug": "if-else",
@@ -4988,7 +5056,11 @@
             "Đảm bảo else nằm ngay sau dấu } đóng khối if, không chèn lệnh khác ở giữa.",
             "Không đặt dấu chấm phẩy ; sau if(...) làm tách rời nhánh else.",
             "Dùng if-else thay vì hai if rời rạc khi hai kết quả loại trừ lẫn nhau."
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/cpp-co-ban/18-if-else.mp4",
+            "durationSeconds": 310
+          }
         },
         {
           "slug": "else-if",
@@ -5263,7 +5335,11 @@
             "Sắp xếp các điều kiện ngưỡng từ cao/hẹp đến thấp/rộng (ví dụ >= 8 trước >= 5).",
             "Dùng chuỗi else if ngang hàng thay vì nhiều if độc lập cho các mức loại trừ nhau.",
             "Tự trace một giá trị ở ranh giới (ví dụ đúng 5.0 hoặc 8.0) để kiểm tra không sai dấu >=."
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/cpp-co-ban/19-else-if.mp4",
+            "durationSeconds": 325
+          }
         },
         {
           "slug": "nested-if",
@@ -5548,7 +5624,11 @@
             "Luôn dùng ngoặc nhọn {} cho cả if ngoài và if trong để else không gắn nhầm if.",
             "Giữ đúng thứ tự nghiệp vụ: kiểm tra điều kiện cổng ngoài trước rồi mới xét cổng trong.",
             "Dùng && thay cho if lồng khi chỉ cần một hành động chung và không cần báo lỗi từng bước."
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/cpp-co-ban/20-nested-if.mp4",
+            "durationSeconds": 306
+          }
         }
       ]
     },
@@ -5838,7 +5918,11 @@
             "Đặt break; ở cuối mỗi nhánh case có lệnh riêng.",
             "Luôn có nhánh default để xử lý giá trị nằm ngoài các case đã liệt kê.",
             "Bọc cả nhánh case trong cặp {} nếu có khai báo biến cục bộ bên trong."
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/cpp-co-ban/21-switch-case.mp4",
+            "durationSeconds": 312
+          }
         },
         {
           "slug": "switch-vs-if",
@@ -6132,7 +6216,11 @@
             "Dùng switch khi so sánh bằng (==) trên một biến int hoặc char với vài giá trị rời rạc.",
             "Dùng if-else khi kiểm tra khoảng (>=, <=), điều kiện ghép (&&, ||), số thực hoặc std::string.",
             "Không viết cú pháp ngoài chuẩn như case 1 ... 5: trong C++."
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/cpp-co-ban/22-switch-vs-if.mp4",
+            "durationSeconds": 315
+          }
         },
         {
           "slug": "fall-through",
@@ -6416,7 +6504,11 @@
             "Khi gộp nhiều case chung xử lý, xếp các case trống sát nhau rồi đặt chung break ở cuối.",
             "Kiểm tra mọi case có code riêng đều có break; (trừ khi cố ý dùng [[fallthrough]];).",
             "Không bao giờ viết code giữa các case đang muốn gộp nhóm."
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/cpp-co-ban/23-fall-through.mp4",
+            "durationSeconds": 304
+          }
         }
       ]
     },
@@ -6699,7 +6791,11 @@
             "Luôn có bước cập nhật biến điều kiện (như i++) bên trong thân vòng lặp",
             "Không đặt dấu ; ngay sau while (...)",
             "Tự trace được ít nhất lượt đầu tiên và lượt kết thúc của vòng lặp"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/cpp-co-ban/24-while-loop.mp4",
+            "durationSeconds": 279
+          }
         },
         {
           "slug": "do-while",
@@ -6972,7 +7068,11 @@
             "Nhớ đặt dấu ; ngay sau while (dieu_kien);",
             "Khai báo biến dùng trong điều kiện while ở bên ngoài khối do { ... }",
             "Chọn do-while cho menu và bài toán bắt nhập lại đến khi hợp lệ"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/cpp-co-ban/25-do-while.mp4",
+            "durationSeconds": 291
+          }
         },
         {
           "slug": "break-continue",
@@ -7262,7 +7362,11 @@
             "Trong while, luôn tăng biến đếm trước khi gọi continue",
             "Nhớ rằng break chỉ thoát đúng 1 vòng lặp trực tiếp chứa nó",
             "Không viết lệnh thừa ngay sau break hoặc continue trong cùng khối"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/cpp-co-ban/26-break-continue.mp4",
+            "durationSeconds": 289
+          }
         }
       ]
     },
@@ -7547,7 +7651,11 @@
             "Luôn phân cách 3 phần của for bằng 2 dấu ; (không dùng dấu ,)",
             "Không tự ý chỉnh sửa biến đếm i bên trong thân vòng lặp for",
             "Không đặt dấu ; ngay sau dấu ngoặc đóng for (...)"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/cpp-co-ban/27-for-loop.mp4",
+            "durationSeconds": 291
+          }
         },
         {
           "slug": "for-vs-while",
@@ -7841,7 +7949,11 @@
             "Hỏi trước khi code: 'Có biết trước số lượt lặp không?' — Có -> for, Không -> while",
             "Không khai báo trùng tên biến đếm bên trong và bên ngoài vòng lặp",
             "Biết cách khai báo biến ngoài for nếu cần giữ giá trị sau khi vòng lặp kết thúc"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/cpp-co-ban/28-for-vs-while.mp4",
+            "durationSeconds": 305
+          }
         },
         {
           "slug": "nested-for",
@@ -8120,7 +8232,11 @@
             "Đặt tên biến vòng ngoài (i) và vòng trong (j) khác nhau",
             "Đặt cout << endl; ở cuối thân vòng ngoài khi in bảng hoặc hình",
             "Kiểm tra giới hạn vòng trong (j <= n hay j <= i) đúng theo hình muốn in"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/cpp-co-ban/29-nested-for.mp4",
+            "durationSeconds": 306
+          }
         },
         {
           "slug": "range-based-for",
@@ -8410,7 +8526,11 @@
             "Dùng for (int x : arr) hoặc for (const auto &x : arr) khi chỉ đọc dữ liệu",
             "Dùng for (int &x : arr) có dấu & khi muốn sửa trực tiếp phần tử gốc",
             "Không thêm hoặc xóa phần tử của vector khi đang duyệt bằng range-based for"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/cpp-co-ban/30-range-based-for.mp4",
+            "durationSeconds": 310
+          }
         }
       ]
     },
@@ -8699,7 +8819,11 @@
             "Luôn nhớ chỉ số mảng n phần tử chạy từ 0 đến n - 1 (tuyệt đối không chạm arr[n])",
             "Khởi tạo mảng cục bộ (như int a[5] = {0};) trước khi đọc giá trị",
             "Khi sao chép mảng, copy từng phần tử qua vòng lặp thay vì viết b = a"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/cpp-co-ban/31-array-basics.mp4",
+            "durationSeconds": 305
+          }
         },
         {
           "slug": "traverse-array",
@@ -8988,7 +9112,11 @@
             "Luôn viết i < n (không viết i <= n) khi duyệt mảng n phần tử từ 0",
             "Khởi tạo sum = 0 trước khi cộng dồn phần tử",
             "Khởi tạo max/min bằng a[0] (không dùng 0) để đúng cả khi mảng toàn số âm"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/cpp-co-ban/32-traverse-array.mp4",
+            "durationSeconds": 303
+          }
         },
         {
           "slug": "search-array",
@@ -9268,7 +9396,11 @@
             "Khởi tạo vị trí tìm thấy bằng -1 (hoặc found = false) trước khi duyệt",
             "Đặt break ngay sau khi tìm thấy phần tử đầu tiên khớp điều kiện",
             "Kiểm tra pos != -1 trước khi dùng pos làm chỉ số truy cập mảng"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/cpp-co-ban/33-search-array.mp4",
+            "durationSeconds": 283
+          }
         },
         {
           "slug": "sort-array",
@@ -9544,7 +9676,11 @@
             "Vòng ngoài chạy n - 1 lượt (i < n - 1), vòng trong dừng ở j < n - i - 1",
             "Không viết j < n khi so sánh a[j] với a[j + 1] để tránh out-of-bounds",
             "Kiểm tra đúng chiều > (tăng dần) hoặc < (giảm dần)"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/cpp-co-ban/34-sort-array.mp4",
+            "durationSeconds": 301
+          }
         },
         {
           "slug": "2d-array",
@@ -9844,7 +9980,11 @@
             "Luôn viết m[hang][cot] — chỉ số đầu là hàng, chỉ số sau là cột",
             "Ghi rõ kích thước số cột khi khai báo mảng 2 chiều hoặc truyền vào hàm",
             "Dùng vòng ngoài chạy theo số hàng và vòng trong chạy theo số cột khi duyệt ma trận"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/cpp-co-ban/35-2d-array.mp4",
+            "durationSeconds": 283
+          }
         }
       ]
     },
@@ -10138,7 +10278,11 @@
             "Phân biệt được hàm có kiểu trả về (cần return) và hàm void",
             "Gọi được hàm nhiều lần với các đối số khác nhau từ main()",
             "Kiểm tra mọi nhánh của hàm non-void đều có lệnh return hợp lệ"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/cpp-co-ban/36-function-basics.mp4",
+            "durationSeconds": 278
+          }
         },
         {
           "slug": "params-return",
@@ -10434,7 +10578,11 @@
             "Truyền đúng số lượng và thứ tự đối số khớp với danh sách tham số của hàm",
             "Dùng hàm void cho tác vụ chỉ in/thực hiện lệnh, không gọi `cout << hamVoid()`",
             "Dùng giá trị trả về của hàm (qua `return`) để gán hoặc in ở `main()`"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/cpp-co-ban/37-params-return.mp4",
+            "durationSeconds": 276
+          }
         },
         {
           "slug": "pass-by-reference",
@@ -10731,7 +10879,11 @@
             "Giải thích được vì sao truyền tham trị không làm thay đổi biến ngoài hàm",
             "Đặt dấu `&` đúng chỗ ở khai báo tham số (không viết `&x` khi gọi hàm)",
             "Không truyền hằng số (như `5`) vào tham số tham chiếu không hằng `int &x`"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/cpp-co-ban/38-pass-by-reference.mp4",
+            "durationSeconds": 289
+          }
         },
         {
           "slug": "scope",
@@ -11020,7 +11172,11 @@
             "Khai báo biến ở phạm vi hẹp nhất đủ dùng (ưu tiên biến cục bộ và tham số)",
             "Không truy cập biến khai báo trong khối `{}` ở bên ngoài khối đó",
             "Tránh đặt tên biến cục bộ trùng biến toàn cục và tránh tên dễ trùng `std` như `count`, `max`"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/cpp-co-ban/39-scope.mp4",
+            "durationSeconds": 279
+          }
         },
         {
           "slug": "overloading",
@@ -11300,7 +11456,11 @@
             "Đảm bảo các hàm nạp chồng khác nhau ở số lượng hoặc kiểu tham số",
             "Không nạp chồng hai hàm chỉ khác kiểu trả về",
             "Ép kiểu rõ ràng hoặc truyền đúng kiểu đối số để tránh lỗi ambiguous call"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/cpp-co-ban/40-overloading.mp4",
+            "durationSeconds": 280
+          }
         }
       ]
     },
@@ -11585,7 +11745,11 @@
             "Luôn khai báo `#include <string>` khi làm việc với `std::string`",
             "Dùng nháy kép cho `string`, không nhầm sang nháy đơn của `char`",
             "Đảm bảo có ít nhất một biến `string` khi thực hiện phép nối chuỗi `+`"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/cpp-co-ban/41-string-basics.mp4",
+            "durationSeconds": 286
+          }
         },
         {
           "slug": "string-methods",
@@ -11879,7 +12043,11 @@
             "Luôn giữ chỉ số `i` trong phạm vi `0 <= i < s.length()` khi dùng `s[i]`",
             "Nhớ tham số thứ hai của `substr(pos, count)` là số lượng ký tự cần lấy",
             "Kiểm tra `!= string::npos` trước khi dùng kết quả của `find()`"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/cpp-co-ban/42-string-methods.mp4",
+            "durationSeconds": 295
+          }
         },
         {
           "slug": "string-compare",
@@ -12176,7 +12344,11 @@
             "Dùng `==` (hai dấu bằng) để so sánh nội dung hai `std::string`",
             "Hiểu được vì sao `\"Apple\" < \"apple\"` theo bảng mã ASCII",
             "Biết chuyển chuỗi về cùng chữ thường bằng `tolower` khi cần so sánh không phân biệt hoa/thường"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/cpp-co-ban/43-string-compare.mp4",
+            "durationSeconds": 278
+          }
         },
         {
           "slug": "string-input",
@@ -12473,7 +12645,11 @@
             "Dùng `cin >>` khi chuỗi đầu vào là 1 từ không có khoảng trắng",
             "Dùng `getline(cin, s)` khi cần đọc cả dòng có dấu cách (như họ tên, câu văn)",
             "Chèn `cin.ignore()` (hoặc `cin.ignore(numeric_limits<streamsize>::max(), '\\n')`) giữa `cin >>` và `getline`"
-          ]
+          ],
+          "video": {
+            "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/cpp-co-ban/44-string-input.mp4",
+            "durationSeconds": 275
+          }
         }
       ]
     }

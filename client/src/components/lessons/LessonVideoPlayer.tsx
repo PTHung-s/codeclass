@@ -106,7 +106,7 @@ export default function LessonVideoPlayer({
     setStartSeconds(null);
   }, [lessonKey]);
 
-  // Restore saved timestamp for HTML5 video
+  // Restore saved timestamp (and auto-play when clicked from collapsed pill) for HTML5 video
   useEffect(() => {
     if (!expanded || parsed?.kind !== "html5") return;
     const el = html5Ref.current;
@@ -124,7 +124,11 @@ export default function LessonVideoPlayer({
     } catch {
       /* ignore storage errors */
     }
-  }, [expanded, parsed?.kind, lessonKey, speed]);
+    if (autoPlayRequested) {
+      void el.play().catch(() => {});
+      setAutoPlayRequested(false);
+    }
+  }, [expanded, parsed?.kind, lessonKey, speed, autoPlayRequested]);
 
   if (!parsed) return null;
 
@@ -263,12 +267,23 @@ export default function LessonVideoPlayer({
           />
         ) : parsed.kind === "html5" ? (
           <video
+            key={parsed.src}
             ref={html5Ref}
             src={parsed.src}
             controls
             playsInline
             preload="metadata"
             className="h-full w-full"
+            onPause={(e) => {
+              const sec = Math.floor(e.currentTarget.currentTime);
+              if (sec > 0) {
+                try {
+                  localStorage.setItem(`lesson_video_pos_${lessonKey}`, String(sec));
+                } catch {
+                  /* ignore */
+                }
+              }
+            }}
             onTimeUpdate={(e) => {
               const sec = Math.floor(e.currentTarget.currentTime);
               if (sec > 0 && sec % 3 === 0) {
