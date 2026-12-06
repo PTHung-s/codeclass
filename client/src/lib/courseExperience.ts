@@ -15,8 +15,29 @@ export function normalizeText(value?: string | null) {
     .replace(/[\u0300-\u036f]/g, "");
 }
 
+export function isDsaGraphCourse(course?: { title?: string | null; description?: string | null } | null) {
+  if (!course) return false;
+  const title = normalizeText(course.title);
+  const marker = `${title} ${normalizeText(course.description)}`;
+  return (
+    marker.includes("course-type:dsa-graph") ||
+    (title.includes("cau truc du lieu") && title.includes("do thi"))
+  );
+}
+
+export function isAdvancedAlgoCourse(course?: { title?: string | null; description?: string | null } | null) {
+  if (!course) return false;
+  const title = normalizeText(course.title);
+  const marker = `${title} ${normalizeText(course.description)}`;
+  return (
+    marker.includes("course-type:advanced-algo") ||
+    title.includes("thuat toan nang cao")
+  );
+}
+
 export function isAlgorithmCourse(course?: { title?: string | null; description?: string | null } | null) {
   if (!course) return false;
+  if (isAdvancedAlgoCourse(course) || isDsaGraphCourse(course)) return false;
   // Title is the primary signal; a course whose description merely mentions
   // algorithms (or python) must not be misclassified.
   const title = normalizeText(course.title);
@@ -47,10 +68,19 @@ export function isCompetitiveCourse(course?: { title?: string | null; descriptio
 }
 
 export function isStructuredCourse(course?: { title?: string | null; description?: string | null } | null) {
-  return isAlgorithmCourse(course) || isPythonBasicCourse(course) || isCppBasicCourse(course) || isCompetitiveCourse(course);
+  return (
+    isDsaGraphCourse(course) ||
+    isAdvancedAlgoCourse(course) ||
+    isAlgorithmCourse(course) ||
+    isPythonBasicCourse(course) ||
+    isCppBasicCourse(course) ||
+    isCompetitiveCourse(course)
+  );
 }
 
 export function getStructuredCourseSlug(course?: { title?: string | null; description?: string | null } | null) {
+  if (isDsaGraphCourse(course)) return "cau-truc-du-lieu-va-do-thi";
+  if (isAdvancedAlgoCourse(course)) return "thuat-toan-nang-cao";
   if (isPythonBasicCourse(course)) return "python-co-ban";
   if (isCppBasicCourse(course)) return "cpp-co-ban";
   if (isAlgorithmCourse(course)) return "tu-duy-thuat-toan-co-ban";
@@ -59,6 +89,8 @@ export function getStructuredCourseSlug(course?: { title?: string | null; descri
 }
 
 export function getStructuredCourseKind(course?: { title?: string | null; description?: string | null } | null) {
+  if (isDsaGraphCourse(course)) return "dsa-graph";
+  if (isAdvancedAlgoCourse(course)) return "advanced-algo";
   if (isPythonBasicCourse(course)) return "python-basic";
   if (isCppBasicCourse(course)) return "cpp-basic";
   if (isAlgorithmCourse(course)) return "algorithm";
@@ -75,7 +107,14 @@ export function getStructuredCourseKind(course?: { title?: string | null; descri
  * questions whose focus was C++ loops but whose code was Python.
  */
 export function languageForCourse(course?: { title?: string | null; description?: string | null } | null) {
-  if (isCppBasicCourse(course) || isCompetitiveCourse(course)) return "cpp";
+  if (
+    isCppBasicCourse(course) ||
+    isCompetitiveCourse(course) ||
+    isDsaGraphCourse(course) ||
+    isAdvancedAlgoCourse(course)
+  ) {
+    return "cpp";
+  }
   if (isPythonBasicCourse(course)) return "python";
   return null;
 }

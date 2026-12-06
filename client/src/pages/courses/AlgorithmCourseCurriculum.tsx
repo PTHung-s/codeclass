@@ -95,7 +95,11 @@ export default function AlgorithmCourseCurriculum({
         ? "Lộ trình C++ cơ bản"
         : courseKind === "competitive"
           ? "Lộ trình lập trình thi đấu"
-          : "Lộ trình tư duy thuật toán";
+          : courseKind === "dsa-graph"
+            ? "Lộ trình Cấu trúc dữ liệu & Đồ thị (C++)"
+            : courseKind === "advanced-algo"
+              ? "Lộ trình Thuật toán nâng cao (C++)"
+              : "Lộ trình tư duy thuật toán";
   const isLoading = loadingModules || loadingLessons;
 
   const isModuleOpen = (moduleId: string) => openModules[moduleId] ?? moduleId === firstModuleId;

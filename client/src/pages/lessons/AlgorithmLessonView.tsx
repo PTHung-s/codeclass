@@ -168,7 +168,7 @@ export default function AlgorithmLessonView({ lesson, flatLessons, lessonId, cou
     !showStageViz &&
     !blockFigures &&
     Boolean(structuredLesson) &&
-    (isFinalSlide || stageMode === "none" || activeBlock?.type === "quiz_gate");
+    (isFinalSlide || stageMode === "none" || (stageMode === "viz" && !stageVizScene) || activeBlock?.type === "quiz_gate");
   const showCodeRunner = Boolean(stageOverride) || (!isReadingOnlySlide && stageMode !== "figure" && !showStageViz);
   const derivedStage = useMemo(() => resolveStageCode(activeBlock, courseLanguage), [activeBlock, courseLanguage]);
   const stage = stageOverride ?? derivedStage;
