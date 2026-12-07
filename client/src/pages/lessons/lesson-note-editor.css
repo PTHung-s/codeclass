@@ -1,0 +1,65 @@
+.lesson-note-editor .w-md-editor {
+  --color-fg-default: hsl(var(--foreground));
+  --color-fg-muted: hsl(var(--muted-foreground));
+  --color-canvas-default: hsl(var(--background));
+  --color-canvas-subtle: hsl(var(--muted));
+  --color-border-default: hsl(var(--border));
+  --color-neutral-muted: hsl(var(--muted));
+  --color-accent-fg: hsl(var(--primary));
+  box-shadow: none;
+  border-radius: 0 0 0.5rem 0.5rem;
+}
+
+.lesson-note-editor .w-md-editor-toolbar {
+  padding: 0.25rem 0.5rem;
+  background: hsl(var(--card));
+}
+
+.lesson-note-editor .w-md-editor-toolbar li > button {
+  min-width: 2rem;
+  height: 1.875rem;
+}
+
+.lesson-note-editor .w-md-editor-toolbar li > button:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: -2px;
+}
+
+.lesson-note-editor .w-md-editor-toolbar-child li > button {
+  width: 100%;
+  min-height: 1.875rem;
+  text-align: left;
+}
+
+.lesson-note-editor .w-md-editor-text,
+.lesson-note-editor .w-md-editor-preview {
+  padding: 0.875rem 1rem;
+}
+
+.lesson-note-editor .w-md-editor-show-edit .w-md-editor-preview {
+  padding: 0;
+}
+
+.lesson-note-editor .w-md-editor-preview {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 639px) {
+  .lesson-note-editor .w-md-editor-show-live .w-md-editor-content {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .lesson-note-editor .w-md-editor-show-live .w-md-editor-input,
+  .lesson-note-editor .w-md-editor-show-live .w-md-editor-preview {
+    position: relative;
+    width: 100%;
+    min-height: 0;
+  }
+
+  .lesson-note-editor .w-md-editor-show-live .w-md-editor-preview {
+    border-top: 1px solid hsl(var(--border));
+    box-shadow: none;
+  }
+}

@@ -1,13 +1,13 @@
-import { useRef, useState, type FormEvent } from "react";
+import { lazy, Suspense, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useSearchParams } from "react-router-dom";
-import { CalendarDays, Eye, FilePenLine, NotebookPen, Plus, Search, Send } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
+import { ArrowLeft, ChevronRight, FilePenLine, FileText, List, Plus, Search, Send } from "lucide-react";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { useAuthContext } from "../../contexts/AuthContext";
 import api from "../../lib/api";
-import { cn } from "../../lib/utils";
 import LessonNoteMarkdown from "./LessonNoteMarkdown";
+const LessonNoteEditor = lazy(() => import("./LessonNoteEditor"));
 
 type Course = { id: string; title: string; kind: string; status: string; visibility: string; _count?: { members: number } };
 type Note = { id: string; title: string; lessonDay: string; publishedAt: string | null; allStudents: boolean; course: Course; author: { fullName: string } };
@@ -37,8 +37,6 @@ function Editor({ note, courses, initialCourse, onCancel, onSaved }: {
     markdown: note?.markdown ?? "",
     allStudents: note?.allStudents ?? false,
   }));
-  const [preview, setPreview] = useState(false);
-  const editor = useRef<HTMLTextAreaElement>(null);
   const saved = useMutation({
     mutationFn: (publish: boolean) => (note
       ? api.put<{ id: string }>(`/lesson-notes/${note.id}`, { ...fields, publish, updatedAt: note.updatedAt })
@@ -50,20 +48,6 @@ function Editor({ note, courses, initialCourse, onCancel, onSaved }: {
   const canPublish = valid && course?.status !== "draft" && !!fields.markdown.trim();
   const change = <K extends keyof Fields>(key: K, value: Fields[K]) => setFields((current) => ({ ...current, [key]: value }));
 
-  function insert(prefix: string, suffix: string, placeholder: string) {
-    const input = editor.current;
-    const start = input?.selectionStart ?? fields.markdown.length;
-    const end = input?.selectionEnd ?? start;
-    const value = fields.markdown.slice(start, end) || placeholder;
-    const markdown = fields.markdown.slice(0, start) + prefix + value + suffix + fields.markdown.slice(end);
-    if (markdown.length > 100_000) return;
-    change("markdown", markdown);
-    setPreview(false);
-    requestAnimationFrame(() => {
-      editor.current?.focus();
-      editor.current?.setSelectionRange(start + prefix.length, start + prefix.length + value.length);
-    });
-  }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -103,24 +87,9 @@ function Editor({ note, courses, initialCourse, onCancel, onSaved }: {
             </select>
           </label>
         ))}
-        <div className="overflow-hidden rounded-md border">
-          <div className="flex flex-wrap items-center justify-between gap-1 border-b bg-muted/40 p-1.5">
-            <div className="flex gap-1" role="group" aria-label="Chế độ soạn">
-              <Button type="button" size="xs" variant={preview ? "ghost" : "secondary"} aria-pressed={!preview} onClick={() => setPreview(false)}><FilePenLine /> Soạn</Button>
-              <Button type="button" size="xs" variant={preview ? "secondary" : "ghost"} aria-pressed={preview} onClick={() => setPreview(true)}><Eye /> Xem trước</Button>
-            </div>
-            {!preview && <div className="flex gap-1">
-              <Button type="button" size="xs" variant="ghost" onClick={() => insert("\n## ", "\n", "Tiêu đề mục")}>Tiêu đề</Button>
-              <Button type="button" size="xs" variant="ghost" onClick={() => insert("\n```cpp\n", "\n```\n", "cout << value;")}>Code</Button>
-              <Button type="button" size="xs" variant="ghost" onClick={() => insert("\n$$\n", "\n$$\n", "O(n \\log n)")}>LaTeX</Button>
-            </div>}
-          </div>
-          {preview ? (
-            <div className="min-h-72 p-4">
-              {fields.markdown.trim() ? <LessonNoteMarkdown markdown={fields.markdown} /> : <p className="text-sm text-muted-foreground">Chưa có nội dung để xem trước.</p>}
-            </div>
-          ) : <textarea ref={editor} aria-label="Nội dung Markdown" className="block min-h-72 w-full resize-y bg-background p-3 font-mono text-sm leading-6 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/40" value={fields.markdown} onChange={(event) => change("markdown", event.target.value)} maxLength={100_000} spellCheck={false} placeholder="Viết ghi chú bằng Markdown…" />}
-        </div>
+        <Suspense fallback={<p role="status">Đang mở trình soạn…</p>}>
+          <LessonNoteEditor markdown={fields.markdown} onChange={(value) => change("markdown", value)} />
+        </Suspense>
         {saved.isError && <p role="alert" className="text-sm text-destructive">{errorText(saved.error)}</p>}
         <div className="flex flex-wrap justify-end gap-2">
           <Button type="button" variant="ghost" disabled={saved.isPending} onClick={onCancel}>Hủy</Button>
@@ -136,17 +105,25 @@ export default function LessonNotes() {
   const { user } = useAuthContext();
   const canWrite = user?.role === "admin" || user?.role === "teacher";
   const [params, setParams] = useSearchParams();
-  const [search, setSearch] = useState("");
-  const [courseId, setCourseId] = useState("");
-  const [mode, setMode] = useState<"read" | "edit" | "new">("read");
+  const [search, setSearch] = useState(() => params.get("q") ?? "");
+  const [courseId, setCourseId] = useState(() => params.get("course") ?? "");
+  const id = params.get("note");
+  const mode = canWrite ? params.get("mode") : null;
+  const editing = mode === "new" || (mode === "edit" && !!id);
+  const listVisible = !id && !editing;
+  const listScroll = useRef(0);
+  const page = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const main = page.current?.closest("main");
+    if (main) main.scrollTop = listVisible ? listScroll.current : 0;
+  }, [listVisible, id, mode]);
   const client = useQueryClient();
   const notesKey = ["lesson-notes", user?.id];
-  const list = useQuery({ queryKey: notesKey, queryFn: () => api.get<Note[]>("/lesson-notes").then((r) => r.data), enabled: !!user });
+  const list = useQuery({ queryKey: notesKey, queryFn: () => api.get<Note[]>("/lesson-notes").then((r) => r.data), enabled: !!user && listVisible });
   const courses = useQuery({ queryKey: ["lesson-note-courses", user?.id], queryFn: () => api.get<Course[]>("/lesson-notes/courses").then((r) => r.data), enabled: canWrite });
   const options = courses.data ?? [...new Map((list.data ?? []).map((note) => [note.course.id, note.course])).values()];
   const term = search.trim().toLocaleLowerCase("vi");
   const filtered = (list.data ?? []).filter((note) => (!courseId || note.course.id === courseId) && `${note.title} ${note.course.title}`.toLocaleLowerCase("vi").includes(term));
-  const id = params.get("note") ?? filtered[0]?.id;
   const detailKey = ["lesson-note", user?.id, id];
   const detail = useQuery({
     queryKey: detailKey,
@@ -160,79 +137,114 @@ export default function LessonNotes() {
     },
   });
   const note = detail.data;
-  const filterCourse = (value: string) => {
-    setCourseId(value);
-    setParams({});
-  };
+  function destination(noteId?: string, editorMode?: "edit" | "new") {
+    const next = new URLSearchParams(params);
+    next.delete("mode");
+    next.delete("note");
+    if (search) next.set("q", search);
+    else next.delete("q");
+    if (courseId) next.set("course", courseId);
+    else next.delete("course");
+    if (noteId) next.set("note", noteId);
+    if (editorMode) next.set("mode", editorMode);
+    return next;
+  }
   const onSaved = async (savedId: string) => {
     await Promise.all([client.invalidateQueries({ queryKey: notesKey }), client.invalidateQueries({ queryKey: ["lesson-note", user?.id, savedId] })]);
-    setCourseId("");
-    setSearch("");
-    setParams({ note: savedId });
-    setMode("read");
+    setParams(destination(savedId), { replace: true });
   };
 
   return (
-    <div className="mx-auto max-w-6xl space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight"><NotebookPen className="size-5 text-primary" /> Ghi chú buổi học</h1>
-        {canWrite && mode === "read" && <Button disabled={courses.isPending || courses.isError || !courses.data?.length} onClick={() => setMode("new")}><Plus /> Ghi chú mới</Button>}
-      </div>
-      {canWrite && courses.isError && <p role="alert" className="text-sm text-destructive">Không tải được khóa học. <Button size="xs" variant="outline" onClick={() => void courses.refetch()}>Tải lại</Button></p>}
-      <div className="grid min-w-0 gap-3 lg:grid-cols-[17rem_minmax(0,1fr)]">
-        <aside className={cn("min-w-0 self-start rounded-xl border bg-card", mode !== "read" && "hidden")}>
-          <div className="grid gap-2 border-b p-2.5">
-            <div className="relative">
+    <div ref={page} className="mx-auto w-full min-w-0 max-w-5xl">
+      {canWrite && courses.isError && <p role="alert" className="mb-3 text-sm">Không tải được khóa học. <Button size="xs" variant="outline" onClick={() => void courses.refetch()}>Tải lại</Button></p>}
+      {listVisible ? (
+        <section aria-labelledby="notes-title">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <h1 id="notes-title" className="text-2xl font-semibold tracking-tight">Ghi chú buổi học</h1>
+            {canWrite && <Button disabled={!courses.data?.length} onClick={() => setParams(destination(undefined, "new"))}><Plus /> Ghi chú mới</Button>}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <div className="relative min-w-40 flex-1 sm:max-w-sm">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input className="pl-8" placeholder="Tìm ghi chú…" aria-label="Tìm ghi chú" value={search} onChange={(event) => {
-                setSearch(event.target.value);
-                setParams({}, { replace: true });
-              }} />
+              <Input className="pl-8" placeholder="Tìm ghi chú…" aria-label="Tìm ghi chú" value={search} onChange={(event) => setSearch(event.target.value)} />
             </div>
-            <select aria-label="Lọc theo khóa học" className={control} value={courseId} onChange={(event) => filterCourse(event.target.value)}>
+            <select aria-label="Lọc theo khóa học" className={control + " max-w-full sm:max-w-xs"} value={courseId} onChange={(event) => setCourseId(event.target.value)}>
               <option value="">Tất cả khóa học</option>
               {options.map((course) => <option key={course.id} value={course.id}>{courseName(course)}</option>)}
             </select>
           </div>
-          {list.isPending && <p role="status" className="p-3 text-sm text-muted-foreground">Đang tải ghi chú…</p>}
-          {list.isError && <p role="alert" className="p-3 text-sm text-destructive">{errorText(list.error)} <Button size="xs" variant="outline" onClick={() => void list.refetch()}>Tải lại</Button></p>}
+          {list.isPending && <p role="status" className="py-5 text-sm">Đang tải ghi chú…</p>}
+          {list.isError && <p role="alert" className="py-5 text-sm">{errorText(list.error)} <Button size="xs" variant="outline" onClick={() => void list.refetch()}>Tải lại</Button></p>}
           {list.isSuccess && (filtered.length ? (
-            <ul className="max-h-52 space-y-0.5 overflow-y-auto p-1.5 lg:max-h-[32rem]">
+            <ul className="mt-4 divide-y overflow-hidden rounded-lg border bg-card">
               {filtered.map((item) => <li key={item.id}>
-                <button type="button" aria-current={item.id === id ? "true" : undefined} onClick={() => { hide.reset(); setParams({ note: item.id }); }}
-                  className={cn("w-full rounded-md px-2.5 py-2 text-left hover:bg-muted focus-visible:outline focus-visible:outline-ring", item.id === id && "bg-primary/10 hover:bg-primary/10")}>
-                  <span className="block break-words text-sm font-medium">{item.title}</span>
-                  <span className="mt-0.5 block truncate text-xs text-muted-foreground">{displayDay(item.lessonDay)} · {courseName(item.course)}{!item.publishedAt ? " · Bản nháp" : ""}</span>
-                </button>
+                <Link to={{ search: destination(item.id).toString() }} onClick={() => {
+                  listScroll.current = page.current?.closest("main")?.scrollTop ?? 0;
+                  hide.reset();
+                }} className="group flex min-w-0 items-center gap-3 px-3 py-3 hover:bg-muted/50 focus-visible:outline-ring focus-visible:-outline-offset-2 sm:px-4">
+                  <FileText className="hidden size-5 shrink-0 text-muted-foreground sm:block" />
+                  <div className="min-w-0 flex-1">
+                    <span className="block break-words font-semibold leading-snug group-hover:text-primary">{item.title}</span>
+                    {!courseId && <span className="block truncate text-xs leading-5 text-muted-foreground">{courseName(item.course)}</span>}
+                  </div>
+                  {!item.publishedAt && <span className="text-xs text-muted-foreground">Bản nháp</span>}
+                  <time dateTime={item.lessonDay} className="shrink-0 text-xs tabular-nums text-muted-foreground">{displayDay(item.lessonDay)}</time>
+                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                </Link>
               </li>)}
             </ul>
-          ) : <p className="p-3 text-sm text-muted-foreground">Không tìm thấy ghi chú.</p>)}
-        </aside>
-        {canWrite && (mode === "new" || (mode === "edit" && note)) ? (
-          <div className="min-w-0 lg:col-span-2"><Editor key={mode === "new" ? "new" : note?.id} note={mode === "edit" ? note : undefined} courses={courses.data ?? []} initialCourse={courseId} onCancel={() => setMode("read")} onSaved={onSaved} /></div>
-        ) : note ? (
-          <article className="min-w-0 rounded-xl border bg-card">
-            <div className="flex flex-wrap items-start justify-between gap-3 border-b p-4 sm:p-5">
-              <div className="min-w-0">
-                <p className="mb-1 text-xs font-medium text-primary">{courseName(note.course)}{!note.publishedAt ? " · Bản nháp" : ""}</p>
-                <h2 className="break-words text-xl font-semibold tracking-tight">{note.title}</h2>
-                <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground"><CalendarDays className="size-3.5" /> {displayDay(note.lessonDay)} · {note.author.fullName}</p>
-              </div>
-              {canWrite && <div className="flex flex-wrap gap-1">
-                {note.publishedAt && <Button size="sm" variant="ghost" disabled={hide.isPending} onClick={() => hide.mutate(note)}>Ẩn ghi chú</Button>}
-                <Button size="sm" variant="outline" disabled={hide.isPending || !courses.data} onClick={() => setMode("edit")}><FilePenLine /> Sửa</Button>
-              </div>}
-              {hide.isError && <p role="alert" className="w-full text-xs text-destructive">{errorText(hide.error)}</p>}
-            </div>
-            <div className="max-w-4xl px-4 py-5 sm:px-6">
-              {note.markdown.trim() ? <LessonNoteMarkdown markdown={note.markdown} /> : <p className="text-sm text-muted-foreground">Ghi chú chưa có nội dung.</p>}
-            </div>
-          </article>
-        ) : <div className="grid min-h-56 place-items-center rounded-xl border bg-card p-4 text-center text-sm text-muted-foreground">
-          {detail.isError ? <p role="alert">{errorText(detail.error)} <Button size="xs" variant="outline" onClick={() => void detail.refetch()}>Tải lại</Button></p>
-            : id ? <p role="status">Đang mở ghi chú…</p> : "Chưa có ghi chú để xem."}
-        </div>}
-      </div>
+          ) : <p className="mt-4 border-t py-5 text-sm text-muted-foreground">{search || courseId ? "Không tìm thấy ghi chú." : "Chưa có ghi chú buổi học."}</p>)}
+        </section>
+      ) : editing && (mode === "new" || note) ? (
+        <Editor key={mode === "new" ? "new" : id} note={mode === "edit" ? note : undefined} courses={courses.data ?? []} initialCourse={courseId}
+          onCancel={() => setParams(destination(id ?? undefined), { replace: true })} onSaved={onSaved} />
+      ) : (
+        <div className="mx-auto max-w-[58rem]">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <Link to={{ search: destination().toString() }} className="inline-flex min-h-8 items-center gap-1.5 rounded text-sm font-medium text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> Các buổi học</Link>
+            {canWrite && note && <div className="flex gap-1">
+              {note.publishedAt && <Button size="sm" variant="ghost" disabled={hide.isPending} onClick={() => hide.mutate(note)}>Ẩn ghi chú</Button>}
+              <Button size="sm" variant="outline" disabled={hide.isPending || !courses.data} onClick={() => setParams(destination(note.id, "edit"))}><FilePenLine /> Sửa</Button>
+            </div>}
+          </div>
+          {hide.isError && <p role="alert" className="mb-2 text-sm text-destructive">{errorText(hide.error)}</p>}
+          {note ? <Reader key={note.id} note={note} /> : detail.isError
+            ? <p role="alert">{errorText(detail.error)} <Button size="xs" variant="outline" onClick={() => void detail.refetch()}>Tải lại</Button></p>
+            : <p role="status">Đang mở ghi chú…</p>}
+        </div>
+      )}
     </div>
+  );
+}
+
+function Reader({ note }: { note: Detail }) {
+  const body = useRef<HTMLDivElement>(null);
+  const [headings, setHeadings] = useState<HTMLElement[]>([]);
+  useLayoutEffect(() => {
+    setHeadings(Array.from(body.current?.querySelectorAll<HTMLElement>("h1, h2, h3") ?? []));
+  }, [note.markdown]);
+  return (
+    <article className="min-w-0 rounded-lg border bg-card px-4 py-5 sm:px-8 sm:py-7">
+      <div className="mb-5 border-b pb-4">
+        <p className="mb-1.5 text-sm font-medium text-primary">{courseName(note.course)}{!note.publishedAt && " · Bản nháp"}</p>
+        <h1 className="break-words text-2xl font-semibold leading-tight tracking-tight sm:text-3xl">{note.title}</h1>
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
+          <p><time dateTime={note.lessonDay}>{displayDay(note.lessonDay)}</time> · {note.author.fullName}</p>
+          {headings.length >= 3 && <label className="inline-flex max-w-full items-center gap-1">
+            <List className="size-4 shrink-0" />
+            <select value="" aria-label="Trong bài" className="w-24 cursor-pointer bg-card py-1 text-foreground" onChange={(event) => {
+              const heading = headings[Number(event.target.value)];
+              heading?.setAttribute("tabindex", "-1");
+              heading?.focus({ preventScroll: true });
+              heading?.scrollIntoView({ block: "start" });
+            }}>
+              <option disabled value="">Trong bài</option>
+              {headings.map((heading, index) => <option key={index} value={index}>{heading.textContent}</option>)}
+            </select>
+          </label>}
+        </div>
+      </div>
+      <div ref={body}>{note.markdown.trim() ? <LessonNoteMarkdown markdown={note.markdown} /> : <p className="text-sm text-muted-foreground">Ghi chú chưa có nội dung.</p>}</div>
+    </article>
   );
 }

@@ -1,0 +1,19 @@
+.md-body.lesson-note-prose {
+  font-size: 1rem;
+  line-height: 1.7;
+}
+
+.lesson-note-prose > :is(p, ul, ol, blockquote) {
+  max-width: 72ch;
+}
+
+.md-body.lesson-note-prose :is(h1, h2, h3) {
+  border: 0;
+  padding: 0;
+  margin: 1.5em 0 0.4em;
+  scroll-margin-top: 1rem;
+}
+
+.md-body.lesson-note-prose h1 { font-size: 1.5rem; }
+.md-body.lesson-note-prose h2 { font-size: 1.25rem; }
+.md-body.lesson-note-prose h3 { font-size: 1.1rem; }
