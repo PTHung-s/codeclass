@@ -68,6 +68,7 @@ const routeLabels: Record<string, string> = {
   attendance: "Điểm danh",
   "my-attendance": "Điểm danh",
   "student-reports": "Phiếu báo cáo",
+  "lesson-notes": "Ghi chú buổi học",
   tuition: "Học phí",
   checklist: "Lộ trình",
   "gamification-settings": "Cấu hình Gamification",

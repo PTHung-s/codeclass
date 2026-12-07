@@ -84,6 +84,7 @@ const ArenaGame = lazyRetry(() => import("./pages/arena/ArenaGame"));
 const QuizArenaGame = lazyRetry(() => import("./pages/arena/QuizArenaGame"));
 const StudentProfile = lazyRetry(() => import("./pages/students/StudentProfile"));
 const StudentReports = lazyRetry(() => import("./pages/students/StudentReports"));
+const LessonNotes = lazyRetry(() => import("./pages/lessons/LessonNotes"));
 const LessonView = lazyRetry(() => import("./pages/lessons/LessonView"));
 const AdaptiveTestPage = lazyRetry(() => import("./pages/lessons/AdaptiveTestPage"));
 const AdaptiveHistoryPage = lazyRetry(() => import("./pages/lessons/AdaptiveHistoryPage"));
@@ -230,6 +231,7 @@ export default function App() {
           <Route path="quiz-arena/:id" element={<QuizArenaGame />} />
           <Route path="students/:studentId" element={<StudentProfile />} />
           <Route path="student-reports" element={<StudentReports />} />
+          <Route path="lesson-notes" element={<LessonNotes />} />
           <Route path="lessons/:lessonId" element={<LessonView />} />
           <Route path="lessons/:lessonId/quiz" element={<QuizPage />} />
           <Route path="adaptive-test" element={<AdaptiveTestPage />} />

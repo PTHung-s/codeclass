@@ -25,6 +25,7 @@ import {
   Gamepad2,
   LayoutDashboard,
   Map,
+  NotebookPen,
   PanelLeftClose,
   PanelLeftOpen,
   Radar,
@@ -51,6 +52,7 @@ interface LinkItem {
 
 const videoLibraryLink: LinkItem = { to: "/materials/videos", icon: Clapperboard, label: "Thư viện video", pinned: true };
 const studentReportLink: LinkItem = { to: "/student-reports", icon: FileChartColumn, label: "Phiếu báo cáo", pinned: true };
+const lessonNotesLink: LinkItem = { to: "/lesson-notes", icon: NotebookPen, label: "Ghi chú buổi học", pinned: true };
 
 function navLinkEndsAtBase(to: string, pathname: string) {
   return to === "/dashboard" || (to === "/materials" && /^\/materials\/videos(?:\/|$)/.test(pathname));
@@ -59,6 +61,7 @@ function navLinkEndsAtBase(to: string, pathname: string) {
 const teacherLinks: LinkItem[] = [
   { to: "/dashboard", icon: LayoutDashboard, label: "Bảng tin", pinned: true },
   studentReportLink,
+  lessonNotesLink,
   { to: "/courses", icon: BookOpen, label: "Khóa học", pinned: true },
   { to: "/assignments", icon: ClipboardCheck, label: "Bài tập", pinned: true },
   { to: "/code-lab", icon: Terminal, label: "Code Lab", pinned: true },
@@ -89,6 +92,7 @@ const teacherLinks: LinkItem[] = [
 const studentLinks: LinkItem[] = [
   { to: "/dashboard", icon: LayoutDashboard, label: "Bảng tin", pinned: true },
   studentReportLink,
+  lessonNotesLink,
   { to: "/courses", icon: BookOpen, label: "Khóa học", pinned: true },
   { to: "/my-assignments", icon: ClipboardCheck, label: "Bài tập của tôi", pinned: true },
   { to: "/code-lab", icon: Terminal, label: "Code Lab", pinned: true },
@@ -112,6 +116,7 @@ const studentLinks: LinkItem[] = [
 const adminLinks: LinkItem[] = [
   { to: "/dashboard", icon: LayoutDashboard, label: "Bảng tin", pinned: true },
   studentReportLink,
+  lessonNotesLink,
   { to: "/courses", icon: BookOpen, label: "Khóa học", pinned: true },
   { to: "/assignments", icon: ClipboardCheck, label: "Bài tập", pinned: true },
   { to: "/code-lab", icon: Terminal, label: "Code Lab", pinned: true },
@@ -147,7 +152,7 @@ const navigationSections = [
     id: "learning",
     label: "Học tập",
     collapsible: true,
-    routes: ["/courses", "/assignments", "/my-assignments", "/code-lab", "/problems", "/materials", videoLibraryLink.to, "/checklist", "/meet"],
+    routes: ["/courses", lessonNotesLink.to, "/assignments", "/my-assignments", "/code-lab", "/problems", "/materials", videoLibraryLink.to, "/checklist", "/meet"],
   },
   {
     id: "classroom",

@@ -288,10 +288,7 @@ function CourseCard({
     >
       <div className="relative flex h-36 items-center justify-center overflow-hidden bg-secondary">
         {coverUrl ? (
-          <>
-            <img src={coverUrl} alt="" className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
-            <div className="absolute inset-0 bg-black/25" />
-          </>
+          <img src={coverUrl} alt="" className="absolute inset-0 h-full w-full object-cover" loading="lazy" decoding="async" />
         ) : (
           <div className={`absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-gradient-to-br ${fallbackGradients[gradIdx]} px-4 text-center text-white`}>
             <BookOpen className="size-7 text-white/35" />

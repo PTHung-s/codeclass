@@ -124,6 +124,7 @@ model User {
   shield_cores_shield_cores_creator_idTousers   shield_cores[]        @relation("shield_cores_creator_idTousers")
   submissions                                   Submission[]
   teacherNotes                                  TeacherNote[]         @relation("TeacherNotes")
+  lessonNotes                                   LessonNote[]
   studentNotes                                  TeacherNote[]         @relation("StudentNotes")
   tokenTransactions                             TokenTransaction[]
   xpTransactions                                XpTransaction[]
@@ -199,6 +200,7 @@ model Course {
   lessons         Lesson[]
   modules         Module[]
   teacherNotes    TeacherNote[]
+  lessonNotes     LessonNote[]
   sessionLessons  SessionLesson[]
   exams           Exam[]
   meetingRooms    MeetingRoom[]
@@ -973,6 +975,24 @@ model TeacherNote {
 
   @@unique([studentId, courseId])
   @@map("teacher_notes")
+}
+
+model LessonNote {
+  id          String    @id @default(uuid())
+  courseId    String    @map("course_id")
+  authorId    String    @map("author_id")
+  title       String
+  lessonDay   String    @map("lesson_day")
+  markdown    String
+  allStudents Boolean   @default(false) @map("all_students")
+  publishedAt DateTime? @map("published_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  course      Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  author      User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([courseId, lessonDay])
+  @@map("lesson_notes")
 }
 
 model Notification {
