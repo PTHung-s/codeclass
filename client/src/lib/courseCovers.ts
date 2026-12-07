@@ -27,7 +27,7 @@ export function getCourseCoverUrl(course?: {
   const customCover = course.coverImageUrl?.trim();
   if (customCover && !legacyCovers.has(customCover)) return customCover;
 
-  const title = normalizeText(course.title).replaceAll("đ", "d");
+  const title = normalizeText(course.title).replace(/đ/g, "d");
   const competitiveIntro = title.trim() === "lap trinh thi dau nhap mon";
   if (competitiveIntro && course.kind === "session") return "/course-covers/competitive-class.webp";
   if (competitiveIntro) return covers.competitive;
