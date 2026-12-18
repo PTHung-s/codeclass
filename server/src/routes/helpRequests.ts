@@ -42,8 +42,6 @@ router.get("/", authenticate, async (req: Request, res: Response) => {
     const where: any = {};
     if (type === "chat" || type === "help") where.type = type;
 
-    console.log("[help-requests] GET type=", type, "where=", JSON.stringify(where));
-
     const requests = await prisma.helpRequest.findMany({
       where,
       include: {
@@ -54,8 +52,6 @@ router.get("/", authenticate, async (req: Request, res: Response) => {
       },
       orderBy: [{ createdAt: "desc" }],
     });
-
-    console.log("[help-requests] GET success, count=", requests.length);
 
     const result = requests.map((r) => ({
       ...presentRequestForViewer(r, req.user!.role),
@@ -83,7 +79,8 @@ router.get("/unread", authenticate, async (req: Request, res: Response) => {
     };
 
     if (since) {
-      where.createdAt = { gt: new Date(since) };
+      const sinceDate = new Date(since);
+      if (!Number.isNaN(sinceDate.getTime())) where.createdAt = { gt: sinceDate };
     }
 
     const count = await prisma.helpRequest.count({ where });
@@ -98,9 +95,6 @@ router.get("/unread", authenticate, async (req: Request, res: Response) => {
 router.get("/:id", authenticate, async (req: Request, res: Response) => {
   try {
     const id = param(req, "id");
-
-    // Increment view count
-    await prisma.helpRequest.update({ where: { id }, data: { viewCount: { increment: 1 } } });
 
     const request = await prisma.helpRequest.findUnique({
       where: { id },
@@ -123,8 +117,11 @@ router.get("/:id", authenticate, async (req: Request, res: Response) => {
       return;
     }
 
+    // Increment view count only after verifying the record exists
+    void prisma.helpRequest.update({ where: { id }, data: { viewCount: { increment: 1 } } }).catch(() => {});
+
     res.json({
-      ...presentRequestForViewer(request, req.user!.role),
+      ...presentRequestForViewer({ ...request, viewCount: (request.viewCount ?? 0) + 1 }, req.user!.role),
       tags: safeParseTags(request.tags),
       replyCount: request._count.replies,
       _count: undefined,
@@ -337,23 +334,53 @@ router.patch("/:id/replies/:replyId", authenticate, async (req: Request, res: Re
       return;
     }
 
-    // Only author of the request or teacher/admin can mark as solution
-    if (isSolution !== undefined && request.createdById !== userId && !["teacher", "admin", "teaching_assistant"].includes(role)) {
-      res.status(403).json({ error: "Chỉ người tạo yêu cầu mới có thể đánh dấu câu trả lời là giải pháp" });
+    const existingReply = await prisma.helpReply.findFirst({ where: { id: replyId, requestId: id } });
+    if (!existingReply) {
+      res.status(404).json({ error: "Reply not found" });
       return;
+    }
+
+    const isStaff = ["teacher", "admin", "teaching_assistant"].includes(role);
+
+    if (content !== undefined) {
+      if (existingReply.authorId !== userId && !isStaff) {
+        res.status(403).json({ error: "Chỉ tác giả hoặc giáo viên mới có thể sửa câu trả lời này" });
+        return;
+      }
+      if (typeof content !== "string" || !content.trim()) {
+        res.status(400).json({ error: "Nội dung không được để trống" });
+        return;
+      }
+    }
+
+    // Only author of the request or teacher/admin can mark as solution; students cannot self-mark for tokens
+    if (isSolution !== undefined) {
+      if (request.createdById !== userId && !isStaff) {
+        res.status(403).json({ error: "Chỉ người tạo yêu cầu mới có thể đánh dấu câu trả lời là giải pháp" });
+        return;
+      }
+      if (isSolution === true && existingReply.authorId === request.createdById && !isStaff) {
+        res.status(403).json({ error: "Không thể tự đánh dấu câu trả lời của mình là giải pháp" });
+        return;
+      }
     }
 
     // Clear other solutions if marking this as solution
     if (isSolution === true) {
       await prisma.helpReply.updateMany({
-        where: { requestId: id, isSolution: true },
+        where: { requestId: id, isSolution: true, id: { not: replyId } },
         data: { isSolution: false },
       });
     }
 
     const data: any = {};
-    if (isSolution !== undefined) data.isSolution = isSolution;
-    if (content !== undefined) data.content = content;
+    if (isSolution !== undefined) data.isSolution = Boolean(isSolution);
+    if (content !== undefined) data.content = content.trim();
+
+    if (Object.keys(data).length === 0) {
+      res.status(400).json({ error: "Không có thay đổi để cập nhật" });
+      return;
+    }
 
     const reply = await prisma.helpReply.update({
       where: { id: replyId },
@@ -366,8 +393,8 @@ router.patch("/:id/replies/:replyId", authenticate, async (req: Request, res: Re
     res.json({ ...reply, author: presentUserForViewer(reply.author, req.user!.role) });
     broadcastHelpRequestChange(id, "reply_updated");
 
-    // Gamification: reward the helper whose reply is marked as the solution
-    if (isSolution === true) {
+    // Gamification: reward another user whose reply is newly marked as the solution
+    if (isSolution === true && !existingReply.isSolution && reply.authorId !== request.createdById) {
       import("../utils/tokens")
         .then(({ awardHelpSolutionTokens }) => awardHelpSolutionTokens(reply.authorId, replyId))
         .catch(() => {});

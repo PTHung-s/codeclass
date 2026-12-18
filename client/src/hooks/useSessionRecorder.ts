@@ -1,3 +1,4 @@
+import { useAuthContext } from "../contexts/AuthContext";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { socketSendIfOpen, socketSubscribe } from "../lib/socket";
@@ -8,7 +9,7 @@ import { getLiveEditorSnapshot } from "../lib/liveEditorBridge";
  * Collects lesson-recording events while a teacher has a recording running.
  *
  * Reads from the universal Live Editor Bridge (covering ProblemDetail, CodeLab,
- * PythonRunner, etc.) with fallback to legacy `lesson_code_` localStorage keys.
+ * PythonRunner, etc.) with fallback to account-scoped lesson localStorage keys.
  * Syncs recording state on mount & reconnect so refreshing mid-session over
  * Centrifugo never drops the rest of the student's timeline.
  */
@@ -16,11 +17,11 @@ import { getLiveEditorSnapshot } from "../lib/liveEditorBridge";
 const SNAPSHOT_INTERVAL = 5_000;
 const IDLE_THRESHOLD = 5 * 60_000; // 5 min of no typing and no tab-out = stuck
 const PASTE_THRESHOLD = 200; // chars pasted in one go that look copy-pasted
-const CODE_PREFIX = "lesson_code_";
+
 const MAX_CODE = 20_000;
 
 /** Collect the code the student is currently working on: active editor bridge first, localStorage fallback. */
-function collectCurrentCode(pathname: string): { code: string; key: string; language?: string } | null {
+function collectCurrentCode(pathname: string, userId?: string): { code: string; key: string; language?: string } | null {
   const live = getLiveEditorSnapshot();
   if (live && live.code.trim()) {
     return {
@@ -30,20 +31,22 @@ function collectCurrentCode(pathname: string): { code: string; key: string; lang
     };
   }
 
-  // Fallback for legacy lesson pages that only persist to localStorage
+  // Fallback for lesson editors that only persist to localStorage
   const lessonMatch = pathname.match(/\/lessons\/([^/]+)/);
   const lessonId = lessonMatch?.[1] || null;
 
+  if (!lessonId || !userId) return null;
+  const prefix = `lesson-code:v2:${userId}:`;
   let best: { code: string; key: string } | null = null;
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
-      if (!key || !key.startsWith(CODE_PREFIX)) continue;
+      if (!key || !key.startsWith(prefix)) continue;
       if (lessonId && !key.includes(lessonId)) continue;
       const value = localStorage.getItem(key);
       if (!value || !value.trim()) continue;
       if (!best || value.length > best.code.length) {
-        best = { code: value.slice(0, MAX_CODE), key: key.slice(CODE_PREFIX.length) };
+        best = { code: value.slice(0, MAX_CODE), key: key.slice(prefix.length) };
       }
     }
   } catch {
@@ -60,6 +63,7 @@ function emitEvent(payload: Record<string, unknown>) {
 }
 
 export function useSessionRecorder() {
+  const { user } = useAuthContext();
   const [recording, setRecording] = useState(false);
   const location = useLocation();
   const pathRef = useRef(location.pathname);
@@ -98,7 +102,7 @@ export function useSessionRecorder() {
   useEffect(() => {
     if (!recording) return;
     const capture = () => {
-      const found = collectCurrentCode(pathRef.current);
+      const found = collectCurrentCode(pathRef.current, user?.id);
       if (!found || found.code === lastCodeRef.current) return;
       lastCodeRef.current = found.code;
       emit("code_snapshot", {
@@ -114,7 +118,7 @@ export function useSessionRecorder() {
     capture();
     const timer = setInterval(capture, SNAPSHOT_INTERVAL);
     return () => clearInterval(timer);
-  }, [recording, emit]);
+  }, [recording, emit, user?.id]);
 
   // Tab-out / tab-back
   useEffect(() => {
@@ -141,7 +145,7 @@ export function useSessionRecorder() {
           break;
       }
     });
-  }, [recording, emit]);
+  }, [recording, emit, user?.id]);
 
   // Large paste detection
   useEffect(() => {
@@ -156,7 +160,7 @@ export function useSessionRecorder() {
     };
     document.addEventListener("paste", onPaste);
     return () => document.removeEventListener("paste", onPaste);
-  }, [recording, emit]);
+  }, [recording, emit, user?.id]);
 
   // Idle detection
   useEffect(() => {
@@ -178,20 +182,20 @@ export function useSessionRecorder() {
       unsub();
       clearInterval(timer);
     };
-  }, [recording, emit]);
+  }, [recording, emit, user?.id]);
 
   // Final snapshot on pagehide
   useEffect(() => {
     if (!recording) return;
     const onHide = () => {
-      const found = collectCurrentCode(pathRef.current);
+      const found = collectCurrentCode(pathRef.current, user?.id);
       if (found && found.code !== lastCodeRef.current) {
         emitEvent({ type: "code_snapshot", code: found.code, label: found.key });
       }
     };
     window.addEventListener("pagehide", onHide);
     return () => window.removeEventListener("pagehide", onHide);
-  }, [recording]);
+  }, [recording, user?.id]);
 
   return recording;
 }

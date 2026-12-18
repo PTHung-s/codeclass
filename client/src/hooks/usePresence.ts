@@ -9,6 +9,10 @@ export interface PresenceStudent {
   fullName: string;
   nickname?: string | null;
   avatarUrl: string | null;
+  selectedMascot?: string;
+  selectedFrame?: string;
+  selectedFrameRim?: string;
+  selectedFrameMood?: string;
   status: PresenceStatus;
   activityType: string;
   activityLabel: string;

@@ -2,8 +2,10 @@ import { useState } from"react";
 import { useQuery, useQueryClient } from"@tanstack/react-query";
 import { useNavigate } from"react-router-dom";
 import { useAuthContext } from"../../contexts/AuthContext";
+import { usePersistedState } from"../../hooks/usePersistedState";
 import api from"../../lib/api";
 import { isStaff } from"../../lib/roles";
+import { PageHeader } from"../../components/ui/page-header";
 import {
  Bug,
  Plus,
@@ -56,7 +58,7 @@ const priorityConfig: Record<string, { label: string; color: string }> = {
 export default function BugReportList() {
  const { user } = useAuthContext();
  const navigate = useNavigate();
- const [statusFilter, setStatusFilter] = useState<string>("");
+ const [statusFilter, setStatusFilter] = usePersistedState<string>("bug-reports:statusFilter", "");
 
  const isTeacherOrAdmin = isStaff(user?.role);
 
@@ -87,21 +89,20 @@ export default function BugReportList() {
  }
 
  return (
- <div className="max-w-5xl mx-auto px-4 py-8">
- {/* Header */}
- <div className="flex items-center justify-between mb-6">
- <div>
- <h1 className="text-2xl font-bold dark:text-foreground">Báo cáo lỗi</h1>
- <p className="text-sm mt-1">
- {isTeacherOrAdmin
+ <div className="max-w-5xl mx-auto space-y-4">
+ <PageHeader
+ title="Báo cáo lỗi"
+ description={
+ isTeacherOrAdmin
  ?"Quản lý các báo cáo lỗi từ học viên"
- :"Gửi báo cáo lỗi để giúp chúng tôi cải thiện hệ thống"}
- </p>
- </div>
- <Button onClick={() => navigate("/bug-reports/new")}><Plus className="w-4 h-4" /> 
- Báo cáo lỗi mới
+ :"Gửi báo cáo lỗi để giúp chúng tôi cải thiện hệ thống"
+ }
+ actions={
+ <Button size="sm" className="h-8 text-xs" onClick={() => navigate("/bug-reports/new")}>
+ <Plus className="size-3.5" /> Báo cáo lỗi mới
  </Button>
- </div>
+ }
+ />
 
  {/* Status filter (teachers only) */}
  {isTeacherOrAdmin && (

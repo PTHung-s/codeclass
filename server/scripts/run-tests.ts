@@ -6,6 +6,7 @@ const tsxCli = path.resolve(__dirname, "../node_modules/tsx/dist/cli.mjs");
 const testFiles = [
   "src/utils/__tests__/adaptiveEngine.test.ts",
   "src/utils/__tests__/adaptiveSessionSafety.test.ts",
+  "src/utils/__tests__/attendanceSummary.test.ts",
   "src/utils/__tests__/skillGraph.test.ts",
   "src/services/__tests__/skillMastery.test.ts",
   "src/services/__tests__/crossFeatureLogic.test.ts",
@@ -17,6 +18,8 @@ const testFiles = [
   "src/services/__tests__/recordingService.test.ts",
   "src/services/__tests__/problemPackService.test.ts",
   "src/utils/__tests__/sandboxAndFeatures.test.ts",
+  "src/utils/__tests__/mascotGacha.test.ts",
+  "src/utils/__tests__/upgradeFixes.test.ts",
 ];
 
 let failedSuites = 0;

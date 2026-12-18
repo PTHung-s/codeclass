@@ -1,11 +1,16 @@
 ﻿import { useMemo } from "react";
-import { X, Package, Layers } from "lucide-react";
+import { createPortal } from "react-dom";
+import { X, Package, Layers, Check } from "lucide-react";
 import type { GachaReward, Rarity } from "../../types/gacha";
+import { MochiMascot } from "../mascot/MochiMascot";
+import { AvatarHomeFrame } from "../mascot/AvatarHomeFrame";
 
 interface RewardsCatalogModalProps {
   open: boolean;
   onClose: () => void;
   pool: GachaReward[] | null | undefined;
+  ownedMascots?: string[];
+  ownedFrames?: string[];
 }
 
 const RARITY_META: Record<string, { order: number; label: string; dot: string }> = {
@@ -32,13 +37,17 @@ const TYPE_LABEL: Record<string, string> = {
   hint_credits: "Gợi ý",
   streak_freeze: "Khiên Streak",
   avatar: "Avatar",
+  mascot_skin: "Bé Mochi",
+  avatar_frame: "Khung Avatar",
   emoji: "Emoji",
   sticker: "Sticker",
   puzzle_piece: "Mảnh ghép",
   custom: "Quà",
 };
 
-export function RewardsCatalogModal({ open, onClose, pool }: RewardsCatalogModalProps) {
+export function RewardsCatalogModal({ open, onClose, pool, ownedMascots, ownedFrames }: RewardsCatalogModalProps) {
+  const ownedMascotSet = useMemo(() => new Set(ownedMascots ?? []), [ownedMascots]);
+  const ownedFrameSet = useMemo(() => new Set(ownedFrames ?? []), [ownedFrames]);
   const grouped = useMemo(() => {
     const cards = pool ?? [];
     const sorted = [...cards].sort((a, b) => (RARITY_ORDER[a.rarity] ?? 0) - (RARITY_ORDER[b.rarity] ?? 0));
@@ -54,8 +63,8 @@ export function RewardsCatalogModal({ open, onClose, pool }: RewardsCatalogModal
 
   if (!open) return null;
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" onClick={onClose}>
+  return createPortal(
+    <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" onClick={onClose}>
       <div
         className="relative w-full max-w-2xl max-h-[85vh] flex flex-col rounded-[20px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 shadow-2xl text-slate-900 dark:text-slate-200"
         onClick={(e) => e.stopPropagation()}
@@ -88,28 +97,46 @@ export function RewardsCatalogModal({ open, onClose, pool }: RewardsCatalogModal
               </div>
 
               <div className="grid gap-1.5 sm:grid-cols-2">
-                {cards.map((c, i) => (
-                  <div
-                    key={`${c.id}-${i}`}
-                    className="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-slate-50 dark:bg-black/30 border border-slate-100 dark:border-white/5"
-                  >
-                    <span
-                      className="w-8 h-8 shrink-0 grid place-items-center rounded-lg bg-white dark:bg-slate-950/60 border border-slate-100 dark:border-white/10 text-lg"
-                      title={c.description || c.name}
+                {cards.map((c, i) => {
+                  const isMascot = c.rewardType === "mascot_skin" && Boolean(c.mascotId);
+                  const isFrame = c.rewardType === "avatar_frame" && Boolean(c.frameId);
+                  const isOwned =
+                    (isMascot && c.mascotId ? ownedMascotSet.has(c.mascotId) : false) ||
+                    (isFrame && c.frameId ? ownedFrameSet.has(c.frameId) : false);
+                  return (
+                    <div
+                      key={`${c.id}-${i}`}
+                      className="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-slate-50 dark:bg-black/30 border border-slate-100 dark:border-white/5"
                     >
-                      {c.stickerUrl && /^(\/|https?:\/\/)/.test(c.stickerUrl)
-                        ? <img src={c.stickerUrl} alt="" loading="lazy" className="size-full rounded object-contain" />
-                        : c.icon}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <div className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">{c.name}</div>
-                      <div className="text-[10px] text-slate-400 font-mono uppercase tracking-wide">
-                        {TYPE_LABEL[c.rewardType] ?? c.rewardType}
-                        {c.rewardType === "puzzle_piece" && c.pieceName ? ` · ${c.pieceName}` : ""}
+                      <span
+                        className="w-10 h-10 shrink-0 grid place-items-center overflow-visible rounded-lg bg-white dark:bg-slate-950/60 border border-slate-100 dark:border-white/10 text-lg"
+                        title={c.description || c.name}
+                      >
+                        {isMascot ? (
+                          <MochiMascot skin={c.mascotId} inline size={34} expr="idle" />
+                        ) : isFrame ? (
+                          <AvatarHomeFrame frameId={c.frameId} showMascot={false} occupied={false} mood="theme" size={28} />
+                        ) : c.stickerUrl && /^(\/|https?:\/\/)/.test(c.stickerUrl) ? (
+                          <img src={c.stickerUrl} alt="" loading="lazy" className="size-full rounded object-contain" />
+                        ) : (
+                          c.icon
+                        )}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">{c.name}</div>
+                        <div className="text-[10px] text-slate-400 font-mono uppercase tracking-wide">
+                          {TYPE_LABEL[c.rewardType] ?? c.rewardType}
+                          {c.rewardType === "puzzle_piece" && c.pieceName ? ` · ${c.pieceName}` : ""}
+                        </div>
                       </div>
+                      {isOwned && (
+                        <span className="shrink-0 inline-flex items-center gap-0.5 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                          <Check className="size-2.5" /> Đã có
+                        </span>
+                      )}
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           ))}
@@ -122,6 +149,7 @@ export function RewardsCatalogModal({ open, onClose, pool }: RewardsCatalogModal
           <span>Tỉ lệ rơi: Common 60% · Rare 25% · Epic 10% · Legendary 4% · Mythic 1%</span>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

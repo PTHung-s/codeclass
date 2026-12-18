@@ -1,5 +1,5 @@
 ﻿.gacha-page {
-  min-height: 580px;
+  min-height: 500px;
   overflow: hidden;
   position: relative;
   display: flex;
@@ -7,9 +7,9 @@
   isolation: isolate;
   color: #f8fafc;
   background: radial-gradient(circle at 50% 35%, #11141e 0%, #050608 80%);
-  border-radius: 24px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 25px 60px -20px rgba(0, 0, 0, 0.85);
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 12px 32px -12px rgba(2, 6, 23, 0.55);
   font-family: inherit;
 }
 
@@ -200,10 +200,10 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 .pack-stage {
   flex: 1;
-  min-height: 540px;
+  min-height: 468px;
   display: grid;
   place-items: center;
-  padding: 50px 16px 20px;
+  padding: 46px 16px 18px;
   position: relative;
 }
 
@@ -213,7 +213,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 16px;
+  gap: 12px;
 }
 
 .pack-hero-wrapper {
@@ -452,6 +452,25 @@
 
 .gacha-page-hehe-cat .pack-main-body {
   background: linear-gradient(142deg, #432618, #201511 50%, #472819);
+}
+
+.gacha-page-mochi:before {
+  background: radial-gradient(circle at 50% 42%, rgba(99, 102, 241, 0.28), transparent 54%), #0b1020;
+}
+
+.gacha-page-mochi .pack-main-body {
+  background: linear-gradient(145deg, #272456 0%, #131830 50%, #2f234c 100%);
+}
+
+.pack-mochi-cover {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  margin-bottom: 10px;
+  overflow: visible;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(250, 204, 21, 0.16), rgba(99, 102, 241, 0.08) 60%, transparent 74%);
 }
 
 .pack-cat-cover {
@@ -1028,6 +1047,31 @@
   z-index: 5;
 }
 
+.card-art-cosmetic {
+  overflow: visible;
+}
+
+.card-art-cosmetic:before,
+.card-art-cosmetic:after {
+  opacity: 0.4;
+}
+
+.card-new-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 3px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  background: rgba(16, 185, 129, 0.16);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  z-index: 5;
+}
+
 .card-gem-badge {
   display: inline-flex;
   align-items: center;
@@ -1368,4 +1412,37 @@
 
   .summary-grid { grid-template-columns: repeat(2, 1fr); }
   .summary-size-1 { grid-template-columns: 180px; }
+}
+
+@media (max-width: 640px) {
+  .gacha-floating-bar {
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 10px 12px;
+  }
+  .bar-stats {
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .card-grid {
+    width: 100%;
+    max-width: 100%;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+    padding: 0 4px;
+  }
+  .card-compact {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 64 / 90;
+  }
+  .grid-size-1 .card-grid {
+    grid-template-columns: minmax(0, 200px);
+    justify-content: center;
+  }
+  .grid-size-1 .card-compact {
+    width: 200px;
+    height: 280px;
+    aspect-ratio: auto;
+  }
 }

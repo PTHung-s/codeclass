@@ -2,7 +2,8 @@ import { useState } from"react";
 import { useNavigate, useSearchParams } from"react-router-dom";
 import { useQuery } from"@tanstack/react-query";
 import api from"../../lib/api";
-import { ArrowLeft, Trophy, Sparkles, Clock, Target, ChevronRight, ChevronDown, CheckCircle2, XCircle, BarChart3, ClipboardList, RotateCcw, Zap } from"lucide-react";
+import { usePersistedState } from"../../hooks/usePersistedState";
+import { Trophy, Sparkles, Clock, Target, ChevronRight, ChevronDown, CheckCircle2, XCircle, BarChart3, ClipboardList, RotateCcw, Zap } from"lucide-react";
 import ReactMarkdown from"react-markdown";
 import remarkGfm from"remark-gfm";
 import { Button } from"../../components/ui/button";
@@ -77,7 +78,7 @@ export default function AdaptiveHistoryPage() {
  const navigate = useNavigate();
  const [searchParams] = useSearchParams();
  const courseId = searchParams.get("courseId") ||"";
- const [tab, setTab] = useState<"chapter" |"quiz">("chapter");
+ const [tab, setTab] = usePersistedState<"chapter" |"quiz">(`adaptive-history:tab:${courseId || "all"}`, "chapter");
  const [expandedId, setExpandedId] = useState<string | null>(null);
  const [expandedDetailIdx, setExpandedDetailIdx] = useState<number | null>(null);
 
@@ -109,14 +110,6 @@ export default function AdaptiveHistoryPage() {
 
  return (
  <div className="mx-auto max-w-3xl px-4 py-6 sm:py-8">
- <Button
- variant="ghost"
- onClick={() => navigate(`/courses/${courseId}`)}
- className="mb-4 gap-1.5 text-sm hover:text-primary"
- >
- <ArrowLeft className="h-4 w-4" /> Quay lại khóa học
- </Button>
-
  <h1 className="text-2xl font-extrabold text-foreground">Lịch sử bài kiểm tra</h1>
 
  {/* Tabs */}

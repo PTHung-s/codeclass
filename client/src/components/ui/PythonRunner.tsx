@@ -1,3 +1,5 @@
+import { useAuthContext } from "../../contexts/AuthContext";
+import { dispatchMascotEvent } from "../../contexts/MascotContext";
 import { useState, useRef, useCallback, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import Editor from "@monaco-editor/react";
@@ -66,7 +68,13 @@ function isPoisonedPythonScratchForCpp(saved: string): boolean {
   );
 }
 
-export default function PythonRunner({
+export default function PythonRunner(props: PythonRunnerProps) {
+  const { user } = useAuthContext();
+  return user ? <LessonRunner key={JSON.stringify([user.id, props.saveKey])} userId={user.id} {...props} /> : null;
+}
+
+function LessonRunner({
+  userId,
   initialCode = "",
   expectedOutput,
   stdin = "",
@@ -82,16 +90,15 @@ export default function PythonRunner({
   revealAfterRun = false,
   language,
   recordAs,
-}: PythonRunnerProps) {
+}: PythonRunnerProps & { userId: string }) {
   // Auto-save: restore saved code from localStorage (skip for readOnly samples & purge poisoned drafts)
-  const getSavedKey = () => (!readOnly && saveKey ? `lesson_code_${saveKey}` : null);
+  const key = !readOnly && saveKey ? `lesson-code:v2:${userId}:${saveKey}` : null;
   const explicitCpp = language === "cpp" || language === "c++" || language === "c";
 
   const [code, setCode] = useState(() => {
-    const key = getSavedKey();
     if (key) {
       const saved = localStorage.getItem(key);
-      if (saved) {
+      if (saved !== null) {
         if (explicitCpp && isPoisonedPythonScratchForCpp(saved)) {
           try { localStorage.removeItem(key); } catch {}
         } else {
@@ -123,8 +130,6 @@ export default function PythonRunner({
     setUserInput(stdin || "");
   }, [stdin]);
 
-  // Auto-save code to localStorage on change (debounced)
-  const saveTimer = useRef<ReturnType<typeof setTimeout>>();
   const rootRef = useRef<HTMLDivElement>(null);
   const runCodeRef = useRef<() => void>(() => {});
 
@@ -166,13 +171,10 @@ export default function PythonRunner({
       source: "lesson",
     });
     if (codeNeedsInput(v, runLanguage) && !showInput) setShowInput(true);
-    if (saveKey) {
-      clearTimeout(saveTimer.current);
-      saveTimer.current = setTimeout(() => {
-        localStorage.setItem(`lesson_code_${saveKey}`, v);
-      }, 500);
+    if (key) {
+      try { localStorage.setItem(key, v); } catch { /* Editing remains available. */ }
     }
-  }, [saveKey, showInput, runLanguage, codeNeedsInput, title, recordTitle]);
+  }, [key, saveKey, showInput, runLanguage, codeNeedsInput, title, recordTitle]);
 
   useEffect(() => {
     return () => clearLiveEditor("lesson");
@@ -200,6 +202,9 @@ export default function PythonRunner({
       graded = ok;
       setResult(ok ? "pass" : "fail");
       onResult?.(ok);
+      dispatchMascotEvent({ type: ok ? "ac" : "wa" });
+    } else {
+      dispatchMascotEvent({ type: "code_run", ok: res.status === "success" });
     }
 
     // Record for the teacher tracking tab. `graded` stays null when the
@@ -247,7 +252,6 @@ export default function PythonRunner({
     setResult(null);
     setOutput("");
     setDurationMs(null);
-    const key = saveKey ? `lesson_code_${saveKey}` : null;
     if (key) {
       try {
         localStorage.removeItem(key);
@@ -255,18 +259,13 @@ export default function PythonRunner({
         /* ignore */
       }
     }
-  }, [initialCode, saveKey]);
+  }, [initialCode, key]);
 
   const isDirty = !readOnly && initialCode.length > 0 && code !== initialCode;
   const errorHint = useMemo(
     () => (output ? diagnoseCodeError(output, runLanguage, code) : null),
     [output, runLanguage, code],
   );
-
-  // Cleanup save timer on unmount
-  useEffect(() => {
-    return () => clearTimeout(saveTimer.current);
-  }, []);
 
   // Drag the divider between editor and output (fill mode only)
   const startDrag = useCallback((e: React.MouseEvent) => {
@@ -310,6 +309,7 @@ export default function PythonRunner({
         tabSize: 4,
         insertSpaces: true,
         scrollBeyondLastLine: false,
+        scrollbar: { alwaysConsumeMouseWheel: false },
         wordWrap: "on",
         padding: { top: 12, bottom: 12 },
         lineNumbers: "on",
@@ -413,12 +413,12 @@ export default function PythonRunner({
     : (hasChallenge ? "Python - Check" : "Python Runner");
 
   const headerNode = (
-    <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/50 px-3.5 py-2.5 dark:border-border dark:bg-muted/40">
-      <span className="min-w-0 flex-1 truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground dark:text-muted-foreground" title={title || defaultTitle}>
+    <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/50 px-3 py-2 dark:border-border dark:bg-muted/40 sm:px-3.5 sm:py-2.5">
+      <span className="min-w-[100px] flex-1 truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground dark:text-muted-foreground" title={title || defaultTitle}>
         {title || defaultTitle}
         {readOnly && <span className="ml-1.5 font-medium normal-case tracking-normal text-muted-foreground">(mẫu)</span>}
       </span>
-      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+      <div className="flex flex-wrap items-center justify-end gap-1.5 sm:shrink-0 sm:gap-2">
         {headerExtra}
         {result === "pass" && <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-medium text-emerald-600 dark:text-emerald-400"><CheckCircle2 className="h-3.5 w-3.5 shrink-0" /> Chính xác</span>}
         {result === "fail" && <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-medium text-red-500"><XCircle className="h-3.5 w-3.5 shrink-0" /> Chưa đúng</span>}
@@ -437,7 +437,7 @@ export default function PythonRunner({
         <button
           type="button"
           onClick={() =>
-            openInCodeLab(navigate, {
+            openInCodeLab(navigate, userId, {
               code,
               language: runLanguage,
               fileName: `vi_du.${runLanguage === "cpp" ? "cpp" : "py"}`,
@@ -454,7 +454,7 @@ export default function PythonRunner({
         <button
           onClick={runCode}
           disabled={running || !code.trim()}
-          className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all ${hasChallenge ? "bg-amber-500 text-white hover:bg-amber-600" : "bg-primary text-white hover:bg-primary"} disabled:cursor-not-allowed disabled:opacity-40`}
+          className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all ${hasChallenge ? "bg-amber-500 text-amber-950 hover:bg-amber-400" : "bg-primary text-white hover:bg-primary"} disabled:cursor-not-allowed disabled:opacity-40`}
         >
           {running ? (
             <><Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" /> Đang chạy</>

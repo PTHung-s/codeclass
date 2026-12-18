@@ -1,6 +1,7 @@
+import { useAuthContext } from "../../contexts/AuthContext";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, Code2, Copy, Download, Eye, FileCode2, FileText, Check, Terminal } from "lucide-react";
+import { Code2, Copy, Download, Eye, FileCode2, FileText, Check, Terminal } from "lucide-react";
 import { useState } from "react";
 import api from "../../lib/api";
 import { openInCodeLab } from "../../lib/codeLabBridge";
@@ -33,6 +34,7 @@ function Action({
 export default function SessionCodePage() {
   const { courseId, lessonId } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuthContext();
   const [active, setActive] = useState(0);
   const [copied, setCopied] = useState<string | null>(null);
 
@@ -72,15 +74,6 @@ export default function SessionCodePage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-5">
-      <Button
-        variant="ghost"
-        size="sm"
-        className="gap-1.5 px-0 text-muted-foreground hover:bg-transparent hover:text-foreground"
-        onClick={() => navigate(`/course/${courseId}/lesson/${lessonId}`)}
-      >
-        <ArrowLeft className="h-4 w-4" /> Quay lại buổi học
-      </Button>
-
       <Card>
         <CardContent className="p-4 md:p-5">
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
@@ -155,7 +148,7 @@ export default function SessionCodePage() {
                           icon={<Terminal className="h-4 w-4" />}
                           text="Code Lab"
                           onClick={() =>
-                            openInCodeLab(navigate, {
+                            user && openInCodeLab(navigate, user.id, {
                               code: f.content,
                               language: detectFileLang(f.filename, f.content),
                               fileName: f.filename,
@@ -197,7 +190,7 @@ export default function SessionCodePage() {
                       icon={<Terminal className="h-4 w-4" />}
                       text="Mở Code Lab"
                       onClick={() =>
-                        openInCodeLab(navigate, {
+                        user && openInCodeLab(navigate, user.id, {
                           code: file.content,
                           language: detectFileLang(file.filename, file.content),
                           fileName: file.filename,

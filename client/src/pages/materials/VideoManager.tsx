@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowLeft, ArrowUp, Pencil, Plus, Video, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Pencil, Plus, Video, X } from "lucide-react";
 import api from "../../lib/api";
 import { useAuthContext } from "../../contexts/AuthContext";
+import { TopbarActions } from "../../contexts/TopbarSlotContext";
+import { usePersistedState } from "../../hooks/usePersistedState";
 import { Input } from "../../components/ui/input";
 import { Button } from "../../components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../../components/ui/dialog";
@@ -25,7 +27,7 @@ export default function VideoManager() {
   const lessonId = params.get("lesson") ?? "";
   const [editingVideo, setEditingVideo] = useState<ManagedVideo | "new" | null>(lessonId ? "new" : null);
   const [editingCollection, setEditingCollection] = useState<VideoCollection | "new" | null>(null);
-  const [filter, setFilter] = useState<VideoStatus | "all">("all");
+  const [filter, setFilter] = usePersistedState<VideoStatus | "all">("video-manager:filter", "all");
   const queryClient = useQueryClient();
   const managed = useQuery({ queryKey: videoManageFor(user?.id), queryFn: () => api.get<ManageData>("/learning-videos/manage").then(({ data }) => data), enabled: Boolean(user) });
   const closeVideo = () => { setEditingVideo(null); if (lessonId) setParams({}, { replace: true }); };
@@ -34,10 +36,12 @@ export default function VideoManager() {
   const videos = data?.videos.filter(({ status }) => filter === "all" || status === filter) ?? [];
 
   return <div className="mx-auto max-w-6xl space-y-4">
-    <header className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
-      <div className="flex items-center gap-2"><Link to="/materials/videos" aria-label="Về thư viện video" className="rounded p-1 hover:bg-muted"><ArrowLeft size={17} /></Link><h1 className="text-lg font-semibold">Quản lý video</h1></div>
-      {data && <div className="flex gap-1.5"><Button size="sm" variant="outline" onClick={() => setEditingCollection("new")}><Plus /> Bộ video</Button><Button size="sm" onClick={() => setEditingVideo("new")}><Plus /> Video</Button></div>}
-    </header>
+    {data && (
+      <TopbarActions className="justify-end">
+        <Button size="sm" variant="outline" onClick={() => setEditingCollection("new")}><Plus /> Bộ video</Button>
+        <Button size="sm" onClick={() => setEditingVideo("new")}><Plus /> Video</Button>
+      </TopbarActions>
+    )}
     {managed.isPending && <p role="status" className="text-sm text-muted-foreground">Đang tải…</p>}
     {managed.isError && <Button variant="outline" size="sm" onClick={() => void managed.refetch()}>Tải lại</Button>}
     {data && <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(250px,30%)]">

@@ -1,6 +1,8 @@
 import type { CSSProperties } from "react";
 import type { GachaReward } from "../../types/gacha";
 import { rarityConfig } from "../../lib/gacha/rarityConfig";
+import { MochiMascot } from "../mascot/MochiMascot";
+import { AvatarHomeFrame } from "../mascot/AvatarHomeFrame";
 
 export function PackSummary({ cards, onDone }: { cards: GachaReward[]; onDone: () => void }) {
   return (
@@ -11,6 +13,8 @@ export function PackSummary({ cards, onDone }: { cards: GachaReward[]; onDone: (
         {cards.map((card, idx) => {
           const config = rarityConfig[card.rarity] || rarityConfig.common;
           const isSticker = card.rewardType === "sticker" && card.stickerUrl;
+          const isMascot = card.rewardType === "mascot_skin" && Boolean(card.mascotId);
+          const isFrame = card.rewardType === "avatar_frame" && Boolean(card.frameId);
           return (
             <div
               key={card.uniqueId || `${card.id}-${idx}`}
@@ -18,11 +22,24 @@ export function PackSummary({ cards, onDone }: { cards: GachaReward[]; onDone: (
             >
               {isSticker ? (
                 <img src={card.stickerUrl!} alt={card.name} className="w-10 h-10 object-contain drop-shadow-lg" />
+              ) : isMascot ? (
+                <div className="mochi-on-dark flex h-11 items-center justify-center overflow-visible">
+                  <MochiMascot skin={card.mascotId} inline size={42} expr="happy" />
+                </div>
+              ) : isFrame ? (
+                <div className="flex h-11 items-center justify-center overflow-visible p-1.5">
+                  <AvatarHomeFrame frameId={card.frameId} showMascot={false} occupied={false} mood="theme" size={32} />
+                </div>
               ) : (
                 <i>{card.icon}</i>
               )}
               <b>{card.name}</b>
               <small>{config.label}</small>
+              {card.gemsEarned && card.gemsEarned > 0 ? (
+                <span className="card-gem-badge mt-1">💎 +{card.gemsEarned}</span>
+              ) : (isMascot || isFrame) ? (
+                <span className="card-new-badge mt-1">MỚI!</span>
+              ) : null}
             </div>
           );
         })}

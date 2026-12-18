@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "../../lib/api";
 import { Button } from "../../components/ui/button";
 import ExamMarkdown from "../../components/ui/ExamMarkdown";
-import { ArrowLeft, Check, RefreshCw, Sparkles, Trash2 } from "lucide-react";
+import { Check, RefreshCw, Sparkles, Trash2 } from "lucide-react";
 
 export default function ExamTestcases() {
   const { examId } = useParams<{ examId: string }>();
@@ -73,9 +73,6 @@ export default function ExamTestcases() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-      <Button variant="ghost" size="sm" className="-ml-2 mb-3" onClick={() => navigate(`/exams/${examId}/edit`)}>
-        <ArrowLeft className="h-4 w-4" /> Về soạn đề
-      </Button>
       <h1 className="text-2xl font-semibold">Testcase thực hành</h1>
       <p className="mt-1 text-sm text-muted-foreground">
         LLM sinh generator → runner tạo input → chạy code đáp án lấy output. Duyệt trước khi mở đề.

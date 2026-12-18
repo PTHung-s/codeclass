@@ -33,9 +33,9 @@ export const videoLibraryKey = ["learning-videos"] as const;
 export const videoLibraryFor = (userId?: string) => [...videoLibraryKey, "browse", userId] as const;
 export const videoManageFor = (userId?: string) => [...videoLibraryKey, "manage", userId] as const;
 
-export function useVideoLibrary() {
+export function useVideoLibrary(enabled = true) {
   const { user } = useAuthContext();
-  return useQuery({ queryKey: videoLibraryFor(user?.id), queryFn: () => api.get<VideoLibraryData>("/learning-videos").then(({ data }) => data), enabled: Boolean(user) });
+  return useQuery({ queryKey: videoLibraryFor(user?.id), queryFn: () => api.get<VideoLibraryData>("/learning-videos").then(({ data }) => data), enabled: Boolean(user) && enabled });
 }
 
 export const youtubeWatchUrl = (id: string) => `https://www.youtube.com/watch?v=${id}`;

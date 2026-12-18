@@ -11,7 +11,8 @@
     "prisma:push": "prisma db push",
     "test": "tsx scripts/run-tests.ts",
     "seed:cpp-course": "tsx src/scripts/seedCppCourse.ts",
-    "import:problems": "tsx src/scripts/importProblemPack.ts"
+    "import:problems": "tsx src/scripts/importProblemPack.ts",
+    "zalo:bot": "node scripts/zalo-bot.mjs"
   },
   "dependencies": {
     "@prisma/client": "^6.2.1",

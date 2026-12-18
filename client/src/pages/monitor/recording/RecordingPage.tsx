@@ -9,6 +9,7 @@ import { Badge } from "../../../components/ui/badge";
 import { Button } from "../../../components/ui/button";
 import { useConfirmContext } from "../../../hooks/useConfirm";
 import { usePresence } from "../../../hooks/usePresence";
+import { usePersistedState } from "../../../hooks/usePersistedState";
 import LiveGrid from "./LiveGrid";
 import AddStudentDialog from "./AddStudentDialog";
 import SessionReplay from "./SessionReplay";
@@ -38,10 +39,10 @@ export default function RecordingPage() {
   const [inspectUserId, setInspectUserId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [view, setView] = useState<"current" | "saved">("current");
-  const [grid, setGrid] = useState(false);
-  const [search, setSearch] = useState("");
-  const [attention, setAttention] = useState(false);
+  const [view, setView] = usePersistedState<"current" | "saved">("monitor-recording:view", "current");
+  const [grid, setGrid] = usePersistedState("monitor-recording:grid", false);
+  const [search, setSearch] = usePersistedState("monitor-recording:search", "");
+  const [attention, setAttention] = usePersistedState("monitor-recording:attention", false);
 
   const { data: activeData, isLoading: activeLoading, isError: activeError, refetch: refetchActive } = useQuery({
     queryKey: ["recording-active"],

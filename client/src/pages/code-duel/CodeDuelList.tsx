@@ -8,6 +8,7 @@ import { useToast } from"../../hooks/useToast";
 import { useConfirmContext } from"../../hooks/useConfirm";
 import { CodeDuelMatchSummary } from"../../lib/codeDuelTypes";
 import { ErrorState } from "../../components/ui/StateViews";
+import { PageHeader } from "../../components/ui/page-header";
 import { gameRoomOrder, readGameRooms } from "../../lib/gameRooms";
 
 const statusLabel: Record<string, string> = {
@@ -70,31 +71,28 @@ export default function CodeDuelList() {
  };
 
  return (
- <div className="mx-auto max-w-5xl space-y-6">
- <div className="flex flex-wrap items-center justify-between gap-4">
- <div>
- <h1 className="flex items-center gap-2 text-2xl font-bold text-foreground">
- <Swords className="h-6 w-6 text-primary" />
- Code Duel
- </h1>
- </div>
- {isStaff && (
- <div className="flex items-center gap-2">
+ <div className="mx-auto max-w-5xl space-y-4">
+ <PageHeader
+ title="Code Duel"
+ actions={
+ isStaff ? (
+ <div className="flex items-center gap-1.5">
  <Link
  to="/code-duel/dashboard"
- className="inline-flex items-center gap-2 rounded-lg border border-input px-4 py-2 text-sm font-semibold text-foreground hover:bg-muted"
+ className="inline-flex h-8 items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-xs font-medium text-foreground hover:bg-muted"
  >
- <Swords className="h-4 w-4" /> Bảng điều khiển
+ <Swords className="size-3.5" /> Bảng điều khiển
  </Link>
  <Link
  to="/code-duel/new"
- className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary/90"
+ className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-2.5 text-xs font-medium text-primary-foreground hover:bg-primary/90"
  >
- <Plus className="h-4 w-4" /> Tạo trận đấu
+ <Plus className="size-3.5" /> Tạo trận đấu
  </Link>
  </div>
- )}
- </div>
+ ) : undefined
+ }
+ />
 
  {loading ? (
  <div className="py-16 text-center text-muted-foreground">Đang tải...</div>

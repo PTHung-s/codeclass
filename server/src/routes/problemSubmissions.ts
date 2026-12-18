@@ -130,6 +130,130 @@ router.get("/problems/progress/solved", authenticate, async (req: Request, res: 
   }
 });
 
+type ProgressVerdict = "AC" | "PARTIAL" | "WA" | "TLE" | "MLE" | "RE" | "CE" | "JUDGING" | "SUBMITTED";
+
+function parseJudgeSubmissionOutcome(sub: {
+  passed: boolean;
+  status: string;
+  totalTests: number;
+  note: string | null;
+}): { passedTests: number | null; totalTests: number | null; verdict: ProgressVerdict } {
+  const note = sub.note || "";
+  const m = note.match(/Auto-judge\s*\(\s*(\d+)\s*\/\s*(\d+)\s*\)/i);
+  const parsedPassed = m ? Number(m[1]) : null;
+  const parsedTotal = m ? Number(m[2]) : (sub.totalTests > 0 ? sub.totalTests : null);
+  const totalTests = parsedTotal;
+  const passedTests = parsedPassed !== null ? parsedPassed : (sub.passed && totalTests ? totalTests : null);
+
+  if (sub.status === "pending" || sub.status === "judging") {
+    return { passedTests: null, totalTests, verdict: "JUDGING" };
+  }
+  if (sub.passed) {
+    return { passedTests: totalTests ?? passedTests, totalTests, verdict: "AC" };
+  }
+  if (/Compile Error|Biên dịch|Lỗi biên dịch/i.test(note)) {
+    return { passedTests, totalTests, verdict: "CE" };
+  }
+  if (/Time Limit|Quá thời gian/i.test(note)) {
+    return { passedTests, totalTests, verdict: "TLE" };
+  }
+  if (/Memory Limit|Quá bộ nhớ/i.test(note)) {
+    return { passedTests, totalTests, verdict: "MLE" };
+  }
+  if (/Runtime Error|Lỗi chạy|Segmentation fault/i.test(note)) {
+    return { passedTests, totalTests, verdict: "RE" };
+  }
+  if (passedTests !== null && totalTests !== null && totalTests > 0 && passedTests > 0 && passedTests < totalTests) {
+    return { passedTests, totalTests, verdict: "PARTIAL" };
+  }
+  if (totalTests === 0 || totalTests === null) {
+    return { passedTests: null, totalTests: null, verdict: "SUBMITTED" };
+  }
+  return { passedTests, totalTests, verdict: "WA" };
+}
+
+router.get("/problems/progress/statuses", authenticate, async (req: Request, res: Response) => {
+  try {
+    const { userId } = req.user!;
+    const submissions = await prisma.problemSubmission.findMany({
+      where: { studentId: userId },
+      select: {
+        problemId: true,
+        passed: true,
+        status: true,
+        totalTests: true,
+        language: true,
+        note: true,
+        createdAt: true,
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    const statuses: Record<
+      string,
+      {
+        status: "solved" | "judging" | "attempted";
+        attempts: number;
+        lastVerdict: ProgressVerdict;
+        lastPassedTests: number | null;
+        lastTotalTests: number | null;
+        bestPassedTests: number | null;
+        bestTotalTests: number | null;
+        bestPercent: number | null;
+        lastLanguage: string | null;
+        lastSubmittedAt: string;
+        firstSolvedAt: string | null;
+      }
+    > = {};
+
+    for (const sub of submissions) {
+      const outcome = parseJudgeSubmissionOutcome(sub);
+      const pct =
+        outcome.passedTests !== null && outcome.totalTests !== null && outcome.totalTests > 0
+          ? Math.round((outcome.passedTests / outcome.totalTests) * 100)
+          : sub.passed
+            ? 100
+            : null;
+      const existing = statuses[sub.problemId];
+      if (!existing) {
+        statuses[sub.problemId] = {
+          status: sub.passed ? "solved" : outcome.verdict === "JUDGING" ? "judging" : "attempted",
+          attempts: 1,
+          lastVerdict: outcome.verdict,
+          lastPassedTests: outcome.passedTests,
+          lastTotalTests: outcome.totalTests,
+          bestPassedTests: outcome.passedTests,
+          bestTotalTests: outcome.totalTests,
+          bestPercent: pct,
+          lastLanguage: sub.language || null,
+          lastSubmittedAt: sub.createdAt.toISOString(),
+          firstSolvedAt: sub.passed ? sub.createdAt.toISOString() : null,
+        };
+      } else {
+        existing.attempts += 1;
+        if (sub.passed) {
+          existing.status = "solved";
+          existing.firstSolvedAt = sub.createdAt.toISOString(); // ordered desc -> earliest solved wins
+          existing.bestPercent = 100;
+          if (outcome.totalTests !== null) {
+            existing.bestPassedTests = outcome.totalTests;
+            existing.bestTotalTests = outcome.totalTests;
+          }
+        } else if (pct !== null && (existing.bestPercent === null || pct > existing.bestPercent)) {
+          existing.bestPercent = pct;
+          existing.bestPassedTests = outcome.passedTests;
+          existing.bestTotalTests = outcome.totalTests;
+        }
+      }
+    }
+
+    res.set("Cache-Control", "private, no-store");
+    res.json({ statuses });
+  } catch {
+    res.status(500).json({ error: "Failed to fetch problem statuses" });
+  }
+});
+
 router.get("/problems/:problemId/submissions", authenticate, async (req: Request, res: Response) => {
   try {
     const problemId = param(req, "problemId");
@@ -602,11 +726,18 @@ async function runJudgeInBackground(params: {
     });
 
     let judged = 0;
+    let lastProgressAt = 0;
+    let lastProgressPromise: Promise<unknown> = Promise.resolve();
     const onProgress = () => {
       judged += 1;
-      void prisma.problemSubmission
-        .update({ where: { id: submissionId }, data: { judgedTests: judged } })
-        .catch(() => {});
+      const now = Date.now();
+      if (judged === testCases.length || now - lastProgressAt >= 250) {
+        lastProgressAt = now;
+        const snapshot = judged;
+        lastProgressPromise = lastProgressPromise
+          .then(() => prisma.problemSubmission.update({ where: { id: submissionId }, data: { judgedTests: snapshot } }))
+          .catch(() => {});
+      }
     };
 
     const effectiveTimeLimit = language === "python" ? Math.min(10_000, timeLimitMs * 2) : timeLimitMs;
@@ -614,6 +745,7 @@ async function runJudgeInBackground(params: {
       ? await judgeCppCode(code, testCases, onProgress, { timeLimitMs: effectiveTimeLimit, memoryLimitMb, checkerType })
       : await judgePythonCode(code, testCases, onProgress, { timeLimitMs: effectiveTimeLimit, memoryLimitMb, checkerType });
 
+    await lastProgressPromise;
     const allPassed = judge.status === "all_passed";
     await prisma.problemSubmission.update({
       where: { id: submissionId },

@@ -5,7 +5,6 @@ import { AuthContext } from "./contexts/AuthContext";
 import Layout from "./components/layout/Layout";
 import Login from "./pages/auth/Login";
 import Register from "./pages/auth/Register";
-import Dashboard from "./pages/dashboard/Dashboard";
 import { JSX } from "react";
 
 /**
@@ -28,11 +27,12 @@ function lazyRetry<T extends ComponentType<any>>(importFn: () => Promise<{ defau
 }
 
 // Heavy / infrequently visited pages — code-split out of the initial bundle.
+const Dashboard = lazyRetry(() => import("./pages/dashboard/Dashboard"));
 const CourseList = lazyRetry(() => import("./pages/courses/CourseList"));
 const MaterialList = lazyRetry(() => import("./pages/materials/MaterialList"));
+const PaperReader = lazyRetry(() => import("./pages/materials/PaperReader"));
 const VideoLibrary = lazyRetry(() => import("./pages/materials/VideoLibrary"));
 const VideoManager = lazyRetry(() => import("./pages/materials/VideoManager"));
-const MaterialDetail = lazyRetry(() => import("./pages/materials/MaterialDetail"));
 const GameHub = lazyRetry(() => import("./pages/games/GameHub"));
 const RobotArena = lazyRetry(() => import("./pages/games/robot/RobotArena"));
 const ArenaList = lazyRetry(() => import("./pages/arena/ArenaList"));
@@ -99,6 +99,8 @@ const QuizBankReview = lazyRetry(() => import("./pages/admin/QuizBankReview"));
 const ContentManager = lazyRetry(() => import("./pages/admin/ContentManager"));
 const ServerMonitor = lazyRetry(() => import("./pages/admin/ServerMonitor"));
 const MeetPage = lazyRetry(() => import("./pages/meet/MeetPage"));
+const WhiteboardList = lazyRetry(() => import("./pages/whiteboard/WhiteboardList"));
+const WhiteboardRoom = lazyRetry(() => import("./pages/whiteboard/WhiteboardRoom"));
 const SessionCoursePage = lazyRetry(() => import("./pages/session/SessionCoursePage"));
 const SessionLessonHomePage = lazyRetry(() => import("./pages/session/SessionLessonHomePage"));
 const SessionVideoPage = lazyRetry(() => import("./pages/session/SessionVideoPage"));
@@ -136,11 +138,6 @@ export default function App() {
       <Routes>
         <Route path="/login" element={auth.user ? <Navigate to="/dashboard" /> : <Login />} />
         <Route path="/register" element={auth.user ? <Navigate to="/dashboard" /> : <Register />} />
-        <Route path="/attendance" element={
-          <ProtectedRoute roles={["admin", "teacher", "teaching_assistant"]}>
-            <TeacherAttendance />
-          </ProtectedRoute>
-        } />
         <Route path="/tuition" element={<ProtectedRoute roles={["admin", "teacher", "teaching_assistant"]}><TuitionManagement /></ProtectedRoute>} />
         <Route path="/public/attendance" element={<PublicAttendance />} />
         <Route path="/public/tuition" element={<PublicTuition />} />
@@ -148,6 +145,11 @@ export default function App() {
         <Route path="/*" element={<ProtectedRoute><Layout /></ProtectedRoute>}>
           <Route index element={<Navigate to="/dashboard" />} />
           <Route path="dashboard" element={<Dashboard />} />
+          <Route path="attendance" element={
+            <ProtectedRoute roles={["admin", "teacher", "teaching_assistant"]}>
+              <TeacherAttendance />
+            </ProtectedRoute>
+          } />
           <Route path="courses" element={<CourseList />} />
           <Route path="courses/new" element={
             <ProtectedRoute roles={["admin", "teacher", "teaching_assistant"]}>
@@ -207,7 +209,8 @@ export default function App() {
           <Route path="materials/videos" element={<VideoLibrary />} />
           <Route path="materials/videos/:videoId" element={<VideoLibrary />} />
           <Route path="materials/videos/manage" element={<ProtectedRoute roles={["admin", "teacher", "teaching_assistant"]}><VideoManager /></ProtectedRoute>} />
-          <Route path="materials/:id" element={<MaterialDetail />} />
+          <Route path="materials/:id" element={<MaterialList />} />
+          <Route path="materials/:id/papers/:paperId" element={<PaperReader />} />
           <Route path="games" element={<GameHub />} />
           <Route path="robot-arena" element={<RobotArena />} />
           <Route path="robot-arena/:roomId" element={<RobotArena />} />
@@ -368,6 +371,8 @@ export default function App() {
           <Route path="bug-reports/new" element={<BugReportForm />} />
           <Route path="bug-reports/:id" element={<BugReportDetail />} />
           <Route path="meet" element={<MeetPage />} />
+          <Route path="whiteboard" element={<WhiteboardList />} />
+          <Route path="whiteboard/:id" element={<WhiteboardRoom />} />
           <Route path="settings" element={<Settings />} />
         </Route>
       </Routes>

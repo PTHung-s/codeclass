@@ -2,6 +2,7 @@ import { useMemo, useState } from"react";
 import { useQuery } from"@tanstack/react-query";
 import { Code2, CheckCircle2, MinusCircle, XCircle } from"lucide-react";
 import api from"../../../lib/api";
+import { usePersistedState } from"../../../hooks/usePersistedState";
 import { cn } from"../../../lib/utils";
 import { Card, CardContent } from"../../../components/ui/card";
 import { Badge } from"../../../components/ui/badge";
@@ -35,7 +36,7 @@ export interface ChallengeRow {
  * we present it as"đã làm" rather than pass/fail.
  */
 export default function ChallengeCodePanel({ courseId }: { courseId: string }) {
- const [lessonFilter, setLessonFilter] = useState("");
+ const [lessonFilter, setLessonFilter] = usePersistedState(`course-tracking:challenge-lesson:${courseId}`, "");
  const [selectedId, setSelectedId] = useState<string | null>(null);
 
  const { data, isLoading } = useQuery<{ lessons: any[]; challenges: ChallengeRow[]; totalRows: number; truncated: boolean }>({

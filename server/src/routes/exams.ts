@@ -729,17 +729,36 @@ router.post("/:id/attempt/start", authenticate, async (req: Request, res: Respon
     const snapQs = buildShuffledPaper(
       (fullForSnap?.questions || []).map((q) => serializeQuestionForStudent(q as any)),
     );
-    const attempt = await prisma.examAttempt.create({
-      data: {
-        examId: exam.id,
-        studentId: req.user!.userId,
-        status: "in_progress",
-        startedAt,
-        expiresAt,
-        contentSnapshotJson: JSON.stringify(snapQs),
-      },
-      include: { answers: true },
-    });
+    let attempt;
+    try {
+      attempt = await prisma.examAttempt.create({
+        data: {
+          examId: exam.id,
+          studentId: req.user!.userId,
+          status: "in_progress",
+          startedAt,
+          expiresAt,
+          contentSnapshotJson: JSON.stringify(snapQs),
+        },
+        include: { answers: true },
+      });
+    } catch (createErr: any) {
+      if (createErr?.code === "P2002") {
+        const raced = await prisma.examAttempt.findUnique({
+          where: { examId_studentId: { examId: exam.id, studentId: req.user!.userId } },
+          include: { answers: true },
+        });
+        if (raced) {
+          res.json({
+            resumed: true,
+            attempt: serializeAttempt(raced as any, { examScale: exam.scale }),
+            ...serverNowPayload(),
+          });
+          return;
+        }
+      }
+      throw createErr;
+    }
     await prisma.examLiveSnapshot.create({
       data: {
         examId: exam.id,
@@ -859,6 +878,12 @@ router.put("/:id/attempt/answers", authenticate, async (req: Request, res: Respo
     const existingRows = await prisma.examAnswer.findMany({ where: { attemptId: attempt.id } });
     const exMap = new Map(existingRows.map((r) => [r.questionId, r]));
 
+    // Ghi đáp án bên trong transaction kèm kiểm tra lại hạn/trạng thái để tránh race sau khi hết giờ/nộp bài.
+    const pendingWrites: Array<
+      | { kind: "create"; data: any; questionId: string }
+      | { kind: "update"; id: string; data: any }
+    > = [];
+
     for (const a of answers) {
       if (typeof a.questionId !== "string" || !qmap.has(a.questionId)) continue;
       const qmeta = qmap.get(a.questionId)!;
@@ -890,18 +915,17 @@ router.put("/:id/attempt/answers", authenticate, async (req: Request, res: Respo
 
       const existing = exMap.get(a.questionId);
       if (!existing) {
-        const created = await prisma.examAnswer.create({
-          data: {
-            attemptId: attempt.id,
-            questionId: a.questionId,
-            selectedIndex: (data.selectedIndex as number | null) ?? null,
-            textAnswer: (data.textAnswer as string | null) ?? null,
-            codeAnswer: (data.codeAnswer as string | null) ?? null,
-            codeLanguage: (data.codeLanguage as string | null) ?? null,
-            isFlagged: Boolean(data.isFlagged),
-          },
-        });
-        exMap.set(a.questionId, created);
+        const createData = {
+          attemptId: attempt.id,
+          questionId: a.questionId,
+          selectedIndex: (data.selectedIndex as number | null) ?? null,
+          textAnswer: (data.textAnswer as string | null) ?? null,
+          codeAnswer: (data.codeAnswer as string | null) ?? null,
+          codeLanguage: (data.codeLanguage as string | null) ?? null,
+          isFlagged: Boolean(data.isFlagged),
+        };
+        pendingWrites.push({ kind: "create", data: createData, questionId: a.questionId });
+        exMap.set(a.questionId, { id: "", ...createData } as any);
       } else {
         // So sánh trước khi ghi — bỏ qua câu không đổi để giảm ghi SQLite
         const answerChanged =
@@ -928,25 +952,36 @@ router.put("/:id/attempt/answers", authenticate, async (req: Request, res: Respo
                 gradedAt: null,
               }
             : data;
-          await prisma.examAnswer.update({ where: { id: existing.id }, data: updateData });
-          Object.assign(existing, {
-            selectedIndex: "selectedIndex" in data ? (data.selectedIndex as number | null) : existing.selectedIndex,
-            textAnswer: "textAnswer" in data ? (data.textAnswer as string | null) : existing.textAnswer,
-            codeAnswer: "codeAnswer" in data ? (data.codeAnswer as string | null) : existing.codeAnswer,
-            codeLanguage: "codeLanguage" in data ? (data.codeLanguage as string | null) : existing.codeLanguage,
-            isFlagged: "isFlagged" in data ? Boolean(data.isFlagged) : existing.isFlagged,
-            ...(clearGrades
-              ? {
-                  autoScore: null,
-                  finalScore: null,
-                  autoDetailJson: null,
-                  llmSuggestionJson: null,
-                  gradedAt: null,
-                }
-              : {}),
-          });
+          if (existing.id) {
+            pendingWrites.push({ kind: "update", id: existing.id, data: updateData });
+          } else {
+            const prevCreate = pendingWrites.find((w) => w.kind === "create" && w.questionId === a.questionId);
+            if (prevCreate && prevCreate.kind === "create") Object.assign(prevCreate.data, updateData);
+          }
+          Object.assign(existing, updateData);
         }
       }
+    }
+
+    if (pendingWrites.length > 0) {
+      await prisma.$transaction(async (tx) => {
+        const fresh = await tx.examAttempt.findUnique({ where: { id: attempt.id } });
+        const freshPause = safeJsonParse<{ paused?: boolean } | null>((fresh as any)?.pauseJson ?? null, null);
+        if (!fresh || freshPause?.paused || !attemptIsWritable(fresh)) {
+          throw new Error("NOT_WRITABLE");
+        }
+        for (const w of pendingWrites) {
+          if (w.kind === "create") {
+            await tx.examAnswer.upsert({
+              where: { attemptId_questionId: { attemptId: attempt.id, questionId: w.questionId } },
+              create: w.data,
+              update: w.data,
+            });
+          } else {
+            await tx.examAnswer.update({ where: { id: w.id }, data: w.data });
+          }
+        }
+      });
     }
 
     if (req.body?.currentQuestionId || req.body?.draft) {
@@ -979,7 +1014,11 @@ router.put("/:id/attempt/answers", authenticate, async (req: Request, res: Respo
     }
 
     res.json({ ok: true, ...serverNowPayload(), expiresAt: attempt.expiresAt.toISOString() });
-  } catch (err) {
+  } catch (err: any) {
+    if (err?.message === "NOT_WRITABLE") {
+      res.status(400).json({ error: ExamMsg.cannotEdit, ...serverNowPayload() });
+      return;
+    }
     console.error("[exams/answers]", err);
     res.status(500).json({ error: ExamMsg.saveFailed });
   }
@@ -1086,12 +1125,14 @@ router.post("/:id/attempt/submit", authenticate, async (req: Request, res: Respo
       return;
     }
     const now = new Date();
-    const expired = attempt.expiresAt.getTime() <= now.getTime();
+    const pauseInfo = safeJsonParse<{ paused?: boolean } | null>((attempt as any).pauseJson ?? null, null);
+    const expired = !pauseInfo?.paused && attempt.expiresAt.getTime() <= now.getTime();
     const updated = await prisma.examAttempt.update({
       where: { id: attempt.id },
       data: {
         status: expired ? "expired" : "submitted",
         submittedAt: now,
+        ...(pauseInfo?.paused ? { pauseJson: null } : {}),
       },
       include: { answers: true },
     });

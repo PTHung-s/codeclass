@@ -2,7 +2,7 @@ import { useState } from"react";
 import { useMutation } from"@tanstack/react-query";
 import { useNavigate } from"react-router-dom";
 import api from"../../lib/api";
-import { ArrowLeft, Loader2, Send, Plus, X } from"lucide-react";
+import { Loader2, Send, Plus, X } from"lucide-react";
 import { Button } from"../../components/ui/button";
 import { Input } from"../../components/ui/input";
 
@@ -48,10 +48,6 @@ export default function HelpForm() {
 
  return (
  <div className="max-w-2xl mx-auto px-4 py-8">
- <Button variant="ghost" onClick={() => navigate("/help")} className="mb-6">
- <ArrowLeft className="w-4 h-4" /> Quay lại danh sách
- </Button>
-
  <div className="bg-card rounded-xl border border-border p-6">
  <h1 className="text-xl font-bold mb-1 dark:text-foreground">Tạo yêu cầu trợ giúp</h1>
  <p className="text-sm mb-6">Mô tả vấn đề bạn đang gặp phải để mọi người có thể giúp đỡ</p>

@@ -1,9 +1,10 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import api from "../../lib/api";
 import { useAuthContext } from "../../contexts/AuthContext";
+import { usePersistedState } from "../../hooks/usePersistedState";
 import { isStaff } from "../../lib/roles";
 import { Button } from "../../components/ui/button";
 import { PageHeader } from "../../components/ui/page-header";
@@ -62,8 +63,8 @@ export default function ExamList() {
   const { user } = useAuthContext();
   const staff = isStaff(user?.role);
   const navigate = useNavigate();
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [search, setSearch] = usePersistedState("exams:search", "");
+  const [statusFilter, setStatusFilter] = usePersistedState<string>("exams:statusFilter", "all");
 
   const q = useQuery<ExamItem[]>({
     queryKey: ["exams"],
@@ -115,7 +116,7 @@ export default function ExamList() {
           </div>
 
           {staff && (
-            <div className="inline-flex h-8 flex-wrap items-center rounded-[7px] border border-border bg-muted/50 p-0.5">
+            <div className="inline-flex min-h-8 max-w-full flex-wrap items-center gap-0.5 rounded-[7px] border border-border bg-muted/50 p-0.5">
               {STAFF_FILTERS.map((f) => {
                 const active = statusFilter === f.value;
                 return (

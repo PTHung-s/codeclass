@@ -6,6 +6,25 @@
     <link rel="apple-touch-icon" href="/codeclass-mark-round.png?v=round-1" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>CodeClass</title>
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem("codeclass.theme");
+          if (t === "dim") t = "dark";
+          if (t !== "light" && t !== "dark" && t !== "warm") {
+            var legacy = localStorage.getItem("darkMode");
+            if (legacy === "true") t = "dark";
+            else if (legacy === "false") t = "light";
+            else t = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+          }
+          var el = document.documentElement;
+          el.setAttribute("data-theme", t);
+          var isDark = t === "dark";
+          el.classList.toggle("dark", isDark);
+          el.style.colorScheme = isDark ? "dark" : "light";
+        } catch (e) {}
+      })();
+    </script>
     <link rel="preconnect" href="https://cdn.jsdelivr.net" />
   </head>
   <body class="bg-background text-foreground">

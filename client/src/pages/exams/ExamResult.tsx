@@ -23,14 +23,14 @@ export default function ExamResult() {
   });
 
   const attemptQ = useQuery({
-    queryKey: ["exam-attempt", examId],
+    queryKey: ["exam-attempt", examId, user?.id],
     queryFn: () => api.get(`/exams/${examId}/attempt/me`).then((r) => r.data),
     enabled: !!examId,
     retry: false,
   });
 
   const reviewQ = useQuery({
-    queryKey: ["exam-review", examId],
+    queryKey: ["exam-review", examId, user?.id],
     queryFn: () => api.get(`/exams/${examId}/attempt/review`).then((r) => r.data),
     enabled: !!examId && !staff,
     retry: false,
@@ -108,10 +108,6 @@ export default function ExamResult() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-      <Button variant="ghost" size="sm" className="-ml-2 mb-4" onClick={() => navigate("/exams")}>
-        <ArrowLeft className="h-4 w-4" /> Danh sách đề
-      </Button>
-
       {/* Tổng kết */}
       <div className="rounded-2xl border border-border bg-card p-8 text-center shadow-card">
         <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
@@ -186,7 +182,7 @@ export default function ExamResult() {
 
       {/* Xem lại bài làm chi tiết */}
       <div className="mt-8">
-        <div className="mb-3 flex items-center justify-between">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-lg font-semibold">
             <Eye className="h-5 w-5" /> Xem lại bài làm
           </h2>
@@ -197,30 +193,36 @@ export default function ExamResult() {
 
           {canSeeAnswers && paper.length > 0 ? (
             <>
-              <div className="mb-4 grid grid-cols-10 gap-1.5 sm:grid-cols-12">
+              <div className="mb-4 flex flex-wrap gap-1.5">
                 {paper.map((p, i) => {
                   const isMcq = p.q.loai === "trac_nghiem";
                   const selOk =
                     isMcq && p.answer.selectedIndex != null && p.answer.selectedIndex === p.correctIndex;
                   const selBad =
                     isMcq && p.answer.selectedIndex != null && p.answer.selectedIndex !== p.correctIndex;
+                  const hasNonMcqAns =
+                    !isMcq && Boolean((p.answer.textAnswer || "").trim() || (p.answer.codeAnswer || "").trim());
+                  const scoredVal = !isMcq ? (p.scoreInfo?.finalScore ?? p.scoreInfo?.autoScore ?? null) : null;
+                  const maxVal = p.scoreInfo?.maxScore ?? null;
+                  let tone = "border-border bg-card";
+                  if (selOk) {
+                    tone = "border-emerald-500/50 bg-emerald-500/15";
+                  } else if (selBad) {
+                    tone = "border-destructive/50 bg-destructive/10";
+                  } else if (!isMcq && scoredVal != null && maxVal != null && maxVal > 0) {
+                    if (scoredVal >= maxVal) tone = "border-emerald-500/50 bg-emerald-500/15";
+                    else if (scoredVal > 0) tone = "border-amber-500/50 bg-amber-500/15";
+                    else tone = "border-destructive/50 bg-destructive/10";
+                  } else if (hasNonMcqAns || p.answer.selectedIndex != null) {
+                    tone = "border-sky-500/40 bg-sky-500/10";
+                  }
                   return (
                     <button
                       key={p.key}
                       type="button"
                       title={`Câu ${i + 1}`}
                       onClick={() => scrollToQ(i)}
-                      className={`relative h-8 w-8 rounded-lg border text-[11px] font-semibold ${
-                        selOk
-                          ? "border-emerald-500/50 bg-emerald-500/15"
-                          : selBad
-                            ? "border-destructive/50 bg-destructive/10"
-                            : p.answer.selectedIndex != null ||
-                                (p.answer.textAnswer || "").trim() ||
-                                (p.answer.codeAnswer || "").trim()
-                              ? "border-emerald-500/40 bg-emerald-500/10"
-                              : "border-border bg-card"
-                      }`}
+                      className={`relative h-8 w-8 rounded-lg border text-[11px] font-semibold ${tone}`}
                     >
                       {i + 1}
                     </button>

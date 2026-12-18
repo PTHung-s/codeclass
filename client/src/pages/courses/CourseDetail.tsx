@@ -1,11 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { useParams, useNavigate, NavLink, Outlet } from "react-router-dom";
-import { ArrowLeft, GraduationCap, LineChart, Settings } from "lucide-react";
+import { GraduationCap, LineChart, Settings } from "lucide-react";
 import api from "../../lib/api";
 import { useAuthContext } from "../../contexts/AuthContext";
+import { TopbarActions, TopbarMeta } from "../../contexts/TopbarSlotContext";
 import { isStructuredCourse, stripCourseMetaMarkers } from "../../lib/courseExperience";
 import { isStaff } from "../../lib/roles";
-import { getCourseCoverUrl } from "../../lib/courseCovers";
 import { ErrorState } from "../../components/ui/StateViews";
 import { Button } from "../../components/ui/button";
 import { Skeleton } from "../../components/ui/skeleton";
@@ -48,7 +48,7 @@ export default function CourseDetail() {
 
   const basePath = `/courses/${courseId}`;
   const structured = isStructuredCourse(course);
-  const coverUrl = getCourseCoverUrl(course);
+  const description = stripCourseMetaMarkers(course.description);
   const tabs = [
     { label: "Chương trình", path: `${basePath}/curriculum`, icon: GraduationCap },
     { label: "Theo dõi", path: `${basePath}/tracking`, icon: LineChart, staffOnly: true },
@@ -58,48 +58,21 @@ export default function CourseDetail() {
   const showTabs = structured ? staff : true;
 
   return (
-    <div className="space-y-5">
-      <div>
-        <Button
-          variant="ghost"
-          onClick={() => navigate("/courses")}
-          className="-ml-2 mb-2 px-2 text-muted-foreground hover:bg-transparent hover:text-foreground"
-        >
-          <ArrowLeft className="h-4 w-4" /> Quay lại danh sách
-        </Button>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex min-w-0 flex-1 items-start gap-4">
-            {coverUrl && structured ? (
-              <img
-                src={coverUrl}
-                alt=""
-                className="hidden aspect-video w-44 shrink-0 rounded-xl border border-border object-cover sm:block"
-              />
-            ) : null}
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="min-w-0 text-xl font-semibold leading-tight tracking-tight text-foreground">
-                  {course.title}
-                </h1>
-                <CourseStatusBadge status={course.status} />
-              </div>
-              {stripCourseMetaMarkers(course.description) ? (
-                <p className="mt-1.5 max-w-2xl text-xs leading-5 text-muted-foreground sm:text-sm">
-                  {stripCourseMetaMarkers(course.description)}
-                </p>
-              ) : null}
-            </div>
-          </div>
+    <div className="space-y-4">
+      <TopbarMeta>
+        <CourseStatusBadge status={course.status} />
+      </TopbarMeta>
+      {isTeacher ? (
+        <TopbarActions className="justify-end">
+          <Button size="sm" variant="outline" onClick={() => navigate(`${basePath}/edit`)}>
+            <Settings className="h-3.5 w-3.5" /> Cài đặt
+          </Button>
+        </TopbarActions>
+      ) : null}
 
-          {isTeacher ? (
-            <div className="flex shrink-0 gap-2">
-              <Button size="sm" variant="outline" onClick={() => navigate(`${basePath}/edit`)}>
-                <Settings className="h-3.5 w-3.5" /> Cài đặt
-              </Button>
-            </div>
-          ) : null}
-        </div>
-      </div>
+      {description ? (
+        <p className="max-w-3xl text-xs leading-5 text-muted-foreground">{description}</p>
+      ) : null}
 
       {showTabs ? <CourseTabs tabs={tabs} basePath={basePath} /> : null}
 

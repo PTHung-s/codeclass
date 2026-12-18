@@ -6,6 +6,8 @@ import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { StudentName } from "../../components/ui/StudentName";
 import { useAuthContext } from "../../contexts/AuthContext";
+import { TopbarActions, TopbarMeta } from "../../contexts/TopbarSlotContext";
+import { usePersistedState } from "../../hooks/usePersistedState";
 import api from "../../lib/api";
 import { isStaff } from "../../lib/roles";
 import { cn } from "../../lib/utils";
@@ -178,7 +180,7 @@ export default function StudentReports() {
   const staff = isStaff(user?.role);
   const canWrite = user?.role === "teacher" || user?.role === "admin";
   const [params, setParams] = useSearchParams();
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = usePersistedState("student-reports:search", "");
   const requestedPeriod = params.get("period");
   const period = periodTabs.find(([key]) => key === requestedPeriod)?.[0] ?? "week";
   const anchor = period === "overall" ? undefined : params.get("anchor") ?? undefined;
@@ -213,14 +215,16 @@ export default function StudentReports() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-3">
-      <header className="flex flex-wrap items-center gap-2.5 rounded-lg border border-border bg-card px-3.5 py-3">
-        <span className="grid size-9 place-items-center rounded-md bg-primary/10 text-primary"><FileChartColumn className="size-[18px]" /></span>
-        <div className="min-w-0 flex-1">
-          <h1 className="text-lg font-semibold tracking-tight">Phiếu báo cáo</h1>
-          {report.data && <StudentName {...report.data.student} inline className="text-xs text-muted-foreground" />}
-        </div>
-        {report.data && <StudentReportPreview key={reportKey} report={report.data} canWrite={canWrite} />}
-      </header>
+      {report.data && (
+        <TopbarMeta fallback>
+          <StudentName {...report.data.student} inline className="text-xs text-muted-foreground" />
+        </TopbarMeta>
+      )}
+      {report.data && (
+        <TopbarActions className="justify-end">
+          <StudentReportPreview key={reportKey} report={report.data} canWrite={canWrite} />
+        </TopbarActions>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-1.5">
         <div role="group" aria-label="Kỳ báo cáo" className="flex gap-0.5 rounded-lg border border-border bg-card p-0.5">

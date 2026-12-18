@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Loader2, LockKeyhole, RotateCcw, UserRoundX } from "lucide-react";
+import { Loader2, LockKeyhole, RotateCcw, UserRoundX } from "lucide-react";
 import api from "../../lib/api";
 import { useToast } from "../../hooks/useToast";
 import { StudentName } from "../../components/ui/StudentName";
@@ -60,10 +60,7 @@ export default function CodeDuelAccessPage() {
     <div className="mx-auto max-w-4xl space-y-5 px-4 py-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <Link to={`/code-duel/${id}/monitor`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-            <ArrowLeft className="h-4 w-4" /> Về giám sát trận đấu
-          </Link>
-          <h1 className="mt-2 flex items-center gap-2 text-2xl font-bold text-foreground">
+          <h1 className="flex items-center gap-2 text-2xl font-bold text-foreground">
             <LockKeyhole className="h-5 w-5 text-primary" /> Quản lý quyền vào phòng
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">{title}</p>

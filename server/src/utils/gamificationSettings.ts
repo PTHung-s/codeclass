@@ -188,9 +188,18 @@ export async function getLbRewards(): Promise<LeaderboardRewards> {
 
 export async function saveLbRewards(data: Partial<LeaderboardRewards>): Promise<void> {
   const current = await getLbRewards();
+  const sanitizeTriple = (raw: unknown, fallback: number[]): [number, number, number] => {
+    const fb: [number, number, number] = [fallback[0] ?? 0, fallback[1] ?? 0, fallback[2] ?? 0];
+    if (!Array.isArray(raw) || raw.length < 3) return fb;
+    const nums = raw.slice(0, 3).map((v, i) => {
+      const n = Number(v);
+      return Number.isFinite(n) && n >= 0 ? Math.min(100_000, Math.round(n)) : fb[i];
+    });
+    return [nums[0], nums[1], nums[2]];
+  };
   const merged: LeaderboardRewards = {
-    dailyTop3: data.dailyTop3 ?? current.dailyTop3,
-    weeklyTop3: data.weeklyTop3 ?? current.weeklyTop3,
+    dailyTop3: data.dailyTop3 !== undefined ? sanitizeTriple(data.dailyTop3, current.dailyTop3) : current.dailyTop3,
+    weeklyTop3: data.weeklyTop3 !== undefined ? sanitizeTriple(data.weeklyTop3, current.weeklyTop3) : current.weeklyTop3,
   };
   await prisma.setting.upsert({
     where: { key: LB_REWARDS_KEY },

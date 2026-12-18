@@ -153,6 +153,7 @@ router.post("/practice", async (req: Request, res: Response) => {
 router.get("/history/practice", async (req: Request, res: Response) => {
   try {
     const arenaType = req.query.type === "quiz" ? "quiz" : "debug";
+    const limit = Math.min(Math.max(1, Number(req.query.limit) || 50), 100);
     const items = await prisma.debugArenaMatch.findMany({
       where: { mode: "practice", status: "finished", createdById: req.user!.userId, arenaType },
       include: {
@@ -160,6 +161,7 @@ router.get("/history/practice", async (req: Request, res: Response) => {
         _count: { select: { questions: true } },
       },
       orderBy: { createdAt: "desc" },
+      take: limit,
     });
     res.json(items.map((item) => ({ ...item, title: arenaService.getArenaDisplayTitle(item) })));
   } catch (err: any) {
@@ -172,6 +174,7 @@ router.get("/history/practice", async (req: Request, res: Response) => {
 router.get("/history/versus", async (req: Request, res: Response) => {
   try {
     const arenaType = req.query.type === "quiz" ? "quiz" : "debug";
+    const limit = Math.min(Math.max(1, Number(req.query.limit) || 50), 100);
     const items = await prisma.debugArenaMatch.findMany({
       where: { mode: "versus", status: "finished", arenaType },
       include: {
@@ -180,6 +183,7 @@ router.get("/history/versus", async (req: Request, res: Response) => {
         _count: { select: { questions: true } },
       },
       orderBy: { createdAt: "desc" },
+      take: limit,
     });
     res.json(items.map((item) => presentMatchForViewer(item, req.user!.role)));
   } catch (err: any) {

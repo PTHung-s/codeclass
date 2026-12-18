@@ -1,3 +1,4 @@
+import { useAuthContext } from "../../contexts/AuthContext";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -79,10 +80,9 @@ print("Xin chào,", name)
 
 const MAX_TABS = 6;
 const STORAGE_LANG = "codelab.language";
-const STORAGE_LEGACY_CODE = (lang: SupportedLanguage) => `codelab.code.${lang}`;
-const STORAGE_TABS = (lang: SupportedLanguage) => `codelab.tabs.v1.${lang}`;
-const STORAGE_ACTIVE_TAB = (lang: SupportedLanguage) => `codelab.activeTab.v1.${lang}`;
-const STORAGE_FILE_INPUT = "codelab.fileInput.v1";
+const STORAGE_TABS = (userId: string, lang: SupportedLanguage) => `codelab.tabs.v2.${userId}.${lang}`;
+const STORAGE_ACTIVE_TAB = (userId: string, lang: SupportedLanguage) => `codelab.activeTab.v2.${userId}.${lang}`;
+const STORAGE_FILE_INPUT = (userId: string) => `codelab.fileInput.v2.${userId}`;
 const STORAGE_TERM_H = "codelab.terminalHeight";
 const STORAGE_IO_OPEN = "codelab.ioOpen.v1";
 const STORAGE_IO_W = "codelab.ioWidth.v1";
@@ -103,9 +103,9 @@ function starterFor(lang: SupportedLanguage) {
   return lang === "cpp" ? CPP_STARTER : PYTHON_STARTER;
 }
 
-function loadTabsForLanguage(lang: SupportedLanguage): CodeTab[] {
+function loadTabsForLanguage(userId: string, lang: SupportedLanguage): CodeTab[] {
   try {
-    const raw = localStorage.getItem(STORAGE_TABS(lang));
+    const raw = localStorage.getItem(STORAGE_TABS(userId, lang));
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed) && parsed.length > 0) {
@@ -118,12 +118,11 @@ function loadTabsForLanguage(lang: SupportedLanguage): CodeTab[] {
   } catch {
     // fallback below
   }
-  const legacyCode = localStorage.getItem(STORAGE_LEGACY_CODE(lang));
   return [
     {
       id: `${lang}-1`,
       name: defaultFileNameFor(lang, 1),
-      code: legacyCode || starterFor(lang),
+      code: starterFor(lang),
     },
   ];
 }
@@ -223,6 +222,11 @@ function nextSegId() {
 }
 
 export default function CodeLab() {
+  const { user } = useAuthContext();
+  return user ? <CodeLabWorkspace key={user.id} userId={user.id} /> : null;
+}
+
+function CodeLabWorkspace({ userId }: { userId: string }) {
   const confirm = useConfirmContext();
   const toast = useToast();
   const { dark } = useDarkMode();
@@ -234,15 +238,15 @@ export default function CodeLab() {
   });
 
   const [tabsByLang, setTabsByLang] = useState<Record<SupportedLanguage, CodeTab[]>>(() => ({
-    python: loadTabsForLanguage("python"),
-    cpp: loadTabsForLanguage("cpp"),
+    python: loadTabsForLanguage(userId, "python"),
+    cpp: loadTabsForLanguage(userId, "cpp"),
   }));
 
   const [activeTabByLang, setActiveTabByLang] = useState<Record<SupportedLanguage, string>>(() => {
-    const pyTabs = loadTabsForLanguage("python");
-    const cppTabs = loadTabsForLanguage("cpp");
-    const savedPy = localStorage.getItem(STORAGE_ACTIVE_TAB("python"));
-    const savedCpp = localStorage.getItem(STORAGE_ACTIVE_TAB("cpp"));
+    const pyTabs = loadTabsForLanguage(userId, "python");
+    const cppTabs = loadTabsForLanguage(userId, "cpp");
+    const savedPy = localStorage.getItem(STORAGE_ACTIVE_TAB(userId, "python"));
+    const savedCpp = localStorage.getItem(STORAGE_ACTIVE_TAB(userId, "cpp"));
     return {
       python: pyTabs.some((t) => t.id === savedPy) ? savedPy! : pyTabs[0].id,
       cpp: cppTabs.some((t) => t.id === savedCpp) ? savedCpp! : cppTabs[0].id,
@@ -289,7 +293,7 @@ export default function CodeLab() {
     return saved === null ? true : saved === "true";
   });
 
-  const [fileInput, setFileInput] = useState<string>(() => localStorage.getItem(STORAGE_FILE_INPUT) || "");
+  const [fileInput, setFileInput] = useState<string>(() => localStorage.getItem(STORAGE_FILE_INPUT(userId)) || "");
   const [fileOutput, setFileOutput] = useState<string>("");
   const [fileRunResult, setFileRunResult] = useState<CodeRunResult | null>(null);
   const [runFileBusy, setRunFileBusy] = useState(false);
@@ -437,6 +441,9 @@ export default function CodeLab() {
         applyDiagnostics(language, stderrAccumulatorRef.current);
       }
       const exitCode = exit.exitCode ?? (exit.status === "success" ? 0 : 1);
+      window.dispatchEvent(
+        new CustomEvent("codeclass:mascot", { detail: { type: "code_run", ok: exitCode === 0 && !exit.timedOut } }),
+      );
       appendLines([
         {
           kind: "meta",
@@ -472,22 +479,20 @@ export default function CodeLab() {
   }, [language]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_TABS("python"), JSON.stringify(tabsByLang.python));
-    localStorage.setItem(STORAGE_TABS("cpp"), JSON.stringify(tabsByLang.cpp));
-    if (tabsByLang.python[0]) localStorage.setItem(STORAGE_LEGACY_CODE("python"), tabsByLang.python[0].code);
-    if (tabsByLang.cpp[0]) localStorage.setItem(STORAGE_LEGACY_CODE("cpp"), tabsByLang.cpp[0].code);
+    localStorage.setItem(STORAGE_TABS(userId, "python"), JSON.stringify(tabsByLang.python));
+    localStorage.setItem(STORAGE_TABS(userId, "cpp"), JSON.stringify(tabsByLang.cpp));
     setSavedPulse(true);
     const t = setTimeout(() => setSavedPulse(false), 900);
     return () => clearTimeout(t);
   }, [tabsByLang]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_ACTIVE_TAB("python"), activeTabByLang.python);
-    localStorage.setItem(STORAGE_ACTIVE_TAB("cpp"), activeTabByLang.cpp);
+    localStorage.setItem(STORAGE_ACTIVE_TAB(userId, "python"), activeTabByLang.python);
+    localStorage.setItem(STORAGE_ACTIVE_TAB(userId, "cpp"), activeTabByLang.cpp);
   }, [activeTabByLang]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_FILE_INPUT, fileInput);
+    localStorage.setItem(STORAGE_FILE_INPUT(userId), fileInput);
   }, [fileInput]);
 
   useEffect(() => {
@@ -550,6 +555,9 @@ export default function CodeLab() {
         const res = await runCode(language, code, fileInput);
         setFileRunResult(res);
         reportRecordingRun(`Code Lab: ${fileName}`, res.status === "success", code);
+        window.dispatchEvent(
+          new CustomEvent("codeclass:mascot", { detail: { type: "code_run", ok: res.status === "success" } }),
+        );
 
         if (res.status === "success") {
           const outText = res.stdout || "";
@@ -619,6 +627,7 @@ export default function CodeLab() {
 
   const handleRun = useCallback(() => {
     if (busy) return;
+    window.dispatchEvent(new CustomEvent("codeclass:mascot", { detail: { type: "coding", text: "Đang chạy code..." } }));
     if (runMode === "file") {
       void executeFileMode(false);
     } else {
@@ -641,6 +650,7 @@ export default function CodeLab() {
     clearDiagnostics();
     setLanguage(next);
     setRenamingTabId(null);
+    window.dispatchEvent(new CustomEvent("codeclass:mascot", { detail: { type: "code_lang", language: next } }));
   };
 
   const handleAddTab = () => {
@@ -834,7 +844,7 @@ export default function CodeLab() {
 
   // Consume cross-feature handoff (từ Bài học, Buổi học, hoặc Đề bài)
   useEffect(() => {
-    const handoff = consumeCodeLabHandoff();
+    const handoff = consumeCodeLabHandoff(userId);
     if (!handoff) return;
     openCodePayloadInTab(handoff);
     toast.success({
@@ -920,6 +930,8 @@ export default function CodeLab() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        // Monaco's Ctrl+Enter binding already calls handleRunRef when focused inside the editor
+        if ((e.target as HTMLElement | null)?.closest?.(".monaco-editor")) return;
         e.preventDefault();
         handleRun();
         return;
@@ -958,12 +970,12 @@ export default function CodeLab() {
     });
   };
 
-  // Vertical resize for Console
-  const onConsoleResizeStart = (e: React.MouseEvent) => {
+  // Vertical resize for Console (mouse + touch via Pointer Events)
+  const onConsoleResizeStart = (e: React.PointerEvent) => {
     e.preventDefault();
     const startY = e.clientY;
     const startH = terminalCollapsed ? 180 : terminalH;
-    const onMove = (ev: MouseEvent) => {
+    const onMove = (ev: PointerEvent) => {
       const delta = startY - ev.clientY;
       const maxAllowed = Math.max(240, Math.floor(window.innerHeight * 0.62));
       const next = Math.min(maxAllowed, Math.max(110, startH + delta));
@@ -972,28 +984,32 @@ export default function CodeLab() {
       setTerminalMaximized(false);
     };
     const onUp = () => {
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("mouseup", onUp);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
     };
-    window.addEventListener("mousemove", onMove);
-    window.addEventListener("mouseup", onUp);
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
   };
 
-  // Horizontal resize for File I/O sidebar
-  const onIoResizeStart = (e: React.MouseEvent) => {
+  // Horizontal resize for File I/O sidebar (mouse + touch via Pointer Events)
+  const onIoResizeStart = (e: React.PointerEvent) => {
     e.preventDefault();
     const startX = e.clientX;
     const startW = ioWidth;
-    const onMove = (ev: MouseEvent) => {
+    const onMove = (ev: PointerEvent) => {
       const next = Math.min(380, Math.max(190, startW + (ev.clientX - startX)));
       setIoWidth(next);
     };
     const onUp = () => {
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("mouseup", onUp);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
     };
-    window.addEventListener("mousemove", onMove);
-    window.addEventListener("mouseup", onUp);
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
   };
 
   const monacoLang = language === "cpp" ? "cpp" : "python";
@@ -1024,10 +1040,13 @@ export default function CodeLab() {
         className="hidden"
       />
 
-      {/* ── Compact IDE Toolbar (36px on sm+, wraps cleanly on 390px mobile) ── */}
-      <header className="flex min-h-9 shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b border-border bg-muted/40 px-2.5 py-1 sm:h-9 sm:flex-nowrap sm:py-0 dark:bg-[#14171f]">
+      {/* ── Compact IDE Toolbar (36px on lg+, 2 clean rows on mobile/tablet) ── */}
+      <header
+        data-mascot-surface="ledge"
+        className="flex min-h-9 shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 border-b border-border bg-muted/40 px-2 py-1 lg:h-9 lg:flex-nowrap lg:px-2.5 lg:py-0 dark:bg-[#14171f]"
+      >
         {/* Left: I/O toggle + Language switch + File Tabs */}
-        <div className="flex min-w-0 flex-1 items-center gap-1.5">
+        <div className="flex w-full min-w-0 basis-full items-center gap-1.5 overflow-hidden lg:w-auto lg:basis-0 lg:flex-1">
           <button
             type="button"
             onClick={() => setIoOpen((v) => !v)}
@@ -1048,7 +1067,7 @@ export default function CodeLab() {
           <div className="h-4 w-px shrink-0 bg-border" />
 
           {/* Language Segmented Control */}
-          <div className="flex h-7 shrink-0 items-center rounded-[6px] border border-border bg-background/80 p-0.5 dark:bg-zinc-900/90">
+          <div data-mascot-surface="button" className="flex h-7 shrink-0 items-center rounded-[6px] border border-border bg-background/80 p-0.5 dark:bg-zinc-900/90">
             {(["python", "cpp"] as const).map((lang) => {
               const active = language === lang;
               return (
@@ -1123,7 +1142,7 @@ export default function CodeLab() {
                       type="button"
                       onClick={(e) => void handleCloseTab(tab, e)}
                       aria-label={`Đóng ${tab.name}`}
-                      className="rounded p-0.5 text-muted-foreground/70 opacity-0 transition-opacity hover:bg-muted hover:text-foreground group-hover:opacity-100"
+                      className="rounded p-0.5 text-muted-foreground/70 max-sm:opacity-100 sm:opacity-0 transition-opacity hover:bg-muted hover:text-foreground sm:group-hover:opacity-100 group-focus-within:opacity-100"
                     >
                       <X className="size-3" />
                     </button>
@@ -1146,10 +1165,11 @@ export default function CodeLab() {
         </div>
 
         {/* Right: Run Mode + Run CTA + Compact Tools */}
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex w-full min-w-0 flex-wrap items-center justify-between gap-1 sm:gap-1.5 lg:w-auto lg:shrink-0 lg:flex-nowrap lg:justify-end">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
           {/* Run Mode Toggle */}
           <div
-            className="flex h-7 items-center rounded-[6px] border border-border bg-background/80 p-0.5 dark:bg-zinc-900/90"
+            className="flex h-7 shrink-0 items-center rounded-[6px] border border-border bg-background/80 p-0.5 dark:bg-zinc-900/90"
             title="Chọn kiểu chạy: Nhập tương tác trực tiếp ở Console hoặc đọc sẵn từ input.txt"
           >
             {([
@@ -1166,7 +1186,7 @@ export default function CodeLab() {
                     if (m.id === "file") setIoOpen(true);
                   }}
                   disabled={busy}
-                  className={`relative h-6 rounded-[4px] px-2 text-[11px] font-medium transition-colors ${
+                  className={`relative h-6 whitespace-nowrap rounded-[4px] px-1.5 text-[11px] font-medium transition-colors sm:px-2 ${
                     active ? "text-foreground" : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
@@ -1190,7 +1210,7 @@ export default function CodeLab() {
               onClick={handleStop}
               disabled={terminal.phase === "starting" || terminal.phase === "stopping"}
               title="Dừng chương trình đang chạy"
-              className="inline-flex h-7 items-center gap-1.5 rounded-[6px] bg-rose-600 px-2.5 text-xs font-medium text-white shadow-sm transition-colors hover:bg-rose-500 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[6px] bg-rose-600 px-2.5 text-xs font-medium text-white shadow-sm transition-colors hover:bg-rose-500 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Square className="size-3 fill-current" />
               <span>Dừng</span>
@@ -1198,6 +1218,7 @@ export default function CodeLab() {
           ) : (
             <button
               type="button"
+              data-mascot-surface="button"
               onClick={handleRun}
               disabled={runFileBusy || (runMode === "interactive" && !terminal.connected && !usesFileIoInCode(language, code))}
               title={
@@ -1221,9 +1242,12 @@ export default function CodeLab() {
             </button>
           )}
 
-          <div className="h-4 w-px bg-border" />
+          </div>
+
+          <div className="hidden h-4 w-px bg-border lg:block" />
 
           {/* Quick Icon Actions */}
+          <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
           <button
             type="button"
             onClick={() => triggerUpload("code")}
@@ -1257,7 +1281,8 @@ export default function CodeLab() {
                 });
               }}
               title="Lưu & mở code trên đám mây"
-              className={`inline-flex h-7 items-center gap-1 rounded-md border px-2 text-xs font-medium transition-colors ${
+              aria-label="Snippet đám mây"
+              className={`inline-flex size-7 items-center justify-center gap-1 rounded-md border text-xs font-medium transition-colors xl:w-auto xl:px-2 ${
                 cloudOpen
                   ? "border-primary/40 bg-primary/10 text-primary"
                   : "border-transparent text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -1270,7 +1295,7 @@ export default function CodeLab() {
             {cloudOpen && (
               <>
                 <div className="fixed inset-0 z-40" onClick={() => setCloudOpen(false)} />
-                <div className="dropdown-in fixed inset-x-3 top-24 z-50 mx-auto max-w-sm overflow-hidden rounded-lg border border-border bg-popover p-2.5 text-popover-foreground shadow-lg sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-1.5 sm:w-72 sm:max-w-none">
+                <div className={`dropdown-in fixed inset-x-3 ${zenMode ? "top-20" : "top-[7.75rem]"} z-50 mx-auto max-w-sm overflow-hidden rounded-lg border border-border bg-popover p-2.5 text-popover-foreground shadow-lg sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-1.5 sm:w-72 sm:max-w-none`}>
                   <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                     Snippet đám mây
                   </p>
@@ -1352,7 +1377,10 @@ export default function CodeLab() {
           <div className="relative">
             <button
               type="button"
-              onClick={() => setSettingsOpen((v) => !v)}
+              onClick={() => {
+                setCloudOpen(false);
+                setSettingsOpen((v) => !v);
+              }}
               title="Tuỳ chỉnh trình soạn thảo"
               aria-label="Tuỳ chỉnh trình soạn thảo"
               className={`inline-flex size-7 items-center justify-center rounded-md transition-colors ${
@@ -1367,7 +1395,7 @@ export default function CodeLab() {
             {settingsOpen && (
               <>
                 <div className="fixed inset-0 z-40" onClick={() => setSettingsOpen(false)} />
-                <div className="dropdown-in absolute right-0 z-50 mt-1.5 w-52 rounded-lg border border-border bg-popover p-2 text-popover-foreground shadow-lg">
+                <div className={`dropdown-in fixed inset-x-3 ${zenMode ? "top-20" : "top-[7.75rem]"} z-50 mx-auto max-w-[16rem] rounded-lg border border-border bg-popover p-2 text-popover-foreground shadow-lg sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-1.5 sm:w-52 sm:max-w-none`}>
                   <div className="flex items-center justify-between px-2 py-1.5 text-xs">
                     <span className="font-medium text-popover-foreground">Cỡ chữ</span>
                     <div className="flex items-center gap-1">
@@ -1442,6 +1470,7 @@ export default function CodeLab() {
           >
             {zenMode ? <Minimize2 className="size-3.5" /> : <Maximize2 className="size-3.5" />}
           </button>
+          </div>
         </div>
       </header>
 
@@ -1460,22 +1489,23 @@ export default function CodeLab() {
         {ioOpen && (
           <>
             <aside
+              data-mascot-surface="card"
               style={{ width: ioWidth }}
               className="panel-in absolute inset-y-0 left-0 z-30 flex max-w-[85vw] shrink-0 flex-col border-r border-border bg-card shadow-lg md:static md:z-0 md:shadow-none dark:bg-[#11151d]"
             >
               {/* Panel Header */}
-              <div className="flex h-7 shrink-0 items-center justify-between border-b border-border px-2.5">
-                <span className="flex items-center gap-1.5 text-[11px] font-semibold text-foreground/85">
-                  <FileText className="size-3 text-muted-foreground" />
-                  Dữ liệu File / Test
+              <div className="flex h-7 shrink-0 items-center justify-between gap-1.5 border-b border-border px-2.5">
+                <span className="flex min-w-0 items-center gap-1.5 text-[11px] font-semibold text-foreground/85">
+                  <FileText className="size-3 shrink-0 text-muted-foreground" />
+                  <span className="truncate">Dữ liệu File / Test</span>
                 </span>
-                <div className="flex items-center gap-1">
+                <div className="flex shrink-0 items-center gap-1">
                   <button
                     type="button"
                     onClick={() => void executeFileMode(false)}
                     disabled={busy}
                     title="Chạy code với input.txt"
-                    className="inline-flex h-5 items-center gap-1 rounded bg-emerald-600/15 px-1.5 text-[10px] font-semibold text-emerald-700 transition-colors hover:bg-emerald-600/25 disabled:opacity-50 dark:text-emerald-400"
+                    className="inline-flex h-5 shrink-0 items-center gap-1 whitespace-nowrap rounded bg-emerald-600/15 px-1.5 text-[10px] font-semibold text-emerald-700 transition-colors hover:bg-emerald-600/25 disabled:opacity-50 dark:text-emerald-400"
                   >
                     <Play className="size-2.5 fill-current" />
                     Chạy test
@@ -1536,6 +1566,7 @@ export default function CodeLab() {
                   </div>
                   <textarea
                     data-slot="codelab-io"
+                    data-mascot-surface="card"
                     value={fileInput}
                     onChange={(e) => setFileInput(e.target.value)}
                     spellCheck={false}
@@ -1582,6 +1613,7 @@ export default function CodeLab() {
                   </div>
                   <textarea
                     data-slot="codelab-io"
+                    data-mascot-surface="card"
                     value={fileOutput}
                     readOnly
                     spellCheck={false}
@@ -1594,7 +1626,8 @@ export default function CodeLab() {
 
             {/* Horizontal Resize Handle (Desktop) */}
             <div
-              onMouseDown={onIoResizeStart}
+              data-mascot-surface="ledge"
+              onPointerDown={onIoResizeStart}
               title="Kéo để chỉnh độ rộng cột I/O"
               className="hidden w-1 shrink-0 cursor-col-resize bg-transparent transition-colors hover:bg-primary/50 md:block"
             />
@@ -1604,7 +1637,7 @@ export default function CodeLab() {
         {/* ── Editor + Console Column ── */}
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
           {/* Monaco Editor */}
-          <div className="min-h-0 flex-1">
+          <div data-mascot-surface="editor" className="min-h-0 flex-1">
             <Editor
               height="100%"
               path={activeTab.id}
@@ -1641,26 +1674,28 @@ export default function CodeLab() {
 
           {/* Vertical Resize Handle */}
           <div
-            onMouseDown={onConsoleResizeStart}
+            data-mascot-surface="ledge"
+            onPointerDown={onConsoleResizeStart}
             title="Kéo để thay đổi chiều cao Console"
-            className="group flex h-1 shrink-0 cursor-row-resize items-center justify-center border-t border-border bg-muted/40 transition-colors hover:bg-primary/40 dark:bg-[#14171f]"
+            className="group flex h-2 shrink-0 touch-none cursor-row-resize items-center justify-center border-t border-border bg-muted/40 transition-colors hover:bg-primary/40 dark:bg-[#14171f]"
           />
 
           {/* ── Bottom Console / Terminal ── */}
           <section
+            data-mascot-surface="console"
             style={{ height: effectiveTermH }}
-            className="flex shrink-0 flex-col overflow-hidden bg-zinc-50/90 dark:bg-[#0d1117]"
+            className="flex shrink-0 flex-col overflow-hidden bg-card dark:bg-[#0d1117]"
           >
             {/* Slim Console Header (28px) */}
-            <div className="flex h-7 shrink-0 items-center justify-between border-b border-border bg-muted/45 px-2.5 dark:bg-[#14171f]">
+            <div className="flex h-7 shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/45 px-2.5 dark:bg-[#14171f]">
               <div className="flex min-w-0 items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-foreground/90">
+                <span className="inline-flex shrink-0 items-center gap-1.5 text-[11px] font-semibold text-foreground/90">
                   <TerminalIcon className="size-3.5 text-muted-foreground" />
                   Console
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-background/70 px-2 py-0.5 text-[10px] font-medium dark:bg-zinc-900/80">
-                  <span className={`size-1.5 rounded-full ${status.dotCls}`} />
-                  <span className={status.textCls}>{status.text}</span>
+                <span className="inline-flex min-w-0 items-center gap-1.5 rounded-full border border-border/80 bg-background/70 px-2 py-0.5 text-[10px] font-medium dark:bg-zinc-900/80">
+                  <span className={`size-1.5 shrink-0 rounded-full ${status.dotCls}`} />
+                  <span className={`truncate ${status.textCls}`}>{status.text}</span>
                 </span>
                 {terminal.phase === "running" && (
                   <span className="hidden truncate text-[11px] text-emerald-600 sm:inline dark:text-emerald-400">
@@ -1669,7 +1704,7 @@ export default function CodeLab() {
                 )}
               </div>
 
-              <div className="flex items-center gap-0.5">
+              <div className="flex shrink-0 items-center gap-0.5">
                 <button
                   type="button"
                   onClick={() => void copyConsoleOutput()}
@@ -1730,10 +1765,10 @@ export default function CodeLab() {
                         : line.kind === "stdin"
                           ? "font-medium text-emerald-700 dark:text-emerald-400"
                           : line.kind === "meta"
-                            ? "text-[11px] text-zinc-400 dark:text-zinc-500"
+                            ? "text-[11px] text-muted-foreground"
                             : line.kind === "system"
-                              ? "italic text-zinc-500 dark:text-zinc-400"
-                              : "text-zinc-900 dark:text-zinc-100";
+                              ? "italic text-muted-foreground"
+                              : "text-foreground";
 
                   const content =
                     line.kind === "cmd" || line.kind === "stdin" || line.kind === "meta" || line.kind === "system"
@@ -1744,6 +1779,7 @@ export default function CodeLab() {
                     return (
                       <span
                         key={line.id}
+                        data-kind={line.kind}
                         onClick={(ev) => {
                           ev.stopPropagation();
                           jumpToLine(line.errorLine!);
@@ -1757,7 +1793,7 @@ export default function CodeLab() {
                   }
 
                   return (
-                    <span key={line.id} className={`whitespace-pre-wrap break-words ${toneCls}`}>
+                    <span key={line.id} data-kind={line.kind} className={`whitespace-pre-wrap break-words ${toneCls}`}>
                       {content}
                     </span>
                   );
@@ -1806,7 +1842,7 @@ export default function CodeLab() {
       </div>
 
       {/* ── Ultra-slim Status Footer (24px) ── */}
-      <footer className="flex h-6 shrink-0 select-none items-center justify-between gap-3 border-t border-border bg-muted/40 px-3 text-[11px] text-muted-foreground dark:bg-[#14171f]">
+      <footer data-mascot-surface="ledge" className="flex h-6 shrink-0 select-none items-center justify-between gap-3 border-t border-border bg-muted/40 px-3 text-[11px] text-muted-foreground dark:bg-[#14171f]">
         <div className="flex min-w-0 items-center gap-3">
           <span className="inline-flex items-center gap-1.5">
             <span

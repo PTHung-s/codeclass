@@ -112,7 +112,8 @@ function connectNativeWs() {
   };
 
   ws.onclose = (event) => {
-    if (nativeWs === ws) nativeWs = null;
+    if (nativeWs !== ws) return;
+    nativeWs = null;
     const wasConnected = connected;
     connected = false;
     if (wasConnected) {
@@ -130,7 +131,7 @@ function connectNativeWs() {
   };
 }
 
-function resetRealtimeState() {
+export function resetRealtimeState() {
   clearNativeReconnectTimer();
   if (nativeWs) {
     try {
@@ -154,6 +155,7 @@ function resetRealtimeState() {
   staff = false;
   transportMode = "unknown";
   reconnectAttempt = 0;
+  starting = null;
 }
 
 onUnauthorized(resetRealtimeState);
@@ -165,17 +167,21 @@ export async function startCentrifugo(): Promise<void> {
   }
   if (client) return;
   if (starting) return starting;
+  const authToken = localStorage.getItem("token");
+  if (!authToken) return;
 
-  starting = (async () => {
+  const connection = (async () => {
     let initial: { token: string; channels: string[] };
     try {
       initial = await getToken();
     } catch {
+      if (localStorage.getItem("token") !== authToken) return;
       transportMode = "native_ws";
       connectNativeWs();
       return;
     }
 
+    if (localStorage.getItem("token") !== authToken) return;
     transportMode = "centrifugo";
     staff = initial.channels.includes("staff:events");
     const next = new Centrifuge(centrifugoEndpoint(), {
@@ -186,19 +192,22 @@ export async function startCentrifugo(): Promise<void> {
     // staff events. Dynamic rooms use the per-channel tokens below.
     next.on("publication", (ctx) => emit(ctx.data));
     next.on("connected", () => {
+      if (client !== next) return;
       connected = true;
       emit({ type: "__socket_open", payload: {} });
       void flushCommands();
     });
     next.on("disconnected", () => {
+      if (client !== next) return;
       connected = false;
       emit({ type: "__socket_close", payload: {} });
     });
     client = next;
     next.connect();
   })().finally(() => {
-    starting = null;
+    if (starting === connection) starting = null;
   });
+  starting = connection;
   return starting;
 }
 

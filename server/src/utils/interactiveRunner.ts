@@ -4,6 +4,13 @@ import fs from "fs/promises";
 import os from "os";
 import path from "path";
 import { promisify } from "util";
+import {
+  buildSafeEnv,
+  SANDBOX_UNPRIVILEGED_GID,
+  SANDBOX_UNPRIVILEGED_UID,
+  wrapCommandForSandbox,
+  writePythonSandboxBootstrap,
+} from "./codeSandbox";
 
 const execFileAsync = promisify(execFile);
 
@@ -385,6 +392,8 @@ async function compileCpp(sourcePath: string, binaryPath: string): Promise<{ ok:
       "g++",
       ["-std=c++17", "-O2", "-Wall", "-fmax-errors=5", "-o", binaryPath, sourcePath],
       {
+        cwd: path.dirname(sourcePath),
+        env: buildSafeEnv(path.dirname(sourcePath)),
         windowsHide: true,
         ...(process.platform === "win32" ? {} : { detached: true }),
       },
@@ -489,15 +498,26 @@ export async function startInteractiveSession(opts: {
       }
       const filePath = path.join(workDir, "main.py");
       await fs.writeFile(filePath, code, "utf-8");
-      const child = spawn(python.command, [...python.args, "-u", filePath], {
-        cwd: workDir,
+      const runnerPath = await writePythonSandboxBootstrap(workDir, "main.py", {
+        timeLimitMs: 15_000,
+        memoryLimitMb: 256,
+      });
+      const wrapped = await wrapCommandForSandbox(
+        python.command,
+        [...python.args, "-I", "-u", runnerPath],
+        {
+          workDir,
+          timeLimitMs: 15_000,
+          memoryLimitMb: 256,
+          cpuLimitSeconds: 15,
+          isNativeBinary: false,
+        },
+      );
+      const child = spawn(wrapped.command, wrapped.args, {
+        cwd: wrapped.cwd,
         windowsHide: true,
         stdio: ["pipe", "pipe", "pipe"],
-        env: {
-          ...process.env,
-          PYTHONUNBUFFERED: "1",
-          PYTHONDONTWRITEBYTECODE: "1",
-        },
+        env: buildSafeEnv(workDir),
         ...(process.platform === "win32" ? {} : { detached: true }),
       });
       attachChild(session, child);
@@ -519,11 +539,28 @@ export async function startInteractiveSession(opts: {
       return { error: cleanError, status: "compile_error" };
     }
 
-    const child = spawn(binaryPath, [], {
-      cwd: workDir,
+    const wrapped = await wrapCommandForSandbox(binaryPath, [], {
+      workDir,
+      timeLimitMs: 15_000,
+      memoryLimitMb: 256,
+      cpuLimitSeconds: 15,
+      isNativeBinary: true,
+    });
+    if (wrapped.dropPrivileges) {
+      await fs.chmod(workDir, 0o755);
+      await fs.chmod(binaryPath, 0o755);
+      await fs.chown(workDir, SANDBOX_UNPRIVILEGED_UID, SANDBOX_UNPRIVILEGED_GID);
+    }
+    const extraEnv = wrapped.preloadPath
+      ? { LD_PRELOAD: wrapped.preloadPath, SANDBOX_WORK_DIR: workDir }
+      : undefined;
+    const child = spawn(wrapped.command, wrapped.args, {
+      cwd: wrapped.cwd,
       windowsHide: true,
       stdio: ["pipe", "pipe", "pipe"],
+      env: buildSafeEnv(workDir, extraEnv),
       ...(process.platform === "win32" ? {} : { detached: true }),
+      ...(wrapped.dropPrivileges ? { uid: SANDBOX_UNPRIVILEGED_UID, gid: SANDBOX_UNPRIVILEGED_GID } : {}),
     });
     attachChild(session, child);
     notifyStarted(session);

@@ -1,21 +1,39 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import api, { onUnauthorized } from "../lib/api";
+import { resetRealtimeState } from "../lib/centrifugo";
+import { clearNavigationState } from "../lib/navigationState";
 
-interface User {
+export interface AuthUser {
   id: string;
   fullName: string;
   nickname?: string | null;
   email: string;
   role: string;
   avatarUrl?: string;
+  phone?: string | null;
+  bio?: string | null;
   unlockedEmojis?: string;
+  selectedMascot?: string;
+  selectedFrame?: string;
+  selectedFrameRim?: string;
+  selectedFrameMood?: string;
+  unlockedMascots?: string;
+  unlockedFrames?: string;
   mustChangePassword?: boolean;
 }
 
 interface AuthState {
-  user: User | null;
+  user: AuthUser | null;
   token: string | null;
   loading: boolean;
+}
+
+function clearSharedMascotPrefs() {
+  try {
+    localStorage.removeItem("codeclass.mascotMode");
+    localStorage.removeItem("codeclass.mascotAiEnabled");
+    sessionStorage.removeItem("codeclass.mascotWelcomed");
+  } catch { /* ignore storage restrictions */ }
 }
 
 export function useAuth() {
@@ -45,6 +63,8 @@ export function useAuth() {
   // the UI too — ProtectedRoute then redirects to /login automatically.
   useEffect(() => {
     return onUnauthorized(() => {
+      clearSharedMascotPrefs();
+      clearNavigationState();
       setState({ user: null, token: null, loading: false });
     });
   }, []);
@@ -67,8 +87,26 @@ export function useAuth() {
 
   const logout = () => {
     localStorage.removeItem("token");
+    clearSharedMascotPrefs();
+    resetRealtimeState();
+    clearNavigationState();
     setState({ user: null, token: null, loading: false });
   };
 
-  return { ...state, login, register, logout };
+  const refreshUser = useCallback(async () => {
+    if (!localStorage.getItem("token")) return null;
+    try {
+      const res = await api.get<AuthUser>("/auth/me");
+      setState((prev) => ({ ...prev, user: res.data }));
+      return res.data;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const patchUser = useCallback((partial: Partial<AuthUser>) => {
+    setState((prev) => (prev.user ? { ...prev, user: { ...prev.user, ...partial } } : prev));
+  }, []);
+
+  return { ...state, login, register, logout, refreshUser, patchUser };
 }

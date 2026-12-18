@@ -11,7 +11,6 @@ import { Badge } from "../../components/ui/badge";
 import StudentAvatar from "../../components/ui/StudentAvatar";
 import { cn } from "../../lib/utils";
 import {
-  ArrowLeft,
   Send,
   Loader2,
   Star,
@@ -149,14 +148,11 @@ export default function HelpDetail() {
   const StatusIcon = cfg.icon;
 
   return (
-    <div className="flex h-[calc(100dvh-4rem)] flex-col overflow-hidden -m-4 md:-m-6">
+    <div className="flex h-[calc(100dvh-3rem)] flex-col overflow-hidden -mx-3.5 -my-3 md:-mx-5 md:-my-4 lg:-mx-6">
       {/* Header */}
       <header className="shrink-0 border-b border-border bg-card/50 backdrop-blur-xl">
-        <div className="flex items-center gap-3 px-4 py-3 sm:px-6 max-w-4xl mx-auto">
-          <Button variant="ghost" size="icon" onClick={() => navigate("/help")} className="shrink-0">
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <div className="min-w-0 flex-1">
+        <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
+          <div className="min-w-[180px] flex-1">
             <div className="flex items-center gap-2">
               {data.type === "help" ? (
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary dark:bg-primary/15 dark:text-primary">
@@ -169,13 +165,13 @@ export default function HelpDetail() {
               )}
               <h1 className="truncate text-sm font-bold text-foreground">{data.type === "help" ? data.title : "Tin nhắn"}</h1>
               {data.type === "help" && (
-                <Badge variant="outline" className={cn("gap-1 text-[10px]", cfg.className)}>
+                <Badge variant="outline" className={cn("shrink-0 gap-1 text-[10px]", cfg.className)}>
                   <StatusIcon className="h-3 w-3" />{cfg.label}
                 </Badge>
               )}
-              {data.priority === "high" && <Flag className="h-3.5 w-3.5 text-red-500" />}
+              {data.priority === "high" && <Flag className="h-3.5 w-3.5 shrink-0 text-red-500" />}
             </div>
-            <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+            <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-muted-foreground">
               <StudentAvatar studentId={data.createdBy.id} fullName={data.createdBy.fullName} avatarUrl={data.createdBy.avatarUrl} size="sm" showName={false} clickable={data.createdBy.role === "student"} />
               <span className="font-medium">{data.createdBy.fullName}</span>
               <span>·</span>

@@ -8,7 +8,9 @@ import { Input } from "../../components/ui/input";
 import ProblemPackImportDialog from "../../components/ui/ProblemPackImportDialog";
 import { StudentName } from "../../components/ui/StudentName";
 import { useAuthContext } from "../../contexts/AuthContext";
+import { TopbarActions, TopbarMeta } from "../../contexts/TopbarSlotContext";
 import api from "../../lib/api";
+import { usePersistedState } from "../../hooks/usePersistedState";
 import { isStaff } from "../../lib/roles";
 import { cn } from "../../lib/utils";
 import "./roadmap.css";
@@ -112,9 +114,9 @@ function RoadmapStages({ stages, initialStage, initialTopic, showProgress }: {
   initialTopic?: string;
   showProgress: boolean;
 }) {
-  const [activeStage, setActiveStage] = useState<string>();
-  const [topicByStage, setTopicByStage] = useState<Record<string, string>>({});
-  const [expandedMobileStage, setExpandedMobileStage] = useState<string>();
+  const [activeStage, setActiveStage] = usePersistedState<string | undefined>("roadmap:activeStage", undefined);
+  const [topicByStage, setTopicByStage] = usePersistedState<Record<string, string>>("roadmap:topicByStage", {});
+  const [expandedMobileStage, setExpandedMobileStage] = usePersistedState<string | undefined>("roadmap:expandedMobileStage", undefined);
   const detailRef = useRef<HTMLElement>(null);
   const stage = stages.find(({ id }) => id === (activeStage ?? initialStage)) ?? stages[0];
   const wantedTopic = topicByStage[stage.id] ?? (stage.id === initialStage ? initialTopic : undefined);
@@ -301,7 +303,7 @@ function RoadmapStages({ stages, initialStage, initialTopic, showProgress }: {
 export default function RoadmapPage() {
   const { user } = useAuthContext();
   const staff = isStaff(user?.role);
-  const [studentSearch, setStudentSearch] = useState("");
+  const [studentSearch, setStudentSearch] = usePersistedState("roadmap:studentSearch", "");
   const [student, setStudent] = useState<Student | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const studentId = staff ? student?.id : undefined;
@@ -342,35 +344,33 @@ export default function RoadmapPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-3">
-      <header className="roadmap-hero relative isolate overflow-hidden rounded-xl px-3.5 py-3.5 sm:px-5 sm:py-4">
-        <img src="/cp-roadmap/hero-banner.jpg" alt="" decoding="async" className="roadmap-hero-image absolute inset-y-0 right-0 -z-20 h-full object-cover" />
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className="min-w-0 space-y-0.5">
-            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Lộ trình</h1>
-            {showProgress && entries.length > 0 && (
-              <p className="text-xs tabular-nums text-slate-300">
-                <strong className="font-semibold text-white">{totalSolved}/{entries.length}</strong> bài đã giải
-              </p>
-            )}
+      {showProgress && entries.length > 0 && (
+        <TopbarMeta fallback>
+          <span className="tabular-nums">
+            <strong className="font-semibold text-foreground">{totalSolved}/{entries.length}</strong> bài đã giải
+          </span>
+        </TopbarMeta>
+      )}
+      {staff && !studentId && missing > 0 && (
+        <TopbarActions className="justify-end">
+          <Button size="sm" variant="outline" onClick={() => setImportOpen(true)}>
+            <PackagePlus className="size-3.5" /> Nạp đề
+          </Button>
+        </TopbarActions>
+      )}
+      {showNext && (
+        <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-lg border border-border bg-card px-3.5 py-2">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            <span className="text-[11px] font-medium text-muted-foreground">
+              Bài tiếp theo · {next.topic.title}
+            </span>
+            <span className="truncate text-sm font-semibold text-foreground">{next.problem.title}</span>
           </div>
-          {staff && !studentId && missing > 0 && (
-            <Button size="sm" variant="outline" className="roadmap-hero-action" onClick={() => setImportOpen(true)}>
-              <PackagePlus className="size-3.5" /> Nạp đề
-            </Button>
-          )}
+          <Link to={`/problems/${next.problem.id}`} className={cn(buttonVariants({ size: "sm" }), "shrink-0")}>
+            Làm bài <ArrowRight className="size-3.5" />
+          </Link>
         </div>
-        {showNext && (
-          <div className="roadmap-next mt-3 flex max-w-lg items-center justify-between gap-2.5 rounded-lg border px-2.5 py-2 sm:px-3">
-            <div className="min-w-0">
-              <p className="text-[11px] text-slate-300">Bài tiếp theo · {next.topic.title}</p>
-              <p className="break-words text-sm font-semibold">{next.problem.title}</p>
-            </div>
-            <Link to={`/problems/${next.problem.id}`} className={cn(buttonVariants({ size: "sm" }), "roadmap-next-button")}>
-              Làm bài <ArrowRight className="size-3.5" />
-            </Link>
-          </div>
-        )}
-      </header>
+      )}
 
       {staff && (
         <div className="max-w-md space-y-1">

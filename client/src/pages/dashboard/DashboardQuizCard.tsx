@@ -1,12 +1,23 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { CheckCircle2, CircleHelp, XCircle } from "lucide-react";
 import api from "../../lib/api";
 import { cn } from "../../lib/utils";
-import { ArenaMarkdown } from "../../components/arena/ArenaMarkdown";
 import { Button } from "../../components/ui/button";
 import { Card, CardContent } from "../../components/ui/card";
+
+const LazyArenaMarkdown = lazy(() =>
+  import("../../components/arena/ArenaMarkdown").then((m) => ({ default: m.ArenaMarkdown })),
+);
+
+function QuizMd({ content, className }: { content: string; className?: string }) {
+  return (
+    <Suspense fallback={<span className="text-sm text-foreground">{content}</span>}>
+      <LazyArenaMarkdown content={content} className={className} />
+    </Suspense>
+  );
+}
 
 interface Question {
   id: string;
@@ -41,6 +52,7 @@ export function DashboardQuizCard({ userId }: { userId: string }) {
       api.post<Result>("/dashboard/quiz/answer", { id: question.id, ticket: question.ticket, option }).then((r) => r.data),
     onSuccess: (data) => {
       setResult(data);
+      window.dispatchEvent(new CustomEvent("codeclass:mascot", { detail: { type: "quick_quiz", correct: data.isCorrect } }));
       setShowExplanation(false);
       setSelected(null);
       queryClient.setQueryData(queryKey, { question: data.next });
@@ -80,7 +92,7 @@ export function DashboardQuizCard({ userId }: { userId: string }) {
           }}>
             <fieldset disabled={submit.isPending} className="min-w-0 space-y-2">
               <legend className="sr-only">Chọn một đáp án</legend>
-              <ArenaMarkdown content={question.stem} className="[&_div.my-6]:my-2" />
+              <QuizMd content={question.stem} className="[&_div.my-6]:my-2" />
               {question.options.map((option, index) => (
                 <label key={index} className={cn(
                   "flex cursor-pointer items-start gap-2 rounded-md border px-2.5 py-2 hover:bg-muted/60",
@@ -93,7 +105,7 @@ export function DashboardQuizCard({ userId }: { userId: string }) {
                     onChange={() => setSelected(index)}
                     className="mt-1 size-4 shrink-0 accent-primary"
                   />
-                  <ArenaMarkdown content={option} className="[&_div.my-6]:my-2" />
+                  <QuizMd content={option} className="[&_div.my-6]:my-2" />
                 </label>
               ))}
             </fieldset>
@@ -121,8 +133,8 @@ export function DashboardQuizCard({ userId }: { userId: string }) {
             </div>
             {showExplanation && (
               <div className="space-y-1 rounded-md bg-muted/60 p-2.5">
-                <ArenaMarkdown content={`**Đáp án đúng**  \n${result.correctOption}`} />
-                {result.explanation && <ArenaMarkdown content={result.explanation} />}
+                <QuizMd content={`**Đáp án đúng**  \n${result.correctOption}`} />
+                {result.explanation && <QuizMd content={result.explanation} />}
               </div>
             )}
           </div>

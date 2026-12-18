@@ -1,3 +1,4 @@
+import { useAuthContext } from "../../contexts/AuthContext";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -12,7 +13,7 @@ import { useDarkMode } from "../../hooks/useDarkMode";
 import { useToast } from "../../hooks/useToast";
 import { Hearts, FullscreenModal, ViolationToast } from "../../components/ui/AntiCheat";
 import { ARENA_EDITOR_OPTIONS, configureArenaEditor } from "../../components/arena/arenaMonaco";
-import ExamMarkdown from "../../components/ui/ExamMarkdown";
+import ExamMarkdown, { ExamMarkdownInline } from "../../components/ui/ExamMarkdown";
 import {
   Flag, Send, ChevronLeft, ChevronRight, Play, Clock, ShieldAlert,
 } from "lucide-react";
@@ -40,6 +41,11 @@ const LOAI_LABEL: Record<string, string> = {
 
 export default function ExamTake({ preview = false }: { preview?: boolean }) {
   const { examId } = useParams<{ examId: string }>();
+  const { user } = useAuthContext();
+  return user && examId ? <ExamWorkspace key={JSON.stringify([examId, user.id, preview])} examId={examId} userId={user.id} preview={preview} /> : null;
+}
+
+function ExamWorkspace({ examId, userId, preview }: { examId: string; userId: string; preview: boolean }) {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const confirm = useConfirmContext();
@@ -60,6 +66,10 @@ export default function ExamTake({ preview = false }: { preview?: boolean }) {
   const seededAttemptIdRef = useRef<string | null>(null);
   const wasPausedRef = useRef(false);
   const finishingRef = useRef(false);
+  const [finishing, setFinishing] = useState(false);
+  const [fullscreenBypassed, setFullscreenBypassed] = useState(false);
+  const warned5mRef = useRef(false);
+  const warned1mRef = useRef(false);
 
   const markDirty = useCallback((questionId: string) => {
     editRevRef.current += 1;
@@ -80,7 +90,7 @@ export default function ExamTake({ preview = false }: { preview?: boolean }) {
   });
 
   const attemptQ = useQuery({
-    queryKey: ["exam-attempt", examId],
+    queryKey: ["exam-attempt", examId, userId],
     queryFn: () => api.get(`/exams/${examId}/attempt/me`).then((r) => r.data),
     enabled: !!examId && !preview,
   });
@@ -138,17 +148,68 @@ export default function ExamTake({ preview = false }: { preview?: boolean }) {
   }, [attempt?.id, examId]);
 
   useEffect(() => {
+    if (preview || remainingMs == null || remainingMs <= 0) return;
+    if (!warned5mRef.current && remainingMs <= 5 * 60_000 && remainingMs > 60_000) {
+      warned5mRef.current = true;
+      toast.info?.({ title: "Còn 5 phút", message: "Hãy rà soát các câu chưa làm và câu đã đánh dấu cờ." }) ??
+        toast.error({ title: "Còn 5 phút làm bài", message: "Hãy rà soát các câu chưa làm." });
+    }
+    if (!warned1mRef.current && remainingMs <= 60_000) {
+      warned1mRef.current = true;
+      toast.error({ title: "Còn dưới 1 phút!", message: "Hệ thống sẽ tự động nộp bài khi hết giờ." });
+    }
+  }, [preview, remainingMs, toast]);
+
+  useEffect(() => {
     if (attempt?.expiresAt) setLiveExpiresAt(attempt.expiresAt);
   }, [attempt?.expiresAt]);
 
-  const finishToResult = useCallback(async () => {
-    if (preview || finishingRef.current) return;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      const tag = target.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target.isContentEditable || target.closest(".monaco-editor")) {
+        return;
+      }
+      if (e.key === "ArrowLeft") {
+        setIdx((i) => Math.max(0, i - 1));
+        setRunResult(null);
+      } else {
+        setIdx((i) => {
+          const max = Math.max(0, (questionsRef.current?.length ?? 1) - 1);
+          return Math.min(max, i + 1);
+        });
+        setRunResult(null);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const retryAfter = useRef(0);
+  const finishToResult = useCallback(async (manual = false) => {
+    if (preview || finishingRef.current || (!manual && Date.now() < retryAfter.current)) return;
     finishingRef.current = true;
+    setFinishing(true);
     try {
-      if (dirtyRef.current.size > 0 && saveMutRef.current) {
+      // Best-effort flush of dirty edits before submitting; do not deadlock if the attempt
+      // has just expired, been paused, or was force-submitted (PUT /answers returns 400 while
+      // POST /attempt/submit handles expired attempts cleanly).
+      let flushTries = 0;
+      while (dirtyRef.current.size && flushTries < 5) {
+        flushTries += 1;
+        if (pausedRef.current || !saveMutRef.current) break;
         try {
           await saveMutRef.current.mutateAsync();
-        } catch { /* best-effort flush before submit */ }
+        } catch (flushErr: any) {
+          const status = flushErr?.response?.status;
+          if (status === 400 || status === 403 || status === 409) break;
+          // Network error during auto-submit: still attempt final submit, keeping local draft if it fails.
+          if (!manual) break;
+          throw flushErr;
+        }
       }
       const pendingViols = violationQueue.current.splice(0, 20);
       if (pendingViols.length > 0 && examId) {
@@ -161,9 +222,7 @@ export default function ExamTake({ preview = false }: { preview?: boolean }) {
           });
         } catch { /* best-effort flush */ }
       }
-      try {
-        await api.post(`/exams/${examId}/attempt/submit`);
-      } catch { /* may already be submitted/expired */ }
+      await api.post(`/exams/${examId}/attempt/submit`);
       const attId = attemptRef.current?.id;
       if (examId && attId) {
         try { localStorage.removeItem(`exam:draft:${examId}:${attId}`); } catch { /* ignore */ }
@@ -171,9 +230,13 @@ export default function ExamTake({ preview = false }: { preview?: boolean }) {
       qc.invalidateQueries({ queryKey: ["exam-attempt", examId] });
       navigate(`/exams/${examId}/result`, { replace: true });
     } catch {
+      retryAfter.current = Date.now() + 15000;
       finishingRef.current = false;
+      setFinishing(false);
+      void qc.invalidateQueries({ queryKey: ["exam-attempt", examId] });
+      toast.error({ title: "Chưa xác nhận nộp bài", message: "Bản nháp vẫn còn trên máy. Hãy thử lại." });
     }
-  }, [examId, navigate, preview, qc]);
+  }, [examId, navigate, preview, qc, toast]);
 
   const anti = useAntiCheat({
     enabled: Boolean(antiEnabled),
@@ -241,6 +304,7 @@ export default function ExamTake({ preview = false }: { preview?: boolean }) {
   }, [anti.lastViolation]);
 
   const saveMut = useMutation({
+    scope: { id: `exam-save:${attempt?.id}` },
     mutationFn: async () => {
       if (preview || pausedRef.current) return null;
       // Chỉ gửi các câu ĐÃ SỬA chưa lưu — giữ revision để không xóa mất edit phát sinh trong lúc gửi
@@ -348,7 +412,7 @@ export default function ExamTake({ preview = false }: { preview?: boolean }) {
     if (!attempt?.id || attempt.status !== "in_progress") return;
     const id = setInterval(() => {
       void heartbeatRef.current();
-      if (!pausedRef.current && Date.now() - lastSave.current > 8000) {
+      if (!finishingRef.current && !pausedRef.current && Date.now() - lastSave.current > 8000) {
         lastSave.current = Date.now();
         saveMutRef.current?.mutate();
       }
@@ -357,25 +421,7 @@ export default function ExamTake({ preview = false }: { preview?: boolean }) {
   }, [preview, attempt?.id, attempt?.status]);
 
   const submitMut = useMutation({
-    mutationFn: async () => {
-      try {
-        await saveMut.mutateAsync();
-      } catch { /* best-effort flush before submit */ }
-      return api.post(`/exams/${examId}/attempt/submit`).then((r) => r.data);
-    },
-    onSuccess: () => {
-      finishingRef.current = true;
-      if (examId && attempt?.id) {
-        try { localStorage.removeItem(`exam:draft:${examId}:${attempt.id}`); } catch { /* ignore */ }
-      }
-      qc.invalidateQueries({ queryKey: ["exam-attempt", examId] });
-      navigate(`/exams/${examId}/result`, { replace: true });
-    },
-    onError: (e: any) =>
-      toast.error({
-        title: "Không thể nộp bài",
-        message: e?.response?.data?.error || "Vui lòng thử lại.",
-      }),
+    mutationFn: () => finishToResult(true),
   });
 
   const resumeMut = useMutation({
@@ -425,22 +471,16 @@ export default function ExamTake({ preview = false }: { preview?: boolean }) {
   });
 
   const setDraft = (questionId: string, patch: Partial<AnswerDraft>) => {
+    if (finishingRef.current) return;
     markDirty(questionId);
-    setDrafts((prev) => {
-      const next = {
-        ...prev,
-        [questionId]: { ...prev[questionId], ...patch },
-      };
-      if (!preview && examId && attempt?.id) {
-        try {
-          localStorage.setItem(
-            `exam:draft:${examId}:${attempt.id}`,
-            JSON.stringify({ drafts: next, updatedAt: Date.now() }),
-          );
-        } catch { /* quota/private mode */ }
-      }
-      return next;
-    });
+    const next = { ...draftsRef.current, [questionId]: { ...draftsRef.current[questionId], ...patch } };
+    draftsRef.current = next;
+    setDrafts(next);
+    if (!preview && attempt?.id) {
+      try {
+        localStorage.setItem(`exam:draft:${examId}:${attempt.id}`, JSON.stringify({ drafts: next, updatedAt: Date.now() }));
+      } catch { /* storage unavailable */ }
+    }
   };
 
   const progress = useMemo(() => {
@@ -520,14 +560,22 @@ export default function ExamTake({ preview = false }: { preview?: boolean }) {
           Chế độ xem trước dành cho giáo viên — đây là giao diện học sinh thấy khi thi. Câu trả lời không được lưu.
         </div>
       )}
-      {antiEnabled && !anti.fullscreenActive && (
-        <FullscreenModal onEnter={anti.requestFullscreen} />
+      {antiEnabled && !anti.fullscreenActive && !fullscreenBypassed && (
+        <FullscreenModal
+          onEnter={anti.requestFullscreen}
+          onBypass={() => {
+            setFullscreenBypassed(true);
+            violationQueue.current.push({ type: "fullscreen_bypass", detail: "Tiếp tục không toàn màn hình" });
+            setViolCount((v) => v + 1);
+            toast.error({ title: "Đã ghi nhận", message: "Giáo viên sẽ thấy trạng thái làm bài không toàn màn hình." });
+          }}
+        />
       )}
       {anti.lastViolation && <ViolationToast reason={anti.lastViolation} />}
 
       <header className="sticky top-0 z-20 border-b border-border bg-card/95 backdrop-blur">
         <div className="flex flex-wrap items-center gap-2.5 px-3 py-2 sm:px-4">
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 basis-full sm:min-w-[180px] sm:basis-0 sm:flex-1">
             <p className="truncate text-sm font-semibold">
               {exam.title}
               {preview && (
@@ -536,19 +584,21 @@ export default function ExamTake({ preview = false }: { preview?: boolean }) {
                 </span>
               )}
             </p>
-            <p className="text-[11px] text-muted-foreground tabular-nums">
+            <p className="truncate text-[11px] text-muted-foreground tabular-nums">
               Đã làm {progress}/{questions.length}
               {preview ? " · xem trước, không lưu bài" : ""}
               {!preview && saveMut.isPending ? " · Đang lưu…" : ""}
               {!preview && violCount > 0 ? ` · vi phạm ${violCount}` : ""}
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
             {antiEnabled && <Hearts hearts={anti.hearts} maxHearts={anti.maxHearts} />}
             <div className={`inline-flex h-8 items-center gap-1.5 rounded-[7px] px-2.5 font-mono text-xs font-semibold tabular-nums ${
               remainingMs != null && remainingMs < 60_000
                 ? "animate-pulse bg-destructive/15 text-destructive"
-                : "border border-border bg-muted/60 text-foreground"
+                : remainingMs != null && remainingMs < 5 * 60_000
+                  ? "border border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                  : "border border-border bg-muted/60 text-foreground"
             }`}>
               <Clock className="h-3.5 w-3.5" />
               {remainingMs == null ? "--:--" : formatMs(remainingMs)}
@@ -562,17 +612,23 @@ export default function ExamTake({ preview = false }: { preview?: boolean }) {
                 size="sm"
                 variant="destructive"
                 className="h-8 text-xs"
-                disabled={submitMut.isPending}
+                disabled={finishing || submitMut.isPending}
                 onClick={async () => {
+                  const unanswered = Math.max(0, questions.length - progress);
+                  const flaggedCount = questions.filter((qq: any) => Boolean(drafts[qq.id]?.isFlagged)).length;
+                  const summaryParts: string[] = [];
+                  if (unanswered > 0) summaryParts.push(`${unanswered} câu chưa trả lời`);
+                  if (flaggedCount > 0) summaryParts.push(`${flaggedCount} câu đang đánh dấu cờ`);
+                  const detail = summaryParts.length > 0 ? `Bạn còn ${summaryParts.join(" và ")}. ` : "Bạn đã hoàn thành tất cả các câu. ";
                   const ok = await confirm({
-                    title: "Nộp bài",
-                    message: "Nộp bài? Bạn không thể sửa sau khi nộp.",
+                    title: "Xác nhận nộp bài",
+                    message: `${detail}Bạn không thể sửa sau khi nộp.`,
                     confirmLabel: "Nộp bài",
                   });
                   if (ok) submitMut.mutate();
                 }}
               >
-                <Send className="h-3.5 w-3.5" /> Nộp bài
+                <Send className="h-3.5 w-3.5" /> {finishing ? "Đang nộp…" : "Nộp bài"}
               </Button>
             )}
           </div>
@@ -593,7 +649,7 @@ export default function ExamTake({ preview = false }: { preview?: boolean }) {
               <span>Câu hỏi</span>
               <span className="tabular-nums">{progress}/{questions.length}</span>
             </div>
-            <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5 sm:grid sm:grid-cols-5 sm:overflow-visible">
+            <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5 pt-1 sm:grid sm:grid-cols-5 sm:overflow-visible">
               {questions.map((qq, i) => {
                 const dd = drafts[qq.id];
                 const answered =
@@ -638,6 +694,7 @@ export default function ExamTake({ preview = false }: { preview?: boolean }) {
               size="xs"
               variant="ghost"
               className="ml-auto"
+              disabled={finishing}
               onClick={() => setDraft(q.id, { isFlagged: !d.isFlagged })}
             >
               <Flag className={`h-3.5 w-3.5 ${d.isFlagged ? "text-amber-500" : ""}`} />
@@ -673,11 +730,12 @@ export default function ExamTake({ preview = false }: { preview?: boolean }) {
                     key={oi}
                     className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-2.5 text-sm transition-colors ${
                       selected
-                        ? "border-primary bg-primary/8 text-foreground shadow-sm"
+                        ? "border-primary bg-primary/10 text-foreground shadow-sm"
                         : "border-border bg-background/50 hover:bg-muted/50"
                     }`}
                   >
                     <input
+                      disabled={finishing}
                       type="radio"
                       className="sr-only"
                       checked={selected}
@@ -692,7 +750,9 @@ export default function ExamTake({ preview = false }: { preview?: boolean }) {
                     >
                       {String.fromCharCode(65 + oi)}
                     </span>
-                    <span className="min-w-0 flex-1 leading-snug">{opt}</span>
+                    <span className="min-w-0 flex-1 leading-snug">
+                      <ExamMarkdownInline content={opt} />
+                    </span>
                   </label>
                 );
               })}
@@ -700,7 +760,7 @@ export default function ExamTake({ preview = false }: { preview?: boolean }) {
           )}
 
           {q.loai === "tra_loi_ngan" && (
-            <textarea
+            <textarea disabled={finishing}
               data-slot="exam-short-answer"
               className="mt-4 min-h-[96px] w-full rounded-lg border border-border bg-background p-3 text-sm text-foreground outline-none focus:border-primary/60"
               placeholder="Nhập câu trả lời ngắn…"
@@ -735,12 +795,12 @@ export default function ExamTake({ preview = false }: { preview?: boolean }) {
                           </span>
                           {t.mo_ta && <span className="text-[11px] text-muted-foreground">{t.mo_ta}</span>}
                         </div>
-                        <div className="grid grid-cols-2 divide-x divide-border">
-                          <div className="px-3 py-2">
+                        <div className="grid grid-cols-1 divide-y divide-border sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+                          <div className="min-w-0 px-3 py-2">
                             <div className="text-[10px] font-semibold uppercase text-muted-foreground">Input</div>
                             <pre className="mt-0.5 overflow-x-auto font-mono text-[0.78rem] leading-5">{t.input}</pre>
                           </div>
-                          <div className="px-3 py-2">
+                          <div className="min-w-0 px-3 py-2">
                             <div className="text-[10px] font-semibold uppercase text-muted-foreground">Output</div>
                             <pre className="mt-0.5 overflow-x-auto font-mono text-[0.78rem] leading-5">{t.output}</pre>
                           </div>
@@ -776,14 +836,28 @@ export default function ExamTake({ preview = false }: { preview?: boolean }) {
                 </div>
                 <div className="overflow-hidden rounded-xl border border-border">
                   <Editor
+                    key={q.id}
+                    path={q.id}
                     height="440px"
                     language={q.ngon_ngu === "cpp" ? "cpp" : "python"}
                     theme={dark ? "codeclass-arena" : "vs"}
                     value={d.codeAnswer || ""}
                     onChange={(val) => setDraft(q.id, { codeAnswer: val || "" })}
                     beforeMount={configureArenaEditor}
+                    onMount={(editor, monaco) => {
+                      editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => {
+                        if (runMut.isPending || finishing) return;
+                        runMut.mutate({
+                          questionId: q.id,
+                          code: draftsRef.current[q.id]?.codeAnswer || editor.getValue() || "",
+                          language: q.ngon_ngu || "python",
+                          qIdx: idx,
+                        });
+                      });
+                    }}
                     options={{
                       ...ARENA_EDITOR_OPTIONS,
+                      readOnly: finishing,
                       fontSize: 14,
                       minimap: { enabled: false },
                       wordWrap: "on",

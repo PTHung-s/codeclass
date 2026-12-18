@@ -47,15 +47,6 @@ export default function ExamRanking() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6">
-      <Button
-        variant="ghost"
-        size="sm"
-        className="-ml-2 mb-3"
-        onClick={() => navigate(staff ? `/exams/${examId}/grading` : `/exams/${examId}/result`)}
-      >
-        <ArrowLeft className="h-4 w-4" /> {staff ? "Chấm điểm" : "Kết quả"}
-      </Button>
-
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-400/15">
           <Trophy className="h-5 w-5 text-amber-500" />

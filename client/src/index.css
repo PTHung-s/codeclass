@@ -1,4 +1,5 @@
 @import "@fontsource-variable/geist";
+@import "./components/mascot/mascot.css";
 
 /* ─── tw-animate-css @property declarations (standard CSS, works in all modern browsers) ─── */
 @property --tw-animation-delay{syntax:"*";inherits:false;initial-value:0s}
@@ -298,77 +299,122 @@
 }
 
 @layer base {
-  :root {
-    /* Neutral Apple-style palette: #f5f5f7 canvas, #1d1d1f ink, #0071e3 accent */
+  :root,
+  :root[data-theme="light"] {
+    /* WCAG 2.1 AA verified neutral light palette (every text pair >= 4.78:1) */
+    color-scheme: light;
     --background: 240 5% 96%;
-    --foreground: 240 3% 12%;
+    --foreground: 240 4% 12%;
     --card: 0 0% 100%;
-    --card-foreground: 240 3% 12%;
+    --card-foreground: 240 4% 12%;
     --border: 240 6% 83%;
     --input: 240 6% 80%;
-    --primary: 210 100% 45%;
+    --primary: 210 100% 44%;
     --primary-foreground: 0 0% 100%;
+    --primary-ink: 210 100% 41%;
     --secondary: 240 5% 92%;
-    --secondary-foreground: 240 3% 12%;
-    --muted: 240 5% 94%;
-    --muted-foreground: 240 2% 44%;
+    --secondary-foreground: 240 4% 12%;
+    --muted: 240 5% 93%;
+    --muted-foreground: 240 3% 41%;
     --accent: 240 5% 92%;
-    --accent-foreground: 240 3% 12%;
-    --destructive: 3 100% 59%;
-    --destructive-foreground: 0 0% 98%;
-    --ring: 210 100% 45%;
+    --accent-foreground: 240 4% 12%;
+    --destructive: 3 78% 46%;
+    --destructive-foreground: 0 0% 100%;
+    --ring: 210 100% 44%;
     --radius: 0.75rem;
     --radius-md: 0.5rem;
     --popover: 0 0% 100%;
-    --popover-foreground: 240 3% 12%;
-    --chart-1: 210 100% 45%;
+    --popover-foreground: 240 4% 12%;
+    --chart-1: 210 100% 44%;
     --chart-2: 240 3% 35%;
-    --chart-3: 240 2% 55%;
-    --chart-4: 210 45% 60%;
-    --chart-5: 240 4% 70%;
+    --chart-3: 240 2% 52%;
+    --chart-4: 210 45% 56%;
+    --chart-5: 240 4% 68%;
     --sidebar: 0 0% 100%;
-    --sidebar-foreground: 240 3% 12%;
-    --sidebar-primary: 210 100% 45%;
+    --sidebar-foreground: 240 4% 12%;
+    --sidebar-primary: 210 100% 44%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 5% 94%;
-    --sidebar-accent-foreground: 240 3% 12%;
+    --sidebar-accent: 240 5% 93%;
+    --sidebar-accent-foreground: 240 4% 12%;
     --sidebar-border: 240 6% 88%;
-    --sidebar-ring: 210 100% 45%;
+    --sidebar-ring: 210 100% 44%;
   }
 
-  .dark {
-    --background: 240 5% 6%;
-    --foreground: 240 5% 96%;
-    --card: 240 4% 11%;
-    --card-foreground: 240 5% 96%;
-    --border: 0 0% 100% / 12%;
-    --input: 0 0% 100% / 16%;
-    --primary: 210 100% 52%;
+  :root[data-theme="warm"] {
+    /* Warm sepia/paper eye-comfort palette (low blue light, every pair >= 4.66:1) */
+    color-scheme: light;
+    --background: 39 38% 93%;
+    --foreground: 30 20% 15%;
+    --card: 42 48% 97%;
+    --card-foreground: 30 20% 15%;
+    --border: 36 22% 80%;
+    --input: 36 22% 76%;
+    --primary: 210 76% 38%;
+    --primary-foreground: 42 48% 98%;
+    --primary-ink: 210 76% 36%;
+    --secondary: 38 30% 88%;
+    --secondary-foreground: 30 20% 15%;
+    --muted: 38 32% 88%;
+    --muted-foreground: 32 14% 38%;
+    --accent: 38 30% 88%;
+    --accent-foreground: 30 20% 15%;
+    --destructive: 3 68% 42%;
+    --destructive-foreground: 42 48% 98%;
+    --ring: 210 76% 38%;
+    --popover: 42 48% 97%;
+    --popover-foreground: 30 20% 15%;
+    --chart-1: 210 76% 38%;
+    --chart-2: 30 20% 34%;
+    --chart-3: 32 14% 50%;
+    --chart-4: 205 42% 52%;
+    --chart-5: 36 18% 64%;
+    --sidebar: 40 44% 96%;
+    --sidebar-foreground: 30 20% 15%;
+    --sidebar-primary: 210 76% 38%;
+    --sidebar-primary-foreground: 42 48% 98%;
+    --sidebar-accent: 38 30% 89%;
+    --sidebar-accent-foreground: 30 20% 15%;
+    --sidebar-border: 36 22% 83%;
+    --sidebar-ring: 210 76% 38%;
+  }
+
+  .dark,
+  :root[data-theme="dark"] {
+    /* Deep dark palette (reduced harshness vs pure OLED black, buttons >= 4.99:1, links >= 6.5:1) */
+    color-scheme: dark;
+    --background: 240 6% 7%;
+    --foreground: 220 12% 92%;
+    --card: 240 5% 11%;
+    --card-foreground: 220 12% 92%;
+    --border: 0 0% 100% / 13%;
+    --input: 0 0% 100% / 17%;
+    --primary: 210 95% 43%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 240 4% 18%;
-    --secondary-foreground: 240 5% 96%;
-    --muted: 240 4% 16%;
-    --muted-foreground: 240 3% 61%;
-    --accent: 240 4% 18%;
-    --accent-foreground: 240 5% 96%;
-    --destructive: 3 100% 61%;
-    --destructive-foreground: 0 0% 98%;
-    --ring: 210 100% 52%;
-    --popover: 240 4% 11%;
-    --popover-foreground: 240 5% 96%;
-    --chart-1: 210 100% 52%;
-    --chart-2: 240 3% 61%;
-    --chart-3: 240 2% 45%;
-    --chart-4: 210 50% 55%;
-    --chart-5: 240 4% 35%;
-    --sidebar: 240 4% 9%;
-    --sidebar-foreground: 240 5% 96%;
-    --sidebar-primary: 210 100% 52%;
+    --primary-ink: 210 95% 66%;
+    --secondary: 240 5% 18%;
+    --secondary-foreground: 220 12% 92%;
+    --muted: 240 5% 16%;
+    --muted-foreground: 220 6% 64%;
+    --accent: 240 5% 18%;
+    --accent-foreground: 220 12% 92%;
+    --destructive: 3 76% 44%;
+    --destructive-foreground: 0 0% 100%;
+    --ring: 210 95% 60%;
+    --popover: 240 5% 12%;
+    --popover-foreground: 220 12% 92%;
+    --chart-1: 210 95% 60%;
+    --chart-2: 220 6% 64%;
+    --chart-3: 220 4% 48%;
+    --chart-4: 210 50% 58%;
+    --chart-5: 220 6% 38%;
+    --sidebar: 240 5% 9%;
+    --sidebar-foreground: 220 12% 92%;
+    --sidebar-primary: 210 95% 43%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 4% 18%;
-    --sidebar-accent-foreground: 240 5% 96%;
-    --sidebar-border: 0 0% 100% / 10%;
-    --sidebar-ring: 210 100% 52%;
+    --sidebar-accent: 240 5% 18%;
+    --sidebar-accent-foreground: 220 12% 92%;
+    --sidebar-border: 0 0% 100% / 11%;
+    --sidebar-ring: 210 95% 60%;
   }
   * {
     @apply border-border outline-ring/50;
@@ -379,6 +425,25 @@
   html {
     @apply font-sans;
   }
+  ::selection {
+    background: hsl(var(--primary) / 0.22);
+  }
+}
+
+/* Keep `text-primary` links/icons bright and AA-readable on dark/dim surfaces while
+   preserving deeper `bg-primary` fills so white button text also meets WCAG AA. */
+.dark .text-primary,
+.dark .hover\:text-primary:hover,
+.dark .group:hover .group-hover\:text-primary {
+  color: hsl(var(--primary-ink));
+}
+
+/* Soften bright white PDF pages in warm/dark eye-comfort reading modes */
+:root[data-theme="warm"] .react-pdf__Page canvas {
+  filter: sepia(0.14) brightness(0.98) contrast(0.98);
+}
+.dark .react-pdf__Page canvas {
+  filter: brightness(0.88) contrast(0.97);
 }
 
 /* Giữ chỗ thanh cuộn để trang không nhảy ngang khi đổi route */
@@ -522,9 +587,20 @@ button:not([data-no-press]):active:not(:disabled) {
 
 /* Scrollbar & utilities */
 html { transition: color 0.2s ease, background-color 0.2s ease; }
-.dark ::-webkit-scrollbar { width: 8px; height: 8px; }
-.dark ::-webkit-scrollbar-track { background: hsl(var(--muted)); }
-.dark ::-webkit-scrollbar-thumb { background: hsl(var(--border)); border-radius: 4px; }
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--border)) transparent;
+}
+.scrollbar-thin::-webkit-scrollbar { width: 5px; height: 5px; }
+.scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+.scrollbar-thin::-webkit-scrollbar-thumb { background: hsl(var(--border)); border-radius: 9999px; }
+.scrollbar-thin::-webkit-scrollbar-thumb:hover { background: hsl(var(--muted-foreground) / 0.55); }
+.scrollbar-thin::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: hsl(var(--border)); border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: hsl(var(--muted-foreground) / 0.55); }
+::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
 .dark ::-webkit-scrollbar-thumb:hover { background: hsl(var(--muted-foreground)); }
 .scrollbar-none { scrollbar-width: none; -ms-overflow-style: none; }
 .scrollbar-none::-webkit-scrollbar { display: none; }
@@ -586,7 +662,61 @@ html { transition: color 0.2s ease, background-color 0.2s ease; }
 .dark .hover\:bg-gray-200:hover { background-color: hsl(var(--border)); }
 .dark .hover\:bg-white:hover { background-color: hsl(var(--accent)); }
 
+/* ── Warm mode fallbacks for pages still using hardcoded light colors ── */
+:root[data-theme="warm"] .bg-white { background-color: hsl(var(--card)); }
+:root[data-theme="warm"] .bg-gray-50,
+:root[data-theme="warm"] .bg-slate-50,
+:root[data-theme="warm"] .bg-zinc-50 { background-color: hsl(var(--background)); }
+:root[data-theme="warm"] .bg-gray-100,
+:root[data-theme="warm"] .bg-slate-100,
+:root[data-theme="warm"] .bg-zinc-100 { background-color: hsl(var(--muted)); }
+:root[data-theme="warm"] .border-gray-100,
+:root[data-theme="warm"] .border-gray-200,
+:root[data-theme="warm"] .border-gray-300,
+:root[data-theme="warm"] .border-slate-100,
+:root[data-theme="warm"] .border-slate-200 { border-color: hsl(var(--border)); }
+:root[data-theme="warm"] .hover\:bg-gray-50:hover,
+:root[data-theme="warm"] .hover\:bg-slate-50:hover { background-color: hsl(var(--muted)); }
+:root[data-theme="warm"] .hover\:bg-gray-100:hover,
+:root[data-theme="warm"] .hover\:bg-slate-100:hover { background-color: hsl(var(--accent)); }
+:root[data-theme="warm"] .hover\:bg-white:hover { background-color: hsl(var(--accent)); }
+
 /* ── Lesson content typography ── */
+.course-reader .lesson-content :is(p, ul, ol, blockquote) {
+  max-width: 74ch;
+}
+
+.course-reader .lesson-content h2 {
+  margin-block: 1.25em 0.45em;
+  border: 0;
+  padding: 0;
+  font-size: 1.3rem;
+}
+
+.course-reader .lesson-content :is(table, .katex-display) {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.course-reader .lesson-content pre {
+  margin-block: 0.85rem;
+  padding: 0.8rem 1rem;
+}
+
+.course-reader .lesson-content :last-child { margin-bottom: 0; }
+
+@media (max-width: 639px) {
+  .course-reader .lesson-content {
+    font-size: 0.9375rem;
+    line-height: 1.65;
+  }
+
+  .course-reader .lesson-content :is(p, li) { line-height: 1.65; }
+  .course-reader .lesson-content h2 { font-size: 1.0625rem; }
+  .course-reader .lesson-content h3 { font-size: 1rem; }
+}
+
 .lesson-content {
   color: hsl(var(--foreground) / 0.88);
   font-size: 1rem;
@@ -625,15 +755,23 @@ html { transition: color 0.2s ease, background-color 0.2s ease; }
   font-family: 'JetBrains Mono', 'Source Code Pro', 'Consolas', monospace; font-size: 0.875em;
 }
 .lesson-content :not(pre) > code {
-  background: hsl(var(--muted)); color: hsl(var(--primary));
+  background: hsl(var(--muted)); color: hsl(var(--primary-ink));
   padding: 0.15em 0.45em; border-radius: 0.3em; font-weight: 500;
 }
 .lesson-content pre {
-  background: hsl(var(--foreground) / 0.92);
-  color: hsl(var(--background));
+  background: #141923;
+  color: #e6edf3;
   padding: 1.25rem 1.5rem; border-radius: 0.75rem; overflow-x: auto;
   margin: 1.25rem 0; font-size: 0.875rem; line-height: 1.7;
   border: 1px solid hsl(var(--border));
+}
+.dark .lesson-content pre {
+  background: #0d1117;
+  color: #e6edf3;
+}
+:root[data-theme="warm"] .lesson-content pre {
+  background: #231f1a;
+  color: #f3ede2;
 }
 .lesson-content pre code { background: transparent; color: inherit; padding: 0; border: none; font-weight: 400; }
 /* Tables */
@@ -713,16 +851,24 @@ html { transition: color 0.2s ease, background-color 0.2s ease; }
   font-size: 0.85em;
 }
 .md-body :not(pre) > code {
-  background: hsl(var(--muted)); color: hsl(var(--primary));
+  background: hsl(var(--muted)); color: hsl(var(--primary-ink));
   padding: 0.12em 0.4em; border-radius: 0.3em; font-weight: 500;
 }
 .md-body pre {
-  background: hsl(var(--foreground) / 0.94);
-  color: hsl(var(--background));
+  background: #141923;
+  color: #e6edf3;
   padding: 0.9rem 1.1rem; border-radius: 0.65rem;
   overflow-x: auto; margin: 0.9rem 0;
   font-size: 0.8125rem; line-height: 1.65;
   border: 1px solid hsl(var(--border));
+}
+.dark .md-body pre {
+  background: #0d1117;
+  color: #e6edf3;
+}
+:root[data-theme="warm"] .md-body pre {
+  background: #231f1a;
+  color: #f3ede2;
 }
 .md-body pre code {
   background: transparent; color: inherit; padding: 0;
@@ -760,4 +906,8 @@ html { transition: color 0.2s ease, background-color 0.2s ease; }
     background: #ffffff !important;
     color: #000000 !important;
   }
+}
+
+@media (max-width: 639px) {
+  .practice-editor button { min-height: 2.75rem; }
 }

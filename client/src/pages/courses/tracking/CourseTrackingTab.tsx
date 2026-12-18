@@ -3,6 +3,7 @@ import { useOutletContext, useParams } from"react-router-dom";
 import { useQuery } from"@tanstack/react-query";
 import { AlertTriangle, BarChart3, Code2, LayoutGrid, Users } from"lucide-react";
 import api from"../../../lib/api";
+import { usePersistedState } from"../../../hooks/usePersistedState";
 import { cn } from"../../../lib/utils";
 import { Card, CardContent } from"../../../components/ui/card";
 import { ErrorState } from"../../../components/ui/StateViews";
@@ -28,7 +29,10 @@ export default function CourseTrackingTab() {
  const params = useParams();
  const courseId = outlet?.courseId || params.courseId ||"";
 
- const [subTab, setSubTab] = useState<SubTab>("progress");
+ const [subTab, setSubTab] = usePersistedState<SubTab>(
+   `course-tracking:subTab:${courseId || "default"}`,
+   "progress",
+ );
  const [selectedStudent, setSelectedStudent] = useState<string | null>(null);
 
  const { data, isLoading, isError, refetch } = useQuery<TrackingOverview>({

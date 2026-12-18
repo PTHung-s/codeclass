@@ -17,6 +17,7 @@ import { useToast } from "../../hooks/useToast";
 import { useConfirmContext } from "../../hooks/useConfirm";
 import { StudentName } from "../../components/ui/StudentName";
 import { StreakHistoryManagePanel } from "../../components/streak/StreakHistory";
+import { UserAvatar } from "../../components/mascot/UserAvatar";
 
 interface PracticeLog {
   id: string;
@@ -57,6 +58,22 @@ export default function StudentProfile() {
     queryFn: () => api.get(`/students/${studentId}`).then((r) => r.data),
     enabled: !!studentId,
   });
+
+  // When viewing a classmate who equipped a mascot, let their mascot pop out to greet ours!
+  const visitedMascot = data?.user?.selectedMascot;
+  const visitedUserId = data?.user?.id;
+  const visitedName = data?.user?.nickname || data?.user?.fullName;
+  useEffect(() => {
+    if (!visitedMascot || !visitedUserId || visitedUserId === user?.id) return;
+    const t = window.setTimeout(() => {
+      window.dispatchEvent(
+        new CustomEvent("codeclass:mascot", {
+          detail: { type: "visit_peer", skin: visitedMascot, name: visitedName },
+        }),
+      );
+    }, 950);
+    return () => window.clearTimeout(t);
+  }, [visitedMascot, visitedName, visitedUserId, user?.id]);
 
   // Teacher-visible: quiz attempts
   // Heavy staff queries wait for the base profile (`data`) so mount doesn't
@@ -202,25 +219,34 @@ export default function StudentProfile() {
   return (
     <div className="max-w-5xl mx-auto space-y-6">
       {/* Header */}
-      <div className="rounded-xl border border-border bg-card p-6 dark:bg-card dark:border-border">
-        <div className="flex items-start gap-4">
-          <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-xl">
-            {student?.fullName?.charAt(0) || "H"}
+      <div className="rounded-xl border border-border bg-card p-4 sm:p-6 dark:bg-card dark:border-border">
+        <div className="flex flex-col items-start gap-4 sm:flex-row">
+          <div className="shrink-0 overflow-visible p-2">
+            <UserAvatar
+              name={student?.fullName}
+              avatarUrl={student?.avatarUrl}
+              mascotId={student?.selectedMascot}
+              frameId={student?.selectedFrame}
+              frameRim={student?.selectedFrameRim}
+              frameMood={student?.selectedFrameMood}
+              size={64}
+              animated
+            />
           </div>
-          <div className="flex-1">
-            <StudentName fullName={student?.fullName || "Học sinh"} nickname={student?.nickname} primaryClassName="text-2xl font-bold text-foreground" secondaryClassName="text-xs font-medium text-muted-foreground" />
-            <p className="text-sm text-muted-foreground">{student?.email}</p>
+          <div className="w-full min-w-0 flex-1">
+            <StudentName fullName={student?.fullName || "Học sinh"} nickname={student?.nickname} primaryClassName="text-2xl font-bold text-foreground break-words" secondaryClassName="text-xs font-medium text-muted-foreground" />
+            <p className="break-all text-sm text-muted-foreground">{student?.email}</p>
             {student?.bio && <p className="text-sm text-muted-foreground mt-2 dark:text-muted-foreground">{student.bio}</p>}
           </div>
-          <div className="flex flex-col items-end gap-2">
+          <div className="flex w-full flex-col items-start gap-2 sm:w-auto sm:items-end">
             {student?.lastLoginAt && (
-              <div className="text-right text-xs text-muted-foreground">
+              <div className="text-left text-xs text-muted-foreground sm:text-right">
                 <p>Đăng nhập lần cuối</p>
                 <p className="font-semibold text-muted-foreground">{new Date(student.lastLoginAt).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })}</p>
               </div>
             )}
             {isStaff && studentId && (
-              <div className="flex flex-wrap justify-end gap-2">
+              <div className="flex flex-wrap justify-start gap-2 sm:justify-end">
                 <Button size="sm" variant="outline" onClick={() => setParentLinkOpen(true)}>
                   <Share2 className="mr-1.5 h-3.5 w-3.5" /> Cổng phụ huynh
                 </Button>
@@ -743,14 +769,21 @@ export default function StudentProfile() {
           {/* Summary row */}
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
             {attStats && (
-              <div className="rounded-xl border border-border bg-card p-4 dark:bg-card dark:border-border flex items-center gap-3">
+              <div
+                className="rounded-xl border border-border bg-card p-4 dark:bg-card dark:border-border flex items-center gap-3"
+                title="Tỷ lệ không trừ buổi nghỉ có phép"
+              >
                 <CalendarCheck className="h-8 w-8 text-emerald-500" />
                 <div>
                   <p className="text-xs text-muted-foreground">Chuyên cần</p>
                   <p className="text-lg font-bold tabular-nums text-foreground">
                     {attStats.rate !== null ? `${attStats.rate}%` : "—"}
                   </p>
-                  <p className="text-[10px] text-muted-foreground">{attStats.held} buổi · {attStats.present} có mặt</p>
+                  <p className="text-[10px] text-muted-foreground">
+                    {attStats.held} buổi · {attStats.present} có mặt
+                    {attStats.late > 0 ? ` · ${attStats.late} trễ` : ""}
+                    {attStats.excused > 0 ? ` · ${attStats.excused} có phép` : ""}
+                  </p>
                 </div>
               </div>
             )}

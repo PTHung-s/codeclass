@@ -190,16 +190,16 @@ export default function ChatPage() {
   }, []);
 
   return (
-    <div className="flex h-[calc(100dvh-4rem)] flex-col overflow-hidden -m-4 md:-m-6">
+    <div className="flex h-[calc(100dvh-3rem)] flex-col overflow-hidden -mx-3.5 -my-3 md:-mx-5 md:-my-4 lg:-mx-6">
       {/* Header */}
       <header className="shrink-0 border-b border-border bg-card/50 backdrop-blur-xl">
-        <div className="flex items-center gap-3 px-4 py-3 sm:px-6 max-w-4xl mx-auto">
-          <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary text-white shadow-sm">
+        <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-primary text-white shadow-sm">
             <MessageCircle className="h-5 w-5" />
           </div>
-          <div className="min-w-0 flex-1">
-            <h1 className="text-base font-bold tracking-tight text-foreground">Trao đổi chung</h1>
-            <p className="text-[12px] text-muted-foreground">{items.length} tin nhắn · thầy cô & bạn học</p>
+          <div className="min-w-[140px] flex-1">
+            <h1 className="truncate text-base font-bold tracking-tight text-foreground">Trao đổi chung</h1>
+            <p className="truncate text-[12px] text-muted-foreground">{items.length} tin nhắn · thầy cô & bạn học</p>
           </div>
           <Tabs value={filter} onValueChange={setFilter}>
             <TabsList className="h-9 bg-muted/50">

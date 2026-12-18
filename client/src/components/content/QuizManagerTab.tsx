@@ -4,6 +4,7 @@ import { Plus, Pencil, Trash2, Search, ChevronDown, ChevronRight, RefreshCw, Bar
 import api from "../../lib/api";
 import { Button } from "../ui/button";
 import { useConfirmContext } from "../../hooks/useConfirm";
+import { usePersistedState } from "../../hooks/usePersistedState";
 import QuizFormDialog from "./QuizFormDialog";
 
 interface Course {
@@ -47,8 +48,8 @@ interface CalibrationQuestion {
 export default function QuizManagerTab() {
   const confirm = useConfirmContext();
   const queryClient = useQueryClient();
-  const [searchTerm, setSearchTerm] = useState("");
-  const [selectedCourse, setSelectedCourse] = useState("");
+  const [searchTerm, setSearchTerm] = usePersistedState("content-quizzes:search", "");
+  const [selectedCourse, setSelectedCourse] = usePersistedState("content-quizzes:course", "");
   const [expandedCourses, setExpandedCourses] = useState<Set<string>>(new Set());
   const [expandedModules, setExpandedModules] = useState<Set<string>>(new Set());
   const [expandedLessons, setExpandedLessons] = useState<Set<string>>(new Set());

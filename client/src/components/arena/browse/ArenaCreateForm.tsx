@@ -1,7 +1,7 @@
 ﻿import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Lamp, Plus, Trophy, X } from "lucide-react";
+import { Lamp, Plus, Trophy, X } from "lucide-react";
 import api from "../../../lib/api";
 import { cn } from "../../../lib/utils";
 import { useToast } from "../../../hooks/useToast";
@@ -109,10 +109,6 @@ export function ArenaCreateForm({ cfg }: { cfg: ArenaTypeConfig }) {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4 px-4 py-6">
-      <Button variant="ghost" onClick={() => navigate(cfg.base)} className="gap-1 text-muted-foreground">
-        <ArrowLeft className="h-4 w-4" /> Quay lại
-      </Button>
-
       <div>
         <h1 className="flex items-center gap-2 text-2xl font-extrabold text-gray-900 dark:text-white">
           <Icon className="h-6 w-6 text-blue-600" /> {cfg.createTitle}
@@ -234,9 +230,9 @@ export function ArenaCreateForm({ cfg }: { cfg: ArenaTypeConfig }) {
             <span className="flex items-center gap-1 text-xs font-semibold text-muted-foreground">
               <Trophy className="h-3 w-3" /> Tokens thưởng (Top 1 / 2 / 3)
             </span>
-            <div className="mt-1 grid grid-cols-3 gap-2">
+            <div className="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-3">
               {tokens.map((t, i) => (
-                <div key={i} className="flex items-center gap-1.5">
+                <div key={i} className="flex min-w-0 items-center gap-1.5">
                   <span
                     className={cn(
                       "flex size-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white",
@@ -267,7 +263,7 @@ export function ArenaCreateForm({ cfg }: { cfg: ArenaTypeConfig }) {
                   onClick={() => setQuestionSource("bank")}
                   className={cn(
                     "rounded-xl border p-3 text-left text-xs transition-colors",
-                    questionSource === "bank" ? "border-primary bg-primary/8" : "border-border bg-card hover:bg-muted/40",
+                    questionSource === "bank" ? "border-primary bg-primary/10" : "border-border bg-card hover:bg-muted/40",
                   )}
                 >
                   <span className="block font-bold text-foreground">Ngân hàng câu hỏi (Tức thì)</span>
@@ -280,7 +276,7 @@ export function ArenaCreateForm({ cfg }: { cfg: ArenaTypeConfig }) {
                   onClick={() => setQuestionSource("ai")}
                   className={cn(
                     "rounded-xl border p-3 text-left text-xs transition-colors",
-                    questionSource === "ai" ? "border-primary bg-primary/8" : "border-border bg-card hover:bg-muted/40",
+                    questionSource === "ai" ? "border-primary bg-primary/10" : "border-border bg-card hover:bg-muted/40",
                   )}
                 >
                   <span className="block font-bold text-foreground">AI sinh câu hỏi mới</span>

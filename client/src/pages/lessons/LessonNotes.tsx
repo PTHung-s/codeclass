@@ -1,10 +1,12 @@
 import { lazy, Suspense, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowLeft, ChevronRight, FilePenLine, FileText, List, Plus, Search, Send } from "lucide-react";
+import { ChevronRight, FilePenLine, FileText, List, Plus, Search, Send } from "lucide-react";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
 import { useAuthContext } from "../../contexts/AuthContext";
+import { TopbarActions } from "../../contexts/TopbarSlotContext";
+import { usePersistedState } from "../../hooks/usePersistedState";
 import api from "../../lib/api";
 import LessonNoteMarkdown from "./LessonNoteMarkdown";
 const LessonNoteEditor = lazy(() => import("./LessonNoteEditor"));
@@ -105,8 +107,8 @@ export default function LessonNotes() {
   const { user } = useAuthContext();
   const canWrite = user?.role === "admin" || user?.role === "teacher";
   const [params, setParams] = useSearchParams();
-  const [search, setSearch] = useState(() => params.get("q") ?? "");
-  const [courseId, setCourseId] = useState(() => params.get("course") ?? "");
+  const [search, setSearch] = usePersistedState("lesson-notes:search", () => params.get("q") ?? "");
+  const [courseId, setCourseId] = usePersistedState("lesson-notes:courseId", () => params.get("course") ?? "");
   const id = params.get("note");
   const mode = canWrite ? params.get("mode") : null;
   const editing = mode === "new" || (mode === "edit" && !!id);
@@ -158,11 +160,14 @@ export default function LessonNotes() {
     <div ref={page} className="mx-auto w-full min-w-0 max-w-5xl">
       {canWrite && courses.isError && <p role="alert" className="mb-3 text-sm">Không tải được khóa học. <Button size="xs" variant="outline" onClick={() => void courses.refetch()}>Tải lại</Button></p>}
       {listVisible ? (
-        <section aria-labelledby="notes-title">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <h1 id="notes-title" className="text-2xl font-semibold tracking-tight">Ghi chú buổi học</h1>
-            {canWrite && <Button disabled={!courses.data?.length} onClick={() => setParams(destination(undefined, "new"))}><Plus /> Ghi chú mới</Button>}
-          </div>
+        <section aria-label="Ghi chú buổi học" className="space-y-3">
+          {canWrite && (
+            <TopbarActions className="justify-end">
+              <Button size="sm" className="h-8 text-xs" disabled={!courses.data?.length} onClick={() => setParams(destination(undefined, "new"))}>
+                <Plus className="size-3.5" /> Ghi chú mới
+              </Button>
+            </TopbarActions>
+          )}
           <div className="flex flex-wrap gap-2">
             <div className="relative min-w-40 flex-1 sm:max-w-sm">
               <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -200,13 +205,12 @@ export default function LessonNotes() {
           onCancel={() => setParams(destination(id ?? undefined), { replace: true })} onSaved={onSaved} />
       ) : (
         <div className="mx-auto max-w-[58rem]">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <Link to={{ search: destination().toString() }} className="inline-flex min-h-8 items-center gap-1.5 rounded text-sm font-medium text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" /> Các buổi học</Link>
-            {canWrite && note && <div className="flex gap-1">
+          {canWrite && note && (
+            <div className="mb-3 flex flex-wrap items-center justify-end gap-1">
               {note.publishedAt && <Button size="sm" variant="ghost" disabled={hide.isPending} onClick={() => hide.mutate(note)}>Ẩn ghi chú</Button>}
               <Button size="sm" variant="outline" disabled={hide.isPending || !courses.data} onClick={() => setParams(destination(note.id, "edit"))}><FilePenLine /> Sửa</Button>
-            </div>}
-          </div>
+            </div>
+          )}
           {hide.isError && <p role="alert" className="mb-2 text-sm text-destructive">{errorText(hide.error)}</p>}
           {note ? <Reader key={note.id} note={note} /> : detail.isError
             ? <p role="alert">{errorText(detail.error)} <Button size="xs" variant="outline" onClick={() => void detail.refetch()}>Tải lại</Button></p>

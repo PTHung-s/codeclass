@@ -3,6 +3,8 @@ import api from "../lib/api";
 import type { GachaBanner, GachaInfo, GachaReward, PackState, Rarity } from "../types/gacha";
 import { playGachaRevealSound, playChargeSound, playLaserCutSound } from "../lib/soundEffects";
 import { useToast } from "./useToast";
+import { useAuthContext } from "../contexts/AuthContext";
+import { dispatchMascotEvent } from "../contexts/MascotContext";
 
 const RARITY_RANK: Record<Rarity, number> = {
   common: 0,
@@ -12,8 +14,9 @@ const RARITY_RANK: Record<Rarity, number> = {
   mythic: 4,
 };
 
-export function useCardPack() {
+export function useCardPack(onBalanceChange?: (balance: number) => void) {
   const toast = useToast();
+  const { refreshUser } = useAuthContext();
   const [state, setState] = useState<PackState>("idle");
   const [cards, setCards] = useState<GachaReward[]>([]);
   const [pity, setPity] = useState(0);
@@ -33,9 +36,10 @@ export function useCardPack() {
       setPity(res.data.pity);
       setHardPity(res.data.hardPity);
       setTokenBalance(res.data.tokenBalance);
+      onBalanceChange?.(res.data.tokenBalance);
       if (res.data.costs) setCosts(res.data.costs);
     } catch (err) {}
-  }, []);
+  }, [onBalanceChange]);
 
   useEffect(() => {
     loadInfo();
@@ -48,6 +52,7 @@ export function useCardPack() {
     async (count: 1 | 10, banner: GachaBanner = "booster") => {
       if (state !== "idle" || loading) return;
       if (banner === "hehe-cat" && !info?.heheCatPool?.length) return;
+      if (banner === "mochi" && !info?.mochiPool?.length) return;
       const cost = count === 10 ? costs.x10 : costs.x1;
       if (tokenBalance < cost) {
         toast.error({
@@ -64,6 +69,7 @@ export function useCardPack() {
         setPackSize(count);
         setPity(res.data.pity);
         setTokenBalance(res.data.balance);
+        onBalanceChange?.(res.data.balance);
         setRevealed([]);
         setState("opening");
         playChargeSound();
@@ -95,7 +101,7 @@ export function useCardPack() {
         setLoading(false);
       }
     },
-    [costs, info?.heheCatPool?.length, loading, state, tokenBalance, toast]
+    [costs, info?.heheCatPool?.length, info?.mochiPool?.length, loading, onBalanceChange, state, tokenBalance, toast]
   );
 
   const revealCard = useCallback(
@@ -120,17 +126,26 @@ export function useCardPack() {
   const collect = useCallback(() => {
     if (state === "cards" && cards.length > 0 && revealed.length === cards.length) {
       setState("summary");
-      loadInfo();
+      void loadInfo();
+      void refreshUser();
+      const hasNewCosmetic = cards.some(
+        (c) => (c.rewardType === "mascot_skin" || c.rewardType === "avatar_frame") && (!c.gemsEarned || c.gemsEarned === 0),
+      );
+      const top = cards.reduce<Rarity>((best, c) => ((RARITY_RANK[c.rarity] ?? 0) > (RARITY_RANK[best] ?? 0) ? c.rarity : best), "common");
+      if (hasNewCosmetic || top === "legendary" || top === "mythic") {
+        dispatchMascotEvent({ type: "gacha", rarity: top, isNew: hasNewCosmetic });
+      }
     }
-  }, [cards.length, loadInfo, revealed.length, state]);
+  }, [cards, loadInfo, refreshUser, revealed.length, state]);
 
   const reset = useCallback(() => {
     if (timer.current !== null) window.clearTimeout(timer.current);
     setCards([]);
     setRevealed([]);
     setState("idle");
-    loadInfo();
-  }, [loadInfo]);
+    void loadInfo();
+    void refreshUser();
+  }, [loadInfo, refreshUser]);
 
   const bestRarity: Rarity = cards.reduce<Rarity>((best, card) => {
     const rankA = RARITY_RANK[card.rarity] ?? 0;

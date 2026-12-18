@@ -5,7 +5,9 @@ import api from "../../lib/api";
 import { Card, CardContent } from "../../components/ui/card";
 import { Button } from "../../components/ui/button";
 import { Badge } from "../../components/ui/badge";
+import { PageHeader } from "../../components/ui/page-header";
 import { useConfirmContext } from "../../hooks/useConfirm";
+import { usePersistedState } from "../../hooks/usePersistedState";
 import { cn } from "../../lib/utils";
 import {
   Settings, Sparkles, Database, Activity, Tag, Wand2, Terminal,
@@ -17,6 +19,17 @@ interface LlmConfigResponse {
   vilao: { baseUrl: string; model: string; apiKeyMasked: string; hasKey: boolean; source: "db" | "env" | "default" };
   deepseek: { baseUrl: string; model: string; apiKeyMasked: string; hasKey: boolean; source: "db" | "env" | "default" };
   overrides: { key: string; value: string; updatedAt: string; updatedBy: string | null }[];
+}
+
+interface MascotAiConfigResponse {
+  enabled: boolean;
+  baseUrl: string;
+  model: string;
+  fallbackToMain: boolean;
+  dailyLimit: number;
+  apiKeyMasked: string;
+  hasKey: boolean;
+  source: "db" | "env" | "default";
 }
 
 interface TestResult {
@@ -43,7 +56,7 @@ interface AnnouncementConfig {
 
 export default function AdminPanelPage() {
   const confirm = useConfirmContext();
-  const [tab, setTab] = useState<Tab>("ai");
+  const [tab, setTab] = usePersistedState<Tab>("admin-panel:tab", "ai");
   const [config, setConfig] = useState<LlmConfigResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -55,6 +68,19 @@ export default function AdminPanelPage() {
   const [ann, setAnn] = useState<AnnouncementConfig | null>(null);
   const [annSaving, setAnnSaving] = useState(false);
 
+  // Mascot AI (OpenRouter) config state
+  const [mascotAi, setMascotAi] = useState<MascotAiConfigResponse | null>(null);
+  const [mascotAiEnabled, setMascotAiEnabled] = useState(true);
+  const [mascotAiFallback, setMascotAiFallback] = useState(false);
+  const [mascotAiBaseUrl, setMascotAiBaseUrl] = useState("https://openrouter.ai/api/v1/chat/completions");
+  const [mascotAiModel, setMascotAiModel] = useState("openai/gpt-oss-20b");
+  const [mascotAiKey, setMascotAiKey] = useState("");
+  const [mascotAiLimit, setMascotAiLimit] = useState("60");
+  const [mascotAiSaving, setMascotAiSaving] = useState(false);
+  const [mascotAiTesting, setMascotAiTesting] = useState(false);
+  const [mascotAiTestRes, setMascotAiTestRes] = useState<TestResult | null>(null);
+  const [mascotAiMsg, setMascotAiMsg] = useState("");
+
   // form state (empty = giữ nguyên)
   const [primary, setPrimary] = useState<"vilao" | "deepseek">("vilao");
   const [vilaoBaseUrl, setVilaoBaseUrl] = useState("");
@@ -65,7 +91,10 @@ export default function AdminPanelPage() {
   const [deepseekBaseUrl, setDeepseekBaseUrl] = useState("");
 
   const load = useCallback(async () => {
-    const c = await api.get("/admin-settings").then((r) => r.data).catch(() => null);
+    const [c, mc] = await Promise.all([
+      api.get("/admin-settings").then((r) => r.data).catch(() => null),
+      api.get("/admin-settings/mascot-ai").then((r) => r.data).catch(() => null),
+    ]);
     setConfig(c);
     if (c) {
       setPrimary(c.primary);
@@ -73,6 +102,14 @@ export default function AdminPanelPage() {
       setVilaoModel(c.vilao.model);
       setDeepseekBaseUrl(c.deepseek.baseUrl);
       setDeepseekModel(c.deepseek.model);
+    }
+    setMascotAi(mc);
+    if (mc) {
+      setMascotAiEnabled(Boolean(mc.enabled));
+      setMascotAiFallback(Boolean(mc.fallbackToMain));
+      setMascotAiBaseUrl(mc.baseUrl || "https://openrouter.ai/api/v1/chat/completions");
+      setMascotAiModel(mc.model || "openai/gpt-oss-20b");
+      setMascotAiLimit(String(mc.dailyLimit ?? 60));
     }
     setLoading(false);
   }, []);
@@ -87,6 +124,42 @@ export default function AdminPanelPage() {
   useEffect(() => {
     if (tab === "announcement") loadAnn();
   }, [tab, loadAnn]);
+
+  const handleSaveMascotAi = async () => {
+    setMascotAiSaving(true);
+    setMascotAiMsg("");
+    try {
+      const body: Record<string, unknown> = {
+        enabled: mascotAiEnabled,
+        fallbackToMain: mascotAiFallback,
+        baseUrl: mascotAiBaseUrl.trim(),
+        model: mascotAiModel.trim(),
+        dailyLimit: Number.parseInt(mascotAiLimit, 10) || 60,
+      };
+      if (mascotAiKey.trim()) body.apiKey = mascotAiKey.trim();
+      const r = await api.put("/admin-settings/mascot-ai", body);
+      setMascotAi(r.data.config);
+      setMascotAiKey("");
+      setMascotAiMsg("Đã lưu cấu hình Mascot AI.");
+    } catch (err: any) {
+      setMascotAiMsg(err?.response?.data?.error || "Không lưu được cấu hình Mascot AI.");
+    } finally {
+      setMascotAiSaving(false);
+    }
+  };
+
+  const handleTestMascotAi = async () => {
+    setMascotAiTesting(true);
+    setMascotAiTestRes(null);
+    try {
+      const r = await api.post("/admin-settings/test-mascot-ai");
+      setMascotAiTestRes(r.data);
+    } catch (err: any) {
+      setMascotAiTestRes({ ok: false, error: err?.response?.data?.error || err?.message || "Lỗi kết nối" });
+    } finally {
+      setMascotAiTesting(false);
+    }
+  };
 
   const handleSave = async () => {
     setSaving(true);
@@ -163,17 +236,13 @@ export default function AdminPanelPage() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5 px-4 py-6">
-      <div>
-        <h1 className="flex items-center gap-2 text-2xl font-extrabold">
-          <Settings className="h-6 w-6 text-primary" /> Quản trị hệ thống
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Cấu hình AI model, API keys và các công cụ quản trị. Thay đổi có hiệu lực sau ~30 giây, không cần restart.
-        </p>
-      </div>
+    <div className="mx-auto max-w-5xl space-y-4">
+      <PageHeader
+        title="Quản trị hệ thống"
+        description="Cấu hình AI model, API keys và các công cụ quản trị. Thay đổi có hiệu lực sau ~30 giây, không cần restart."
+      />
 
-      <div className="flex w-fit gap-1 rounded-lg bg-muted p-1">
+      <div className="flex w-fit max-w-full flex-wrap gap-1 rounded-lg bg-muted p-1">
         {([["ai", "AI Model & Keys"], ["announcement", "Thông báo"], ["links", "Công cụ & liên kết"]] as const).map(([key, label]) => (
           <button
             key={key}
@@ -307,6 +376,76 @@ export default function AdminPanelPage() {
                 </div>
               </CardContent></Card>
             )}
+
+            {/* Mascot AI (OpenRouter) config */}
+            <Card><CardContent className="space-y-3 p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-bold">Mascot AI (OpenRouter)</h2>
+                  <p className="text-xs text-muted-foreground">
+                    Cho phép bé Mochi thỉnh thoảng đọc nội dung màn hình/code, bay đến chỉ duy nhất 1 lỗi nhỏ hoặc châm biếm nhẹ. Tự khóa ở trang thi/quiz/arena và chặn prompt injection.
+                  </p>
+                </div>
+                {mascotAi && sourceBadge(mascotAi.source, mascotAi.hasKey)}
+              </div>
+              <div className="flex flex-wrap items-center gap-4 text-xs">
+                <label className="inline-flex cursor-pointer items-center gap-2 font-medium">
+                  <input
+                    type="checkbox"
+                    checked={mascotAiEnabled}
+                    onChange={(e) => setMascotAiEnabled(e.target.checked)}
+                    className="size-3.5 rounded border-border"
+                  />
+                  Bật Mascot AI
+                </label>
+                <label className="inline-flex cursor-pointer items-center gap-2 font-medium text-muted-foreground">
+                  <input
+                    type="checkbox"
+                    checked={mascotAiFallback}
+                    onChange={(e) => setMascotAiFallback(e.target.checked)}
+                    className="size-3.5 rounded border-border"
+                  />
+                  Dùng LLM chính nếu chưa có key OpenRouter
+                </label>
+              </div>
+              <Field label="Base URL" value={mascotAiBaseUrl} onChange={setMascotAiBaseUrl} placeholder="https://openrouter.ai/api/v1/chat/completions" />
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="Model" value={mascotAiModel} onChange={setMascotAiModel} placeholder="openai/gpt-oss-20b" />
+                <Field label="Giới hạn lượt / ngày / học sinh" value={mascotAiLimit} onChange={setMascotAiLimit} placeholder="60" />
+              </div>
+              <Field
+                label={`OpenRouter API Key ${mascotAi?.apiKeyMasked ? `(hiện tại: ${mascotAi.apiKeyMasked})` : "(chưa có — có thể dùng biến OPENROUTER_API_KEY)"}`}
+                value={mascotAiKey}
+                onChange={setMascotAiKey}
+                placeholder="sk-or-v1-... (để trống = giữ key hiện tại)"
+                type="password"
+              />
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <Button size="sm" onClick={handleSaveMascotAi} disabled={mascotAiSaving} className="gap-1.5">
+                  {mascotAiSaving ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+                  Lưu Mascot AI
+                </Button>
+                <Button size="sm" variant="outline" onClick={handleTestMascotAi} disabled={mascotAiTesting} className="gap-1.5">
+                  {mascotAiTesting ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <PlugZap className="h-3.5 w-3.5" />}
+                  Test Mascot AI
+                </Button>
+                {mascotAiMsg && <span className="text-xs text-muted-foreground">{mascotAiMsg}</span>}
+              </div>
+              {mascotAiTestRes && (
+                <div className={cn("rounded-lg border p-3 text-xs",
+                  mascotAiTestRes.ok ? "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200"
+                    : "border-red-300 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-200")}>
+                  {mascotAiTestRes.ok ? (
+                    <>
+                      <p className="font-bold flex items-center gap-1"><Check className="size-3.5" /> Thành công ({mascotAiTestRes.latencyMs}ms · {mascotAiTestRes.model})</p>
+                      {mascotAiTestRes.preview && <p className="mt-0.5 opacity-90">{mascotAiTestRes.preview}</p>}
+                    </>
+                  ) : (
+                    <p className="font-bold flex items-center gap-1"><X className="size-3.5" /> {mascotAiTestRes.error}</p>
+                  )}
+                </div>
+              )}
+            </CardContent></Card>
           </div>
         )
       )}

@@ -72,18 +72,19 @@ export function ArenaShell({
           <ArrowLeft />
         </Button>
         <div className="min-w-0">
-          <p className="flex items-center gap-1.5 truncate text-sm font-semibold leading-tight">
-            {icon} {title}
+          <p className="flex min-w-0 items-center gap-1.5 text-sm font-semibold leading-tight">
+            <span className="shrink-0">{icon}</span>
+            <span className="truncate">{title}</span>
           </p>
           <p className="truncate text-[11px] text-slate-400">{subtitle}</p>
         </div>
 
         {timed && (
           <>
-            <div className="mx-1 h-6 w-px bg-slate-700" />
+            <div className="mx-1 h-6 w-px shrink-0 bg-slate-700" />
             <span
               className={cn(
-                "inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-bold tabular-nums",
+                "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-1 text-xs font-bold tabular-nums",
                 danger
                   ? "bg-red-500/20 text-red-300"
                   : phase === "reveal"
@@ -103,7 +104,7 @@ export function ArenaShell({
 
         <span
           className={cn(
-            "inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold",
+            "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-1 text-[11px] font-semibold",
             connected ? "bg-emerald-500/15 text-emerald-300" : "bg-red-500/20 text-red-300",
           )}
         >

@@ -2,6 +2,8 @@ import { useEffect, useRef, useMemo } from "react";
 import { Loader2, CheckCircle2, TrendingUp } from "lucide-react";
 import { fireACConfetti } from "../../lib/confetti";
 import { cn } from "../../lib/utils";
+import { useAuthContext } from "../../contexts/AuthContext";
+import { dispatchMascotEvent } from "../../contexts/MascotContext";
 
 const verdictColor: Record<string, string> = {
   AC: "border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
@@ -26,6 +28,7 @@ interface Props {
 }
 
 export function CodeDuelJudging({ results, total, players }: Props) {
+  const { user } = useAuthContext();
   const entries = Object.values(results || {});
 
   // Fire celebratory confetti when an AC result arrives.
@@ -36,9 +39,12 @@ export function CodeDuelJudging({ results, total, players }: Props) {
       if (r.verdict === "AC" && !seen.current.has(r.submissionId || r.userId)) {
         seen.current.add(r.submissionId || r.userId);
         fireACConfetti();
+        if (user?.id && r.userId === user.id) {
+          dispatchMascotEvent({ type: "ac", text: "AC trong đấu trường luôn!!" });
+        }
       }
     }
-  }, [acCount]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [acCount, user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const done = total > 0 && entries.length >= total;
   const progressPct = total > 0 ? Math.round((entries.length / total) * 100) : entries.length > 0 ? 100 : 0;

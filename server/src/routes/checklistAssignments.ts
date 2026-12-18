@@ -10,15 +10,35 @@ router.use(authenticate);
 router.get("/", async (req: Request, res: Response) => {
   try {
     const { userId, role } = req.user!;
+    const isStudent = role === "student";
     const assignments = await prisma.checklistAssignment.findMany({
-      where: role === "student" ? { students: { some: { studentId: userId } } } : {},
-      include: { items: { orderBy: { orderIndex: "asc" }, include: { completions: { select: { studentId: true } } } }, students: { include: { student: { select: { id: true, fullName: true, nickname: true } } } }, _count: { select: { items: true } } },
+      where: isStudent ? { students: { some: { studentId: userId } } } : {},
+      include: {
+        items: {
+          orderBy: { orderIndex: "asc" },
+          include: isStudent
+            ? { completions: { where: { studentId: userId }, select: { studentId: true } } }
+            : { completions: { select: { studentId: true } } },
+        },
+        ...(isStudent
+          ? {}
+          : { students: { include: { student: { select: { id: true, fullName: true, nickname: true } } } } }),
+        _count: { select: { items: true } },
+      },
       orderBy: { createdAt: "desc" },
     });
-    const ids = assignments.flatMap(a => a.items.map(i => i.id));
-    const completions = role === "student" ? await prisma.checklistItemCompletion.findMany({ where: { itemId: { in: ids }, studentId: userId }, select: { itemId: true } }) : [];
-    const done = new Set(completions.map(c => c.itemId));
-    res.json(assignments.map(a => ({ ...a, items: a.items.map(i => ({ ...i, completed: done.has(i.id) })) })));
+    const ids = assignments.flatMap((a) => a.items.map((i) => i.id));
+    const completions = isStudent
+      ? await prisma.checklistItemCompletion.findMany({ where: { itemId: { in: ids }, studentId: userId }, select: { itemId: true } })
+      : [];
+    const done = new Set(completions.map((c) => c.itemId));
+    res.json(
+      assignments.map((a) => ({
+        ...a,
+        ...(isStudent ? { students: [] } : {}),
+        items: a.items.map((i) => ({ ...i, completed: done.has(i.id) })),
+      })),
+    );
   } catch { res.status(500).json({ error: "Failed to load checklist assignments" }); }
 });
 

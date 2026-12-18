@@ -1,39 +1,3 @@
-.roadmap-hero {
-  background: #172737;
-  color: #f8fafc;
-}
-
-.roadmap-hero::after {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background: linear-gradient(100deg, #152437 6%, #17283af5 37%, #233c5670 65%, #27364b22 100%);
-  content: "";
-}
-
-.roadmap-hero-image {
-  width: 76%;
-  object-position: right 48%;
-}
-
-.roadmap-next {
-  border-color: #c5dcff33;
-  background: #142134df;
-}
-
-.roadmap-hero .roadmap-next-button,
-.roadmap-hero .roadmap-hero-action {
-  border-color: #c5dcff4d;
-  background: #edf5ff;
-  color: #152a42;
-}
-
-.roadmap-hero .roadmap-next-button:hover,
-.roadmap-hero .roadmap-hero-action:hover {
-  background: #cce6ff;
-  color: #152a42;
-}
-
 [data-stage] { --stage-accent: #4293bd; }
 [data-stage="tier1"] { --stage-accent: #31a280; }
 [data-stage="tier2"] { --stage-accent: #3688cc; }

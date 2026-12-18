@@ -10,6 +10,7 @@ import { recordSkillEvidenceBatch, fromLessonQuizAttempt } from "../services/ski
 import { computeItemEvidenceWeight } from "../services/skillMastery";
 
 const router = Router();
+const quizXpLocks = new Map<string, Promise<void>>();
 
 function shuffle<T>(arr: T[]): T[] {
   const a = [...arr];
@@ -317,24 +318,36 @@ router.post("/quizzes/:id/attempt", authenticate, async (req: Request, res: Resp
         const { awardXp, sumXpForRef, awardStreakDay } = await import("../utils/xpLedger");
         const { getRates } = await import("../utils/gamificationSettings");
         const { xp: rates } = await getRates();
-        const best = await prisma.quizAttempt.aggregate({
-          where: { quizId, userId },
-          _max: { score: true },
-        });
-        const rawBest = best._max.score ?? score;
-        const bestScore = Math.max(0, Math.min(drawnTotal, rawBest));
-        const target = Math.max(0, bestScore * rates.quizXpPerPoint);
-        const already = Math.max(0, Number(await sumXpForRef(userId, "Quiz", quizId)) || 0);
-        const delta = Math.max(0, target - already);
-        if (delta > 0) {
-          await awardXp(userId, delta, {
-            reason: "quiz_best",
-            description: `Quiz: ${quiz.title} (best ${bestScore}/${drawnTotal})`,
-            refType: "Quiz",
-            refId: quizId,
-            // Variable amount — dedup on the best score reached, not the quiz id.
-            dedupKey: `${userId}_Quiz_${quizId}_${bestScore}`,
+        const lockKey = `${userId}:${quizId}`;
+        const prev = quizXpLocks.get(lockKey) ?? Promise.resolve();
+        const run = prev
+          .catch(() => {})
+          .then(async () => {
+            const best = await prisma.quizAttempt.aggregate({
+              where: { quizId, userId },
+              _max: { score: true },
+            });
+            const rawBest = best._max.score ?? score;
+            const bestScore = Math.max(0, Math.min(drawnTotal, rawBest));
+            const target = Math.max(0, bestScore * rates.quizXpPerPoint);
+            const already = Math.max(0, Number(await sumXpForRef(userId, "Quiz", quizId)) || 0);
+            const delta = Math.max(0, target - already);
+            if (delta > 0) {
+              await awardXp(userId, delta, {
+                reason: "quiz_best",
+                description: `Quiz: ${quiz.title} (best ${bestScore}/${drawnTotal})`,
+                refType: "Quiz",
+                refId: quizId,
+                // Variable amount — dedup on the best score reached, not the quiz id.
+                dedupKey: `${userId}_Quiz_${quizId}_${bestScore}`,
+              });
+            }
           });
+        quizXpLocks.set(lockKey, run);
+        try {
+          await run;
+        } finally {
+          if (quizXpLocks.get(lockKey) === run) quizXpLocks.delete(lockKey);
         }
         await awardStreakDay(userId);
       } catch { /* silent */ }

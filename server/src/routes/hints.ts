@@ -23,10 +23,17 @@ router.get("/problems/:problemId/hints", authenticate, async (req: Request, res:
     }
 
     if (index !== undefined) {
-      // Specific hint by index
-      const hint = await prisma.hint.findFirst({
-        where: { problemId, orderIndex: parseInt(index) },
+      // Specific hint by 0-based position in ascending orderIndex (works for both 0-based and 1-based/sparse rows)
+      const parsedIdx = Number.parseInt(index, 10);
+      if (!Number.isFinite(parsedIdx) || parsedIdx < 0) {
+        res.status(400).json({ error: "Invalid hint index" });
+        return;
+      }
+      const ordered = await prisma.hint.findMany({
+        where: { problemId },
+        orderBy: [{ orderIndex: "asc" }, { id: "asc" }],
       });
+      const hint = ordered[parsedIdx] ?? null;
       if (!hint) {
         res.json([]);
         return;
@@ -46,37 +53,64 @@ router.get("/problems/:problemId/hints", authenticate, async (req: Request, res:
         return;
       }
 
-      // Not revealed: try to spend 1 hintCredit
-      const user = await prisma.user.findUnique({ where: { id: userId }, select: { hintCredits: true } });
-      if (!user || user.hintCredits <= 0) {
-        res.status(402).json({ error: "Không đủ hint credits. Hãy đổi thêm gợi ý từ cửa hàng!", credits: user?.hintCredits ?? 0 });
+      // Not revealed: atomically spend 1 hintCredit & record reveal
+      const outcome = await prisma.$transaction(async (tx) => {
+        const dup = await tx.hintReveal.findUnique({ where: { userId_hintId: { userId, hintId: hint.id } } });
+        if (dup) {
+          const u = await tx.user.findUnique({ where: { id: userId }, select: { hintCredits: true } });
+          return { ok: true as const, credits: u?.hintCredits ?? 0 };
+        }
+        const dec = await tx.user.updateMany({
+          where: { id: userId, hintCredits: { gt: 0 } },
+          data: { hintCredits: { decrement: 1 } },
+        });
+        if (dec.count === 0) {
+          const u = await tx.user.findUnique({ where: { id: userId }, select: { hintCredits: true } });
+          return { ok: false as const, credits: u?.hintCredits ?? 0 };
+        }
+        try {
+          await tx.hintReveal.create({ data: { userId, problemId, hintId: hint.id } });
+        } catch (createErr: any) {
+          if (createErr?.code === "P2002") {
+            // Concurrent reveal succeeded first — refund this decrement
+            await tx.user.update({ where: { id: userId }, data: { hintCredits: { increment: 1 } } });
+          } else {
+            throw createErr;
+          }
+        }
+        const u = await tx.user.findUnique({ where: { id: userId }, select: { hintCredits: true } });
+        return { ok: true as const, credits: u?.hintCredits ?? 0 };
+      });
+      if (!outcome.ok) {
+        res.status(402).json({ error: "Không đủ hint credits. Hãy đổi thêm gợi ý từ cửa hàng!", credits: outcome.credits });
         return;
       }
-
-      await prisma.user.update({ where: { id: userId }, data: { hintCredits: { decrement: 1 } } });
-      await prisma.hintReveal.create({ data: { userId, problemId, hintId: hint.id } });
+      res.setHeader("Access-Control-Expose-Headers", "X-Hint-Credits, X-Total-Hints");
+      res.setHeader("X-Hint-Credits", String(outcome.credits));
       res.json([hint]);
       return;
     }
 
+    const withMeta = query(req, "meta") === "1";
     // No index: return all hints for staff, or only revealed hints for students
     if (isStaff) {
       const hints = await prisma.hint.findMany({
         where: { problemId },
         orderBy: { orderIndex: "asc" },
       });
-      res.json(hints);
+      res.setHeader("X-Total-Hints", String(hints.length));
+      res.json(withMeta ? { totalCount: hints.length, credits: null, revealed: hints } : hints);
     } else {
-      const reveals = await prisma.hintReveal.findMany({
-        where: { userId, problemId },
-        select: { hintId: true },
-      });
+      const [reveals, hints, user] = await Promise.all([
+        prisma.hintReveal.findMany({ where: { userId, problemId }, select: { hintId: true } }),
+        prisma.hint.findMany({ where: { problemId }, orderBy: { orderIndex: "asc" } }),
+        prisma.user.findUnique({ where: { id: userId }, select: { hintCredits: true } }),
+      ]);
       const revealedIds = new Set(reveals.map((r) => r.hintId));
-      const hints = await prisma.hint.findMany({
-        where: { problemId },
-        orderBy: { orderIndex: "asc" },
-      });
-      res.json(hints.filter((h) => revealedIds.has(h.id)));
+      const revealed = hints.filter((h) => revealedIds.has(h.id));
+      res.setHeader("X-Total-Hints", String(hints.length));
+      res.setHeader("X-Hint-Credits", String(user?.hintCredits ?? 0));
+      res.json(withMeta ? { totalCount: hints.length, credits: user?.hintCredits ?? 0, revealed } : revealed);
     }
   } catch {
     res.status(500).json({ error: "Failed to fetch hints" });

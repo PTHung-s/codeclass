@@ -6,6 +6,7 @@ import { cn } from "../../lib/utils";
 import { Button } from "../ui/button";
 import { rankPill } from "./ArenaScoreboard";
 import type { ArenaState } from "../../lib/arenaTypes";
+import { dispatchMascotEvent } from "../../contexts/MascotContext";
 
 const HEIGHTS: Record<number, string> = { 1: "h-36", 2: "h-24", 3: "h-16" };
 
@@ -26,6 +27,7 @@ export function ArenaPodium({ state, onExit }: { state: ArenaState; onExit: () =
       colors: ["#0066cc", "#f59e0b", "#10b981", "#3b82f6"],
       disableForReducedMotion: true,
     });
+    dispatchMascotEvent({ type: "wave", text: "Xong trận rồi! Tuyệt vời~" });
   }, [state.match.id]);
 
   return (

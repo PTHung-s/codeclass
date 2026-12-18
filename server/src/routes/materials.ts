@@ -2,9 +2,41 @@ import { Router, Request, Response } from "express";
 import { authenticate } from "../middleware/auth";
 import { requireRole } from "../middleware/rbac";
 import prisma from "../utils/prisma";
+import { getProblemMetaMap } from "../utils/problemMeta";
 import { param, query, paginate } from "../utils/routeHelpers";
 
 const router = Router();
+
+const author = { select: { id: true, fullName: true } } as const;
+const materialFields = {
+  id: true, title: true, description: true, type: true, fileUrl: true, linkUrl: true,
+} as const;
+
+function collectionItems(student: boolean) {
+  return {
+    orderBy: { orderIndex: "asc" },
+    where: student ? {
+      OR: [{ materialId: null }, { material: { visibility: "student-visible" } }],
+    } : undefined,
+    include: {
+      material: true,
+      problem: {
+        select: {
+          id: true,
+          title: true,
+          shortDescription: true,
+          difficulty: true,
+          estimatedTime: true,
+          status: true,
+          checkerType: true,
+          timeLimitMs: true,
+          updatedAt: true,
+          tags: { select: { tag: true } },
+        },
+      },
+    },
+  } as const;
+}
 
 function canManageMaterials(role: string): boolean {
   return role === "admin" || role === "teacher" || role === "teaching_assistant";
@@ -89,6 +121,91 @@ router.post("/", authenticate, requireRole("admin", "teacher"), async (req: Requ
   }
 });
 
+// The library searches every item, including older years outside the six-item preview.
+router.get("/library", authenticate, async (req: Request, res: Response) => {
+  try {
+    const student = req.user!.role === "student";
+    const where = student ? { visibility: "student-visible" } : {};
+    const [collections, materials] = await prisma.$transaction([
+      prisma.materialCollection.findMany({
+        where,
+        select: {
+          id: true, slug: true, title: true, description: true, type: true, coverUrl: true,
+          createdBy: author, items: collectionItems(student),
+        },
+        orderBy: [{ updatedAt: "desc" }, { createdAt: "desc" }],
+      }),
+      prisma.material.findMany({
+        where,
+        select: { ...materialFields, createdBy: author },
+        orderBy: { createdAt: "desc" },
+      }),
+    ]);
+    // Aggregate class-wide student progress for staff so teachers see adoption per problem.
+    const problemIds = Array.from(
+      new Set(
+        collections.flatMap((c) =>
+          c.items.flatMap((item) => (item.problem ? [item.problem.id] : [])),
+        ),
+      ),
+    );
+    const classStatsMap = new Map<string, { solved: number; attempted: number }>();
+    if (!student && problemIds.length > 0) {
+      const subs = await prisma.problemSubmission.findMany({
+        where: { problemId: { in: problemIds }, student: { role: "student" } },
+        select: { problemId: true, studentId: true, passed: true },
+      });
+      const perProblem = new Map<string, { solved: Set<string>; attempted: Set<string> }>();
+      for (const s of subs) {
+        let bucket = perProblem.get(s.problemId);
+        if (!bucket) {
+          bucket = { solved: new Set(), attempted: new Set() };
+          perProblem.set(s.problemId, bucket);
+        }
+        bucket.attempted.add(s.studentId);
+        if (s.passed) bucket.solved.add(s.studentId);
+      }
+      for (const [pid, bucket] of perProblem.entries()) {
+        classStatsMap.set(pid, { solved: bucket.solved.size, attempted: bucket.attempted.size });
+      }
+    }
+
+    const problemRefs = collections.flatMap((c) =>
+      c.items.flatMap((item) => (item.problem ? [{ id: item.problem.id, updatedAt: item.problem.updatedAt }] : [])),
+    );
+    const problemMetaMap = await getProblemMetaMap(problemRefs);
+
+    const sanitizedCollections = collections.map((collection) => ({
+      ...collection,
+      items: collection.items.map((item) => {
+        if (!item.problem) return item;
+        if (student && item.problem.status !== "published") {
+          return { ...item, problem: null, problemId: null };
+        }
+        const { updatedAt: _u, ...restProblem } = item.problem;
+        const meta = problemMetaMap.get(item.problem.id);
+        return {
+          ...item,
+          problem: {
+            ...restProblem,
+            testCount: meta?.testCount ?? 0,
+            hiddenTestCount: meta?.hiddenTestCount ?? 0,
+            subtaskCount: meta?.subtaskCount ?? 0,
+            hasSolution: meta?.hasSolution ?? false,
+            ...(student ? {} : { studentStats: classStatsMap.get(item.problem.id) ?? { solved: 0, attempted: 0 } }),
+          },
+        };
+      }),
+    }));
+
+    res.set("Cache-Control", "private, no-store");
+    res.json({ collections: sanitizedCollections, materials });
+  } catch (error) {
+    console.error("Failed to load material library", error);
+    res.status(500).json({ error: "Failed to load material library" });
+  }
+});
+
 router.get("/collections", authenticate, async (req: Request, res: Response) => {
   try {
     const search = query(req, "search");
@@ -111,12 +228,36 @@ router.get("/collections", authenticate, async (req: Request, res: Response) => 
       ];
     }
 
+    const isStudent = role === "student";
     const collections = await prisma.materialCollection.findMany({
       where,
       include: {
         createdBy: { select: { id: true, fullName: true } },
-        _count: { select: { items: true } },
+        _count: {
+          select: {
+            items: isStudent
+              ? {
+                  where: {
+                    AND: [
+                      { OR: [{ materialId: null }, { material: { visibility: "student-visible" } }] },
+                      { OR: [{ problemId: null }, { problem: { status: "published" } }] },
+                    ],
+                  },
+                }
+              : true,
+          },
+        },
         items: {
+          ...(isStudent
+            ? {
+                where: {
+                  AND: [
+                    { OR: [{ materialId: null }, { material: { visibility: "student-visible" } }] },
+                    { OR: [{ problemId: null }, { problem: { status: "published" } }] },
+                  ],
+                },
+              }
+            : {}),
           orderBy: { orderIndex: "asc" },
           take: 6,
           select: { id: true, title: true, type: true, metadata: true, problemId: true, materialId: true },
@@ -167,23 +308,7 @@ router.get("/collections/:id", authenticate, async (req: Request, res: Response)
       where: { OR: [{ id }, { slug: id }] },
       include: {
         createdBy: { select: { id: true, fullName: true } },
-        items: {
-          orderBy: { orderIndex: "asc" },
-          include: {
-            material: true,
-            problem: {
-              select: {
-                id: true,
-                title: true,
-                shortDescription: true,
-                difficulty: true,
-                estimatedTime: true,
-                status: true,
-                tags: { select: { tag: true } },
-              },
-            },
-          },
-        },
+        items: collectionItems(req.user!.role === "student"),
       },
     });
 
@@ -197,7 +322,33 @@ router.get("/collections/:id", authenticate, async (req: Request, res: Response)
       return;
     }
 
-    res.json(collection);
+    const isStudent = req.user!.role === "student";
+    const problemMetaMap = await getProblemMetaMap(
+      collection.items.flatMap((item) => (item.problem ? [{ id: item.problem.id, updatedAt: item.problem.updatedAt }] : [])),
+    );
+    const sanitized = {
+      ...collection,
+      items: collection.items.map((item) => {
+        if (!item.problem) return item;
+        if (isStudent && item.problem.status !== "published") {
+          return { ...item, problem: null, problemId: null };
+        }
+        const { updatedAt: _u, ...restProblem } = item.problem;
+        const meta = problemMetaMap.get(item.problem.id);
+        return {
+          ...item,
+          problem: {
+            ...restProblem,
+            testCount: meta?.testCount ?? 0,
+            hiddenTestCount: meta?.hiddenTestCount ?? 0,
+            subtaskCount: meta?.subtaskCount ?? 0,
+            hasSolution: meta?.hasSolution ?? false,
+          },
+        };
+      }),
+    };
+
+    res.json(sanitized);
   } catch (error) {
     console.error("Failed to fetch material collection", error);
     res.status(500).json({ error: "Failed to fetch material collection" });
@@ -313,6 +464,11 @@ router.delete("/:id", authenticate, requireRole("admin", "teacher"), async (req:
 
     if (!material) {
       res.status(404).json({ error: "Material not found" });
+      return;
+    }
+
+    if (req.user!.role !== "admin" && material.createdById !== req.user!.userId) {
+      res.status(403).json({ error: "Chỉ người tạo hoặc quản trị viên mới được xóa tài liệu này." });
       return;
     }
 

@@ -23,6 +23,31 @@ export function looksLikeHtml(text: string): boolean {
   return GENUINE_HTML_RE.test(stripped);
 }
 
+function renderKatexInHtml(safeHtml: string): string {
+  if (!safeHtml.includes("$")) return safeHtml;
+  const parts = safeHtml.split(/(<pre\b[\s\S]*?<\/pre>|<code\b[\s\S]*?<\/code>|<[^>]+>)/gi);
+  return parts
+    .map((part, idx) => {
+      if (idx % 2 === 1 || !part.includes("$")) return part;
+      let out = part.replace(/\$\$([\s\S]+?)\$\$/g, (m, math) => {
+        try {
+          return katex.renderToString(String(math).trim(), { displayMode: true, throwOnError: false, trust: false });
+        } catch {
+          return m;
+        }
+      });
+      out = out.replace(/(?<!\\)\$(?!\s)(?!\d+(?:[.,]\d+)?(?:\s|$))([^$\n]+?)(?<!\s)\$/g, (m, math) => {
+        try {
+          return katex.renderToString(String(math).trim(), { displayMode: false, throwOnError: false, trust: false });
+        } catch {
+          return m;
+        }
+      });
+      return out;
+    })
+    .join("");
+}
+
 export default function LatexRenderer({ text, className = "" }: LatexRendererProps) {
   if (!text) return null;
   const hasHtml = looksLikeHtml(text);
@@ -31,7 +56,7 @@ export default function LatexRenderer({ text, className = "" }: LatexRendererPro
   return (
     <div className={`md-body ${className}`}>
       {hasHtml ? (
-        <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(text) }} />
+        <div dangerouslySetInnerHTML={{ __html: renderKatexInHtml(sanitizeHtml(text)) }} />
       ) : (
         <ReactMarkdown
           remarkPlugins={[remarkGfm, remarkMath]}
@@ -55,7 +80,7 @@ function normalizeMarkdown(text: string) {
   };
   const shielded = text
     .replace(/\$\$[\s\S]+?\$\$/g, shield)
-    .replace(/\$[^$\n]+?\$/g, shield);
+    .replace(/(?<!\\)\$(?!\s)(?!\d+(?:[.,]\d+)?(?:\s|$))([^$\n]+?)(?<!\s)\$/g, shield);
 
   const normalized = shielded
     .replace(/\\r\\n/g, "\n")

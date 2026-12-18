@@ -22,6 +22,12 @@ export function hitRateLimit(
   windowMs: number,
 ): { ok: true } | { ok: false; retryAfterMs: number } {
   const now = Date.now();
+  if (map.size > 500) {
+    for (const [k, list] of map) {
+      pruneHits(list, windowMs, now);
+      if (list.length === 0) map.delete(k);
+    }
+  }
   const arr = map.get(key) || [];
   pruneHits(arr, windowMs, now);
   if (arr.length >= maxHits) {

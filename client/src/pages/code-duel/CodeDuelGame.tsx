@@ -75,8 +75,8 @@ interface JudgeInfo {
  }>;
 }
 
-function draftStorageKey(matchId: string, roundId: string, language: string) {
- return `code-duel:draft:${matchId}:${roundId}:${language}`;
+function draftStorageKey(userId: string, matchId: string, roundId: string, language: string) {
+ return `code-duel:draft:v2:${userId}:${matchId}:${roundId}:${language}`;
 }
 
 function readDraft(key: string): { code: string; savedAt: string; roundStartedAt?: string | null } | null {
@@ -131,7 +131,7 @@ export default function CodeDuelGame() {
 
  const langLocked = state?.match.language ==="cpp" ?"cpp" :"python";
  const effLang = state?.match.language ==="both" ? lang : langLocked;
- const draftKey = round && id ? draftStorageKey(id, round.id, effLang) : null;
+ const draftKey = round && id && user?.id ? draftStorageKey(user.id, id, round.id, effLang) : null;
  const submittedAt = receipt?.roundId === round?.id && receipt?.startedAt === round?.startedAt
    ? receipt?.at : state?.mySubmission?.submittedAt;
  const closingSoon = (state?.remainingSeconds ?? Infinity) <= 3;
@@ -154,11 +154,10 @@ export default function CodeDuelGame() {
  setJudgeInfo(null);
  }, [round?.id, round?.startedAt, draftKey, effLang, state?.match.language]);
 
- // Save locally after typing pauses. The persisted timestamp makes this
+ // Save each edit locally. The persisted timestamp makes this
  // safety net visible instead of silently implying a server-side save.
  useEffect(() => {
  if (isStaffUser || !draftKey || loadedDraftKey !== draftKey || state?.match.status !=="in_progress") return;
- const timeout = window.setTimeout(() => {
  try {
  const savedAt = new Date().toISOString();
  localStorage.setItem(draftKey, JSON.stringify({ code, savedAt, roundStartedAt: round?.startedAt ?? null }));
@@ -166,8 +165,7 @@ export default function CodeDuelGame() {
  } catch {
  // Private browsing / a full storage quota should never block coding.
  }
- }, 500);
- return () => window.clearTimeout(timeout);
+
  }, [code, draftKey, loadedDraftKey, isStaffUser, round?.startedAt, state?.match.status]);
 
  // Send the last edit in each throttle window, even when the student stops typing.
@@ -508,7 +506,7 @@ export default function CodeDuelGame() {
  </div>
  )}
 
- <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border bg-card px-3 py-2">
+ <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border bg-card px-3 py-2">
  <span className="text-xs text-muted-foreground">{paused ? "Tạm dừng" : !connected ? "Mất kết nối trực tiếp" : ""}</span>
  <div className="flex items-center gap-2">
  <button
@@ -591,7 +589,7 @@ function Header({ state, status, remaining, paused }: { state: any; status: stri
  {status ==="in_progress" && state.match.pointsPerProblem > 1 ? ` · ${state.match.pointsPerProblem}đ/bài` :""}
  </p>
  </div>
- <div className="flex items-center gap-3">
+ <div className="flex flex-wrap items-center gap-2 sm:gap-3">
  {timed && (
  <span className={`rounded-full px-4 py-1.5 font-mono text-lg font-bold tracking-widest ${paused ? "bg-muted text-muted-foreground" : remaining <= 60 ? "bg-red-500/10 text-red-600" : "bg-card text-foreground"} flex items-center gap-2`}>
  {paused && <Pause className="h-4 w-4" />}
@@ -692,7 +690,7 @@ function RevealView({ reveal, isStaff, matchId, viewerUserId, onRefreshed, onSki
  return (
  <div
  key={s.id}
- className={`relative flex w-full max-w-[300px] flex-1 flex-col items-center ${isFirst ?"z-10 md:-mt-4" :""}`}
+ className={`relative flex w-full max-w-[300px] basis-full flex-col items-center sm:min-w-[220px] sm:basis-0 sm:flex-1 ${isFirst ?"z-10 md:-mt-4" :""}`}
  >
  {/* Trophy + rank */}
  <div className="relative mb-3">

@@ -3,6 +3,7 @@ import { rateLimit } from "express-rate-limit";
 import prisma from "../utils/prisma";
 import { param } from "../utils/routeHelpers";
 import { buildStudentWeeklyReport } from "../services/weeklyReportService";
+import { FINALIZED_ATTENDANCE_STATUSES, mergeAttendanceRecords } from "../utils/attendanceSummary";
 
 const router = Router();
 
@@ -35,7 +36,7 @@ router.get("/:token", parentPortalLimiter, async (req: Request, res: Response) =
     const daysParam = Number(req.query.days);
     const days = daysParam === 14 || daysParam === 30 ? daysParam : 7;
 
-    const [report, recentAttendance, recentExams, tuitionRows, solvedProblems] = await Promise.all([
+    const [report, legacyAttendance, dailyAttendance, recentExams, tuitionRows, solvedProblems] = await Promise.all([
       buildStudentWeeklyReport(student.id, days),
       prisma.attendanceRecord.findMany({
         where: { studentId: student.id },
@@ -48,7 +49,16 @@ router.get("/:token", parentPortalLimiter, async (req: Request, res: Response) =
           },
         },
         orderBy: { session: { sessionDate: "desc" } },
-        take: 10,
+        take: 20,
+      }),
+      prisma.dailyCheckIn.findMany({
+        where: {
+          studentId: student.id,
+          status: { in: [...FINALIZED_ATTENDANCE_STATUSES] },
+        },
+        orderBy: { date: "desc" },
+        take: 20,
+        select: { date: true, status: true, note: true },
       }),
       prisma.examAttempt.findMany({
         where: { studentId: student.id, status: { in: ["submitted", "graded"] } },
@@ -73,6 +83,16 @@ router.get("/:token", parentPortalLimiter, async (req: Request, res: Response) =
       return;
     }
 
+    const recentAttendance = mergeAttendanceRecords(
+      legacyAttendance.map((a) => ({
+        date: a.session.sessionDate,
+        status: a.status,
+        note: a.note,
+        courseTitle: a.session.classGroup?.name || "Lớp học",
+      })),
+      dailyAttendance,
+    ).slice(0, 10);
+
     // Strip email/internal PII from public parent payload.
     res.json({
       student: {
@@ -88,8 +108,8 @@ router.get("/:token", parentPortalLimiter, async (req: Request, res: Response) =
       reportText: report.reportText,
       problemsSolvedAllTime: solvedProblems.length,
       recentAttendance: recentAttendance.map((a) => ({
-        date: a.session.sessionDate,
-        courseTitle: a.session.classGroup?.name || "Lớp học",
+        date: a.date,
+        courseTitle: a.courseTitle || "Điểm danh lớp",
         status: a.status,
         note: a.note || null,
       })),

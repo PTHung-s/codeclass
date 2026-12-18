@@ -1,5 +1,8 @@
 import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { usePersistedState } from "../../hooks/usePersistedState";
+import { PageHeader } from "../../components/ui/page-header";
 import {
   Video,
   Plus,
@@ -21,6 +24,7 @@ import {
   CheckCircle2,
   Wifi,
   WifiOff,
+  Presentation,
 } from "lucide-react";
 import api from "../../lib/api";
 import { useAuthContext } from "../../contexts/AuthContext";
@@ -102,7 +106,7 @@ export default function MeetPage() {
 
   const isStaff = user?.role === "admin" || user?.role === "teacher" || user?.role === "teaching_assistant";
 
-  const [tab, setTab] = useState<"rooms" | "history">("rooms");
+  const [tab, setTab] = usePersistedState<"rooms" | "history">("meet:tab", "rooms");
   const [createOpen, setCreateOpen] = useState(false);
   const [roomTitle, setRoomTitle] = useState("");
   const [roomCourseId, setRoomCourseId] = useState("");
@@ -114,8 +118,8 @@ export default function MeetPage() {
   const [embeddedRoom, setEmbeddedRoom] = useState<{ id: string; title: string; url: string } | null>(null);
 
   // History filters & detail dialog
-  const [filterCourseId, setFilterCourseId] = useState("");
-  const [filterKind, setFilterKind] = useState<"" | "quiz" | "adaptive">("");
+  const [filterCourseId, setFilterCourseId] = usePersistedState("meet:filterCourseId", "");
+  const [filterKind, setFilterKind] = usePersistedState<"" | "quiz" | "adaptive">("meet:filterKind", "");
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
 
   const roomsQ = useQuery<MeetingRoomsResponse>({
@@ -265,81 +269,85 @@ export default function MeetPage() {
 
   return (
     <ErrorBoundary>
-      <div className="mx-auto max-w-6xl space-y-5 px-4 py-6 sm:px-6">
-        {/* Top Header */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
-                <Video className="size-6 text-primary" /> Lớp học Trực tuyến (Meeting)
-              </h1>
-              {roomsQ.data && (
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                    roomsQ.data.meetingServerOnline
-                      ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
-                      : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
-                  }`}
-                >
-                  {roomsQ.data.meetingServerOnline ? (
-                    <>
-                      <Wifi className="size-3" /> Trực tuyến · {liveRooms.length} phòng · {totalOnlineUsers} người
-                    </>
-                  ) : (
-                    <>
-                      <WifiOff className="size-3" /> Meeting Server ngoại tuyến
-                    </>
-                  )}
-                </span>
+      <div className="mx-auto max-w-6xl space-y-4">
+        <PageHeader
+          title="Lớp học Trực tuyến"
+          meta={
+            roomsQ.data ? (
+              <span
+                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                  roomsQ.data.meetingServerOnline
+                    ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
+                    : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                }`}
+              >
+                {roomsQ.data.meetingServerOnline ? (
+                  <>
+                    <Wifi className="size-3" /> {liveRooms.length} phòng · {totalOnlineUsers} người
+                  </>
+                ) : (
+                  <>
+                    <WifiOff className="size-3" /> Ngoại tuyến
+                  </>
+                )}
+              </span>
+            ) : undefined
+          }
+          description={
+            isStaff
+              ? "Tạo phòng học theo khóa, theo dõi lớp đang online và xem lại toàn bộ kết quả Quiz đồng bộ về hồ sơ kỹ năng."
+              : "Tham gia nhanh các lớp học trực tuyến đang diễn ra và xem lại lịch sử làm Quiz trong buổi học."
+          }
+          actions={
+            <div className="flex items-center gap-1.5">
+              <Link
+                to="/whiteboard"
+                className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-background px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+              >
+                <Presentation className="size-3.5 text-primary" />
+                Bảng dạy học
+              </Link>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 text-xs"
+                onClick={() => {
+                  roomsQ.refetch();
+                  historyQ.refetch();
+                }}
+                disabled={roomsQ.isFetching}
+              >
+                <RefreshCw className={`size-3.5 ${roomsQ.isFetching ? "animate-spin" : ""}`} />
+                Làm mới
+              </Button>
+              {isStaff && (
+                <Button size="sm" className="h-8 text-xs" onClick={() => setCreateOpen(true)}>
+                  <Plus className="size-3.5" /> Tạo phòng
+                </Button>
               )}
             </div>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {isStaff
-                ? "Tạo phòng học theo khóa, theo dõi lớp đang online và xem lại toàn bộ kết quả Quiz đồng bộ về hồ sơ kỹ năng."
-                : "Tham gia nhanh các lớp học trực tuyến đang diễn ra và xem lại lịch sử làm Quiz trong buổi học."}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                roomsQ.refetch();
-                historyQ.refetch();
-              }}
-              disabled={roomsQ.isFetching}
-            >
-              <RefreshCw className={`mr-1.5 size-3.5 ${roomsQ.isFetching ? "animate-spin" : ""}`} />
-              Làm mới
-            </Button>
-            {isStaff && (
-              <Button size="sm" onClick={() => setCreateOpen(true)}>
-                <Plus className="mr-1.5 size-4" /> Tạo phòng Meeting
-              </Button>
-            )}
-          </div>
-        </div>
+          }
+        />
 
         {/* Navigation Tabs */}
-        <div className="inline-flex h-9 rounded-lg border border-border bg-muted/50 p-0.5">
+        <div className="inline-flex min-h-9 max-w-full flex-wrap gap-0.5 rounded-lg border border-border bg-muted/50 p-0.5">
           <button
             type="button"
             onClick={() => setTab("rooms")}
-            className={`inline-flex items-center gap-1.5 rounded-md px-3 text-xs font-medium transition-colors ${
+            className={`inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-3 text-xs font-medium transition-colors ${
               tab === "rooms" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <Video className="size-3.5" /> Lớp học đang online ({liveRooms.length})
+            <Video className="size-3.5 shrink-0" /> Lớp học đang online ({liveRooms.length})
           </button>
           <button
             type="button"
             onClick={() => setTab("history")}
-            className={`inline-flex items-center gap-1.5 rounded-md px-3 text-xs font-medium transition-colors ${
+            className={`inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-3 text-xs font-medium transition-colors ${
               tab === "history" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <ClipboardList className="size-3.5" /> Lịch sử Quiz Meeting ({sessions.length})
+            <ClipboardList className="size-3.5 shrink-0" /> Lịch sử Quiz Meeting ({sessions.length})
           </button>
         </div>
 

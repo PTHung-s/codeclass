@@ -1,5 +1,6 @@
 import { Navigate, useNavigate, useParams } from"react-router-dom";
 import { useQuery } from"@tanstack/react-query";
+import { usePersistedState } from"../../hooks/usePersistedState";
 import { useState } from "react";
 import { ArrowLeft, CheckCircle2, Clock, Sparkles, Trophy } from"lucide-react";
 import api from"../../lib/api";
@@ -26,7 +27,7 @@ export default function QuizArenaReview() {
  const { id } = useParams<{ id: string }>();
  const navigate = useNavigate();
  const { user } = useAuthContext();
- const [wrongOnly, setWrongOnly] = useState(false);
+ const [wrongOnly, setWrongOnly] = usePersistedState(`quiz-arena-review:wrongOnly:${id || "default"}`, false);
  const back = () => navigate("/quiz-arena/history?type=quiz");
 
  const { data, isLoading } = useQuery<ArenaReviewData>({
@@ -66,12 +67,8 @@ export default function QuizArenaReview() {
  const questions = wrongOnly && isParticipant ? wrongQuestions : data.questions;
 
  return (
- <div className="dark -m-4 min-h-[calc(100dvh-4rem)] bg-[#0B1220] p-4 text-foreground [color-scheme:dark] md:-m-6 md:p-6 lg:-m-8 lg:p-8">
+ <div className="dark -mx-3.5 -my-3 min-h-[calc(100dvh-3rem)] bg-[#0B1220] p-4 text-foreground [color-scheme:dark] md:-mx-5 md:-my-4 md:p-5 lg:-mx-6 lg:p-6">
  <div className="mx-auto max-w-4xl space-y-4">
- <Button variant="ghost" onClick={back} className="gap-1 hover:text-white">
- <ArrowLeft className="h-4 w-4" /> Quay lại lịch sử
- </Button>
-
  <div>
  <h1 className="flex items-center gap-2 text-xl font-extrabold text-slate-50">
  <Sparkles className="h-5 w-5" /> {data.match.title}

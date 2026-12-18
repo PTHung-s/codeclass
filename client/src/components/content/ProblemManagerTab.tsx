@@ -1,10 +1,10 @@
-import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Pencil, Trash2, Search, Eye } from "lucide-react";
 import { Link } from "react-router-dom";
 import api from "../../lib/api";
 import { Button } from "../ui/button";
 import { useConfirmContext } from "../../hooks/useConfirm";
+import { usePersistedState } from "../../hooks/usePersistedState";
 
 interface Problem {
   id: string;
@@ -19,9 +19,9 @@ interface Problem {
 export default function ProblemManagerTab() {
   const confirm = useConfirmContext();
   const queryClient = useQueryClient();
-  const [searchTerm, setSearchTerm] = useState("");
-  const [difficultyFilter, setDifficultyFilter] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
+  const [searchTerm, setSearchTerm] = usePersistedState("content-problems:search", "");
+  const [difficultyFilter, setDifficultyFilter] = usePersistedState("content-problems:difficulty", "");
+  const [statusFilter, setStatusFilter] = usePersistedState("content-problems:status", "");
 
   // Fetch problems
   const { data: problems = [], isLoading } = useQuery<Problem[]>({

@@ -1,7 +1,7 @@
 import type { NavigateFunction } from "react-router-dom";
 import type { SupportedLanguage } from "./codeRunner";
 
-const HANDOFF_STORAGE_KEY = "codelab.handoff.v1";
+const handoffKey = (userId: string) => `codelab.handoff.v2.${userId}`;
 
 export interface CodeLabHandoff {
   code: string;
@@ -12,20 +12,20 @@ export interface CodeLabHandoff {
   sourceLabel?: string;
 }
 
-export function openInCodeLab(navigate: NavigateFunction, payload: CodeLabHandoff) {
+export function openInCodeLab(navigate: NavigateFunction, userId: string, payload: CodeLabHandoff) {
   try {
-    sessionStorage.setItem(HANDOFF_STORAGE_KEY, JSON.stringify(payload));
+    sessionStorage.setItem(handoffKey(userId), JSON.stringify(payload));
   } catch {
     // fallback silently
   }
   navigate("/code-lab");
 }
 
-export function consumeCodeLabHandoff(): CodeLabHandoff | null {
+export function consumeCodeLabHandoff(userId: string): CodeLabHandoff | null {
   try {
-    const raw = sessionStorage.getItem(HANDOFF_STORAGE_KEY);
+    const raw = sessionStorage.getItem(handoffKey(userId));
     if (!raw) return null;
-    sessionStorage.removeItem(HANDOFF_STORAGE_KEY);
+    sessionStorage.removeItem(handoffKey(userId));
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed.code !== "string") return null;
     const language: SupportedLanguage = parsed.language === "cpp" ? "cpp" : "python";

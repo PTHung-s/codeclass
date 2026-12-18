@@ -18,6 +18,7 @@ import {
   Heart,
   BookOpenCheck,
   Bug,
+  Presentation,
 } from "lucide-react";
 
 interface NotificationDropdownProps {
@@ -40,6 +41,7 @@ const typeIcons: Record<string, React.ComponentType<{ className?: string }>> = {
   reward_redemption: Coins,
   badge: Award,
   bug_report: Bug,
+  whiteboard_live: Presentation,
 };
 
 const typeLabels: Record<string, string> = {
@@ -57,6 +59,7 @@ const typeLabels: Record<string, string> = {
   reward_redemption: "Đổi thưởng",
   badge: "Huy hiệu",
   bug_report: "Báo lỗi",
+  whiteboard_live: "Bảng dạy học",
 };
 
 function timeAgo(dateStr: string): string {
@@ -88,8 +91,15 @@ export default function NotificationDropdown({ open, onClose }: NotificationDrop
         onClose();
       }
     };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
     document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("mousedown", handleClick);
+      document.removeEventListener("keydown", handleKey);
+    };
   }, [open, onClose]);
 
   if (!open) return null;
@@ -119,6 +129,8 @@ export default function NotificationDropdown({ open, onClose }: NotificationDrop
       navigate("/leaderboard");
     } else if (entityType === "bug_report" && id) {
       navigate(`/bug-reports/${id}`);
+    } else if (entityType === "whiteboard" && id) {
+      navigate(`/whiteboard/${id}`);
     }
     onClose();
   };
@@ -126,7 +138,7 @@ export default function NotificationDropdown({ open, onClose }: NotificationDrop
   return (
     <div
       ref={ref}
-      className="absolute right-0 top-full z-50 mt-2 w-80 overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-elevated"
+      className="fixed inset-x-3 top-14 z-50 mx-auto max-w-[22rem] overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-elevated sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mx-0 sm:mt-2 sm:w-80"
     >
       <div className="flex items-center justify-between border-b border-border px-4 py-3">
         <div className="flex items-center gap-2">

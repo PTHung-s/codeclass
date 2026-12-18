@@ -1,6 +1,6 @@
 import { useEffect, useState } from"react";
 import { useParams, Link } from"react-router-dom";
-import { ArrowLeft, EyeOff, ShieldCheck } from"lucide-react";
+import { EyeOff, ShieldCheck } from"lucide-react";
 import api from"../../lib/api";
 import { useAuthContext } from"../../contexts/AuthContext";
 import { socketIsOpen, socketSend, socketSubscribe } from"../../lib/socket";
@@ -141,10 +141,7 @@ export default function CodeDuelLeaderboard() {
 
  return (
  <div className="mx-auto max-w-6xl space-y-4 px-4 py-5">
- <div className="flex items-center justify-between">
- <Link to={`/code-duel/${id}`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
- <ArrowLeft className="h-4 w-4" /> Về trận đấu
- </Link>
+ <div className="flex items-center justify-end">
  <Link to={`/code-duel/${id}/history`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
  <ShieldCheck className="h-4 w-4" /> Giải verified
  </Link>

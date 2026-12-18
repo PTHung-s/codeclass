@@ -1,6 +1,11 @@
 import prisma from "../utils/prisma";
 import { getStreak } from "../utils/xpLedger";
-import { vnDayKey } from "../utils/vnTime";
+import { vnStartOfDay } from "../utils/vnTime";
+import {
+  FINALIZED_ATTENDANCE_STATUSES,
+  mergeAttendanceRecords,
+  summarizeAttendance,
+} from "../utils/attendanceSummary";
 import { getSkillStates } from "./skillMastery";
 import {
   ACTIVE_SUBMISSION_TYPES,
@@ -180,6 +185,12 @@ export async function collectStudentReportMetrics(
   calendar?: { studentView: boolean },
 ): Promise<WeeklyReportPayload["metrics"]> {
   const within = { gte: fromDate ?? undefined, ...(calendar ? { lt: toDate } : { lte: toDate }) };
+  // DailyCheckIn.date is stored at VN midnight; align rolling-window bounds to VN day start
+  // so a check-in on the first day of a 7/14/30-day window is never dropped.
+  const dailyWithin = {
+    gte: fromDate ? (calendar ? fromDate : vnStartOfDay(fromDate)) : undefined,
+    ...(calendar ? { lt: toDate } : { lte: vnStartOfDay(toDate) }),
+  };
   const [
     attendanceRows,
     dailyRows,
@@ -200,10 +211,10 @@ export async function collectStudentReportMetrics(
       },
       select: { status: true, session: { select: { sessionDate: true } } },
     }),
-    calendar ? prisma.dailyCheckIn.findMany({
-      where: { studentId, date: within, status: { in: ["present", "late", "absent", "excused"] } },
+    prisma.dailyCheckIn.findMany({
+      where: { studentId, date: dailyWithin, status: { in: [...FINALIZED_ATTENDANCE_STATUSES] } },
       select: { date: true, status: true },
-    }) : Promise.resolve([]),
+    }),
     prisma.assignmentStudent.findMany({
       where: {
         studentId,
@@ -236,33 +247,15 @@ export async function collectStudentReportMetrics(
     getSkillStates(studentId).catch(() => []),
   ]);
 
-  let present = 0;
-  let late = 0;
-  let absent = 0;
-  let excused = 0;
-  const finalized = new Map<string, string>();
-  if (calendar) {
-    // The current attendance flow stores one record per student and date.
-    // If legacy records also exist for that day, the current record wins.
-    const priority = ["present", "late", "excused", "absent"];
-    for (const row of attendanceRows) {
-      const key = vnDayKey(row.session.sessionDate);
-      const existing = finalized.get(key);
-      if (priority.includes(row.status) && (!existing || priority.indexOf(row.status) < priority.indexOf(existing))) {
-        finalized.set(key, row.status);
-      }
-    }
-    for (const row of dailyRows) finalized.set(vnDayKey(row.date), row.status);
-  }
-  const statuses = calendar ? finalized.values() : attendanceRows.map((row) => row.status);
-  for (const status of statuses) {
-    if (status === "present") present++;
-    else if (status === "late") late++;
-    else if (status === "absent") absent++;
-    else if (status === "excused") excused++;
-  }
-  const held = present + late + absent + excused;
-  const attendanceRate = held > 0 ? Math.round(((present + late) / held) * 100) : null;
+  // Current attendance lives in DailyCheckIn (one row per student per VN day);
+  // merge with legacy AttendanceRecord so older history stays intact while DailyCheckIn wins.
+  const mergedAttendance = mergeAttendanceRecords(
+    attendanceRows.map((row) => ({ date: row.session.sessionDate, status: row.status })),
+    dailyRows,
+  );
+  const { held, present, late, absent, excused, rate: attendanceRate } = summarizeAttendance(
+    mergedAttendance.map((entry) => entry.status),
+  );
 
   const assignments = assignedLinks.filter((link) => {
     if (!calendar) return true;

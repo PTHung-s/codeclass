@@ -1,7 +1,8 @@
-import { NavLink, useLocation } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { useAuthContext } from "../../contexts/AuthContext";
-import { useNotifications } from "../../hooks/useNotifications";
+import { usePendingAttendance } from "../../hooks/usePendingAttendance";
+import { useLiveWhiteboards } from "../../hooks/useLiveWhiteboards";
 import { useEffect, useState } from "react";
 import api from "../../lib/api";
 import { cn } from "../../lib/utils";
@@ -28,6 +29,7 @@ import {
   NotebookPen,
   PanelLeftClose,
   PanelLeftOpen,
+  Presentation,
   Radar,
   Settings as SettingsIcon,
   SlidersHorizontal,
@@ -53,6 +55,7 @@ interface LinkItem {
 const videoLibraryLink: LinkItem = { to: "/materials/videos", icon: Clapperboard, label: "Thư viện video", pinned: true };
 const studentReportLink: LinkItem = { to: "/student-reports", icon: FileChartColumn, label: "Phiếu báo cáo", pinned: true };
 const lessonNotesLink: LinkItem = { to: "/lesson-notes", icon: NotebookPen, label: "Ghi chú buổi học", pinned: true };
+const whiteboardLink: LinkItem = { to: "/whiteboard", icon: Presentation, label: "Bảng dạy học", badgeKey: "liveWhiteboards", pinned: true };
 
 function navLinkEndsAtBase(to: string, pathname: string) {
   return to === "/dashboard" || (to === "/materials" && /^\/materials\/videos(?:\/|$)/.test(pathname));
@@ -70,6 +73,7 @@ const teacherLinks: LinkItem[] = [
   videoLibraryLink,
   { to: "/checklist", icon: Map, label: "Lộ trình" },
   { to: "/meet", icon: Video, label: "Meeting" },
+  whiteboardLink,
   { to: "/exams", icon: ClipboardList, label: "Phòng thi", pinned: true },
   { to: "/attendance", icon: CalendarCheck, label: "Điểm danh", badgeKey: "pendingAttendance", pinned: true },
   { to: "/monitor", icon: Radar, label: "Giám sát học sinh" },
@@ -101,6 +105,7 @@ const studentLinks: LinkItem[] = [
   videoLibraryLink,
   { to: "/checklist", icon: Map, label: "Lộ trình" },
   { to: "/meet", icon: Video, label: "Meeting" },
+  whiteboardLink,
   { to: "/exams", icon: ClipboardList, label: "Phòng thi", pinned: true },
   { to: "/my-attendance", icon: CalendarCheck, label: "Điểm danh", pinned: true },
   { to: "/games", icon: Gamepad2, label: "Sảnh trò chơi", pinned: true },
@@ -125,6 +130,7 @@ const adminLinks: LinkItem[] = [
   videoLibraryLink,
   { to: "/checklist", icon: Map, label: "Lộ trình" },
   { to: "/meet", icon: Video, label: "Meeting" },
+  whiteboardLink,
   { to: "/exams", icon: ClipboardList, label: "Phòng thi", pinned: true },
   { to: "/attendance", icon: CalendarCheck, label: "Điểm danh", badgeKey: "pendingAttendance", pinned: true },
   { to: "/monitor", icon: Radar, label: "Giám sát học sinh" },
@@ -152,7 +158,7 @@ const navigationSections = [
     id: "learning",
     label: "Học tập",
     collapsible: true,
-    routes: ["/courses", lessonNotesLink.to, "/assignments", "/my-assignments", "/code-lab", "/problems", "/materials", videoLibraryLink.to, "/checklist", "/meet"],
+    routes: ["/courses", lessonNotesLink.to, "/assignments", "/my-assignments", "/code-lab", "/problems", "/materials", videoLibraryLink.to, "/checklist", "/meet", whiteboardLink.to],
   },
   {
     id: "classroom",
@@ -182,7 +188,12 @@ interface SidebarProps {
 
 export default function Sidebar({ mobileOpen, onCloseMobile, onToggleDesktop, collapsed = false }: SidebarProps) {
   const { user } = useAuthContext();
-  const { unreadCount } = useNotifications();
+  const isStaff = Boolean(
+    user && (user.role === "admin" || user.role === "teacher" || user.role === "teaching_assistant"),
+  );
+  const pendingAttendanceCount = usePendingAttendance(isStaff);
+  const { data: liveWb } = useLiveWhiteboards(Boolean(user));
+  const liveWbCount = liveWb?.liveCount ?? 0;
 
   const links =
     user?.role === "admin"
@@ -199,11 +210,12 @@ export default function Sidebar({ mobileOpen, onCloseMobile, onToggleDesktop, co
         }`}
       >
         {collapsed ? (
-          <CollapsedRail links={links} unreadCount={unreadCount} onToggleDesktop={onToggleDesktop} />
+          <CollapsedRail links={links} pendingAttendanceCount={pendingAttendanceCount} liveWbCount={liveWbCount} onToggleDesktop={onToggleDesktop} />
         ) : (
           <ExpandedSidebar
             links={links}
-            unreadCount={unreadCount}
+            pendingAttendanceCount={pendingAttendanceCount}
+            liveWbCount={liveWbCount}
             onCloseMobile={onCloseMobile}
             onToggleDesktop={onToggleDesktop}
             animated
@@ -218,7 +230,8 @@ export default function Sidebar({ mobileOpen, onCloseMobile, onToggleDesktop, co
       >
         <ExpandedSidebar
           links={links}
-          unreadCount={unreadCount}
+          pendingAttendanceCount={pendingAttendanceCount}
+          liveWbCount={liveWbCount}
           onCloseMobile={onCloseMobile}
           onToggleDesktop={onToggleDesktop}
         />
@@ -229,13 +242,15 @@ export default function Sidebar({ mobileOpen, onCloseMobile, onToggleDesktop, co
 
 function ExpandedSidebar({
   links,
-  unreadCount,
+  pendingAttendanceCount,
+  liveWbCount = 0,
   onCloseMobile,
   onToggleDesktop,
   animated = false,
 }: {
   links: LinkItem[];
-  unreadCount: number;
+  pendingAttendanceCount: number;
+  liveWbCount?: number;
   onCloseMobile: () => void;
   onToggleDesktop?: () => void;
   animated?: boolean;
@@ -362,9 +377,15 @@ function ExpandedSidebar({
                               <link.icon className={cn("size-4 shrink-0", isActive ? "text-primary" : "opacity-80")} />
                               <span className="truncate">{link.label}</span>
                             </span>
-                            {link.badgeKey === "pendingAttendance" && unreadCount > 0 && (
+                            {link.badgeKey === "pendingAttendance" && pendingAttendanceCount > 0 && (
                               <span className="relative z-10">
-                                <Badge count={unreadCount} />
+                                <Badge count={pendingAttendanceCount} />
+                              </span>
+                            )}
+                            {link.badgeKey === "liveWhiteboards" && liveWbCount > 0 && (
+                              <span className="relative z-10 inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-bold text-emerald-700 dark:text-emerald-400">
+                                <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" />
+                                LIVE
                               </span>
                             )}
                           </>
@@ -386,11 +407,13 @@ function ExpandedSidebar({
 
 function CollapsedRail({
   links,
-  unreadCount,
+  pendingAttendanceCount,
+  liveWbCount = 0,
   onToggleDesktop,
 }: {
   links: LinkItem[];
-  unreadCount: number;
+  pendingAttendanceCount: number;
+  liveWbCount?: number;
   onToggleDesktop?: () => void;
 }) {
   const [logoHover, setLogoHover] = useState(false);
@@ -453,8 +476,11 @@ function CollapsedRail({
                   />
                 )}
                 <link.icon className="relative z-10 size-[18px]" />
-                {link.badgeKey === "pendingAttendance" && unreadCount > 0 && (
+                {link.badgeKey === "pendingAttendance" && pendingAttendanceCount > 0 && (
                   <span className="absolute right-1 top-1 z-20 size-2 rounded-full border-2 border-sidebar bg-destructive" />
+                )}
+                {link.badgeKey === "liveWhiteboards" && liveWbCount > 0 && (
+                  <span className="absolute right-1 top-1 z-20 size-2 animate-pulse rounded-full border-2 border-sidebar bg-emerald-500" />
                 )}
               </>
             )}
@@ -468,8 +494,16 @@ function CollapsedRail({
 function UserBlock({ user }: { user: any }) {
   const [tokenBalance, setTokenBalance] = useState<number | null>(null);
   useEffect(() => {
+    setTokenBalance(null);
+    if (!user?.id) return;
     api.get("/tokens/balance").then((r) => setTokenBalance(r.data.balance)).catch(() => {});
-  }, []);
+    const onBalance = (e: Event) => {
+      const next = (e as CustomEvent<number>).detail;
+      if (typeof next === "number" && Number.isFinite(next)) setTokenBalance(next);
+    };
+    window.addEventListener("codeclass:token-balance", onBalance);
+    return () => window.removeEventListener("codeclass:token-balance", onBalance);
+  }, [user?.id]);
   return (
     <div className="shrink-0 border-t border-sidebar-border px-3 py-2">
       <div className="flex items-center justify-between gap-2">
@@ -478,10 +512,14 @@ function UserBlock({ user }: { user: any }) {
           <p className="text-[11px] text-muted-foreground">{roleLabel(user?.role)}</p>
         </div>
         {tokenBalance != null && (
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-amber-700 dark:text-amber-400">
+          <Link
+            to="/tokens"
+            title="Mở Ví & Hộp quà"
+            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-amber-700 transition-colors hover:bg-amber-500/20 dark:text-amber-400"
+          >
             <Coins className="size-3" />
             {tokenBalance.toLocaleString("vi-VN")}
-          </span>
+          </Link>
         )}
       </div>
     </div>

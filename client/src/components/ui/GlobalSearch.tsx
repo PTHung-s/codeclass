@@ -30,7 +30,7 @@ interface FlatItem {
   to: string;
 }
 
-export default function GlobalSearch() {
+export default function GlobalSearch({ compact = false }: { compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult | null>(null);
@@ -160,17 +160,29 @@ export default function GlobalSearch() {
           setOpen(true);
           setTimeout(() => inputRef.current?.focus(), 40);
         }}
-        className="flex h-8 w-44 items-center gap-2 rounded-[7px] border border-border bg-muted/45 px-2.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:w-52"
+        title="Tìm kiếm nhanh (Ctrl+K)"
+        aria-label="Tìm kiếm nhanh"
+        className={
+          compact
+            ? "flex h-8 w-8 items-center justify-center gap-1.5 rounded-[7px] border border-transparent text-xs text-muted-foreground transition-colors hover:border-border hover:bg-muted hover:text-foreground 2xl:w-auto 2xl:border-border 2xl:bg-muted/45 2xl:px-2"
+            : "flex h-8 w-8 items-center justify-center gap-2 rounded-[7px] border border-transparent text-xs text-muted-foreground transition-colors hover:border-border hover:bg-muted hover:text-foreground md:w-40 md:justify-start md:border-border md:bg-muted/45 md:px-2.5 lg:w-48"
+        }
       >
         <Search className="size-3.5 shrink-0" />
-        <span className="truncate text-left">Tìm kiếm...</span>
-        <kbd className="ml-auto hidden items-center rounded border border-border bg-background px-1 py-0.5 font-sans text-[10px] leading-none text-muted-foreground lg:inline-flex">
+        {!compact && <span className="hidden truncate text-left md:inline">Tìm kiếm...</span>}
+        <kbd
+          className={
+            compact
+              ? "hidden items-center rounded border border-border bg-background px-1 py-0.5 font-sans text-[10px] leading-none text-muted-foreground 2xl:inline-flex"
+              : "ml-auto hidden items-center rounded border border-border bg-background px-1 py-0.5 font-sans text-[10px] leading-none text-muted-foreground lg:inline-flex"
+          }
+        >
           Ctrl+K
         </kbd>
       </button>
 
       {open && (
-        <div className="dropdown-in fixed inset-x-3 top-14 z-50 mx-auto max-w-[500px] overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-elevated sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-1 sm:w-[460px]">
+        <div className="dropdown-in fixed inset-x-3 top-14 z-50 mx-auto max-w-[500px] overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-elevated md:absolute md:inset-x-auto md:right-0 md:top-full md:mt-1 md:w-[460px]">
           <div className="flex items-center gap-2 border-b border-border px-3.5 py-2.5">
             <Search className="size-4 shrink-0 text-muted-foreground" />
             <input

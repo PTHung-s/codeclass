@@ -4,6 +4,7 @@ import { authenticate } from "../middleware/auth";
 import { requireRole } from "../middleware/rbac";
 import prisma from "../utils/prisma";
 import { vnStartOfWeek } from "../utils/vnTime";
+import { getLevelInfo } from "../utils/xp";
 import { answerDashboardQuiz, nextDashboardQuiz } from "../services/dashboardQuiz";
 import {
   ACTIVE_SUBMISSION_TYPES,
@@ -169,17 +170,13 @@ router.get("/", authenticate, async (req: Request, res: Response) => {
       const xpLedger = await import("../utils/xpLedger");
       const userXpBreakdown = await xpLedger.getXpBreakdown(userId);
       const { xp: userXp, streak: currentStreak, longestStreak, problemCount } = userXpBreakdown;
-      const userLevel = Math.floor(Math.sqrt(Math.max(0, userXp) / 10)) + 1;
-      const nextLevelXp = userLevel * userLevel * 10;
-      const xpToNext = nextLevelXp - userXp;
-      const levelProgress = nextLevelXp > 0 ? Math.round((1 - xpToNext / nextLevelXp) * 100) : 100;
-
-      // League
-      const leagueNames = ["Bronze", "Silver", "Gold", "Platinum", "Diamond", "Master", "Grandmaster"];
-      const leagueIdx = Math.min(Math.floor((userLevel - 1) / 5), leagueNames.length - 1);
-      const leagueEmojis = ["🥉", "🥈", "🥇", "💎", "💠", "👑", "⚡"];
-      const leagueName = leagueNames[leagueIdx];
-      const leagueEmoji = leagueEmojis[leagueIdx];
+      const levelInfo = getLevelInfo(userXp);
+      const userLevel = levelInfo.level;
+      const nextLevelXp = levelInfo.nextLevelXp;
+      const xpToNext = Math.max(0, nextLevelXp - userXp);
+      const levelProgress = levelInfo.levelProgress;
+      const leagueName = levelInfo.league;
+      const leagueEmoji = levelInfo.leagueEmoji;
 
       // User rank + mini leaderboard (single read of User.xp, no scan)
       const allStudents = await prisma.user.findMany({

@@ -87,6 +87,7 @@ export default function PeerChatWidget({ compactLauncher = false }: { compactLau
   const imageInputRef = useRef<HTMLInputElement>(null);
   const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const previewTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const noticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const prevMsgCountRef = useRef(messages.length);
   const favoriteStorageKey = user?.id ? `codeclass.chat.favoriteStickers.${user.id}` : null;
   const favoriteIds = favoriteState && favoriteState.key === favoriteStorageKey ? favoriteState.ids : [];
@@ -124,8 +125,8 @@ export default function PeerChatWidget({ compactLauncher = false }: { compactLau
 
   const showNotice = useCallback((msg: string) => {
     setNotice(msg);
-    if (previewTimerRef.current) window.clearTimeout(previewTimerRef.current);
-    previewTimerRef.current = setTimeout(() => setNotice(""), 4000);
+    if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+    noticeTimerRef.current = setTimeout(() => setNotice(""), 4000);
   }, []);
 
   // Đưa ảnh (chọn file hoặc paste) vào hàng chờ preview trước khi gửi.
@@ -178,8 +179,12 @@ export default function PeerChatWidget({ compactLauncher = false }: { compactLau
       }));
       setStickers(stickerList.filter((s) => s.isGachaReward || (s.category === "hehe-cat" && s.unlocked)));
     } catch {
-      const parsed = JSON.parse(user.unlockedEmojis || "[]");
-      setUnlockedEmojis(parsed);
+      try {
+        const parsed = JSON.parse(user.unlockedEmojis || "[]");
+        setUnlockedEmojis(Array.isArray(parsed) ? parsed : []);
+      } catch {
+        setUnlockedEmojis([]);
+      }
     }
   }, [user]);
 
@@ -191,13 +196,11 @@ export default function PeerChatWidget({ compactLauncher = false }: { compactLau
   useEffect(() => {
     const unsub = socketSubscribe((msg) => {
       if (msg.type === "chat_notice") {
-        setNotice(msg.payload?.message || "");
-        if (previewTimerRef.current) window.clearTimeout(previewTimerRef.current);
-        previewTimerRef.current = setTimeout(() => setNotice(""), 4000);
+        showNotice(msg.payload?.message || "");
       }
     });
     return unsub;
-  }, []);
+  }, [showNotice]);
 
   // 1. Tự động chuyển sang trong suốt 70% (opacity 30%) sau 30s không tương tác
   const resetActivity = useCallback(() => {
@@ -230,6 +233,13 @@ export default function PeerChatWidget({ compactLauncher = false }: { compactLau
     }
     prevMsgCountRef.current = messages.length;
   }, [messages.length, collapsed]);
+
+  useEffect(() => {
+    return () => {
+      if (previewTimerRef.current) clearTimeout(previewTimerRef.current);
+      if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+    };
+  }, []);
 
   const lastMessage = messages[messages.length - 1];
   const scrollToLatest = useCallback(() => {
@@ -339,7 +349,7 @@ export default function PeerChatWidget({ compactLauncher = false }: { compactLau
   const handlePickImage = () => {
     if (uploadingImage) return;
     if (examActive()) {
-      alert("Đang trong giờ thi — không thể gửi ảnh.");
+      showNotice("Đang trong giờ thi — không thể gửi ảnh.");
       return;
     }
     // Dialog chọn file làm window mất focus — báo anti-cheat miễn trừ tim cho lần này.
@@ -417,7 +427,7 @@ export default function PeerChatWidget({ compactLauncher = false }: { compactLau
               <MessageCircle className="size-3.5 text-primary" />
               {!compactLauncher && <span className="hidden sm:inline">Chat</span>}
               {unread > 0 && (
-                <span className={`flex h-4 min-w-[16px] items-center justify-center rounded-full bg-destructive px-1 font-mono text-[9px] font-bold text-destructive-foreground ${compactLauncher ? "absolute -right-1 -top-1" : ""}`}>
+                <span className={`flex h-4 min-w-[16px] items-center justify-center rounded-full bg-destructive px-1 font-mono text-[9px] font-bold text-destructive-foreground ${compactLauncher ? "absolute -right-1 -top-1" : "absolute -right-1 -top-1 sm:static"}`}>
                   {unread > 99 ? "99+" : unread}
                 </span>
               )}

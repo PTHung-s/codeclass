@@ -15,6 +15,67 @@ export const PRACTICE_XP_PER_MATCH = 10;
 export const CONTEST_FINISH_XP = 15;
 export const ADAPTIVE_PASS_XP = 20;
 
+// ── Shared XP → Level & League calculation (mirrors client/src/lib/levels.ts) ──
+
+export interface LevelInfo {
+  level: number;
+  league: string;
+  leagueEmoji: string;
+  subTier: string;
+  levelTitle: string;
+  currentLevelMinXp: number;
+  nextLevelXp: number;
+  xpToNextLevel: number;
+  levelProgress: number;
+}
+
+const LEAGUE_DEFS = [
+  { name: "Bronze", emoji: "🥉", min: 1, max: 5 },
+  { name: "Silver", emoji: "🥈", min: 6, max: 10 },
+  { name: "Gold", emoji: "🥇", min: 11, max: 15 },
+  { name: "Platinum", emoji: "💎", min: 16, max: 20 },
+  { name: "Diamond", emoji: "💠", min: 21, max: 25 },
+  { name: "Master", emoji: "👑", min: 26, max: 30 },
+  { name: "Grandmaster", emoji: "⚡", min: 31, max: Infinity },
+] as const;
+
+const ROMAN_TIERS = ["V", "IV", "III", "II", "I"] as const;
+
+export function getLevelFromXp(xp: number): number {
+  const safeXp = Number.isFinite(xp) ? Math.max(0, xp) : 0;
+  return Math.floor(Math.sqrt(safeXp / 10)) + 1;
+}
+
+export function getXpForLevel(level: number): number {
+  const clamped = Math.max(1, Math.floor(level));
+  return (clamped - 1) * (clamped - 1) * 10;
+}
+
+export function getLevelInfo(xp: number): LevelInfo {
+  const safeXp = Number.isFinite(xp) ? Math.max(0, xp) : 0;
+  const level = getLevelFromXp(safeXp);
+  const ldef = LEAGUE_DEFS.find((l) => level >= l.min && level <= l.max) ?? LEAGUE_DEFS[LEAGUE_DEFS.length - 1];
+  const tierIdx = Math.max(0, Math.min(ROMAN_TIERS.length - 1, level - ldef.min));
+  const subTier = ROMAN_TIERS[tierIdx];
+  const currentLevelMinXp = getXpForLevel(level);
+  const nextLevelXp = getXpForLevel(level + 1);
+  const xpToNextLevel = nextLevelXp - currentLevelMinXp;
+  const levelProgress =
+    xpToNextLevel > 0 ? Math.max(0, Math.min(100, Math.round(((safeXp - currentLevelMinXp) / xpToNextLevel) * 100))) : 100;
+
+  return {
+    level,
+    league: ldef.name,
+    leagueEmoji: ldef.emoji,
+    subTier,
+    levelTitle: `${ldef.name} ${subTier}`,
+    currentLevelMinXp,
+    nextLevelXp,
+    xpToNextLevel,
+    levelProgress,
+  };
+}
+
 export function difficultyXpFromRates(
   difficulty: string,
   rates: { problemEasyXp: number; problemMediumXp: number; problemHardXp: number }

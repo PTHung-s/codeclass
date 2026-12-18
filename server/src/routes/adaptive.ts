@@ -214,6 +214,8 @@ router.post("/adaptive/start", authenticate, async (req: Request, res: Response)
         // their options beside their indices, so nothing downstream — grading,
         // the attempt row, the history page — ever consults bank order again.
         const order = permuteIndices(options.length);
+        const mappedCorrect = order.indexOf(q.correctIndex);
+        if (options.length < 2 || mappedCorrect < 0) continue;
         // ALGO_COURSE_ID authors difficulties on a 1-10 scale; do not clamp down to 5.
         const baseDiff = isAlgoCourse
           ? Math.max(1, Math.min(10, Number(q.difficulty) || 3))
@@ -223,7 +225,7 @@ router.post("/adaptive/start", authenticate, async (req: Request, res: Response)
           lessonId: quiz.lessonId,
           question: q.question,
           options: order.map((canonical) => options[canonical]),
-          correctIndex: Math.max(0, order.indexOf(q.correctIndex)),
+          correctIndex: mappedCorrect,
           // Calibrated difficulty is gated by confidence; chapter scaling stays
           // for compatibility with the current adaptive pass thresholds.
           difficulty: Math.round(baseDiff * scale),
@@ -614,7 +616,10 @@ router.post("/adaptive/:sessionId/apply", authenticate, async (req: Request, res
       return;
     }
 
-    // Mark all skipable lessons as completed
+    // Consume the in-memory session immediately so concurrent /apply calls do not race
+    deleteSession(sessionId);
+
+    // Mark all skipable lessons as completed (ignore P2002 on duplicate concurrent apply)
     const skipIds = result.skipableLessonIds;
     if (skipIds.length > 0) {
       const existing = await prisma.lessonProgress.findMany({
@@ -624,10 +629,12 @@ router.post("/adaptive/:sessionId/apply", authenticate, async (req: Request, res
       const existingSet = new Set(existing.map((e) => e.lessonId));
       const toCreate = skipIds.filter((id) => !existingSet.has(id));
 
-      if (toCreate.length > 0) {
-        await prisma.lessonProgress.createMany({
-          data: toCreate.map((lessonId) => ({ userId, lessonId })),
-        });
+      for (const lessonId of toCreate) {
+        try {
+          await prisma.lessonProgress.create({ data: { userId, lessonId } });
+        } catch (createErr: any) {
+          if (createErr?.code !== "P2002") throw createErr;
+        }
       }
     }
 

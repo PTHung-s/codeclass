@@ -90,7 +90,6 @@ function RoomList({ staff, student }: { staff: boolean; student: boolean }) {
   });
   return (
     <div className="mx-auto max-w-4xl space-y-5">
-      <Link className="inline-flex items-center gap-2 text-sm text-muted-foreground" to="/games"><ArrowLeft className="size-4" /> Sảnh trò chơi</Link>
       <header className="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
         <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight"><Bot className="size-6" /> Đấu trường robot</h1>
         {staff && <form className="flex flex-wrap gap-2" onSubmit={(event) => { event.preventDefault(); if (title.trim()) create.mutate(); }}>
@@ -151,7 +150,7 @@ function RoomScreen({ roomId, userId, student }: { roomId: string; userId: strin
   return (
     <div className="robot-room flex h-full min-h-0 flex-col bg-muted/30">
       <header className="flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-0.5 border-b bg-card px-2 py-1">
-        <div className="flex min-w-0 flex-1 items-center gap-1.5">
+        <div className="flex min-w-[160px] flex-1 items-center gap-1.5">
           <Link to="/robot-arena" aria-label="Về sảnh robot" title="Về sảnh robot" className="grid size-8 shrink-0 place-items-center rounded-md hover:bg-muted"><ArrowLeft className="size-4" /></Link>
           <h1 className="truncate text-base font-semibold" title={room.title}>{room.title}</h1>
           {status && <span role="status" className="min-w-0 truncate border-l pl-1.5 text-xs text-muted-foreground" title={status}>{status}</span>}

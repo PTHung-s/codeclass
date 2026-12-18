@@ -2,12 +2,18 @@ import { Link } from "react-router-dom";
 import { ExternalLink } from "lucide-react";
 import { cn, getAnimalAvatarUrl, getAvatarBgColor } from "../../lib/utils";
 import { StudentName } from "./StudentName";
+import { UserAvatar } from "../mascot/UserAvatar";
+import { normalizeFrameId, normalizeMascotId } from "../../lib/mascot/catalog";
 
 interface StudentAvatarProps {
   studentId?: string | null;
   fullName: string;
   nickname?: string | null;
   avatarUrl?: string | null;
+  mascotId?: string | null;
+  frameId?: string | null;
+  frameRim?: string | null;
+  frameMood?: string | null;
   size?: "sm" | "md" | "lg" | "xl";
   showName?: boolean;
   showEmail?: boolean;
@@ -23,11 +29,22 @@ const sizeClasses = {
   xl: "!size-16 text-xl font-bold",
 };
 
+const sizePixels = {
+  sm: 24,
+  md: 32,
+  lg: 40,
+  xl: 64,
+} as const;
+
 export default function StudentAvatar({
   studentId,
   fullName,
   nickname,
   avatarUrl,
+  mascotId,
+  frameId,
+  frameRim,
+  frameMood,
   size = "md",
   showName = true,
   showEmail = false,
@@ -40,9 +57,24 @@ export default function StudentAvatar({
   // Use custom avatar if set, otherwise use animal avatar API
   const animalUrl = getAnimalAvatarUrl(fullName);
   const src = avatarUrl || animalUrl;
+  const safeMascot = normalizeMascotId(mascotId);
+  const safeFrame = normalizeFrameId(frameId);
+  const useMascotFrame = Boolean(safeMascot || safeFrame) && size !== "sm";
 
   const bgColor = getAvatarBgColor(fullName);
-  const avatar = (
+  const avatar = useMascotFrame ? (
+    <div className="relative inline-flex shrink-0 items-center justify-center overflow-visible">
+      <UserAvatar
+        name={fullName}
+        avatarUrl={src}
+        mascotId={safeMascot}
+        frameId={safeFrame}
+        frameRim={frameRim}
+        frameMood={frameMood}
+        size={sizePixels[size]}
+      />
+    </div>
+  ) : (
     <div className={cn("relative shrink-0 inline-flex overflow-hidden rounded-full", sizeClasses[size])} style={{ backgroundColor: bgColor }}>
       <img
         src={src}

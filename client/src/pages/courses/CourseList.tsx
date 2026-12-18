@@ -1,27 +1,51 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Archive, BookOpen, ChevronLeft, ChevronRight, FlaskConical, Plus, Search } from "lucide-react";
+import {
+  Archive,
+  ArrowRight,
+  BookOpen,
+  CalendarClock,
+  ChevronLeft,
+  ChevronRight,
+  FlaskConical,
+  Loader2,
+  Plus,
+  Search,
+  X,
+} from "lucide-react";
 import { stripCourseMetaMarkers } from "../../lib/courseExperience";
-import { SkeletonCard } from "../../components/ui/skeletons";
-import { ErrorState, EmptyState } from "../../components/ui/StateViews";
+import { ErrorState } from "../../components/ui/StateViews";
 import { Button } from "../../components/ui/button";
+import { Card } from "../../components/ui/card";
 import { Input } from "../../components/ui/input";
-import { PageHeader } from "../../components/ui/page-header";
+import { Skeleton } from "../../components/ui/skeleton";
 import { CourseStatusBadge } from "../../components/courses/CourseStatusBadge";
 import { useAuthContext } from "../../contexts/AuthContext";
-import { isStaff } from "../../lib/roles";
+import { TopbarActions, TopbarMeta } from "../../contexts/TopbarSlotContext";
+import { usePersistedState } from "../../hooks/usePersistedState";
+import { hasRole, isStaff } from "../../lib/roles";
 import { useConfirmContext } from "../../hooks/useConfirm";
 import { useToast } from "../../hooks/useToast";
+import { cn } from "../../lib/utils";
 import api from "../../lib/api";
 import { getCourseCoverUrl } from "../../lib/courseCovers";
 
-const statusOptions = [
+const STATUS_OPTIONS = [
   { value: "current", label: "Đang mở" },
   { value: "draft", label: "Bản nháp" },
   { value: "archived", label: "Đã lưu trữ" },
   { value: "all", label: "Tất cả" },
+] as const;
+
+const COVER_GRADIENTS = [
+  "from-zinc-900 via-blue-950 to-zinc-950",
+  "from-zinc-900 via-indigo-950 to-zinc-950",
+  "from-zinc-900 via-emerald-950 to-zinc-950",
+  "from-zinc-900 via-amber-950 to-zinc-950",
+  "from-zinc-900 via-sky-950 to-zinc-950",
 ];
+
+const PAGE_SIZE = 24;
 
 export default function CourseList() {
   const { user } = useAuthContext();
@@ -29,20 +53,29 @@ export default function CourseList() {
   const qc = useQueryClient();
   const confirm = useConfirmContext();
   const toast = useToast();
-  const isTeacher = isStaff(user?.role);
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("current");
-  const [page, setPage] = useState(1);
-  const PAGE_SIZE = 24;
 
-  const { data, isLoading, isError, refetch } = useQuery<{ courses: any[]; total: number; totalPages: number }>({
-    queryKey: ["courses", search, statusFilter, page],
+  const staff = isStaff(user?.role);
+  const canCreate = hasRole(user?.role, "admin", "teacher");
+
+  const [search, setSearch] = usePersistedState("courses:search", "");
+  const [statusFilter, setStatusFilter] = usePersistedState("courses:statusFilter", "current");
+  const [page, setPage] = usePersistedState("courses:page", 1);
+
+  const effectiveStatus = staff ? statusFilter : "active";
+
+  const { data, isLoading, isFetching, isError, refetch } = useQuery<{
+    courses: any[];
+    total: number;
+    totalPages: number;
+  }>({
+    queryKey: ["courses", search, effectiveStatus, page],
+    placeholderData: (prev) => prev,
     queryFn: () =>
       api
         .get("/courses", {
           params: {
             search: search || undefined,
-            status: statusFilter,
+            status: effectiveStatus,
             page,
             limit: PAGE_SIZE,
           },
@@ -58,8 +91,10 @@ export default function CourseList() {
           };
         }),
   });
-  const courses = data?.courses || [];
-  const totalPages = data?.totalPages || 1;
+
+  const courses = data?.courses ?? [];
+  const total = data?.total ?? 0;
+  const totalPages = data?.totalPages ?? 1;
 
   const archiveMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/courses/${id}`),
@@ -80,7 +115,10 @@ export default function CourseList() {
     onSuccess: (_res, { status }) => {
       qc.invalidateQueries({ queryKey: ["courses"] });
       const label = status === "active" ? "Đã kích hoạt" : status === "draft" ? "Đã chuyển về nháp" : "Đã lưu trữ";
-      toast.success({ title: label, message: status === "active" ? "Học sinh có thể thấy khóa học này." : "Khóa học đã được cập nhật trạng thái." });
+      toast.success({
+        title: label,
+        message: status === "active" ? "Học sinh có thể thấy khóa học này." : "Khóa học đã được cập nhật trạng thái.",
+      });
     },
     onError: (err: any) => {
       toast.error({ title: "Không cập nhật được", message: err.response?.data?.error || "Vui lòng thử lại." });
@@ -92,14 +130,18 @@ export default function CourseList() {
       api
         .post("/courses", {
           title: "Lập trình thi đấu nhập môn",
-          description: "Khóa học theo buổi — giáo viên thêm từng buổi sau khi dạy, học sinh hoàn thành quiz để mở khóa buổi tiếp theo.",
+          description:
+            "Khóa học theo buổi — giáo viên thêm từng buổi sau khi dạy, học sinh hoàn thành quiz để mở khóa buổi tiếp theo.",
           kind: "session",
           visibility: "private",
         })
         .then((r) => r.data),
     onSuccess: (course) => {
       qc.invalidateQueries({ queryKey: ["courses"] });
-      toast.success({ title: "Đã tạo", message: "Khóa học lập trình thi đấu đã được tạo. Mở nó để thêm buổi học đầu tiên." });
+      toast.success({
+        title: "Đã tạo",
+        message: "Khóa học lập trình thi đấu đã được tạo. Mở nó để thêm buổi học đầu tiên.",
+      });
       navigate(`/course/${course.id}`);
     },
     onError: (err: any) => {
@@ -107,106 +149,215 @@ export default function CourseList() {
     },
   });
 
-  if (isLoading) {
-    return (
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-        <SkeletonCard count={6} />
-      </div>
-    );
-  }
-
-  if (isError) {
-    return (
-      <ErrorState
-        title="Không tải được danh sách khóa học"
-        message="Đã có lỗi khi kết nối tới máy chủ. Vui lòng thử lại."
-        onRetry={() => refetch()}
-      />
-    );
-  }
-
-  const filtered = courses;
+  const activeStatusLabel = STATUS_OPTIONS.find((o) => o.value === statusFilter)?.label ?? "Đang mở";
+  const hasActiveFilter = Boolean(search.trim()) || (staff && statusFilter !== "current" && statusFilter !== "all");
 
   return (
-    <div className="mx-auto max-w-6xl space-y-4">
-      <PageHeader
-        title="Khóa học của tôi"
-        actions={
-          isTeacher ? (
+    <div className="mx-auto max-w-[1440px] space-y-4">
+      <TopbarMeta>
+        <span className="inline-flex items-center gap-2 whitespace-nowrap text-xs tabular-nums text-muted-foreground">
+          <span>
+            <strong className="font-semibold text-foreground">{total.toLocaleString("vi-VN")}</strong> khóa học
+          </span>
+          {staff && (
             <>
-              <Button variant="outline" size="sm" onClick={() => createSessionCourse.mutate()} disabled={createSessionCourse.isPending}>
-                <FlaskConical className="size-3.5" /> Tạo khóa thi đấu
-              </Button>
-              <Button size="sm" onClick={() => navigate("/courses/new")}>
-                <Plus className="size-3.5" /> Tạo khóa học
-              </Button>
+              <span className="opacity-35">·</span>
+              <span>{activeStatusLabel}</span>
             </>
-          ) : undefined
-        }
-      />
+          )}
+          {totalPages > 1 && (
+            <>
+              <span className="opacity-35">·</span>
+              <span>
+                Trang {page}/{totalPages}
+              </span>
+            </>
+          )}
+        </span>
+      </TopbarMeta>
 
-      {courses.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative min-w-[200px] max-w-xs flex-1" role="search">
-            <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-            <label htmlFor="course-search" className="sr-only">
-              Tìm kiếm khóa học
-            </label>
-            <Input
-              id="course-search"
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-              placeholder="Tìm kiếm khóa học..."
-              className="h-8 pl-8 text-xs"
-            />
-          </div>
-          <div className="flex flex-wrap gap-1">
-            {statusOptions.map((option) => (
-              <Button
-                key={option.value}
-                onClick={() => {
-                  setStatusFilter(option.value);
+      {canCreate && (
+        <TopbarActions className="justify-end">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => createSessionCourse.mutate()}
+            disabled={createSessionCourse.isPending}
+            className="h-8 gap-1.5 rounded-md px-2.5 text-xs"
+          >
+            {createSessionCourse.isPending ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <FlaskConical className="h-3.5 w-3.5" />
+            )}
+            Tạo khóa thi đấu
+          </Button>
+          <Button size="sm" onClick={() => navigate("/courses/new")} className="h-8 gap-1.5 rounded-md px-3 text-xs">
+            <Plus className="h-3.5 w-3.5" />
+            Tạo khóa học
+          </Button>
+        </TopbarActions>
+      )}
+
+      {/* Toolbar: underline status tabs (staff) + inline search */}
+      {(staff || courses.length > 0 || search) && (
+        <div
+          className={cn(
+            "flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between",
+            staff && "border-b border-border",
+          )}
+        >
+          {staff ? (
+            <nav className="-mb-px flex items-center gap-1 overflow-x-auto no-scrollbar" aria-label="Trạng thái khóa học">
+              {STATUS_OPTIONS.map((option) => {
+                const active = statusFilter === option.value;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    onClick={() => {
+                      setStatusFilter(option.value);
+                      setPage(1);
+                    }}
+                    className={cn(
+                      "inline-flex shrink-0 items-center border-b-2 px-3 py-2.5 text-xs font-medium transition-colors focus:outline-none focus-visible:rounded-t-md focus-visible:ring-2 focus-visible:ring-ring/40 sm:text-[13px]",
+                      active
+                        ? "border-primary text-foreground"
+                        : "border-transparent text-muted-foreground hover:border-border hover:text-foreground",
+                    )}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </nav>
+          ) : (
+            <p className="text-xs text-muted-foreground tabular-nums">
+              {total > 0 ? `${total.toLocaleString("vi-VN")} khóa học đang mở` : ""}
+            </p>
+          )}
+
+          <div className={cn("flex items-center gap-2", staff && "pb-2 sm:pb-1.5")}>
+            {isFetching && !isLoading && <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-muted-foreground" />}
+            <div className="relative min-w-[200px] flex-1 sm:w-64 sm:flex-none" role="search">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+              <label htmlFor="course-search" className="sr-only">
+                Tìm kiếm khóa học
+              </label>
+              <Input
+                id="course-search"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
                   setPage(1);
                 }}
-                variant={statusFilter === option.value ? "secondary" : "outline"}
-                size="xs"
-                className="h-7 rounded-full px-2.5 text-[11px]"
-              >
-                {option.label}
-              </Button>
-            ))}
+                placeholder="Tìm kiếm khóa học..."
+                className="h-8 pl-8 pr-7 text-xs"
+              />
+              {search && (
+                <button
+                  type="button"
+                  aria-label="Xóa tìm kiếm"
+                  onClick={() => {
+                    setSearch("");
+                    setPage(1);
+                  }}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
           </div>
         </div>
-      ) : null}
+      )}
 
-      {!filtered.length ? (
-        <EmptyState
-          icon={<BookOpen className="h-5 w-5" />}
-          title="Không tìm thấy khóa học"
-          text={courses.length ? "Thử thay đổi bộ lọc." : "Tạo khóa học đầu tiên để bắt đầu tổ chức lớp học."}
-          action={!courses.length && isTeacher ? (
-            <Button onClick={() => navigate("/courses/new")}><Plus className="h-4 w-4" /> 
-              Tạo khóa học
-            </Button>
-          ) : undefined}
+      {isLoading ? (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+            <Card key={i} className="p-0">
+              <Skeleton className="h-36 w-full rounded-none" />
+              <div className="space-y-2 p-3.5">
+                <Skeleton className="h-4 w-3/4" />
+                <Skeleton className="h-3 w-full" />
+                <Skeleton className="h-3 w-1/2" />
+              </div>
+            </Card>
+          ))}
+        </div>
+      ) : isError ? (
+        <ErrorState
+          title="Không tải được danh sách khóa học"
+          message="Đã có lỗi khi kết nối tới máy chủ. Vui lòng thử lại."
+          onRetry={() => refetch()}
         />
+      ) : courses.length === 0 ? (
+        <Card className="items-center justify-center gap-2.5 px-6 py-16 text-center">
+          <span className="grid h-11 w-11 place-items-center rounded-xl border border-border bg-muted/40 text-muted-foreground">
+            <BookOpen className="h-5 w-5" />
+          </span>
+          <p className="text-sm font-semibold text-foreground">
+            {hasActiveFilter ? "Không tìm thấy khóa học phù hợp" : "Chưa có khóa học nào"}
+          </p>
+          <p className="max-w-sm text-xs text-muted-foreground">
+            {hasActiveFilter
+              ? "Thử thay đổi từ khóa tìm kiếm hoặc chuyển sang trạng thái khác."
+              : canCreate
+              ? "Tạo khóa học đầu tiên để bắt đầu tổ chức bài giảng, bài tập và theo dõi học viên."
+              : "Các khóa học đang mở sẽ xuất hiện tại đây khi giáo viên xuất bản."}
+          </p>
+          <div className="mt-1 flex flex-wrap items-center justify-center gap-2">
+            {hasActiveFilter ? (
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 gap-1.5 text-xs"
+                onClick={() => {
+                  setSearch("");
+                  setStatusFilter("current");
+                  setPage(1);
+                }}
+              >
+                <X className="h-3.5 w-3.5" /> Xóa bộ lọc
+              </Button>
+            ) : canCreate ? (
+              <>
+                <Button size="sm" className="h-8 gap-1.5 text-xs" onClick={() => navigate("/courses/new")}>
+                  <Plus className="h-3.5 w-3.5" /> Tạo khóa học
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-8 gap-1.5 text-xs"
+                  onClick={() => createSessionCourse.mutate()}
+                  disabled={createSessionCourse.isPending}
+                >
+                  <FlaskConical className="h-3.5 w-3.5" /> Tạo khóa thi đấu
+                </Button>
+              </>
+            ) : null}
+          </div>
+        </Card>
       ) : (
-        <div className="stagger-in grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {filtered.map((course: any) => (
+        <div
+          className={cn(
+            "grid grid-cols-1 gap-4 transition-opacity sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4",
+            isFetching && "opacity-75",
+          )}
+        >
+          {courses.map((course: any) => (
             <CourseCard
               key={course.id}
               course={course}
-              canArchive={isTeacher}
+              canManage={staff}
               isArchiving={archiveMutation.isPending && archiveMutation.variables === course.id}
               isUpdatingStatus={statusMutation.isPending && statusMutation.variables?.id === course.id}
               onOpen={() => navigate(course.kind === "session" ? `/course/${course.id}` : `/courses/${course.id}`)}
               onArchive={async () => {
                 const ok = await confirm({
                   title: "Lưu trữ khóa học",
-                  message: "Khóa học sẽ được ẩn khỏi danh sách đang dùng. Dữ liệu học viên, bài học và bài nộp vẫn được giữ lại.",
+                  message:
+                    "Khóa học sẽ được ẩn khỏi danh sách đang dùng. Dữ liệu học viên, bài học và bài nộp vẫn được giữ lại.",
                   variant: "danger",
                 });
                 if (ok) archiveMutation.mutate(course.id);
@@ -218,25 +369,27 @@ export default function CourseList() {
       )}
 
       {totalPages > 1 && (
-        <div className="flex items-center justify-center gap-4">
+        <div className="flex items-center justify-center gap-3 pt-1">
           <Button
             variant="outline"
             size="sm"
+            className="h-8 gap-1 text-xs"
             disabled={page <= 1 || isLoading}
             onClick={() => setPage((p) => Math.max(1, p - 1))}
           >
-            <ChevronLeft className="h-4 w-4" /> Trước
+            <ChevronLeft className="h-3.5 w-3.5" /> Trước
           </Button>
-          <span className="text-sm text-muted-foreground">
+          <span className="text-xs font-medium tabular-nums text-muted-foreground">
             Trang {page} / {totalPages}
           </span>
           <Button
             variant="outline"
             size="sm"
+            className="h-8 gap-1 text-xs"
             disabled={page >= totalPages || isLoading}
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
           >
-            Sau <ChevronRight className="h-4 w-4" />
+            Sau <ChevronRight className="h-3.5 w-3.5" />
           </Button>
         </div>
       )}
@@ -246,7 +399,7 @@ export default function CourseList() {
 
 function CourseCard({
   course,
-  canArchive,
+  canManage,
   isArchiving,
   isUpdatingStatus,
   onOpen,
@@ -254,7 +407,7 @@ function CourseCard({
   onStatusChange,
 }: {
   course: any;
-  canArchive: boolean;
+  canManage: boolean;
   isArchiving: boolean;
   isUpdatingStatus: boolean;
   onOpen: () => void;
@@ -262,22 +415,22 @@ function CourseCard({
   onStatusChange: (status: string) => void;
 }) {
   const archived = course.status === "archived";
+  const isSession = course.kind === "session";
   const coverUrl = getCourseCoverUrl(course);
   const cleanDescription = stripCourseMetaMarkers(course.description);
-  const fallbackGradients = [
-    "from-slate-800 via-blue-950 to-slate-900",
-    "from-slate-800 via-indigo-950 to-slate-900",
-    "from-slate-800 via-emerald-950 to-slate-900",
-    "from-slate-800 via-sky-950 to-slate-900",
-  ];
-  const gradIdx = Math.abs(String(course.title || "").split("").reduce((s, ch) => s + ch.charCodeAt(0), 0)) % fallbackGradients.length;
+  const gradIdx =
+    Math.abs(String(course.title || "").split("").reduce((s, ch) => s + ch.charCodeAt(0), 0)) %
+    COVER_GRADIENTS.length;
 
   return (
     <div
       role="button"
       tabIndex={0}
       aria-label={`Mở khóa học ${course.title || ""}`}
-      className="surface-interactive group cursor-pointer overflow-hidden rounded-xl border border-border bg-card shadow-card focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+      className={cn(
+        "group flex cursor-pointer flex-col overflow-hidden rounded-xl border border-border bg-card shadow-card transition-colors hover:border-muted-foreground/35 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+        archived && "opacity-75",
+      )}
       onClick={onOpen}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
@@ -286,21 +439,37 @@ function CourseCard({
         }
       }}
     >
-      <div className="relative flex h-36 items-center justify-center overflow-hidden bg-secondary">
+      <div className="relative h-36 overflow-hidden bg-muted">
         {coverUrl ? (
-          <img src={coverUrl} alt="" className="absolute inset-0 h-full w-full object-cover" loading="lazy" decoding="async" />
+          <img
+            src={coverUrl}
+            alt=""
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+            loading="lazy"
+            decoding="async"
+          />
         ) : (
-          <div className={`absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-gradient-to-br ${fallbackGradients[gradIdx]} px-4 text-center text-white`}>
-            <BookOpen className="size-7 text-white/35" />
-            <span className="line-clamp-1 text-xs font-semibold tracking-wide text-white/85">{course.title}</span>
+          <div
+            className={cn(
+              "flex h-full w-full flex-col items-center justify-center gap-1.5 bg-gradient-to-br px-4 text-center text-white",
+              COVER_GRADIENTS[gradIdx],
+            )}
+          >
+            <BookOpen className="h-6 w-6 text-white/40" />
+            <span className="line-clamp-2 text-xs font-semibold tracking-wide text-white/90">{course.title}</span>
           </div>
         )}
-        {!canArchive && (
-          <div className="absolute left-3 top-3">
-            <CourseStatusBadge status={course.status} onImage />
-          </div>
-        )}
-        {canArchive && !archived ? (
+
+        <div className="absolute left-2.5 top-2.5 flex items-center gap-1.5">
+          {isSession && (
+            <span className="inline-flex items-center gap-1 rounded-md bg-black/60 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur-sm">
+              <CalendarClock className="h-3 w-3" /> Theo buổi
+            </span>
+          )}
+          {!canManage && <CourseStatusBadge status={course.status} onImage />}
+        </div>
+
+        {canManage && !archived && (
           <Button
             onClick={(event) => {
               event.stopPropagation();
@@ -309,22 +478,26 @@ function CourseCard({
             disabled={isArchiving}
             variant="ghost"
             size="icon-sm"
-            className="absolute right-3 top-3 size-7 bg-card/85 text-muted-foreground opacity-0 shadow-sm backdrop-blur transition-opacity group-hover:opacity-100 focus-visible:opacity-100 hover:bg-card hover:text-destructive"
+            className="absolute right-2.5 top-2.5 h-7 w-7 bg-card/90 text-muted-foreground opacity-0 shadow-sm backdrop-blur-sm transition-opacity hover:bg-card hover:text-destructive focus-visible:opacity-100 group-hover:opacity-100"
             title="Lưu trữ khóa học"
             aria-label="Lưu trữ khóa học"
           >
-            <Archive className="size-3.5" />
+            <Archive className="h-3.5 w-3.5" />
           </Button>
-        ) : null}
+        )}
       </div>
-      <div className="p-3.5">
-        <h3 className="mb-0.5 line-clamp-1 text-sm font-semibold text-foreground">{course.title}</h3>
-        <p className="mb-2.5 line-clamp-1 text-xs text-muted-foreground">
+
+      <div className="flex flex-1 flex-col p-3.5">
+        <h3 className="line-clamp-1 text-sm font-semibold text-foreground transition-colors group-hover:text-primary">
+          {course.title}
+        </h3>
+        <p className="mt-1 line-clamp-2 min-h-[32px] text-xs leading-relaxed text-muted-foreground">
           {cleanDescription || "Chưa có mô tả"}
         </p>
-        <div className="flex items-center justify-between gap-2 border-t border-border/60 pt-2">
+
+        <div className="mt-auto flex items-center justify-between gap-2 border-t border-border/70 pt-2.5">
           <p className="truncate text-[11px] text-muted-foreground">bởi {course.owner?.fullName || "CodeClass"}</p>
-          {canArchive ? (
+          {canManage ? (
             <select
               data-slot="course-status-select"
               aria-label={`Trạng thái khóa học ${course.title || ""}`}
@@ -335,13 +508,17 @@ function CourseCard({
                 event.stopPropagation();
                 onStatusChange(event.target.value);
               }}
-              className="h-6 max-w-[130px] rounded-md border border-border bg-card px-1.5 text-[11px] font-medium text-muted-foreground outline-none focus:border-ring disabled:opacity-60"
+              className="h-6 max-w-[128px] rounded-md border border-input bg-background px-1.5 text-[11px] font-medium text-muted-foreground outline-none focus:border-ring disabled:opacity-60"
             >
               <option value="draft">Nháp</option>
               <option value="active">Đang hoạt động</option>
               <option value="archived">Lưu trữ</option>
             </select>
-          ) : null}
+          ) : (
+            <span className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-medium text-primary transition-transform group-hover:translate-x-0.5">
+              Vào học <ArrowRight className="h-3 w-3" />
+            </span>
+          )}
         </div>
       </div>
     </div>

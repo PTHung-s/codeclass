@@ -1,0 +1,1436 @@
+/* ============================================================
+   FIXED 2D AVATAR FRAME (NEVER MOVES, NEVER SHAKES, NO LID)
+   ============================================================ */
+.av-frame-root {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: inherit;
+  user-select: none;
+  -webkit-user-select: none;
+  contain: layout style;
+  /* Intentionally NO transform animation or hover lift: frame is bolted down */
+}
+.av-frame-root.shape-circle { border-radius: 9999px; }
+.av-frame-root.shape-squircle { border-radius: 26%; }
+
+/* Cozy recessed interior clipped cleanly to the frame opening */
+.av-interior {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  z-index: 2;
+  background: radial-gradient(circle at 50% 48%, #475982 0%, #313f60 62%, #232d47 100%);
+}
+/* Soft ambient backlight behind the mascot so both light and dark skins pop clearly */
+.av-frame-root[data-occupied="true"]:not(.empty-avatar-crisp) .av-interior::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle at 50% 54%, rgba(255, 252, 240, 0.24) 0%, rgba(255, 250, 235, 0.09) 42%, transparent 74%);
+  pointer-events: none;
+  z-index: 5;
+}
+.av-frame-root[data-mood="deep"] .av-interior {
+  background: radial-gradient(circle at 50% 48%, #2e3b59 0%, #1f2940 65%, #161e30 100%);
+}
+
+/* Bespoke dark-room diorama layers (clipped inside .av-interior) */
+.av-scene-bg, .av-scene-fg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+}
+.av-frame-root[data-animated="true"] .av-scene-bg,
+.av-frame-root[data-animated="true"] .av-scene-fg {
+  transition: opacity 0.3s ease;
+}
+.av-scene-bg { z-index: 1; }
+.av-scene-fg { z-index: 10; }
+.av-scene-bg > svg,
+.av-scene-fg > svg,
+.av-scene-bg > img,
+.av-scene-fg > img { width: 100%; height: 100%; display: block; }
+.av-frame-root[data-mood="theme"] .av-scene-bg,
+.av-frame-root[data-mood="theme"] .av-scene-fg { opacity: 1; }
+.av-frame-root[data-mood="theme"] .av-lamp-glow,
+.av-frame-root[data-mood="theme"] .av-cushion { opacity: 0; }
+/* Keep slight diorama tint behind monogram when user picks monogram on themed frame? No, keep monogram ultra clean */
+
+/* Bespoke stationary SVG rim ornaments (0..100 maps 1:1 to .av-frame-root edge; -24..124 gives 24% overhang) */
+.av-deco-back, .av-deco-front {
+  position: absolute;
+  left: -24%;
+  top: -24%;
+  width: 148%;
+  height: 148%;
+  pointer-events: none;
+  display: none;
+}
+.av-deco-back { z-index: 1; }
+.av-deco-front { z-index: 18; }
+.av-deco-back > svg,
+.av-deco-front > svg,
+.av-deco-back > img,
+.av-deco-front > img { width: 100%; height: 100%; display: block; overflow: visible; }
+.av-frame-root.has-custom-rim.shape-circle .av-deco-back,
+.av-frame-root.has-custom-rim.shape-circle .av-deco-front { display: block; }
+.av-frame-root.has-custom-rim.shape-circle .av-ring { opacity: 0; }
+.av-frame-root.has-custom-rim.shape-squircle .av-ring {
+  opacity: 1;
+  border: 3.5px solid var(--frame-accent, #334155);
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.14), inset 0 0 0 1.5px var(--frame-accent-soft, rgba(255,255,255,0.22)), 0 3px 10px rgba(2, 6, 23, 0.18);
+}
+.av-frame-root.mini.has-custom-rim.shape-squircle .av-ring { border-width: 2.2px; }
+/* Simplify ultra-fine inner engravings at 40px navbar size so thumbnails stay crisp */
+.av-frame-root.mini .deco-hi { opacity: 0.35; }
+.av-frame-root.mini .deco-micro { display: none; }
+/* Subtle static-frame ambient sparkle/glow (opacity-only, frame itself NEVER moves!) */
+.deco-twinkle { animation: decoTwinkle 2.8s ease-in-out infinite; }
+.deco-twinkle-d1 { animation: decoTwinkle 3.2s ease-in-out 0.9s infinite; }
+.deco-twinkle-d2 { animation: decoTwinkle 2.5s ease-in-out 1.7s infinite; }
+@keyframes decoTwinkle { 0%,100%{opacity:0.95} 50%{opacity:0.32} }
+.deco-breathe { animation: decoBreathe 3.8s ease-in-out infinite; }
+@keyframes decoBreathe { 0%,100%{opacity:0.9} 50%{opacity:0.52} }
+@media (prefers-reduced-motion: reduce) {
+  .deco-twinkle, .deco-twinkle-d1, .deco-twinkle-d2, .deco-breathe { animation: none !important; }
+}
+
+/* Optional soft warm night-light glow inside the cozy alcove */
+.av-lamp-glow {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle at 30% 72%, rgba(253, 224, 71, 0.30) 0%, rgba(251, 191, 36, 0.11) 40%, transparent 72%);
+  pointer-events: none;
+  z-index: 3;
+  transition: opacity 0.4s ease;
+}
+.av-frame-root[data-mood="deep"] .av-lamp-glow { opacity: 0; }
+.av-frame-root[data-mood="monogram"] .av-lamp-glow { opacity: 0.45; }
+
+/* Subtle floor/cushion strip inside the bottom of the frame */
+.av-cushion {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: -8%;
+  height: 24%;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #564a78 0%, #3a3154 100%);
+  border-top: 1px solid rgba(255, 255, 255, 0.24);
+  z-index: 4;
+  pointer-events: none;
+}
+.av-frame-root[data-mood="deep"] .av-cushion { opacity: 0.55; }
+.av-frame-root[data-mood="monogram"] .av-cushion { opacity: 0.55; }
+
+/* Optional faint user monogram on the back wall (crisp when mascot is out, subtle when occupied) */
+.av-monogram {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: rgba(226, 232, 240, 0.88);
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+.av-frame-root[data-mood="monogram"] .av-monogram { opacity: 1; }
+.av-frame-root[data-mood="monogram"][data-occupied="true"] .av-monogram { opacity: 0.26; }
+
+/* Optional softened user-avatar backdrop (keeps user identity readable behind mascot) */
+.av-user-photo {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s ease, filter 0.35s ease;
+  background:
+    radial-gradient(circle at 50% 36%, rgba(255, 255, 255, 0.92) 0 18%, transparent 19%),
+    radial-gradient(circle at 50% 94%, rgba(255, 255, 255, 0.88) 0 38%, transparent 39%),
+    linear-gradient(145deg, #db2777 0%, #9333ea 55%, #4f46e5 100%);
+  filter: blur(1.5px) brightness(0.68) saturate(0.92);
+  transform: scale(1.06);
+}
+.av-frame-root[data-mood="avatar"] .av-user-photo { opacity: 1; }
+.av-frame-root[data-mood="avatar"][data-occupied="false"] .av-user-photo { filter: blur(0px) brightness(0.92) saturate(1); transform: scale(1); }
+.av-frame-root[data-mood="avatar"] .av-lamp-glow { opacity: 0.22; }
+.av-frame-root[data-mood="avatar"] .av-cushion { opacity: 0.45; }
+
+/* Clipped mascot container inside the frame */
+.av-inside-actors {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+
+/* Gentle curved inner rim shadow (keeps recessed depth without darkening the mascot or diorama) */
+.av-inner-shadow {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: 12;
+  pointer-events: none;
+  box-shadow:
+    inset 0 2px 5px rgba(15, 23, 42, 0.20),
+    inset 0 -1.5px 4px rgba(15, 23, 42, 0.10),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+.av-frame-root.mini .av-inner-shadow {
+  box-shadow:
+    inset 0 1.5px 3px rgba(15, 23, 42, 0.16),
+    inset 0 -1px 2px rgba(15, 23, 42, 0.08),
+    inset 0 0 0 0.75px rgba(255, 255, 255, 0.16);
+}
+
+/* Crisp 2D solid frame border (stationary!) */
+.av-ring {
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  z-index: 15;
+  pointer-events: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.av-frame-root[data-rim="slate"] .av-ring {
+  border: 3.5px solid #334155;
+  box-shadow: 0 2px 8px rgba(2, 6, 23, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+.av-frame-root[data-rim="white"] .av-ring {
+  border: 3.5px solid #ffffff;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.14), 0 0 0 1px rgba(15, 23, 42, 0.14);
+}
+.av-frame-root[data-rim="blue"] .av-ring {
+  border: 3.5px solid #2563eb;
+  box-shadow: 0 1px 6px rgba(37, 99, 235, 0.18), inset 0 1px 0 rgba(191, 219, 254, 0.32);
+}
+.av-frame-root[data-rim="double"] .av-ring {
+  border: 2.5px solid #ffffff;
+  box-shadow: 0 0 0 2px #3b82f6, 0 2px 10px rgba(15, 23, 42, 0.16);
+}
+.av-frame-root.mini .av-ring { border-width: 2px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.14); }
+.av-frame-root.mini[data-rim="double"] .av-ring { border-width: 2px; box-shadow: 0 0 0 1.5px #3b82f6; }
+
+/* Bare undecorated dark circle used when a user equips a mascot without owning/equipping any frame */
+.av-frame-root[data-theme="none"] .av-ring,
+.av-frame-root.mini[data-theme="none"] .av-ring {
+  inset: 0;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  box-shadow: none;
+}
+.av-frame-root[data-theme="none"] .av-lamp-glow,
+.av-frame-root[data-theme="none"] .av-cushion {
+  opacity: 0;
+}
+.av-frame-root[data-theme="none"] .av-interior {
+  background: radial-gradient(circle at 50% 46%, #4e6285 0%, #364561 68%, #28344a 100%);
+}
+
+/* When a user equips a frame WITHOUT a mascot, display their real avatar crisp and bright inside the frame */
+.av-frame-root.empty-avatar-crisp[data-mood="avatar"][data-occupied="false"] .av-user-photo {
+  filter: none;
+  transform: none;
+}
+
+/* Fixed notification badge on top-right corner */
+.av-badge {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #ffffff;
+  border: 2.5px solid #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 22;
+  pointer-events: none;
+}
+:is(.dark, .gacha-page, .mochi-on-dark) .av-badge { border-color: #111827; }
+:root[data-theme="warm"] .av-badge { border-color: #f6f0e4; }
+.av-frame-root.mini .av-badge { min-width: 18px; height: 18px; padding: 0 4px; border-width: 2px; top: -3px; right: -3px; }
+
+/* Front overlay gripping paws (rendered ABOVE the solid rim while mascot sits inside!) */
+.av-grip-paws {
+  position: absolute;
+  inset: 0;
+  z-index: 24;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.14s ease;
+}
+.av-grip-paws.show { opacity: 1; }
+.av-paw {
+  position: absolute;
+  width: 15%;
+  height: 10.5%;
+  min-width: 7px;
+  min-height: 5px;
+  border-radius: 999px;
+  background: var(--paw-bg, #ffffff);
+  border: 0.8px solid rgba(15, 23, 42, 0.14);
+  box-shadow: 0 2px 5px rgba(2, 6, 23, 0.22);
+  transform: translate(-50%, -50%);
+}
+
+/* Contact shadow cast onto the bottom rim when mascot perches on sill */
+.av-sill-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: -4px;
+  width: 48%;
+  height: 8px;
+  border-radius: 999px;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse at center, rgba(2, 6, 23, 0.42) 0%, transparent 72%);
+  z-index: 23;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+.av-sill-shadow.show { opacity: 1; }
+
+/* ============================================================
+   CRISP 2D MOCHI ACTOR (0x0 anchor pinned at bottom-center feet)
+   ============================================================ */
+.mw-actor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  z-index: 30;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+.mw-actor.behind-card { z-index: 4; }
+.mw-actor.is-dragging { z-index: 60; }
+.mw-actor.is-hidden { opacity: 0; pointer-events: none; }
+
+.mw-hitbox {
+  position: absolute;
+  left: -24px;
+  top: -64px;
+  width: 48px;
+  height: 68px;
+  pointer-events: auto;
+  cursor: grab;
+  z-index: 20;
+}
+.mw-actor.no-drag .mw-hitbox { cursor: pointer; }
+.mw-actor.is-dragging .mw-hitbox { cursor: grabbing; }
+
+.mw-bubble {
+  position: absolute;
+  left: 0;
+  transform: translateX(-50%);
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.18);
+  border-radius: 12px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 90;
+  animation: mwPopIn 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.mw-bubble::after {
+  content: "";
+  position: absolute;
+  left: var(--arrow-x, 50%);
+  bottom: -4px;
+  width: 8px;
+  height: 8px;
+  background: #ffffff;
+  border-right: 1px solid rgba(15, 23, 42, 0.14);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.14);
+  transform: translateX(-50%) rotate(45deg);
+}
+.mw-bubble.is-below::after {
+  bottom: auto;
+  top: -4px;
+  border-right: none;
+  border-bottom: none;
+  border-left: 1px solid rgba(15, 23, 42, 0.14);
+  border-top: 1px solid rgba(15, 23, 42, 0.14);
+}
+:root[data-theme="warm"] .mw-bubble {
+  background: #fbf9f4;
+  color: #292524;
+  border-color: rgba(120, 113, 108, 0.28);
+  box-shadow: 0 6px 18px rgba(41, 37, 36, 0.14);
+}
+:root[data-theme="warm"] .mw-bubble::after {
+  background: #fbf9f4;
+  border-color: rgba(120, 113, 108, 0.28);
+}
+:is(.dark, .gacha-page, .mochi-on-dark) .mw-bubble {
+  background: #1e293b;
+  color: #f8fafc;
+  border-color: rgba(148, 163, 184, 0.3);
+  box-shadow: 0 8px 22px rgba(2, 6, 23, 0.5);
+}
+:is(.dark, .gacha-page, .mochi-on-dark) .mw-bubble::after {
+  background: #1e293b;
+  border-color: rgba(148, 163, 184, 0.3);
+}
+@keyframes mwPopIn {
+  from { opacity: 0; transform: translateX(-50%) translateY(6px) scale(0.84); }
+  to   { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+}
+.mw-bubble.stage-floating-bubble { animation: mwFloatIn 0.2s cubic-bezier(0.34, 1.56, 0.64, 1); }
+@keyframes mwFloatIn {
+  from { opacity: 0; scale: 0.86; }
+  to   { opacity: 1; scale: 1; }
+}
+
+/* 80x88 local box faithful to original AnimeNavBar (48x48 offset by +16,+24):
+   Head 40x40 (w-10 h-10) spans (20..60, 24..64);
+   Diamond torso 16x16 (w-4 h-4, rotate-45 sharp) spans (32..48, 60..76), bottom tip at (40, 79). */
+.mochi {
+  position: absolute;
+  left: -40px;
+  top: -79px;
+  width: 80px;
+  height: 88px;
+  transform-origin: 40px 79px;
+  --s: 1;
+  --dir: 1;
+  --sx: 1;
+  --sy: 1;
+  --rot: 0deg;
+  --shade: 1;
+  --body-bg: #ffffff;
+  --body-ring: rgba(15, 23, 42, 0.14);
+  --body-inner: 0 0 0 0 transparent;
+  --mochi-shadow: 0 3px 6px rgba(15, 23, 42, 0.16);
+  --eye-color: #000000;
+  --mouth-color: #000000;
+  --blush-color: #f9a8d4;
+  --blush-opacity: 0.6;
+  --tail-bg: #ffffff;
+  --hand-bg: #ffffff;
+  --hand-ring: rgba(15, 23, 42, 0.16);
+  transform: rotate(var(--rot)) scale(calc(var(--s) * var(--sx)), calc(var(--s) * var(--sy)));
+  overflow: visible;
+  pointer-events: none;
+}
+/* Use box-shadow on head/diamond instead of per-frame filter:drop-shadow() so dozens of mascots stay 60fps */
+:root:not(.dark) .mochi:not([data-in-frame="true"]),
+.mochi-on-light .mochi:not([data-in-frame="true"]) {
+  --mochi-shadow: 0 3px 7px rgba(15, 23, 42, 0.14), 0 0 0 1px rgba(15, 23, 42, 0.10);
+}
+:is(.dark, .gacha-page, .reward-playing-card, .mochi-on-dark) .mochi:not([data-in-frame="true"]) {
+  --mochi-shadow: 0 4px 10px rgba(0, 0, 0, 0.42);
+}
+:is(.dark, .gacha-page, .reward-playing-card, .mochi-on-dark) .mochi[data-skin="midnight"]:not([data-in-frame="true"]) {
+  --mochi-shadow: 0 4px 10px rgba(0, 0, 0, 0.42), 0 0 0 1px rgba(199, 210, 254, 0.42);
+  --hand-ring: rgba(199, 210, 254, 0.65);
+}
+.mochi[data-in-frame="true"] {
+  --mochi-shadow: 0 2px 6px rgba(15, 23, 42, 0.28), 0 0 0 0.9px rgba(15, 23, 42, 0.12);
+}
+.mochi[data-in-frame="true"][data-skin="midnight"] {
+  --mochi-shadow: 0 2px 6px rgba(15, 23, 42, 0.30), 0 0 0 1.6px rgba(224, 231, 255, 0.80), 0 0 10px rgba(165, 180, 252, 0.48);
+}
+.mochi-shade-wrap {
+  position: absolute;
+  inset: 0;
+  transform-origin: 40px 44px;
+  transform: scaleX(var(--dir));
+  overflow: visible;
+}
+.mochi[data-shaded="true"] .mochi-shade-wrap {
+  filter: brightness(var(--shade));
+}
+.mochi[data-lurk="true"] .mochi-shade-wrap {
+  filter: brightness(0.34) saturate(0.68);
+}
+
+/* Crisp Ghibli soot-sprite blinking oval eyes when lurking in the dark frame */
+.mochi-lurk-eyes {
+  position: absolute;
+  left: 20px;
+  top: 24px;
+  width: 40px;
+  height: 40px;
+  z-index: 20;
+  display: none;
+  transform: translate(var(--look-x, var(--gaze-x, 0px)), var(--look-y, var(--gaze-y, 0px)));
+}
+.mochi[data-lurk="true"] .mochi-lurk-eyes { display: block; }
+.mochi-lurk-eye {
+  position: absolute;
+  top: 15px;
+  width: 7.2px;
+  height: 8.6px;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 0 0 0.8px rgba(15, 23, 42, 0.35);
+  transition: transform 0.08s ease;
+}
+.mochi-lurk-eye::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: 3px;
+  height: 3.4px;
+  border-radius: 999px;
+  background: #0f172a;
+  transform: translate(calc(-50% + var(--look-x, var(--gaze-x, 0px)) * 0.28), calc(-50% + var(--look-y, var(--gaze-y, 0px)) * 0.28));
+}
+.mochi-lurk-eye::after {
+  content: "";
+  position: absolute;
+  left: 1.5px;
+  top: 1.6px;
+  width: 1.8px;
+  height: 1.8px;
+  border-radius: 999px;
+  background: #ffffff;
+}
+.mochi-lurk-eye.left { left: 9.5px; }
+.mochi-lurk-eye.right { right: 9.5px; }
+.mochi.is-blinking .mochi-lurk-eye,
+.mochi-blink-host .mochi-lurk-eye { transform: scaleY(0.12); }
+
+.mochi-body-wrap {
+  position: absolute;
+  left: 20px;
+  top: 24px;
+  width: 40px;
+  height: 40px;
+  transform-origin: 20px 38px;
+  z-index: 3;
+  overflow: visible;
+}
+.mochi-body {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: 999px;
+  background: var(--body-bg);
+  box-shadow: var(--mochi-shadow), var(--body-inner);
+}
+.mochi-shine { display: none; }
+/* Iconic sharp floating diamond torso (exact w-4 h-4 = 16x16 at -bottom-1 of 48x48 -> top 60px) */
+.mochi-tail {
+  position: absolute;
+  left: 32px;
+  top: 60px;
+  width: 16px;
+  height: 16px;
+  z-index: 2;
+  pointer-events: none;
+}
+.mochi-tail > div {
+  width: 100%;
+  height: 100%;
+  background: var(--tail-bg);
+  transform: rotate(45deg);
+  transform-origin: center;
+  border-radius: 0;
+  box-shadow: var(--mochi-shadow);
+}
+.mochi[data-tail="false"] .mochi-tail,
+.mochi[data-skin="ghost"] .mochi-tail { display: none; }
+
+.mochi-acc-back, .mochi-acc-front { position: absolute; inset: 0; overflow: visible; }
+.mochi-acc-back { z-index: 1; }
+.mochi-acc-front { z-index: 8; }
+
+.mochi-face {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  transform: translate(var(--look-x, var(--gaze-x, 0px)), var(--look-y, var(--gaze-y, 0px)));
+}
+.mochi-eye {
+  position: absolute;
+  top: 16px;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--eye-color);
+  color: var(--eye-color);
+}
+.mochi-eye.left { left: 10px; }
+.mochi-eye.right { right: 10px; }
+.mochi-eye::after { display: none; }
+.mochi-eye-svg { position: absolute; inset: -2px; width: 12px; height: 12px; display: none; overflow: visible; }
+.mochi-blush {
+  position: absolute;
+  top: 22px;
+  width: 8px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--blush-color);
+  opacity: var(--blush-opacity);
+}
+.mochi-blush.left { left: 6px; }
+.mochi-blush.right { right: 6px; }
+.mochi-mouth {
+  position: absolute;
+  left: 50%;
+  top: 24px;
+  width: 16px;
+  height: 8px;
+  transform: translateX(-50%);
+  border-bottom: 2px solid var(--mouth-color);
+  border-radius: 999px;
+}
+.mochi-mouth-svg {
+  position: absolute;
+  left: 50%;
+  top: 23.5px;
+  width: 16px;
+  height: 9px;
+  transform: translateX(-50%);
+  display: none;
+  overflow: visible;
+}
+.mochi-hand {
+  position: absolute;
+  top: 44px;
+  width: 9px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--hand-bg);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.16), 0 0 0 1px var(--hand-ring);
+  z-index: 9;
+  opacity: 0;
+}
+.mochi-hand.left { left: 12px; }
+.mochi-hand.right { right: 12px; }
+
+.mochi-snot {
+  position: absolute;
+  left: 24px;
+  top: 24.5px;
+  width: 4.5px;
+  height: 4.5px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 30% 30%, #ffffff, #7dd3fc 65%, #38bdf8);
+  border: 0.7px solid rgba(255, 255, 255, 0.9);
+  opacity: 0;
+  z-index: 7;
+  transform-origin: left bottom;
+}
+
+.mochi-prop { position: absolute; display: none; pointer-events: none; overflow: visible; }
+.mochi-prop-umbrella { left: 14px; top: -24px; width: 52px; height: 52px; z-index: 12; }
+.mochi-prop-laptop { left: 22px; top: 51px; width: 36px; height: 15px; z-index: 11; }
+.mochi-prop-star { right: 4px; top: 34px; width: 18px; height: 18px; z-index: 13; }
+.mochi-prop-snack {
+  left: 40px;
+  top: 52px;
+  width: 22px;
+  height: 22px;
+  z-index: 13;
+  transform-origin: center center;
+  transform: translate(-50%, -50%) scaleX(var(--dir, 1)) scale(var(--snack-s, 1));
+  transition: transform 140ms ease;
+}
+.mochi-prop-snack > span {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  font-size: 17px;
+  line-height: 1;
+  filter: drop-shadow(0 1.5px 2px rgba(15, 23, 42, 0.22));
+}
+.mochi[data-holding-snack="true"] .mochi-prop-snack { display: block; }
+
+.mochi.is-blinking .mochi-eye,
+.mochi-blink-host .mochi-eye { transform: scaleY(0.14) !important; }
+
+/* Ground soft shadow right under the floating diamond tip */
+.mochi-ground {
+  position: absolute;
+  left: -12px;
+  top: 3px;
+  width: 24px;
+  height: 5px;
+  border-radius: 999px;
+  background: radial-gradient(ellipse at center, rgba(15, 23, 42, 0.22) 0%, transparent 72%);
+  pointer-events: none;
+  opacity: 0;
+  transform-origin: center center;
+  transform: translateY(var(--g-y, 0px)) scale(calc(var(--s, 1) * var(--g-s, 1)));
+  transition: opacity 0.14s ease;
+}
+.mw-actor.has-ground .mochi-ground { opacity: var(--g-o, 1); }
+:is(.dark, .gacha-page, .mochi-on-dark) .mochi-ground {
+  background: radial-gradient(ellipse at center, rgba(2, 6, 23, 0.72) 0%, rgba(148, 163, 184, 0.12) 48%, transparent 74%);
+}
+
+/* ============================================================
+   12 MINIMALIST 2D SKINS (faithful borderless AnimeNavBar look)
+   ============================================================ */
+.mochi[data-skin="classic"]  { --body-bg: #ffffff; --tail-bg: #ffffff; --hand-bg: #ffffff; --eye-color: #000000; --mouth-color: #000000; --blush-color: #f9a8d4; --blush-opacity: 0.6; }
+.mochi[data-skin="coder"]    { --body-bg: #ffffff; --tail-bg: #ffffff; --hand-bg: #ffffff; --blush-color: #93c5fd; --blush-opacity: 0.65; }
+.mochi[data-skin="matcha"]   { --body-bg: linear-gradient(180deg,#d9f99d,#86efac); --tail-bg:#86efac; --hand-bg:#bbf7d0; --eye-color:#14532d; --mouth-color:#14532d; --blush-color:#fda4af; }
+.mochi[data-skin="neko"]     { --body-bg: linear-gradient(180deg,#fffbeb,#fef3c7); --tail-bg:#fef3c7; --hand-bg:#fef3c7; --eye-color:#451a03; --mouth-color:#78350f; --blush-color:#fda4af; }
+.mochi[data-skin="sakura"]   { --body-bg: linear-gradient(180deg,#fff1f2,#fecdd3); --tail-bg:#fecdd3; --hand-bg:#ffe4e6; --eye-color:#4c0519; --mouth-color:#881337; --blush-color:#fb7185; }
+.mochi[data-skin="cyber"]    { --body-bg: linear-gradient(180deg,#f1f5f9,#cbd5e1); --tail-bg:#cbd5e1; --hand-bg:#e2e8f0; --eye-color:#22d3ee; --mouth-color:#22d3ee; --blush-color:#38bdf8; }
+.mochi[data-skin="cyber"] .mochi-visor {
+  position:absolute; left:5px; top:12px; width:30px; height:18px; border-radius:9px;
+  background:#0f172a; border:1.5px solid #475569; z-index:4;
+}
+.mochi[data-skin="cyber"] .mochi-eye { width:6px; height:6px; top:16.5px; border-radius:2px; box-shadow:0 0 6px #22d3ee; }
+.mochi[data-skin="cyber"] .mochi-eye::after { display:none; }
+.mochi[data-skin="cyber"] .mochi-mouth { top:23px; width:10px; height:4px; }
+.mochi[data-skin="cyber"] .mochi-blush { top:23px; width:5px; height:2px; }
+.mochi[data-skin="wizard"]   { --body-bg: linear-gradient(180deg,#f5f3ff,#ddd6fe); --tail-bg:#ddd6fe; --hand-bg:#ede9fe; --eye-color:#2e1065; --mouth-color:#4c1d95; --blush-color:#f0abfc; }
+.mochi[data-skin="ghost"]    { --body-bg: linear-gradient(180deg,#ffffff,#e0f2fe 65%,#bae6fd); --hand-bg:#f0f9ff; --eye-color:#0c4a6e; --mouth-color:#0c4a6e; --blush-color:#7dd3fc; }
+.mochi[data-skin="ghost"] .mochi-body { border-radius: 20px 20px 14px 14px; }
+.mochi[data-skin="astro"]    { --body-bg: #ffffff; --tail-bg:#ffffff; --hand-bg:#ffffff; --blush-color:#fb923c; }
+.mochi[data-skin="citrus"]   { --body-bg: linear-gradient(180deg,#fde047,#fb923c); --tail-bg:#fb923c; --hand-bg:#fdba74; --eye-color:#431407; --mouth-color:#431407; --blush-color:#f43f5e; }
+.mochi[data-skin="knight"]   { --body-bg: linear-gradient(180deg,#fefce8,#fef08a); --tail-bg:#fef08a; --hand-bg:#fef9c3; --eye-color:#422006; --mouth-color:#422006; --blush-color:#fb7185; }
+.mochi[data-skin="midnight"] { --body-bg: linear-gradient(180deg,#312e81,#1e1b4b); --tail-bg:#1e1b4b; --hand-bg:#312e81; --body-inner:inset 0 -3px 6px rgba(0,0,0,0.35), inset 0 2px 4px rgba(165,180,252,0.22); --eye-color:#fde047; --mouth-color:#fef08a; --blush-color:#fb7185; }
+.mochi[data-skin="midnight"] .mochi-shine { background: rgba(199,210,254,0.25); }
+.mochi[data-skin="neko"][data-expr="idle"] .mochi-mouth,
+.mochi[data-skin="neko"][data-expr="sit"] .mochi-mouth { display:none; }
+.mochi[data-skin="neko"][data-expr="idle"] .mochi-mouth-svg.m-cat,
+.mochi[data-skin="neko"][data-expr="sit"] .mochi-mouth-svg.m-cat { display:block; }
+
+/* ============================================================
+   2D EXPRESSIONS & POSES
+   ============================================================ */
+.mochi[data-expr="idle"] .mochi-body-wrap { animation: eIdle 2.8s ease-in-out infinite; }
+.mochi[data-expr="idle"] .mochi-tail { animation: eTail 1.45s ease-in-out 0.5s infinite; }
+
+/* Walking gait modifier: pause idle bob (JS drives distance-locked stride) & gently swing paws */
+.mochi[data-gait="walk"] .mochi-body-wrap { animation: none; }
+.mochi[data-gait="walk"] .mochi-tail { animation: eTail 0.72s ease-in-out infinite; }
+.mochi[data-gait="walk"] .mochi-hand { opacity: 0.92; top: 44px; width: 8px; height: 7px; }
+.mochi[data-gait="walk"] .mochi-hand.left { left: 14px; animation: eWalkPawL 0.48s ease-in-out infinite alternate; }
+.mochi[data-gait="walk"] .mochi-hand.right { right: 14px; animation: eWalkPawR 0.48s ease-in-out infinite alternate; }
+
+.mochi[data-expr="sit"] .mochi-body-wrap { animation: eSit 3s ease-in-out infinite; }
+.mochi[data-expr="sit"] .mochi-tail { animation: eTail 1.6s ease-in-out 0.5s infinite; }
+
+.mochi[data-expr="happy"] .mochi-tail,
+.mochi[data-expr="wave"] .mochi-tail,
+.mochi[data-expr="excited"] .mochi-tail,
+.mochi[data-expr="dance"] .mochi-tail { animation: eTailBounce 0.3s ease-in-out infinite alternate; }
+
+.mochi[data-expr="happy"] .mochi-eye,
+.mochi[data-expr="dance"] .mochi-eye,
+.mochi[data-expr="highfive"] .mochi-eye {
+  background: transparent; box-shadow: none;
+  border-top: 2.3px solid var(--eye-color); border-radius: 999px 999px 0 0; height: 5px; top: 17px;
+}
+.mochi[data-expr="happy"] .mochi-eye::after,
+.mochi[data-expr="dance"] .mochi-eye::after,
+.mochi[data-expr="highfive"] .mochi-eye::after { display: none; }
+.mochi[data-expr="happy"] .mochi-mouth,
+.mochi[data-expr="dance"] .mochi-mouth,
+.mochi[data-expr="excited"] .mochi-mouth,
+.mochi[data-expr="highfive"] .mochi-mouth {
+  width: 13px; height: 7px; background: #fb7185;
+  border: 1.6px solid var(--mouth-color); border-radius: 2px 2px 10px 10px;
+}
+.mochi[data-expr="happy"] .mochi-blush { opacity: 0.95; transform: scale(1.15); }
+
+.mochi[data-expr="wave"] .mochi-hand.right {
+  opacity: 1; top: 34px; right: 10px; transform-origin: left center;
+  animation: eWave 0.44s ease-in-out infinite alternate;
+}
+.mochi[data-expr="wave"] .mochi-eye.right { height: 2.2px; top: 18.5px; }
+.mochi[data-expr="wave"] .mochi-eye.right::after { display: none; }
+.mochi[data-expr="wave"] .mochi-mouth { width: 12px; height: 6px; background: #fb7185; border: 1.5px solid var(--mouth-color); border-radius: 2px 2px 9px 9px; }
+
+.mochi[data-expr="highfive"] .mochi-hand.right { opacity: 1; top: 24px; right: 8px; width: 11px; height: 9px; transform: rotate(-40deg); }
+
+.mochi[data-expr="excited"] .mochi-eye { background: transparent; box-shadow: none; }
+.mochi[data-expr="excited"] .mochi-eye::after { display: none; }
+.mochi[data-expr="excited"] .mochi-eye-svg.e-star { display: block; animation: eSpin 1.1s linear infinite; }
+.mochi[data-expr="excited"] .mochi-hand { opacity: 1; top: 28px; }
+.mochi[data-expr="excited"] .mochi-hand.left { left: 10px; animation: eCheerL 0.28s ease-in-out infinite alternate; }
+.mochi[data-expr="excited"] .mochi-hand.right { right: 10px; animation: eCheerR 0.28s ease-in-out infinite alternate; }
+
+.mochi[data-expr="love"] .mochi-eye { background: transparent; box-shadow: none; }
+.mochi[data-expr="love"] .mochi-eye::after { display: none; }
+.mochi[data-expr="love"] .mochi-eye-svg.e-heart { display: block; animation: ePulse 0.65s ease-in-out infinite; }
+.mochi[data-expr="love"] .mochi-blush { background: #fb7185; opacity: 1; transform: scale(1.25); }
+.mochi[data-expr="love"] .mochi-mouth { display: none; }
+.mochi[data-expr="love"] .mochi-mouth-svg.m-cat { display: block; }
+
+.mochi[data-expr="surprised"] .mochi-eye,
+.mochi[data-expr="dangling"] .mochi-eye {
+  width: 8.5px; height: 8.5px; top: 14.5px; background: #ffffff; border: 2px solid var(--eye-color);
+}
+.mochi[data-expr="surprised"] .mochi-eye.left,
+.mochi[data-expr="dangling"] .mochi-eye.left { left: 9px; }
+.mochi[data-expr="surprised"] .mochi-eye.right,
+.mochi[data-expr="dangling"] .mochi-eye.right { right: 9px; }
+.mochi[data-expr="surprised"] .mochi-eye::after,
+.mochi[data-expr="dangling"] .mochi-eye::after { content: ""; position: absolute; border-radius: 999px; display: block;
+  background: var(--eye-color); width: 2.5px; height: 2.5px; left: 50%; top: 50%; transform: translate(-50%,-50%);
+}
+.mochi[data-expr="surprised"] .mochi-mouth,
+.mochi[data-expr="dangling"] .mochi-mouth {
+  width: 7px; height: 8px; top: 24.5px; border: 1.8px solid var(--mouth-color); border-radius: 999px; background: #fda4af;
+}
+.mochi[data-expr="dangling"] .mochi-hand { opacity: 1; top: 36px; }
+.mochi[data-expr="dangling"] .mochi-hand.left { left: 9px; animation: eFlail 0.14s linear infinite alternate; }
+.mochi[data-expr="dangling"] .mochi-hand.right { right: 9px; animation: eFlail 0.14s linear 0.07s infinite alternate; }
+
+.mochi[data-expr="dizzy"] .mochi-eye { background: transparent; box-shadow: none; }
+.mochi[data-expr="dizzy"] .mochi-eye::after { display: none; }
+.mochi[data-expr="dizzy"] .mochi-eye-svg.e-spiral { display: block; animation: eSpin 0.8s linear infinite; }
+.mochi[data-expr="dizzy"] .mochi-mouth { display: none; }
+.mochi[data-expr="dizzy"] .mochi-mouth-svg.m-wavy { display: block; }
+
+.mochi[data-expr="sleep"] .mochi-body-wrap { animation: eSleep 3s ease-in-out infinite; }
+.mochi[data-expr="sleep"] .mochi-eye {
+  background: transparent; box-shadow: none;
+  border-bottom: 2.1px solid var(--eye-color); border-radius: 0 0 999px 999px; height: 4px; top: 18px;
+}
+.mochi[data-expr="sleep"] .mochi-eye::after { display: none; }
+.mochi[data-expr="sleep"] .mochi-mouth { width: 5px; height: 4px; top: 25.5px; border: 1.5px solid var(--mouth-color); border-radius: 999px; }
+.mochi[data-expr="sleep"] .mochi-snot { opacity: 1; animation: eSnot 3s ease-in-out infinite; }
+
+.mochi[data-expr="tired"] .mochi-body-wrap { animation: eTired 2.4s ease-in-out infinite; }
+.mochi[data-expr="tired"] .mochi-tail { transform: translateY(2px); }
+.mochi[data-expr="tired"] .mochi-face { --gaze-x: 0px; --gaze-y: 1.5px; }
+.mochi[data-expr="tired"] .mochi-eye {
+  height: 3px;
+  top: 19px;
+  border-radius: 999px;
+  opacity: 0.92;
+}
+.mochi[data-expr="tired"] .mochi-eye.left { transform: rotate(-10deg); }
+.mochi[data-expr="tired"] .mochi-eye.right { transform: rotate(10deg); }
+.mochi[data-expr="tired"] .mochi-blush { opacity: 0.25; }
+.mochi[data-expr="tired"] .mochi-mouth { display: none; }
+.mochi[data-expr="tired"] .mochi-mouth-svg.m-wavy { display: block; opacity: 0.85; }
+
+.mochi[data-expr="thinking"] .mochi-face { --gaze-x: 3px; --gaze-y: -2px; }
+.mochi[data-expr="thinking"] .mochi-eye.left { height: 5px; top: 17px; }
+.mochi[data-expr="thinking"] .mochi-mouth { display: none; }
+.mochi[data-expr="thinking"] .mochi-mouth-svg.m-wavy { display: block; }
+
+.mochi[data-expr="climb"] .mochi-face { --gaze-x: 3.5px; --gaze-y: -1.8px; }
+.mochi[data-expr="climb"] .mochi-eye { height: 6.5px; top: 16.5px; }
+.mochi[data-expr="climb"] .mochi-blush { opacity: 0.78; }
+.mochi[data-expr="climb"] .mochi-mouth {
+  width: 5px;
+  height: 2px;
+  top: 25.5px;
+  border: none;
+  border-radius: 999px;
+  background: var(--mouth-color);
+}
+.mochi[data-expr="climb"] .mochi-hand {
+  opacity: 1;
+  right: 12px;
+  left: auto;
+  width: 9px;
+  height: 7.5px;
+  z-index: 12;
+  animation: none;
+}
+/* Steady gripping stance (default & climb-hold pause) straddling the exact vertical wall border at x=63 */
+.mochi[data-expr="climb"] .mochi-hand.left { top: 29px; transform: translate(0.5px, 0) rotate(-10deg); }
+.mochi[data-expr="climb"] .mochi-hand.right { top: 44px; transform: translate(0.5px, 0) rotate(8deg); }
+.mochi[data-expr="climb"] .mochi-tail { transform: translate(-2px, 1px) rotate(8deg); transition: transform 140ms ease; }
+
+/* Hand-over-hand ascent synced 1:1 to JS stroke duration (--climb-dur) */
+.mochi[data-expr="climb"][data-gait="climb-up"] .mochi-body-wrap { animation: none; }
+.mochi[data-expr="climb"][data-gait="climb-up"] .mochi-hand.left {
+  top: 35px;
+  animation: eClimbReachUp calc(var(--climb-dur, 320ms) * 2) linear infinite;
+}
+.mochi[data-expr="climb"][data-gait="climb-up"] .mochi-hand.right {
+  top: 40px;
+  animation: eClimbReachUp calc(var(--climb-dur, 320ms) * 2) linear calc(var(--climb-dur, 320ms) * -1) infinite;
+}
+.mochi[data-expr="climb"][data-gait="climb-up"] .mochi-tail {
+  transition: none;
+  animation: eClimbTail calc(var(--climb-dur, 320ms) * 2) ease-in-out infinite;
+}
+
+/* Careful reverse-brace descent */
+.mochi[data-expr="climb"][data-gait="climb-down"] .mochi-face { --gaze-x: 2.8px; --gaze-y: 2.2px; }
+.mochi[data-expr="climb"][data-gait="climb-down"] .mochi-body-wrap { animation: none; }
+.mochi[data-expr="climb"][data-gait="climb-down"] .mochi-hand.left {
+  top: 35px;
+  animation: eClimbReachDown calc(var(--climb-dur, 340ms) * 2) linear infinite;
+}
+.mochi[data-expr="climb"][data-gait="climb-down"] .mochi-hand.right {
+  top: 40px;
+  animation: eClimbReachDown calc(var(--climb-dur, 340ms) * 2) linear calc(var(--climb-dur, 340ms) * -1) infinite;
+}
+
+/* Controlled wall-slide on tall descents: both paws braced flat with tiny brake shiver & fluttering tail */
+.mochi[data-expr="climb"][data-gait="climb-slide"] .mochi-face { --gaze-x: 2.4px; --gaze-y: 2.6px; }
+.mochi[data-expr="climb"][data-gait="climb-slide"] .mochi-eye { height: 7.5px; top: 16px; }
+.mochi[data-expr="climb"][data-gait="climb-slide"] .mochi-mouth {
+  width: 5.5px;
+  height: 5.5px;
+  top: 24.5px;
+  border: 1.6px solid var(--mouth-color);
+  background: #fda4af;
+}
+.mochi[data-expr="climb"][data-gait="climb-slide"] .mochi-body-wrap { animation: none; }
+.mochi[data-expr="climb"][data-gait="climb-slide"] .mochi-hand.left {
+  top: 30px;
+  animation: eClimbBrake 0.14s linear infinite alternate;
+}
+.mochi[data-expr="climb"][data-gait="climb-slide"] .mochi-hand.right {
+  top: 43px;
+  animation: eClimbBrake 0.14s linear 0.07s infinite alternate;
+}
+.mochi[data-expr="climb"][data-gait="climb-slide"] .mochi-tail {
+  transform: translate(-3.5px, -3.5px) rotate(20deg);
+}
+
+/* Expressive eating, sipping & savoring poses (shared by dropped treats & quick feed) */
+.mochi[data-expr="eat"] .mochi-eye {
+  background: transparent;
+  box-shadow: none;
+  border-top: 2.3px solid var(--eye-color);
+  border-radius: 999px 999px 0 0;
+  height: 5px;
+  top: 17px;
+}
+.mochi[data-expr="eat"] .mochi-eye::after { display: none; }
+.mochi[data-expr="eat"] .mochi-blush {
+  background: #fb7185;
+  opacity: 0.92;
+  transform: scale(1.18);
+  transition: transform 160ms ease;
+}
+.mochi[data-expr="eat"] .mochi-mouth { display: none; }
+.mochi[data-expr="eat"] .mochi-mouth-svg.m-cat { display: block; }
+.mochi[data-expr="eat"] .mochi-hand { opacity: 1; width: 9px; height: 7.5px; z-index: 14; }
+.mochi[data-expr="eat"] .mochi-hand.left { left: 22px; top: 47px; transform: rotate(18deg); }
+.mochi[data-expr="eat"] .mochi-hand.right { right: 22px; top: 47px; transform: rotate(-18deg); }
+.mochi[data-expr="eat"] .mochi-tail { animation: eTailBounce 0.36s ease-in-out infinite alternate; }
+
+/* Munching (cookie bites & matcha boba): pulsing puffed cheeks + chomping mouth + cradled snack bob */
+.mochi[data-expr="eat"][data-gait="munch"] .mochi-mouth {
+  display: block;
+  width: 9px;
+  height: 6px;
+  top: 24.5px;
+  border: 1.6px solid var(--mouth-color);
+  border-radius: 999px;
+  background: #fb7185;
+  animation: eMunchMouth 0.24s ease-in-out infinite alternate;
+}
+.mochi[data-expr="eat"][data-gait="munch"] .mochi-mouth-svg.m-cat { display: none; }
+.mochi[data-expr="eat"][data-gait="munch"] .mochi-blush {
+  animation: eCheekPuff 0.24s ease-in-out infinite alternate;
+}
+.mochi[data-expr="eat"][data-gait="munch"] .mochi-body-wrap {
+  animation: eMunchHead 0.48s ease-in-out infinite;
+}
+.mochi[data-expr="eat"][data-gait="munch"] .mochi-hand.left {
+  left: 22px;
+  top: 47px;
+  animation: eHoldBobL 0.24s ease-in-out infinite alternate;
+}
+.mochi[data-expr="eat"][data-gait="munch"] .mochi-hand.right {
+  right: 22px;
+  top: 47px;
+  animation: eHoldBobR 0.24s ease-in-out infinite alternate;
+}
+.mochi[data-expr="eat"][data-gait="munch"] .mochi-prop-snack > span {
+  animation: eSnackBob 0.24s ease-in-out infinite alternate;
+}
+
+/* Sipping (matcha & hot coffee): blissful eyes, pursed o mouth, lifted tilted cup */
+.mochi[data-expr="eat"][data-gait="sip"] .mochi-mouth {
+  display: block;
+  width: 5px;
+  height: 5.5px;
+  top: 25px;
+  border: 1.5px solid var(--mouth-color);
+  border-radius: 999px;
+  background: #fda4af;
+  animation: eSipMouth 0.42s ease-in-out infinite alternate;
+}
+.mochi[data-expr="eat"][data-gait="sip"] .mochi-mouth-svg.m-cat { display: none; }
+.mochi[data-expr="eat"][data-gait="sip"] .mochi-hand.left { left: 22px; top: 45px; transform: rotate(22deg) translateY(-1.5px); }
+.mochi[data-expr="eat"][data-gait="sip"] .mochi-hand.right { right: 22px; top: 45px; transform: rotate(-22deg) translateY(-1.5px); }
+.mochi[data-expr="eat"][data-gait="sip"] .mochi-prop-snack > span {
+  transform: translateY(-2.5px) rotate(-14deg);
+  transition: transform 200ms ease;
+}
+.mochi[data-expr="eat"][data-gait="sip"] .mochi-tail { animation: eTail 1.1s ease-in-out infinite; }
+
+/* Savoring after finishing: paws tucked against glowing rosy cheeks, cat smile, blissful sway */
+.mochi[data-expr="eat"][data-gait="savor"] .mochi-blush {
+  opacity: 1;
+  transform: scale(1.32);
+  animation: eCheekPuff 0.55s ease-in-out infinite alternate;
+}
+.mochi[data-expr="eat"][data-gait="savor"] .mochi-hand.left {
+  left: 16px;
+  top: 43px;
+  animation: eCheekCupL 0.6s ease-in-out infinite alternate;
+}
+.mochi[data-expr="eat"][data-gait="savor"] .mochi-hand.right {
+  right: 16px;
+  top: 43px;
+  animation: eCheekCupR 0.6s ease-in-out infinite alternate;
+}
+.mochi[data-expr="eat"][data-gait="savor"] .mochi-tail { animation: eTailBounce 0.28s ease-in-out infinite alternate; }
+
+.mochi[data-expr="hang"] .mochi-hand { opacity: 1; top: 19px; width: 10px; height: 7px; z-index: 12; }
+.mochi[data-expr="hang"] .mochi-hand.left { left: 22px; }
+.mochi[data-expr="hang"] .mochi-hand.right { right: 22px; }
+.mochi[data-expr="hang"] .mochi-body-wrap { transform-origin: 20px 2px; animation: eHang 1.85s ease-in-out infinite; }
+.mochi[data-expr="hang"] .mochi-mouth { display: none; }
+.mochi[data-expr="hang"] .mochi-mouth-svg.m-wavy { display: block; }
+.mochi[data-expr="hang"] .mochi-tail { transform-origin: 8px -34px; animation: eHang 1.85s ease-in-out infinite; }
+
+.mochi[data-expr="push"] .mochi-hand { opacity: 1; left: auto; right: 8px; }
+.mochi[data-expr="push"] .mochi-hand.left { top: 38px; }
+.mochi[data-expr="push"] .mochi-hand.right { top: 47px; }
+.mochi[data-expr="push"] .mochi-eye {
+  background: transparent; box-shadow: none; height: 6px; top: 16px;
+  border-top: 2px solid var(--eye-color); border-right: 2px solid var(--eye-color);
+  border-radius: 1px; transform: rotate(45deg) scale(0.75);
+}
+.mochi[data-expr="push"] .mochi-eye::after { display: none; }
+.mochi[data-expr="push"] .mochi-mouth { width: 8px; height: 2px; top: 25.5px; border-radius: 0; }
+.mochi[data-expr="push"] .mochi-body-wrap { animation: ePush 0.42s ease-in-out infinite alternate; }
+
+.mochi[data-expr="coding"] .mochi-prop-laptop { display: block; }
+.mochi[data-expr="coding"] .mochi-face { --gaze-x: 0px; --gaze-y: 2px; }
+.mochi[data-expr="coding"] .mochi-eye { height: 4px; top: 17px; border-radius: 2px; }
+.mochi[data-expr="coding"] .mochi-hand { opacity: 1; width: 7px; height: 6px; top: 48px; z-index: 12; }
+.mochi[data-expr="coding"] .mochi-hand.left { left: 26px; animation: eClimb 0.14s linear infinite alternate; }
+.mochi[data-expr="coding"] .mochi-hand.right { right: 26px; animation: eClimb 0.14s linear 0.07s infinite alternate; }
+
+.mochi[data-expr="fly"] .mochi-prop-umbrella { display: block; transform-origin: 26px 42px; animation: eUmb 2.1s ease-in-out infinite; }
+.mochi[data-expr="fly"] .mochi-tail { animation: eTail 1.35s ease-in-out infinite; }
+
+.mochi[data-expr="gift"] .mochi-prop-star { display: block; animation: ePulse 0.6s ease-in-out infinite; }
+.mochi[data-expr="gift"] .mochi-hand.right { opacity: 1; top: 40px; right: 10px; }
+
+.mochi[data-expr="peek"] .mochi-tail { animation: eTail 1.1s ease-in-out 0.4s infinite; }
+.mochi[data-expr="dance"] .mochi-hand { opacity: 1; }
+.mochi[data-expr="dance"] .mochi-hand.left { animation: eDanceL 0.78s ease-in-out infinite; }
+.mochi[data-expr="dance"] .mochi-hand.right { animation: eDanceR 0.78s ease-in-out infinite; }
+.mochi[data-expr="talk"] .mochi-mouth { width: 11px; height: 7px; background: #fb7185; border: 1.5px solid var(--mouth-color); border-radius: 3px 3px 9px 9px; animation: eTalk 0.24s ease-in-out infinite alternate; }
+.mochi[data-expr="sprint"] .mochi-eye { height: 5.5px; border-radius: 2px 2px 6px 6px; }
+.mochi[data-expr="sprint"] .mochi-eye.left { transform: rotate(10deg); }
+.mochi[data-expr="sprint"] .mochi-eye.right { transform: rotate(-10deg); }
+
+@keyframes eIdle { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-3px)} }
+@keyframes eTail { 0%,100%{transform:translateY(0)} 50%{transform:translateY(2px)} }
+@keyframes eTailBounce { from{transform:translateY(0)} to{transform:translateY(-3.5px)} }
+@keyframes eSit { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-2.5px)} }
+@keyframes eWave { from{transform:rotate(-32deg)} to{transform:rotate(32deg)} }
+@keyframes eCheerL { from{transform:translateY(2px) rotate(-20deg)} to{transform:translateY(-8px) rotate(-55deg)} }
+@keyframes eCheerR { from{transform:translateY(2px) rotate(20deg)} to{transform:translateY(-8px) rotate(55deg)} }
+@keyframes eDanceL { 0%,100%{top:44px;transform:rotate(18deg)} 50%{top:30px;transform:rotate(-42deg)} }
+@keyframes eDanceR { 0%,100%{top:30px;transform:rotate(42deg)} 50%{top:44px;transform:rotate(-18deg)} }
+@keyframes eSpin { from{transform:rotate(0)} to{transform:rotate(360deg)} }
+@keyframes ePulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.22)} }
+@keyframes eSleep { 0%,100%{transform:translateY(3px) scale(1.07,0.9)} 50%{transform:translateY(1px) scale(1.13,0.96)} }
+@keyframes eTired { 0%,100%{transform:translateY(2.5px) scale(1.06,0.92)} 50%{transform:translateY(4.5px) scale(1.09,0.89)} }
+@keyframes eSnot { 0%,100%{transform:scale(0.65)} 50%{transform:scale(1.75)} }
+@keyframes eFlail { from{transform:translateY(-4px) rotate(-25deg)} to{transform:translateY(4px) rotate(25deg)} }
+@keyframes eClimb { from{transform:translateY(-3.5px)} to{transform:translateY(3.5px)} }
+@keyframes eClimbReachUp {
+  0%   { transform: translate(1.2px, -7px) rotate(-18deg) scale(1.06, 0.9); }
+  44%  { transform: translate(1.2px, 5.5px) rotate(12deg) scale(1.06, 0.9); }
+  68%  { transform: translate(-4px, 0.5px) rotate(4deg) scale(0.92, 1.04); }
+  88%  { transform: translate(-2.2px, -6.5px) rotate(-15deg) scale(0.96, 1.04); }
+  100% { transform: translate(1.2px, -7px) rotate(-18deg) scale(1.06, 0.9); }
+}
+@keyframes eClimbReachDown {
+  0%   { transform: translate(1px, 5.5px) rotate(14deg) scale(1.04, 0.92); }
+  46%  { transform: translate(1px, -6px) rotate(-14deg) scale(1.04, 0.92); }
+  70%  { transform: translate(-3.5px, -1px) rotate(-4deg) scale(0.92, 1.04); }
+  88%  { transform: translate(-1.8px, 5px) rotate(12deg) scale(0.96, 1.04); }
+  100% { transform: translate(1px, 5.5px) rotate(14deg) scale(1.04, 0.92); }
+}
+@keyframes eClimbBrake {
+  from { transform: translate(1px, -0.8px) rotate(-8deg) scale(1.12, 0.84); }
+  to   { transform: translate(1.6px, 0.8px) rotate(-4deg) scale(1.12, 0.84); }
+}
+@keyframes eClimbTail {
+  0%, 100% { transform: translate(-2.5px, 1px) rotate(14deg); }
+  50%      { transform: translate(-1.5px, 2.5px) rotate(-4deg); }
+}
+@keyframes eMunchMouth {
+  from { transform: translateX(-50%) scale(0.72, 0.42); }
+  to   { transform: translateX(-50%) scale(1.12, 1.05); }
+}
+@keyframes eCheekPuff {
+  from { transform: scale(1.08); }
+  to   { transform: scale(1.38); }
+}
+@keyframes eMunchHead {
+  0%, 100% { transform: rotate(-3.5deg) translateY(0); }
+  50%      { transform: rotate(3.5deg) translateY(1.2px); }
+}
+@keyframes eHoldBobL {
+  from { transform: rotate(18deg) translateY(0); }
+  to   { transform: rotate(24deg) translateY(-1.8px); }
+}
+@keyframes eHoldBobR {
+  from { transform: rotate(-18deg) translateY(0); }
+  to   { transform: rotate(-24deg) translateY(-1.8px); }
+}
+@keyframes eSnackBob {
+  from { transform: translateY(0) rotate(-3deg); }
+  to   { transform: translateY(-2px) rotate(3deg); }
+}
+@keyframes eSipMouth {
+  from { transform: translateX(-50%) scale(0.85, 0.9); }
+  to   { transform: translateX(-50%) scale(1.15, 1.15); }
+}
+@keyframes eCheekCupL {
+  from { transform: rotate(-22deg) translateY(0); }
+  to   { transform: rotate(-14deg) translateY(-1.5px); }
+}
+@keyframes eCheekCupR {
+  from { transform: rotate(22deg) translateY(0); }
+  to   { transform: rotate(14deg) translateY(-1.5px); }
+}
+@keyframes eWalkPawL { from{transform:translate(-2px,1px) rotate(14deg)} to{transform:translate(2.5px,-1.5px) rotate(-14deg)} }
+@keyframes eWalkPawR { from{transform:translate(2.5px,-1.5px) rotate(-14deg)} to{transform:translate(-2px,1px) rotate(14deg)} }
+@keyframes eHang { 0%,100%{transform:rotate(-10deg)} 50%{transform:rotate(10deg)} }
+@keyframes ePush { from{transform:rotate(14deg)} to{transform:rotate(19deg) translateX(2.5px)} }
+@keyframes eUmb { 0%,100%{transform:rotate(-8deg)} 50%{transform:rotate(8deg)} }
+@keyframes eTalk { from{transform:translateX(-50%) scaleY(0.45)} to{transform:translateX(-50%) scaleY(1.1)} }
+
+/* ============================================================
+   FX PARTICLES & BUTTON FEEDBACK
+   ============================================================ */
+.fx-p {
+  position: absolute;
+  pointer-events: none;
+  z-index: 85;
+  transform: translate(-50%, -50%);
+  animation: fxMove var(--dur, 620ms) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes fxMove {
+  0% { opacity: 1; transform: translate(-50%, -50%) translate(0, 0) scale(0.45) rotate(0deg); }
+  72% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -50%) translate(var(--dx, 0px), var(--dy, -28px)) scale(var(--es, 1.1)) rotate(var(--er, 0deg)); }
+}
+.fx-ring {
+  position: absolute;
+  pointer-events: none;
+  z-index: 82;
+  border-radius: 999px;
+  border: 2px solid var(--rc, #facc15);
+  transform: translate(-50%, -50%);
+  animation: fxRing 440ms ease-out forwards;
+}
+@keyframes fxRing { from{width:8px;height:8px;opacity:1} to{width:54px;height:54px;opacity:0} }
+
+.el-surface { position: relative; z-index: 10; }
+.el-btn-press { animation: elPress 0.32s cubic-bezier(0.34, 1.56, 0.64, 1); }
+@keyframes elPress { 0%{transform:scale(1)} 32%{transform:translateY(3px) scale(1.04,0.9)} 100%{transform:scale(1)} }
+
+/* Real user photo/animal avatar inside dark alcove when mood="avatar" */
+.av-user-photo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  display: block;
+}
+
+.av-frame-root.is-interactive { cursor: pointer; }
+
+/* Inline centered wrapper so <MochiMascot inline /> renders cleanly inside cards/buttons */
+.mochi-inline-slot {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* Smooth brief pop-out celebration motion for the Topbar companion */
+.mochi-stage-actor {
+  will-change: transform, opacity;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+}
+
+/* Live interactive viewport actors (at most 1-2 mounted simultaneously) */
+.mochi-live-actor {
+  will-change: transform;
+  pointer-events: none;
+}
+.mochi-live-actor .mw-hitbox {
+  left: -26px;
+  top: -66px;
+  width: 52px;
+  height: 70px;
+  transform: scale(var(--s, 1));
+  transform-origin: 0 0;
+  pointer-events: auto;
+  cursor: grab;
+}
+.mochi-live-actor.is-dragging .mw-hitbox { cursor: grabbing; }
+.mochi-live-actor.is-hidden .mw-hitbox { pointer-events: none; }
+.mochi-live-actor.is-on-sill .mw-hitbox { pointer-events: none; }
+
+.mochi-nametag {
+  position: absolute;
+  left: 0;
+  top: 7px;
+  transform: translateX(-50%);
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.78);
+  color: #f8fafc;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  z-index: 40;
+}
+:is(.dark, .gacha-page, .mochi-on-dark) .mochi-nametag {
+  background: rgba(248, 250, 252, 0.9);
+  color: #0f172a;
+}
+
+/* Purely visual elastic nudge when mascot playfully pushes a progress bar */
+.mochi-progress-nudge {
+  transform-origin: left center;
+  animation: mochiProgressNudge 720ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes mochiProgressNudge {
+  0%   { transform: scaleX(1); filter: brightness(1); }
+  48%  { transform: scaleX(1.07); filter: brightness(1.18); }
+  100% { transform: scaleX(1); filter: brightness(1); }
+}
+
+/* Compact energy/HP bar hovering strictly above the primary live mascot's tallest accessory */
+.mochi-energy-bar {
+  position: absolute;
+  left: 0;
+  width: 30px;
+  height: 4px;
+  padding: 0.5px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.52);
+  border: 0.75px solid rgba(255, 255, 255, 0.65);
+  box-shadow: 0 1px 3px rgba(2, 6, 23, 0.25);
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 38;
+  transition: opacity 0.18s ease, bottom 0.16s ease;
+}
+:is(.dark, .gacha-page, .mochi-on-dark) .mochi-energy-bar {
+  background: rgba(2, 6, 23, 0.72);
+  border-color: rgba(148, 163, 184, 0.48);
+}
+.mochi-energy-bar.is-hidden { opacity: 0; }
+.mochi-energy-bar.is-low { animation: mochiEnergyLow 1.3s ease-in-out infinite; }
+@keyframes mochiEnergyLow { 0%,100%{opacity:1} 50%{opacity:0.48} }
+.mochi-energy-fill {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  transform-origin: left center;
+  transform: scaleX(1);
+  background: #22c55e;
+  transition: transform 0.28s ease-out, background-color 0.28s ease;
+}
+
+/* Subtle pulsing marker rendered on the FX overlay over a code line the mascot points at */
+.mochi-line-ping {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 4px;
+  background: rgba(250, 204, 21, 0.18);
+  border-left: 2.5px solid #f59e0b;
+  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.28);
+  z-index: 20;
+  animation: mochiLinePing 3.2s ease-out forwards;
+}
+@keyframes mochiLinePing {
+  0%   { opacity: 0; transform: scaleX(0.96); transform-origin: left center; }
+  12%  { opacity: 1; transform: scaleX(1); }
+  72%  { opacity: 0.9; }
+  100% { opacity: 0; }
+}
+
+/* Interactive snack placement cursor & gravity-dropped treats on the viewport */
+body.mochi-placing-snack { cursor: copy; }
+body.mochi-placing-snack * { cursor: copy !important; }
+body.mochi-placing-snack [data-mascot-snack-ui],
+body.mochi-placing-snack [data-mascot-snack-ui] * { cursor: pointer !important; }
+
+.mochi-snack-ghost {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 86;
+  pointer-events: none;
+  font-size: 22px;
+  line-height: 1;
+  user-select: none;
+  will-change: transform;
+  filter: drop-shadow(0 3px 6px rgba(15, 23, 42, 0.28));
+}
+.mochi-snack-ghost > span {
+  display: block;
+  animation: mochiSnackFloat 1.2s ease-in-out infinite;
+}
+@keyframes mochiSnackFloat {
+  0%, 100% { transform: translate(12px, -24px) rotate(-6deg) scale(1); }
+  50%      { transform: translate(12px, -29px) rotate(6deg) scale(1.06); }
+}
+
+.mochi-dropped-snack {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 62;
+  pointer-events: none;
+  transform: translate(-50%, -100%);
+  user-select: none;
+  will-change: transform, opacity;
+}
+.mochi-snack-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: -2px;
+  width: 18px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.22);
+  transform: translateX(-50%) scale(0.4);
+  opacity: 0;
+  transition: transform 180ms ease, opacity 180ms ease;
+}
+.mochi-dropped-snack.is-landed .mochi-snack-shadow {
+  transform: translateX(-50%) scale(1);
+  opacity: 1;
+}
+.mochi-snack-emoji {
+  display: block;
+  font-size: 21px;
+  line-height: 1;
+  transform-origin: 50% 90%;
+  filter: drop-shadow(0 2px 3px rgba(15, 23, 42, 0.18));
+  transition: transform 160ms ease, opacity 160ms ease;
+}
+.mochi-dropped-snack.is-landed .mochi-snack-emoji {
+  animation: mochiSnackLand 340ms cubic-bezier(0.34, 1.56, 0.64, 1), mochiSnackBob 2.2s ease-in-out 340ms infinite;
+}
+.mochi-dropped-snack.is-eating .mochi-snack-emoji {
+  animation: none !important;
+  transform: scale(0.15) translateY(-6px);
+  opacity: 0;
+}
+.mochi-dropped-snack.is-eating .mochi-snack-shadow,
+.mochi-dropped-snack.is-eating .mochi-snack-aroma {
+  opacity: 0 !important;
+}
+@keyframes mochiSnackLand {
+  0%   { transform: scale(1.26, 0.72); }
+  55%  { transform: scale(0.9, 1.12) translateY(-3px); }
+  100% { transform: scale(1, 1); }
+}
+@keyframes mochiSnackBob {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-2px); }
+}
+.mochi-snack-aroma {
+  position: absolute;
+  left: 50%;
+  top: -8px;
+  font-size: 9px;
+  font-weight: 700;
+  color: rgba(180, 83, 9, 0.88);
+  opacity: 0;
+}
+:is(.dark, .gacha-page, .mochi-on-dark) .mochi-snack-aroma {
+  color: rgba(251, 191, 36, 0.88);
+}
+.mochi-dropped-snack.is-landed .mochi-snack-aroma {
+  animation: mochiAroma 1.8s ease-out infinite;
+}
+.mochi-dropped-snack.is-landed .mochi-snack-aroma.d2 {
+  margin-left: 5px;
+  animation-delay: 0.75s;
+}
+@keyframes mochiAroma {
+  0%   { transform: translate(-50%, 2px) scale(0.8); opacity: 0; }
+  30%  { opacity: 0.85; }
+  100% { transform: translate(-35%, -14px) scale(1.1); opacity: 0; }
+}
+
+/* Freeze animations on static instances (leaderboards, catalogs, shop grids) for 0 idle CPU/GPU cost */
+.mochi[data-animated="false"] .mochi-body-wrap,
+.mochi[data-animated="false"] .mochi-tail,
+.mochi[data-animated="false"] .mochi-hand,
+.mochi[data-animated="false"] .mochi-eye-svg,
+.mochi[data-animated="false"] .mochi-snot,
+.mochi[data-animated="false"] .mochi-mouth,
+.av-frame-root[data-animated="false"] .deco-twinkle,
+.av-frame-root[data-animated="false"] .deco-twinkle-d1,
+.av-frame-root[data-animated="false"] .deco-twinkle-d2,
+.av-frame-root[data-animated="false"] .deco-breathe {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mw-bubble,
+  .fx-p,
+  .fx-ring,
+  .el-btn-press,
+  .mochi-progress-nudge,
+  .mochi-line-ping,
+  .mochi-snack-ghost > span,
+  .mochi-dropped-snack.is-landed .mochi-snack-emoji,
+  .mochi-dropped-snack.is-landed .mochi-snack-aroma,
+  .mochi-energy-bar.is-low,
+  .mochi-body-wrap,
+  .mochi-tail,
+  .mochi-hand,
+  .mochi-eye-svg,
+  .mochi-blush,
+  .mochi-prop-snack > span,
+  .mochi-snot,
+  .mochi-mouth {
+    animation: none !important;
+  }
+}

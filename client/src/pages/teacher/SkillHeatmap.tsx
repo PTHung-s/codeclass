@@ -1,10 +1,12 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../../lib/api";
+import { usePersistedState } from "../../hooks/usePersistedState";
 import type { HeatmapResponse } from "../../lib/api";
 import { cn } from "../../lib/utils";
 import { Card, CardContent } from "../../components/ui/card";
 import { Badge } from "../../components/ui/badge";
+import { PageHeader } from "../../components/ui/page-header";
 import { Users, AlertTriangle, TrendingDown, Target } from "lucide-react";
 import { StudentName } from "../../components/ui/StudentName";
 import { Button } from "../../components/ui/button";
@@ -27,7 +29,7 @@ export default function SkillHeatmap() {
   const navigate = useNavigate();
   const [data, setData] = useState<HeatmapResponse | null>(null);
   const [loading, setLoading] = useState(true);
-  const [domainFilter, setDomainFilter] = useState<"all" | "py" | "cpp" | "algo">("all");
+  const [domainFilter, setDomainFilter] = usePersistedState<"all" | "py" | "cpp" | "algo">("skill-heatmap:domainFilter", "all");
 
   useEffect(() => {
     api.get("/skills/heatmap/all")
@@ -58,14 +60,12 @@ export default function SkillHeatmap() {
     : data.skills.filter((s) => s.skillId.startsWith(`${domainFilter}.`));
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-6 space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-extrabold">Heatmap Kỹ năng</h1>
-          <p className="text-sm text-muted-foreground">
-            Mastery thực tế hôm nay (đã tính suy giảm trí nhớ) của tất cả học sinh
-          </p>
-        </div>
+    <div className="mx-auto max-w-7xl space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <PageHeader
+          title="Heatmap Kỹ năng"
+          description="Mastery thực tế hôm nay (đã tính suy giảm trí nhớ) của tất cả học sinh"
+        />
         <div className="flex items-center gap-1 rounded-lg bg-muted p-1" role="tablist" aria-label="Lọc nhóm kỹ năng">
           {(
             [
@@ -218,7 +218,7 @@ export default function SkillHeatmap() {
             {data.stuckClusters.map((c) => (
               <div key={c.skillId} className="flex flex-wrap items-center gap-3 rounded-lg border border-border p-3 text-xs">
                 <TrendingDown className="h-4 w-4 text-red-500 shrink-0" />
-                <div className="min-w-0 flex-1">
+                <div className="min-w-[160px] flex-1">
                   <p className="font-medium">{c.skillName}</p>
                   <p className="text-muted-foreground">
                     {c.count} học sinh có mastery &lt;50%

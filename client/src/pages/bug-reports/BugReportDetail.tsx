@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
-import { AlertCircle, ArrowLeft, CheckCircle2, Clock, Loader2, Trash2, XCircle } from "lucide-react";
+import { AlertCircle, CheckCircle2, Clock, Loader2, Trash2, XCircle } from "lucide-react";
 import { useAuthContext } from "../../contexts/AuthContext";
 import api from "../../lib/api";
 import { isStaff as checkIsStaff } from "../../lib/roles";
@@ -82,10 +82,6 @@ export default function BugReportDetail() {
 
  return (
  <div className="mx-auto max-w-4xl px-4 py-8">
- <Button variant="ghost" size="sm" onClick={() => navigate("/bug-reports")} className="mb-5">
- <ArrowLeft className="h-4 w-4" /> Quay lại danh sách
- </Button>
-
  <section className="rounded-xl border border-border bg-card p-6">
  <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
  <div className="min-w-0">

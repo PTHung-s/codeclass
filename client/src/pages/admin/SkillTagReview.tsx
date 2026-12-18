@@ -10,7 +10,9 @@ import { cn } from "../../lib/utils";
 import { Card, CardContent } from "../../components/ui/card";
 import { Button } from "../../components/ui/button";
 import { Badge } from "../../components/ui/badge";
+import { PageHeader } from "../../components/ui/page-header";
 import { useConfirmContext } from "../../hooks/useConfirm";
+import { usePersistedState } from "../../hooks/usePersistedState";
 
 interface ReviewItem {
   id: string;
@@ -52,7 +54,7 @@ export default function SkillTagReviewPage() {
   const [stats, setStats] = useState<TagStats | null>(null);
   const [items, setItems] = useState<ReviewItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<"all" | "quiz" | "problem">("all");
+  const [filter, setFilter] = usePersistedState<"all" | "quiz" | "problem">("skill-tag-review:filter", "all");
   const [enriching, setEnriching] = useState(false);
   const [bulkLoading, setBulkLoading] = useState(false);
   const [msg, setMsg] = useState("");
@@ -158,29 +160,25 @@ export default function SkillTagReviewPage() {
   const totalRejected = stats ? stats.quiz.rejected + stats.problem.rejected : 0;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-5 px-4 py-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-extrabold">
-            <Tag className="h-6 w-6 text-primary" /> Duyệt kỹ năng
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Kiểm tra đề xuất của AI trước khi kỹ năng được dùng để đánh giá học sinh.
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={handleEnrich} disabled={enriching} className="gap-1.5">
-            {enriching ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
-            {enriching ? "Đang tạo đề xuất..." : "Chạy AI phân loại"}
-          </Button>
-          {totalPending > 0 && (
-            <Button onClick={handleBulkApprove} disabled={bulkLoading} className="gap-1.5 bg-emerald-600 hover:bg-emerald-700">
-              {bulkLoading ? <RefreshCw className="h-4 w-4 animate-spin" /> : <CheckCheck className="h-4 w-4" />}
-              Duyệt đề xuất hợp lệ ({totalPending})
+    <div className="mx-auto max-w-6xl space-y-4">
+      <PageHeader
+        title="Duyệt kỹ năng"
+        description="Kiểm tra đề xuất của AI trước khi kỹ năng được dùng để đánh giá học sinh."
+        actions={
+          <div className="flex items-center gap-1.5">
+            <Button variant="outline" size="sm" onClick={handleEnrich} disabled={enriching} className="h-8 gap-1.5 text-xs">
+              {enriching ? <RefreshCw className="size-3.5 animate-spin" /> : <Wand2 className="size-3.5" />}
+              {enriching ? "Đang chạy AI..." : "Chạy AI phân loại"}
             </Button>
-          )}
-        </div>
-      </div>
+            {totalPending > 0 && (
+              <Button size="sm" onClick={handleBulkApprove} disabled={bulkLoading} className="h-8 gap-1.5 bg-emerald-600 text-xs hover:bg-emerald-700">
+                {bulkLoading ? <RefreshCw className="size-3.5 animate-spin" /> : <CheckCheck className="size-3.5" />}
+                Duyệt ({totalPending})
+              </Button>
+            )}
+          </div>
+        }
+      />
 
       {stats && (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">

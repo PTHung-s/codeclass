@@ -6,7 +6,7 @@ import api from "../../lib/api";
 import { useToast } from "../../hooks/useToast";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
-import { ArrowLeft, AlertCircle, Database, FileJson, Plus, Sparkles, Trash2, Upload, ArrowUp, ArrowDown } from "lucide-react";
+import { AlertCircle, Database, FileJson, Plus, Sparkles, Trash2, Upload, ArrowUp, ArrowDown } from "lucide-react";
 import { nextUid, type BuilderQuestion } from "./builder/types";
 import { QuestionSourcePickerDialog } from "./builder/QuestionSourcePickerDialog";
 import { AiExamGenerateDialog } from "./builder/AiExamGenerateDialog";
@@ -271,10 +271,6 @@ export default function ExamImport() {
   return (
     <ErrorBoundary>
       <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 space-y-4">
-        <Button variant="ghost" size="sm" className="-ml-2" onClick={() => navigate("/exams")}>
-          <ArrowLeft className="h-4 w-4" /> Quay lại
-        </Button>
-
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="text-2xl font-semibold tracking-tight">Tạo đề thi mới</h1>

@@ -22,7 +22,7 @@ export default function ExamLobby() {
   });
 
   const attemptQ = useQuery({
-    queryKey: ["exam-attempt", examId],
+    queryKey: ["exam-attempt", examId, user?.id],
     queryFn: () => api.get(`/exams/${examId}/attempt/me`).then((r) => r.data),
     enabled: !!examId,
     retry: false,
@@ -77,10 +77,6 @@ export default function ExamLobby() {
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6">
-      <Button variant="ghost" size="sm" className="-ml-2 mb-4" onClick={() => navigate("/exams")}>
-        <ArrowLeft className="h-4 w-4" /> Danh sách
-      </Button>
-
       <div className="rounded-2xl border border-border bg-card p-6 shadow-card sm:p-8">
         <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
           Phòng thi · {exam.status}

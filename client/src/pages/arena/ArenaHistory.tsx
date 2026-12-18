@@ -1,10 +1,9 @@
-import { useState } from"react";
 import { useNavigate, useSearchParams } from"react-router-dom";
 import { useQuery } from"@tanstack/react-query";
 import { Bug, ChevronRight, Clock, ListOrdered, Sparkles, Trophy, Users, Zap } from"lucide-react";
 import api from"../../lib/api";
+import { usePersistedState } from"../../hooks/usePersistedState";
 import { cn } from"../../lib/utils";
-import { Button } from"../../components/ui/button";
 import { Card, CardContent } from"../../components/ui/card";
 import { EmptyState } from"../../components/ui/StateViews";
 
@@ -29,13 +28,13 @@ interface HistoryItem {
  * be hardcoded to Debug, so the quiz route announced"Lịch sử Debug Arena".
  */
 export default function ArenaHistory() {
- const [tab, setTab] = useState<"practice" |"versus">("practice");
  const navigate = useNavigate();
  const [searchParams] = useSearchParams();
  const isQuiz = searchParams.get("type") ==="quiz";
+ const kind = isQuiz ?"quiz" :"debug";
+ const [tab, setTab] = usePersistedState<"practice" |"versus">(`arena-history:tab:${kind}`, "practice");
 
  const typeQuery = isQuiz ?"?type=quiz" :"";
- const kind = isQuiz ?"quiz" :"debug";
  const Icon = isQuiz ? Sparkles : Bug;
  const base = isQuiz ?"/quiz-arena" :"/arena";
 
@@ -57,9 +56,6 @@ export default function ArenaHistory() {
  <h1 className="flex items-center gap-2 text-2xl font-extrabold dark:text-foreground">
  <Icon className="h-6 w-6" /> Lịch sử {isQuiz ?"Quiz Arena" :"Debug Arena"}
  </h1>
- <Button variant="ghost" size="sm" onClick={() => navigate(base)} className="text-muted-foreground">
- Về danh sách phòng
- </Button>
  </div>
 
  <div className="flex gap-2">

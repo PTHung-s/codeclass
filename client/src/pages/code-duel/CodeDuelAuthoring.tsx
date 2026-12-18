@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from"react";
 import { useParams, useNavigate, Link } from"react-router-dom";
-import { ArrowLeft, Play, Sparkles, CheckCircle2, Loader2, Trash2, Eye, RotateCw, Wand2, FileText, Code2, ChevronDown, ChevronRight, ToggleLeft, ToggleRight, LockKeyhole } from"lucide-react";
+import { Play, Sparkles, CheckCircle2, Loader2, Trash2, Eye, RotateCw, Wand2, FileText, Code2, ChevronDown, ChevronRight, ToggleLeft, ToggleRight, LockKeyhole } from"lucide-react";
 import api from"../../lib/api";
 import { useToast } from"../../hooks/useToast";
 import { CodeDuelDraft } from"../../lib/codeDuelTypes";
@@ -239,10 +239,7 @@ export default function CodeDuelAuthoring() {
  <div className="mx-auto max-w-6xl space-y-5 px-4 py-6">
  <div className="flex flex-wrap items-center justify-between gap-3">
  <div>
- <Link to="/code-duel" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
- <ArrowLeft className="h-4 w-4" /> Trận đấu
- </Link>
- <h1 className="mt-1 text-2xl font-extrabold text-foreground">{match?.match?.title ||"Soạn thảo"}</h1>
+ <h1 className="text-2xl font-extrabold text-foreground">{match?.match?.title ||"Soạn thảo"}</h1>
  <p className="text-sm text-muted-foreground">
  {readyCount >= 1 ? `${readyCount} câu hỏi sẵn sàng.` :"Chưa có câu hỏi nào sẵn sàng."}
  </p>

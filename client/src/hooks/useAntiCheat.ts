@@ -160,15 +160,20 @@ export function useAntiCheat({
     };
     window.addEventListener("cc-native-dialog", onNativeDialog);
 
-    // Detect split-screen / snap — dùng outerWidth để KHÔNG dính zoom (Ctrl +/-),
-    // và bỏ qua cơn resize ngay sau lúc thoát fullscreen (transition gây nhiễu).
+    // Detect obvious split-screen on desktop only (debounced, avoids false positives on ultrawide/zoom/tablet)
+    let resizeTimer: ReturnType<typeof setTimeout> | null = null;
+    const isCoarsePointer = typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
     const onResize = () => {
-      if (document.fullscreenElement) return;
-      if (Date.now() - lastFullscreenExitAt.current < 2000) return;
-      const screenW = window.screen.availWidth || window.screen.width;
-      if (screenW > 600 && window.outerWidth < screenW * 0.82) {
-        tryLoseHeart("Chia đôi màn hình / thu nhỏ cửa sổ");
-      }
+      if (isCoarsePointer || document.fullscreenElement) return;
+      if (Date.now() - lastFullscreenExitAt.current < 2500) return;
+      if (resizeTimer) clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        if (document.fullscreenElement || isSuppressed()) return;
+        const screenW = window.screen.availWidth || window.screen.width;
+        if (screenW >= 900 && window.innerWidth < screenW * 0.58) {
+          tryLoseHeart("Chia đôi màn hình / thu nhỏ cửa sổ");
+        }
+      }, 600);
     };
     window.addEventListener("resize", onResize);
 
@@ -214,6 +219,7 @@ export function useAntiCheat({
     });
 
     return () => {
+      if (resizeTimer) clearTimeout(resizeTimer);
       window.removeEventListener("resize", onResize);
       window.removeEventListener("cc-native-dialog", onNativeDialog);
       clearAllTimers();

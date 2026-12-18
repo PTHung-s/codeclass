@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { usePersistedState } from "../../hooks/usePersistedState";
 import {
   ChevronLeft,
   ChevronRight,
@@ -15,6 +16,7 @@ import {
 } from "lucide-react";
 import api from "../../lib/api";
 import { useAuthContext } from "../../contexts/AuthContext";
+import { TopbarActions } from "../../contexts/TopbarSlotContext";
 import { useToast } from "../../hooks/useToast";
 import { isStaff } from "../../lib/roles";
 import { StudentName } from "../../components/ui/StudentName";
@@ -79,10 +81,10 @@ export default function TuitionManagement() {
   const toast = useToast();
   const qc = useQueryClient();
 
-  const [year, setYear] = useState(currentYear);
-  const [month, setMonth] = useState(currentMonth - 1);
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [searchTerm, setSearchTerm] = useState("");
+  const [year, setYear] = usePersistedState("tuition:year", currentYear);
+  const [month, setMonth] = usePersistedState("tuition:month", currentMonth - 1);
+  const [statusFilter, setStatusFilter] = usePersistedState("tuition:statusFilter", "all");
+  const [searchTerm, setSearchTerm] = usePersistedState("tuition:searchTerm", "");
   const [editDialog, setEditDialog] = useState<{
     studentId: string;
     studentName: string;
@@ -93,7 +95,7 @@ export default function TuitionManagement() {
   const [formStatus, setFormStatus] = useState("unpaid");
   const [formAmount, setFormAmount] = useState("");
   const [formNote, setFormNote] = useState("");
-  const [activeTab, setActiveTab] = useState<"month" | "sheet" | "stats">("month");
+  const [activeTab, setActiveTab] = usePersistedState<"month" | "sheet" | "stats">("tuition:tab", "month");
   const [removeStudent, setRemoveStudent] = useState<{
     id: string;
     name: string;
@@ -181,21 +183,15 @@ export default function TuitionManagement() {
   };
 
   return (
-    <div className="mx-auto min-w-0 max-w-7xl space-y-5">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary"><ReceiptText className="size-5" /></div>
-          <h1 className="text-2xl font-semibold tracking-tight">Học phí</h1>
+    <div className="mx-auto min-w-0 max-w-7xl space-y-4">
+      <TopbarActions className="justify-end">
+        <div className="flex h-8 items-center rounded-md border bg-card px-0.5">
+          <Button variant="ghost" size="icon-xs" onClick={() => setYear((value) => value - 1)} aria-label="Năm trước"><ChevronLeft /></Button>
+          <span className="px-2 text-xs font-semibold tabular-nums">{year}</span>
+          <Button variant="ghost" size="icon-xs" onClick={() => setYear((value) => value + 1)} disabled={year >= currentYear + 1} aria-label="Năm sau"><ChevronRight /></Button>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center rounded-lg border bg-card px-1">
-            <Button variant="ghost" size="icon-sm" onClick={() => setYear((value) => value - 1)} aria-label="Năm trước"><ChevronLeft /></Button>
-            <span className="px-2 text-sm font-semibold tabular-nums">{year}</span>
-            <Button variant="ghost" size="icon-sm" onClick={() => setYear((value) => value + 1)} disabled={year >= currentYear + 1} aria-label="Năm sau"><ChevronRight /></Button>
-          </div>
-          {canManageTuition && <Button variant="outline" size="sm" aria-expanded={showExclusions} onClick={() => setShowExclusions((value) => !value)}>Danh sách đã loại</Button>}
-        </div>
-      </header>
+        {canManageTuition && <Button variant="outline" size="sm" className="h-8 text-xs" aria-expanded={showExclusions} onClick={() => setShowExclusions((value) => !value)}>Danh sách đã loại</Button>}
+      </TopbarActions>
 
       {showExclusions && <RosterExclusionsPanel />}
 

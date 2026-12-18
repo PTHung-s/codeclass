@@ -84,6 +84,7 @@ export function CardGrid({
               key={card.uniqueId || `${card.id}-${index}`}
               reward={card}
               compact
+              featured={cards.length === 1}
               revealed
               active={isRevealed}
               index={index}

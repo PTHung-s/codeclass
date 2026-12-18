@@ -11,12 +11,13 @@ import PythonRunner from"../../components/ui/PythonRunner";
 import AlgorithmLessonView from"./AlgorithmLessonView";
 import { isStructuredCourse } from"../../lib/courseExperience";
 import {
- ArrowLeft, ArrowRight, ChevronRight, Clock, BookOpen, CheckCircle2, List,
- ChevronDown, ChevronUp, Eye, Lock, ClipboardCheck,
+ ArrowLeft, ArrowRight, ChevronRight, Clock, BookOpen, CheckCircle2,
+ Eye, Lock, ClipboardCheck,
 } from"lucide-react";
 import { Button } from"../../components/ui/button";
 import { Badge } from"../../components/ui/badge";
 import { Skeleton } from"../../components/ui/skeleton";
+import { sanitizeHtml } from"../../components/ui/LatexRenderer";
 
 interface FlatLesson {
  id: string;
@@ -41,6 +42,7 @@ interface ContentSegment {
  content: string;
  expected?: string;
  code?: string;
+ language?: string;
 }
 
 function slugify(text: string): string {
@@ -179,7 +181,7 @@ function parseContentSegments(html: string): ContentSegment[] {
 // so students can run/read-only code examples interactively.
 function splitHtmlWithCodeBlocks(html: string): ContentSegment[] {
  const segments: ContentSegment[] = [];
- const preRegex = /<pre[^>]*>\s*<code[^>]*>([\s\S]*?)<\/code>\s*<\/pre>/gi;
+ const preRegex = /<pre([^>]*)>\s*<code([^>]*)>([\s\S]*?)<\/code>\s*<\/pre>/gi;
  let lastIndex = 0;
  let match: RegExpExecArray | null;
 
@@ -190,19 +192,27 @@ function splitHtmlWithCodeBlocks(html: string): ContentSegment[] {
  if (before) segments.push({ type:"html", content: before });
  }
 
- // Decode HTML entities to get raw code
- const rawCode = match[1];
+ const attrs = `${match[1] || ""} ${match[2] || ""}`;
+ const langMatch = /(?:language|lang)-([a-z0-9+#-]+)/i.exec(attrs);
+ const rawLang = langMatch?.[1]?.toLowerCase();
+ const language =
+   rawLang && /^(cpp|c\+\+|cc|cxx|c)$/.test(rawLang) ? "cpp"
+   : rawLang && /^(python|py)$/.test(rawLang) ? "python"
+   : undefined;
+
+ // Decode HTML entities to get raw code (preserve indentation spaces for &nbsp;)
+ const rawCode = match[3];
  const code = rawCode
  .replace(/&lt;/g,"<")
  .replace(/&gt;/g,">")
  .replace(/&amp;/g,"&")
  .replace(/&quot;/g, '"')
  .replace(/&#39;/g,"'")
- .replace(/&nbsp;/g,"")
+ .replace(/&nbsp;/g," ")
  .trim();
 
  if (code) {
- segments.push({ type:"python_run", content:"", code });
+ segments.push({ type:"python_run", content:"", code, language });
  }
 
  lastIndex = preRegex.lastIndex;
@@ -257,65 +267,40 @@ export default function LessonView() {
  if (res?.data?.tokensAwarded > 0) {
  toast.success({ title: `+${res.data.tokensAwarded} tokens`, message:"Hoàn thành bài học" });
  }
+ window.dispatchEvent(new CustomEvent("codeclass:mascot", { detail: { type: "lesson_complete" } }));
  qc.invalidateQueries({ queryKey: ["course-lessons-flat", courseId] });
  qc.invalidateQueries({ queryKey: ["course-modules"] });
  qc.invalidateQueries({ queryKey: ["course-all-lessons"] });
  },
  });
 
- // Scroll position memory
- const scrollKeyRef = useRef(`lesson_scroll_${lessonId}`);
-
- useEffect(() => {
- const key = `lesson_scroll_${lessonId}`;
- scrollKeyRef.current = key;
- const savedPos = localStorage.getItem(key);
- if (savedPos) {
- const mainEl = document.querySelector("main");
- if (mainEl) {
- requestAnimationFrame(() => {
- mainEl.scrollTo(0, parseInt(savedPos, 10));
- });
- }
- }
- }, [lessonId]);
-
- useEffect(() => {
- let ticking = false;
- const handleScroll = () => {
- if (!ticking) {
- requestAnimationFrame(() => {
- const mainEl = document.querySelector("main");
- if (mainEl && scrollKeyRef.current) {
- localStorage.setItem(scrollKeyRef.current, String(mainEl.scrollTop));
- }
- ticking = false;
- });
- ticking = true;
- }
- };
- const mainEl = document.querySelector("main");
- if (mainEl) {
- mainEl.addEventListener("scroll", handleScroll, { passive: true });
- return () => mainEl.removeEventListener("scroll", handleScroll);
- }
- }, []);
-
- // Scroll progress for sticky top bar
+ const legacyReader = Boolean(lesson && !courseLoading && !isStructuredCourse(course));
  const [scrollProgress, setScrollProgress] = useState(0);
  useEffect(() => {
- const mainEl = document.querySelector("main");
- if (!mainEl) return;
- const handleScroll = () => {
- const scrollTop = mainEl.scrollTop;
- const scrollHeight = mainEl.scrollHeight - mainEl.clientHeight;
- if (scrollHeight <= 0) { setScrollProgress(0); return; }
- setScrollProgress(Math.min((scrollTop / scrollHeight) * 100, 100));
+ if (!legacyReader) return;
+ const main = document.querySelector("main");
+ if (!main) return;
+ const key = `lesson_scroll_${lessonId}`;
+ const savedScroll = Number(localStorage.getItem(key)) || 0;
+ const track = () => {
+ const range = main.scrollHeight - main.clientHeight;
+ setScrollProgress(range > 0 ? Math.min(100, main.scrollTop / range * 100) : 100);
+ localStorage.setItem(key, String(main.scrollTop));
  };
- mainEl.addEventListener("scroll", handleScroll, { passive: true });
- handleScroll();
- return () => mainEl.removeEventListener("scroll", handleScroll);
- }, [lessonId]);
+ let raf2 = 0;
+ const raf1 = requestAnimationFrame(() => {
+   raf2 = requestAnimationFrame(() => {
+     if (savedScroll > 0) main.scrollTop = savedScroll;
+     track();
+   });
+ });
+ main.addEventListener("scroll", track, { passive: true });
+ return () => {
+   cancelAnimationFrame(raf1);
+   if (raf2) cancelAnimationFrame(raf2);
+   main.removeEventListener("scroll", track);
+ };
+ }, [lessonId, legacyReader]);
 
  // Mark-complete: scroll to bottom sentinel
  const [hasScrolledToBottom, setHasScrolledToBottom] = useState(false);
@@ -331,7 +316,7 @@ export default function LessonView() {
  );
  observer.observe(el);
  return () => observer.disconnect();
- }, [lessonId, lesson?.content]);
+ }, [lessonId, lesson?.content, legacyReader]);
 
  // Table of Contents
  const processedContent = useMemo(() => {
@@ -351,7 +336,7 @@ export default function LessonView() {
 
  const [activeTocId, setActiveTocId] = useState<string>("");
  useEffect(() => {
- if (tocItems.length === 0) return;
+ if (!legacyReader || tocItems.length === 0) return;
  const mainEl = document.querySelector("main");
  const observers: IntersectionObserver[] = [];
  tocItems.forEach((item) => {
@@ -365,14 +350,14 @@ export default function LessonView() {
  observers.push(observer);
  });
  return () => observers.forEach((o) => o.disconnect());
- }, [tocItems, lessonId]);
+ }, [tocItems, lessonId, legacyReader]);
 
  const scrollToHeading = useCallback((id: string) => {
  const el = document.getElementById(id);
  if (el) el.scrollIntoView({ behavior:"smooth", block:"start" });
  }, []);
 
- const [mobileTocOpen, setMobileTocOpen] = useState(false);
+
 
  const currentIndex = flatLessons ? flatLessons.findIndex((l) => l.id === lessonId) : -1;
  const prevLesson = currentIndex > 0 ? flatLessons![currentIndex - 1] : null;
@@ -411,7 +396,35 @@ export default function LessonView() {
  );
  }
 
- // Error / Not found
+ // Error / Locked / Not found
+ const errLocked = Boolean((error as any)?.response?.status === 403 && (error as any)?.response?.data?.locked);
+ if (errLocked || (isLocked && flatLessons && !staff)) {
+ return (
+ <div className="max-w-3xl mx-auto px-4 sm:px-6 py-20 text-center">
+ <div className="w-20 h-20 rounded-full bg-muted flex items-center justify-center mx-auto mb-6">
+ <Lock className="w-10 h-10 text-muted-foreground/60" />
+ </div>
+ <p className="text-foreground font-semibold text-lg">Bài học bị khóa</p>
+ <p className="text-muted-foreground text-sm mt-1 mb-6">Hãy hoàn thành bài kiểm tra của bài trước để mở khóa bài học này.</p>
+ <div className="flex justify-center gap-2">
+ {prevLesson && (
+ <Button variant="default" onClick={() => navigate(`/lessons/${prevLesson.id}`)} className="gap-2 px-5 py-2.5">
+ <ArrowLeft className="w-4 h-4" /> Quay lại bài trước
+ </Button>
+ )}
+ {!prevLesson && (
+ <Button variant="default" onClick={() => {
+ if (window.history.length > 1 && location.key !=="default") navigate(-1);
+ else navigate(`/courses`);
+ }} className="gap-2 px-5 py-2.5">
+ <ArrowLeft className="w-4 h-4" /> Quay lại
+ </Button>
+ )}
+ </div>
+ </div>
+ );
+ }
+
  if (error || !lesson) {
  return (
  <div className="max-w-3xl mx-auto px-4 sm:px-6 py-20 text-center">
@@ -443,7 +456,7 @@ export default function LessonView() {
  }
 
  return (
- <div className="mx-auto px-4 sm:px-6 lg:px-8 py-6 max-w-7xl">
+ <div className="course-reader mx-auto max-w-5xl px-3 py-3 sm:px-5 lg:px-6">
  {/* Global scroll progress bar */}
  <div className="fixed top-0 left-0 right-0 z-50 h-[3px] bg-muted">
  <div
@@ -452,16 +465,7 @@ export default function LessonView() {
  />
  </div>
 
- {/* Back link */}
- <Button variant="ghost" size="sm"
- onClick={() => location.key !=="default" ? navigate(-1) : navigate(`/courses/${courseId}/curriculum`)}
- className="gap-1.5 -ml-2 px-2 text-muted-foreground hover:bg-transparent hover:text-foreground mb-4"
- >
- <ArrowLeft className="w-4 h-4" />
- <span>Quay lại chương trình học</span>
- </Button>
-
- {/* Progress strip */}
+ {/* Course progress */}
  {flatLessons && totalLessons > 0 && (
  <div className="mb-5 rounded-xl border border-border bg-card shadow-card overflow-hidden">
  <div className="px-4 py-2.5 flex items-center gap-4">
@@ -477,76 +481,16 @@ export default function LessonView() {
  </div>
  <span className="text-[11px] text-muted-foreground tabular-nums">{progress}/{totalLessons}</span>
  </div>
- <span className="text-[11px] text-muted-foreground flex items-center gap-1 shrink-0">
- <Clock className="w-3 h-3" />~{estimatedReadMinutes}p đọc
- </span>
  </div>
  </div>
  )}
 
- {/* Main: ToC sidebar + content */}
- <div className={`flex gap-6 lg:gap-8 ${hasToc ?"" :"justify-center"}`}>
- {/* Desktop ToC */}
- {hasToc && (
- <aside className="w-56 shrink-0 hidden lg:block">
- <div className="sticky top-20">
- <div className="flex items-center gap-2 mb-3 pl-1">
- <List className="w-3.5 h-3.5 text-muted-foreground" />
- <h4 className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">Mục lục</h4>
- <span className="text-[10px] text-muted-foreground/60 ml-auto">{tocItems.length} mục</span>
- </div>
- <nav className="space-y-0.5 border-l border-border pl-3">
- {tocItems.map((item) => (
- <Button
- key={item.id}
- variant="ghost"
- size="xs"
- onClick={() => scrollToHeading(item.id)}
- className={`w-full justify-start text-left truncate border-l-2 -ml-[13px] pl-4 rounded-md ${ activeTocId === item.id ?"border-foreground bg-muted text-foreground font-medium" :"border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/60" } ${item.level === 3 ?"ml-0" :""}`}
- >
- {item.text}
- </Button>
- ))}
- </nav>
- </div>
- </aside>
- )}
-
- {/* Content column */}
- <div className={`${hasToc ?"flex-1 min-w-0 max-w-[760px]" :"w-full max-w-[760px]"}`}>
- {/* Mobile ToC + lesson header */}
- <div className="mb-8">
- {hasToc && (
- <div className="lg:hidden mb-4">
- <Button variant="outline"
- onClick={() => setMobileTocOpen(!mobileTocOpen)}
- className="gap-2 w-full px-4 py-2.5 h-auto justify-start"
- >
- <List className="w-4 h-4" />
- <span className="font-medium">Mục lục</span>
- <span className="text-xs">({tocItems.length} mục)</span>
- <span className="ml-auto">{mobileTocOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}</span>
- </Button>
- {mobileTocOpen && (
- <nav className="mt-2 rounded-xl border border-border bg-card p-2 space-y-0.5 max-h-64 overflow-y-auto shadow-card">
- {tocItems.map((item) => (
- <Button
- key={item.id}
- variant="ghost"
- size="xs"
- onClick={() => { scrollToHeading(item.id); setMobileTocOpen(false); }}
- className={`w-full justify-start text-left truncate rounded-lg ${
- activeTocId === item.id ?"bg-muted text-foreground font-medium" :"text-muted-foreground hover:bg-muted"
- } ${item.level === 3 ?"pl-7" :""}`}
- >
- {item.text}
- </Button>
- ))}
- </nav>
- )}
- </div>
- )}
-
+ <div className="w-full min-w-0">
+ <div className="mb-4">
+ {hasToc && <select className="mb-2 h-8 max-w-full rounded-md border bg-card px-2 text-sm" aria-label="Mục lục" value={activeTocId} onChange={e => scrollToHeading(e.target.value)}>
+ <option value="">Mục lục</option>
+ {tocItems.map(item => <option key={item.id} value={item.id}>{item.text}</option>)}
+ </select>}
  {/* Module + status */}
  <div className="flex items-center gap-2 text-xs mb-3">
  <span className="flex items-center gap-1.5 text-muted-foreground">
@@ -561,7 +505,7 @@ export default function LessonView() {
  </div>
 
  {/* Title */}
- <h1 className="text-2xl font-semibold text-foreground leading-tight tracking-tight mb-3">
+ <h1 className="mb-3 text-lg font-semibold leading-tight tracking-tight text-foreground sm:text-2xl">
  {lesson.title}
  </h1>
 
@@ -603,11 +547,11 @@ export default function LessonView() {
  {/* Content card */}
  <div className="rounded-xl border border-border bg-card shadow-card overflow-hidden">
  {lesson.content ? (
- <div className="p-6 sm:p-8">
+ <div className="p-3.5 sm:p-5">
  <div className="lesson-content">
  {contentSegments.map((seg, i) => {
  if (seg.type ==="html") {
- return <div key={i} dangerouslySetInnerHTML={{ __html: seg.content }} />;
+ return <div key={i} dangerouslySetInnerHTML={{ __html: sanitizeHtml(seg.content) }} />;
  }
  if (seg.type ==="dino_game") {
  return <DinoGame key={i} />;
@@ -632,6 +576,7 @@ export default function LessonView() {
  <PythonRunner
  key={i}
  initialCode={seg.code ||""}
+ language={seg.language as any}
  saveKey={lessonId ? `${lessonId}_${i}` : undefined}
  recordAs={lessonId ? { lessonId, challengeKey: `${lessonId}_${i}`, title:"Chạy thử" } : undefined}
  className="my-5"
@@ -743,7 +688,6 @@ export default function LessonView() {
  )}
  </div>
  </div>
- </div>
 
  {/* Bottom navigation */}
  {flatLessons && totalLessons > 0 && (
@@ -752,7 +696,7 @@ export default function LessonView() {
  {prevLesson ? (
  <Button variant="outline"
  onClick={() => navigate(`/lessons/${prevLesson.id}`)}
- className="flex-1 gap-3 px-5 py-3.5 h-auto justify-start"
+ className="min-w-0 flex-1 gap-2 px-3 py-2.5 h-auto justify-start"
  >
  <ArrowLeft className="w-5 h-5 text-muted-foreground shrink-0 transition-colors" />
  <div className="text-left min-w-0">
@@ -765,7 +709,7 @@ export default function LessonView() {
  <Button variant={nextLocked ?"outline" :"default"}
  onClick={() => !nextLocked && navigate(`/lessons/${nextLesson.id}`)}
  disabled={nextLocked}
- className={`flex-1 gap-3 px-5 py-3.5 h-auto justify-end ${nextLocked ?"cursor-not-allowed opacity-60" :""}`}
+ className={`min-w-0 flex-1 gap-2 px-3 py-2.5 h-auto justify-end ${nextLocked ?"cursor-not-allowed opacity-60" :""}`}
  >
  <div className="text-right min-w-0">
  <span className={`text-[10px] uppercase tracking-wider font-medium flex items-center justify-end gap-1 ${nextLocked ?"text-muted-foreground" :"text-primary-foreground/70"}`}>

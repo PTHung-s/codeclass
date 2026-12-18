@@ -80,26 +80,24 @@ export default function LessonVideoPlayer({
   video,
   lessonTitle,
   lessonKey,
-  isOpeningSlide,
+  slideIndex,
 }: {
   video?: LessonVideoData | null;
   lessonTitle: string;
   lessonKey: string;
-  /** True on Slide 0 -> expanded by default; slides 1+ auto-collapse to a compact 1-line pill */
-  isOpeningSlide: boolean;
+  slideIndex: number;
 }) {
   const parsed = useMemo(() => parseLessonVideoSource(video), [video]);
-  const [expanded, setExpanded] = useState(isOpeningSlide);
+  const [expanded, setExpanded] = useState(false);
   const [startSeconds, setStartSeconds] = useState<number | null>(null);
   const [autoPlayRequested, setAutoPlayRequested] = useState(false);
   const [speed, setSpeed] = useState(1);
   const html5Ref = useRef<HTMLVideoElement | null>(null);
 
-  // Auto-expand on opening slide, auto-collapse on subsequent slides so code/viz gets full space
   useEffect(() => {
-    setExpanded(isOpeningSlide);
+    setExpanded(false);
     setAutoPlayRequested(false);
-  }, [lessonKey, isOpeningSlide]);
+  }, [lessonKey, slideIndex]);
 
   // Reset jump timestamp when switching lessons
   useEffect(() => {
@@ -145,59 +143,26 @@ export default function LessonVideoPlayer({
 
   const handleChapterClick = (sec: number) => {
     setExpanded(true);
+    setStartSeconds(sec);
     if (parsed.kind === "html5" && html5Ref.current) {
       html5Ref.current.currentTime = sec;
       void html5Ref.current.play().catch(() => {});
     } else {
-      setStartSeconds(sec);
       setAutoPlayRequested(true);
     }
   };
 
   if (!expanded) {
     return (
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/25 bg-primary/[0.05] px-3.5 py-2.5 transition-colors hover:border-primary/40 dark:bg-primary/[0.08]">
-        <button
-          type="button"
-          onClick={() => {
-            setExpanded(true);
-            setAutoPlayRequested(true);
-          }}
-          className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
-        >
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
-            <Play className="h-3.5 w-3.5 fill-current" />
-          </span>
-          <span className="min-w-0">
-            <span className="block truncate text-xs font-bold text-foreground">
-              Video giảng bài: {displayTitle}
-            </span>
-            <span className="block text-[11px] text-muted-foreground">
-              Bấm để mở video ngay trên trang{durationLabel ? ` · ${durationLabel}` : ""}
-            </span>
-          </span>
+      <div className="flex min-w-0 items-center gap-2 rounded-md border bg-card px-3 py-1">
+        <button type="button" aria-label={`Phát video: ${displayTitle}`} onClick={() => {
+          setExpanded(true);
+          setAutoPlayRequested(true);
+        }} className="flex min-h-8 min-w-0 flex-1 items-center gap-2 text-left text-sm font-medium hover:text-primary">
+          <Play className="size-4 shrink-0 text-primary" /> Video bài giảng
+          {durationLabel && <span className="text-xs font-normal tabular-nums text-muted-foreground">{durationLabel}</span>}
         </button>
-
-        <div className="flex items-center gap-1.5">
-          {parsed.kind === "youtube" && (
-            <a
-              href={parsed.watchUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-[11px] font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-              title="Mở trên YouTube"
-            >
-              <ExternalLink className="h-3 w-3" /> YouTube
-            </a>
-          )}
-          <button
-            type="button"
-            onClick={() => setExpanded(true)}
-            className="inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-[11px] font-semibold text-primary-foreground transition-opacity hover:opacity-90"
-          >
-            Xem <ChevronDown className="h-3.5 w-3.5" />
-          </button>
-        </div>
+        {parsed.kind === "youtube" && <a href={parsed.watchUrl} target="_blank" rel="noreferrer" aria-label="Mở trên YouTube" className="rounded p-1 text-muted-foreground hover:text-primary"><ExternalLink className="size-4" /></a>}
       </div>
     );
   }

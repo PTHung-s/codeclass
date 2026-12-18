@@ -1,5 +1,6 @@
-import { useState } from"react";
+import { usePersistedState } from"../../hooks/usePersistedState";
 import { FileText, Code, CheckSquare } from"lucide-react";
+import { PageHeader } from"../../components/ui/page-header";
 import LessonManagerTab from"../../components/content/LessonManagerTab";
 import ProblemManagerTab from"../../components/content/ProblemManagerTab";
 import QuizManagerTab from"../../components/content/QuizManagerTab";
@@ -7,14 +8,14 @@ import QuizManagerTab from"../../components/content/QuizManagerTab";
 type Tab ="lessons" |"problems" |"quizzes";
 
 export default function ContentManager() {
- const [activeTab, setActiveTab] = useState<Tab>("lessons");
+ const [activeTab, setActiveTab] = usePersistedState<Tab>("content-manager:tab", "lessons");
 
  return (
- <div className="space-y-6">
- <div>
- <h1 className="text-3xl font-bold dark:text-foreground">Quản lý nội dung</h1>
- <p className="text-sm text-muted-foreground mt-1">Tạo, sửa, xóa bài học, đề code và đề quiz</p>
- </div>
+ <div className="space-y-4">
+ <PageHeader
+ title="Quản lý nội dung"
+ description="Tạo, sửa, xóa bài học, đề code và đề quiz"
+ />
 
  {/* Tabs */}
  <div className="border-b border-border">

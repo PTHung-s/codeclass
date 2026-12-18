@@ -31,7 +31,7 @@ import codeRunnerRoutes from "./routes/codeRunner";
 import hackTestRoutes from "./routes/hackTests";
 import bugReportRoutes from "./routes/bugReports";
 import helpRequestRoutes from "./routes/helpRequests";
-import dailyAttendanceRoutes, { expireExpiredAttendanceSessions } from "./routes/dailyAttendance";
+import dailyAttendanceRoutes, { expireExpiredAttendanceSessions, recordAutomaticAttendance } from "./routes/dailyAttendance";
 import tuitionRoutes from "./routes/tuition";
 import adaptiveRoutes from "./routes/adaptive";
 import trackingRoutes from "./routes/tracking";
@@ -63,6 +63,8 @@ import codeLabSnippetsRoutes from "./routes/codeLabSnippets";
 import meetingRoutes from "./routes/meetings";
 import publicParentRoutes from "./routes/publicParent";
 import robotArenaRoutes from "./routes/robotArena";
+import whiteboardRoutes from "./routes/whiteboards";
+import mascotAiRoutes from "./routes/mascotAi";
 import { initWebSocketServer } from "./services/gameWebSocket";
 import { runStorageCleanup } from "./services/storageCleanup";
 import { countRequest } from "./utils/metrics";
@@ -190,6 +192,18 @@ app.use("/api/code-lab", codeLabSnippetsRoutes);
 app.use("/api/meetings", meetingRoutes);
 app.use("/api/public/parent", publicParentRoutes);
 app.use("/api/robot-arena", robotArenaRoutes);
+app.use("/api/whiteboards", whiteboardRoutes);
+app.use(
+  "/api/mascot-ai",
+  rateLimit({
+    windowMs: 60 * 1000,
+    limit: 120,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { available: true, speak: false, reason: "rate_limited" },
+  }),
+  mascotAiRoutes,
+);
 
 app.get("/api/health", (_req, res) => {
   res.json({ status: "ok", timestamp: new Date().toISOString() });
@@ -219,7 +233,11 @@ if (process.env.NODE_ENV === "production") {
 }
 
 const server = http.createServer(app);
-initWebSocketServer(server);
+initWebSocketServer(server, (studentId) => {
+  void recordAutomaticAttendance(studentId).catch((err) => {
+    console.error("[Attendance] Automatic check-in failed:", err);
+  });
+});
 
 let shuttingDown = false;
 function shutdown(signal: string) {
@@ -228,20 +246,18 @@ function shutdown(signal: string) {
   console.log(`Received ${signal}; stopping interactive Code Lab sessions.`);
   const forceExitTimer = setTimeout(() => process.exit(0), 5_000);
   forceExitTimer.unref();
-  import("./utils/interactiveRunner")
-    .then(({ stopAllInteractiveSessions }) => stopAllInteractiveSessions())
-    .then(() => {
-      server.close(() => {
-        clearTimeout(forceExitTimer);
-        process.exit(0);
-      });
-    })
-    .catch(() => {
-      server.close(() => {
-        clearTimeout(forceExitTimer);
-        process.exit(0);
-      });
-    });
+  import("./services/whiteboardService")
+    .then(({ flushAllWhiteboards }) => flushAllWhiteboards())
+    .catch(() => {})
+    .finally(() => import("./utils/interactiveRunner")
+      .then(({ stopAllInteractiveSessions }) => stopAllInteractiveSessions())
+      .catch(() => {})
+      .finally(() => {
+        server.close(() => {
+          clearTimeout(forceExitTimer);
+          process.exit(0);
+        });
+      }));
 }
 process.once("SIGINT", () => shutdown("SIGINT"));
 process.once("SIGTERM", () => shutdown("SIGTERM"));
@@ -325,6 +341,15 @@ expireExpiredAttendanceSessions().catch(() => {});
 // Retry object-store deletes left behind by transient R2/network failures.
 runStorageCleanup();
 setInterval(() => { void runStorageCleanup(); }, 5 * 60_000).unref();
+
+// Sweep orphan whiteboard images older than 7 days (not referenced by any board or snapshot).
+import("./services/whiteboardService")
+  .then(({ cleanupOrphanWhiteboardFiles }) => {
+    const t = setTimeout(() => { void cleanupOrphanWhiteboardFiles(); }, 60_000);
+    t.unref();
+    setInterval(() => { void cleanupOrphanWhiteboardFiles(); }, 24 * 3600_000).unref();
+  })
+  .catch(() => {});
 
 // Assignment 24h pre-deadline reminder sweep (every 15 minutes + 30s after startup).
 import("./services/assignmentService")

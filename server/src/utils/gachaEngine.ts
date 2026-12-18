@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import prisma from "./prisma";
 import { HEHE_CAT_BANNER } from "./heheCatCatalog";
+import { getMochiGachaPool } from "./mascotCatalog";
 
 export type Rarity = "common" | "rare" | "epic" | "legendary" | "mythic";
 
@@ -9,10 +10,12 @@ export interface GachaRewardItem {
   name: string;
   description: string;
   rarity: Rarity;
-  rewardType: "xp" | "tokens" | "hint_credits" | "streak_freeze" | "avatar" | "emoji" | "sticker" | "puzzle_piece" | "custom";
+  rewardType: "xp" | "tokens" | "hint_credits" | "streak_freeze" | "avatar" | "emoji" | "sticker" | "puzzle_piece" | "mascot_skin" | "avatar_frame" | "custom";
   amount: number;
   icon: string;
   avatarId?: string;
+  mascotId?: string;
+  frameId?: string;
   emojiCode?: string;
   stickerId?: string;
   stickerUrl?: string;
@@ -77,6 +80,39 @@ export function getHeheCatPool(stickers: GachaSticker[]): GachaRewardItem[] {
   return rarities.size === Object.keys(GACHA_RATES).length ? pool : [];
 }
 
+export function applyVirtualRewardOverrides(
+  items: readonly GachaRewardItem[],
+  configs: ReadonlyArray<{ id: string; isActive: boolean; name: string; description: string | null; rarity: string; amount: number; icon: string }>,
+): GachaRewardItem[] {
+  const configByKey = new Map(configs.map((c) => [c.id, c]));
+  return items
+    .filter((item) => {
+      const cfg = configByKey.get(item.id);
+      return !cfg || cfg.isActive;
+    })
+    .map((item) => {
+      const cfg = configByKey.get(item.id);
+      if (!cfg) return item;
+      const rarity = Object.hasOwn(RARITY_RANK, cfg.rarity) ? (cfg.rarity as Rarity) : item.rarity;
+      return {
+        ...item,
+        name: cfg.name,
+        description: cfg.description ?? item.description,
+        rarity,
+        amount: cfg.amount,
+        icon: cfg.icon,
+      };
+    });
+}
+
+export function getActiveMochiPool(
+  configs: ReadonlyArray<{ id: string; isActive: boolean; name: string; description: string | null; rarity: string; amount: number; icon: string }> = [],
+): GachaRewardItem[] {
+  const pool = applyVirtualRewardOverrides(getMochiGachaPool(), configs);
+  const rarities = new Set(pool.map((reward) => reward.rarity));
+  return rarities.size === Object.keys(GACHA_RATES).length ? pool : [];
+}
+
 export const BASE_VIRTUAL_POOL: GachaRewardItem[] = [
   // Common (60%)
   { id: "xp-30", name: "+30 EXP", description: "Động lực học tập cho bài học tiếp theo.", rarity: "common", rewardType: "xp", amount: 30, icon: "⚡" },
@@ -115,6 +151,9 @@ export const BASE_VIRTUAL_POOL: GachaRewardItem[] = [
   { id: "tokens-500", name: "+500 Vàng Thần Thoại", description: "Kho báu hoàng kim vĩ đại nhất học viện.", rarity: "mythic", rewardType: "tokens", amount: 500, icon: "👑" },
   { id: "avatar-dinosaur", name: "Avatar Khủng Long Huyền Thoại", description: "Avatar Khủng Long tối thượng hiếm có.", rarity: "mythic", rewardType: "avatar", amount: 1, icon: "🦖", avatarId: "dinosaur" },
   { id: "emoji-unicorn", name: "Emoji Kỳ Lân Thần Thoại", description: "Mở khóa emoji 🦄 Huyền thoại tối thượng.", rarity: "mythic", rewardType: "emoji", amount: 1, icon: "🦄", emojiCode: "🦄" },
+
+  // Bé Mochi skins (11) & Khung Avatar (11)
+  ...getMochiGachaPool(),
   ];
 
 export function secureRandom(): number {

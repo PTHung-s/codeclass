@@ -15,7 +15,9 @@ import { cn } from "../../lib/utils";
 import { Card, CardContent } from "../../components/ui/card";
 import { Button } from "../../components/ui/button";
 import { Badge } from "../../components/ui/badge";
+import { PageHeader } from "../../components/ui/page-header";
 import { useConfirmContext } from "../../hooks/useConfirm";
+import { usePersistedState } from "../../hooks/usePersistedState";
 
 interface BankItem {
   id: string;
@@ -119,14 +121,14 @@ export default function QuizBankReviewPage() {
   const [stats, setStats] = useState<BankStats | null>(null);
   const [items, setItems] = useState<BankItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [statusFilter, setStatusFilter] = useState<"ai_pending" | "rejected" | "approved" | "draft" | "all">("ai_pending");
-  const [needsReviewOnly, setNeedsReviewOnly] = useState(false);
-  const [skillFilter, setSkillFilter] = useState<string>("");
-  const [qcFilter, setQcFilter] = useState<"" | "pass" | "flag" | "reject">("");
-  const [hasIssuesOnly, setHasIssuesOnly] = useState(false);
+  const [statusFilter, setStatusFilter] = usePersistedState<"ai_pending" | "rejected" | "approved" | "draft" | "all">("quiz-bank:statusFilter", "ai_pending");
+  const [needsReviewOnly, setNeedsReviewOnly] = usePersistedState("quiz-bank:needsReviewOnly", false);
+  const [skillFilter, setSkillFilter] = usePersistedState<string>("quiz-bank:skillFilter", "");
+  const [qcFilter, setQcFilter] = usePersistedState<"" | "pass" | "flag" | "reject">("quiz-bank:qcFilter", "");
+  const [hasIssuesOnly, setHasIssuesOnly] = usePersistedState("quiz-bank:hasIssuesOnly", false);
   const [running, setRunning] = useState(false);
   const [bulkLoading, setBulkLoading] = useState(false);
-  const [courseFilter, setCourseFilter] = useState<"" | "C++" | "Python" | "Tư Duy Thuật Toán">("");
+  const [courseFilter, setCourseFilter] = usePersistedState<"" | "C++" | "Python" | "Tư Duy Thuật Toán">("quiz-bank:courseFilter", "");
   const [runLimit, setRunLimit] = useState<number>(50);
   const [msg, setMsg] = useState("");
   const [skillOptions, setSkillOptions] = useState(SKILL_OPTIONS);
@@ -251,16 +253,12 @@ export default function QuizBankReviewPage() {
   const totalDraft = stats?.draft ?? 0;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-5 px-4 py-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-extrabold">
-            <Database className="h-6 w-6 text-primary" /> Quiz Bank
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Quản lý và duyệt các câu hỏi trắc nghiệm. Chỉ tag được duyệt mới ảnh hưởng đến mastery của học sinh.
-          </p>
-        </div>
+    <div className="mx-auto max-w-6xl space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <PageHeader
+          title="Quiz Bank"
+          description="Quản lý và duyệt các câu hỏi trắc nghiệm. Chỉ tag được duyệt mới ảnh hưởng đến mastery của học sinh."
+        />
         <div className="flex flex-wrap items-center gap-2">
           <select
             value={courseFilter}

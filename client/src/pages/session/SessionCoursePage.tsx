@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams, useNavigate } from "react-router-dom";
 import { ArrowRight, CheckCircle2, ClipboardList, Lock, PlayCircle, Plus } from "lucide-react";
-import { useState } from "react";
 import api from "../../lib/api";
 import { useAuthContext } from "../../contexts/AuthContext";
+import { usePersistedState } from "../../hooks/usePersistedState";
 import { useToast } from "../../hooks/useToast";
 import { Button } from "../../components/ui/button";
 import { Card, CardContent } from "../../components/ui/card";
@@ -42,7 +42,7 @@ export default function SessionCoursePage() {
   const { user } = useAuthContext();
   const toast = useToast();
   const qc = useQueryClient();
-  const [filter, setFilter] = useState<Filter>("all");
+  const [filter, setFilter] = usePersistedState<Filter>(`session-course:filter:${courseId || "default"}`, "all");
   const isStaff =
     user?.role === "teacher" || user?.role === "admin" || user?.role === "teaching_assistant";
 

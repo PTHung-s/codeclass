@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CalendarCheck, LayoutGrid, List, MonitorPlay, Users, Video } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { CalendarCheck, LayoutGrid, List, Loader2, Plus, Presentation, Users, Video } from "lucide-react";
 import { usePresence, type PresenceStudent } from "../../hooks/usePresence";
+import { usePersistedState } from "../../hooks/usePersistedState";
+import { useToast } from "../../hooks/useToast";
+import api from "../../lib/api";
 import StudentAvatar from "../../components/ui/StudentAvatar";
 import { StudentName } from "../../components/ui/StudentName";
 import RecordingPage from "./recording/RecordingPage";
@@ -13,11 +17,17 @@ import { socketIsOpen, socketSubscribe } from "../../lib/socket";
 const statusLabels = { online: "Đang hoạt động", idle: "Nhàn rỗi", away: "Ở tab khác", offline: "Ngoại tuyến" };
 
 export default function MonitorPage() {
+  const navigate = useNavigate();
+  const toast = useToast();
   const students = usePresence();
-  const [tab, setTab] = useState<"live" | "recording" | "streak">("live");
-  const [query, setQuery] = useState("");
-  const [attention, setAttention] = useState(false);
-  const [grid, setGrid] = useState(false);
+  const [boardMenuOpen, setBoardMenuOpen] = useState(false);
+  const [boardLoading, setBoardLoading] = useState(false);
+  const [boardSending, setBoardSending] = useState(false);
+  const [liveBoards, setLiveBoards] = useState<Array<{ id: string; title: string; courseTitle: string | null; onlineCount: number }>>([]);
+  const [tab, setTab] = usePersistedState<"live" | "recording" | "streak">("monitor:tab", "live");
+  const [query, setQuery] = usePersistedState("monitor:query", "");
+  const [attention, setAttention] = usePersistedState("monitor:attention", false);
+  const [grid, setGrid] = usePersistedState("monitor:grid", false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const detailRef = useRef<HTMLElement>(null);
   const [connected, setConnected] = useState(socketIsOpen);
@@ -32,9 +42,64 @@ export default function MonitorPage() {
     [students, query, attention]);
   const selected = students.find((s) => s.userId === selectedId) ?? (!selectedId ? filtered[0] : null);
 
+  useEffect(() => {
+    if (!boardMenuOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if ((e.target as HTMLElement | null)?.closest("[data-monitor-wb-menu]")) return;
+      setBoardMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, [boardMenuOpen]);
+
+  const openBoardPicker = async () => {
+    const next = !boardMenuOpen;
+    setBoardMenuOpen(next);
+    if (!next) return;
+    setBoardLoading(true);
+    try {
+      const { data } = await api.get<{ boards: Array<{ id: string; title: string; courseTitle: string | null; onlineCount: number }> }>("/whiteboards/live-summary");
+      setLiveBoards(data.boards ?? []);
+    } catch {
+      setLiveBoards([]);
+    } finally {
+      setBoardLoading(false);
+    }
+  };
+
+  const sendCodeToBoard = async (targetBoardId: string | null) => {
+    if (!selected?.code || boardSending) return;
+    setBoardSending(true);
+    const language: "cpp" | "python" = selected.codeLanguage?.toLowerCase().includes("py") ? "python" : "cpp";
+    const shortName = selected.fullName.trim().split(/\s+/).slice(-1)[0] || "student";
+    const fileTitle = `${shortName}.${language === "python" ? "py" : "cpp"}`;
+    try {
+      let id = targetBoardId;
+      if (id) {
+        await api.post(`/whiteboards/${encodeURIComponent(id)}/code-panel`, {
+          code: selected.code,
+          language,
+          title: fileTitle,
+        });
+      } else {
+        const { data } = await api.post<{ id: string }>("/whiteboards", {
+          title: `Chữa bài · ${selected.fullName}`.slice(0, 140),
+          status: "live",
+          initialCodePanel: { open: true, language, code: selected.code, stdin: "", title: fileTitle },
+        });
+        id = data.id;
+      }
+      setBoardMenuOpen(false);
+      navigate(`/whiteboard/${id}`);
+    } catch {
+      toast.error({ title: "Không gửi được code lên bảng" });
+    } finally {
+      setBoardSending(false);
+    }
+  };
+
   return (
-    <div className="mx-auto max-w-[1600px] space-y-4 px-4 py-6">
-      <h1 className="flex items-center gap-2 text-2xl font-bold"><MonitorPlay className="h-6 w-6" /> Giám sát học sinh</h1>
+    <div className="mx-auto max-w-[1600px] space-y-3">
       <nav className="flex gap-1 overflow-x-auto border-b" aria-label="Giám sát">
         {([{key:"live", label:"Đang online", icon:Users}, {key:"streak", label:"Chuỗi học", icon:CalendarCheck}, {key:"recording", label:"Ghi buổi học", icon:Video}] as const).map((item) => (
           <button key={item.key} type="button" onClick={() => setTab(item.key)} aria-current={tab === item.key ? "page" : undefined}
@@ -70,7 +135,62 @@ export default function MonitorPage() {
               <section ref={detailRef} className="min-w-0 rounded-xl border bg-card p-4" aria-label="Chi tiết học sinh">
                 {selected ? <>
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div><StudentName fullName={selected.fullName} nickname={selected.nickname} primaryClassName="font-semibold" /><p className="text-xs text-muted-foreground">{selected.codeLabel || selected.activityLabel}</p></div><span className="text-xs text-muted-foreground">{statusLabels[selected.status]}</span></div>
-                  <div className="mb-2 flex justify-between text-xs text-muted-foreground"><span>{selected.codeLanguage?.toUpperCase() || "Code"}</span>{selected.code && <button type="button" onClick={() => navigator.clipboard.writeText(selected.code || "")} className="hover:text-foreground">Chép code</button>}</div>
+                  <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground">
+                    <span>{selected.codeLanguage?.toUpperCase() || "Code"}</span>
+                    {selected.code && (
+                      <div className="flex items-center gap-3">
+                        <div className="relative" data-monitor-wb-menu>
+                          <button
+                            type="button"
+                            onClick={() => void openBoardPicker()}
+                            className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+                          >
+                            <Presentation className="h-3.5 w-3.5" /> Chữa trên bảng
+                          </button>
+                          {boardMenuOpen && (
+                            <div className="dropdown-in absolute right-0 top-full z-30 mt-1.5 w-64 max-w-[calc(100vw-1.5rem)] rounded-xl border border-border bg-popover p-1 text-xs text-popover-foreground shadow-lg">
+                              <p className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                Chọn bảng đang dạy
+                              </p>
+                              {boardLoading ? (
+                                <div className="flex items-center justify-center gap-1.5 py-4 text-muted-foreground">
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" /> Đang tải...
+                                </div>
+                              ) : liveBoards.length === 0 ? (
+                                <p className="px-2 py-2.5 text-center text-[11px] text-muted-foreground">Chưa có bảng LIVE nào.</p>
+                              ) : (
+                                <div className="max-h-44 overflow-y-auto">
+                                  {liveBoards.map((b) => (
+                                    <button
+                                      key={b.id}
+                                      type="button"
+                                      disabled={boardSending}
+                                      onClick={() => void sendCodeToBoard(b.id)}
+                                      className="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-muted disabled:opacity-50"
+                                    >
+                                      <span className="min-w-0 truncate font-medium">{b.title}</span>
+                                      <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">{b.onlineCount} xem</span>
+                                    </button>
+                                  ))}
+                                </div>
+                              )}
+                              <div className="my-1 h-px bg-border" />
+                              <button
+                                type="button"
+                                disabled={boardSending}
+                                onClick={() => void sendCodeToBoard(null)}
+                                className="flex w-full items-center gap-1.5 rounded-lg px-2 py-1.5 text-left font-medium text-primary hover:bg-primary/10 disabled:opacity-50"
+                              >
+                                {boardSending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
+                                Tạo bảng LIVE mới với code này
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                        <button type="button" onClick={() => navigator.clipboard.writeText(selected.code || "")} className="hover:text-foreground">Chép code</button>
+                      </div>
+                    )}
+                  </div>
                   <pre className="min-h-48 max-h-[65vh] overflow-auto rounded-lg bg-slate-950 p-4 font-mono text-xs leading-relaxed text-slate-100">{selected.code || "Chưa có code"}</pre>
                 </> : <p className="py-12 text-center text-sm text-muted-foreground">Học sinh đã ngoại tuyến.</p>}
               </section>

@@ -4,14 +4,26 @@ import { useToast } from "../../hooks/useToast";
 import { useConfirmContext } from "../../hooks/useConfirm";
 import type { PuzzleProgress } from "../../types/gacha";
 import { PuzzleBoard } from "./PuzzlePieceDisplay";
-import { Gift, Sparkles, Loader2 } from "lucide-react";
+import { Button } from "../ui/button";
+import { Gift, Sparkles, Loader2, ArrowRight, Puzzle } from "lucide-react";
+import { cn } from "../../lib/utils";
+
+const RARITY_META: Record<string, { label: string; cls: string }> = {
+  common: { label: "Thường", cls: "border-border bg-muted text-muted-foreground" },
+  rare: { label: "Hiếm", cls: "border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-400" },
+  epic: { label: "Sử thi", cls: "border-violet-500/30 bg-violet-500/10 text-violet-700 dark:text-violet-400" },
+  legendary: { label: "Huyền thoại", cls: "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400" },
+  mythic: { label: "Thần thoại", cls: "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-400" },
+};
 
 export function PuzzleCollectionModal({
   puzzleProgress,
   onClaimSuccess,
+  onOpenGacha,
 }: {
   puzzleProgress: PuzzleProgress[];
   onClaimSuccess?: () => void;
+  onOpenGacha?: () => void;
 }) {
   const toast = useToast();
   const confirm = useConfirmContext();
@@ -29,7 +41,7 @@ export function PuzzleCollectionModal({
     try {
       const res = await api.post(`/gacha/claim-puzzle/${rewardId}`, { note: "Đổi tại web học tập" });
       toast.success({
-        title: "Đổi quà thành công! 🎉",
+        title: "Đổi quà thành công",
         message: res.data.message || "Hãy liên hệ giáo viên tại lớp để nhận quà thực tế.",
       });
       onClaimSuccess?.();
@@ -45,109 +57,96 @@ export function PuzzleCollectionModal({
 
   if (!puzzleProgress || puzzleProgress.length === 0) {
     return (
-      <div className="py-12 text-center text-slate-500 bg-white dark:bg-slate-900/40 rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-sm">
-        <Gift className="h-9 w-9 mx-auto mb-2 opacity-30 text-slate-400" />
-        <p className="text-sm font-medium">Hiện chưa có phần thưởng hiện vật nào đang diễn ra.</p>
+      <div className="rounded-xl border border-dashed border-border bg-card/60 px-6 py-12 text-center">
+        <Puzzle className="mx-auto mb-2.5 h-8 w-8 text-muted-foreground/40" />
+        <p className="text-sm font-semibold text-foreground">Chưa có bộ mảnh ghép quà hiện vật</p>
+        <p className="mx-auto mt-1 max-w-sm text-xs text-muted-foreground">
+          Khi giáo viên mở đợt quà hiện vật mới, mở gói thẻ may mắn để thu thập đủ 4 mảnh ghép và đổi quà tại lớp.
+        </p>
+        {onOpenGacha && (
+          <Button size="sm" variant="outline" onClick={onOpenGacha} className="mt-4 h-8 gap-1.5 text-xs">
+            <Sparkles className="h-3.5 w-3.5" /> Mở gói thẻ may mắn <ArrowRight className="h-3.5 w-3.5" />
+          </Button>
+        )}
       </div>
     );
   }
 
-  const getRarityBadge = (rarity: string) => {
-    switch (rarity.toLowerCase()) {
-      case "mythic":
-        return "bg-rose-50 text-rose-600 border-rose-200 dark:bg-rose-950/30 dark:text-rose-400 dark:border-rose-800/40";
-      case "legendary":
-        return "bg-amber-50 text-amber-600 border-amber-200 dark:bg-amber-950/30 dark:text-amber-400 dark:border-amber-800/40";
-      case "rare":
-        return "bg-sky-50 text-sky-600 border-sky-200 dark:bg-sky-950/30 dark:text-sky-400 dark:border-sky-800/40";
-      case "epic":
-      default:
-        return "bg-blue-50 text-blue-600 border-blue-200 dark:bg-blue-950/30 dark:text-blue-400 dark:border-blue-800/40";
-    }
-  };
-
   return (
-    <div className="space-y-5">
-      <div>
-        <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-amber-500" />
-          Bộ Sưu Tập Mảnh Ghép Quà Hiện Vật
-        </h3>
-        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-          Mở Gói Thẻ để thu thập đủ 4 mảnh. Ghép hoàn chỉnh để đổi quà thực tế tại lớp học!
+    <div className="space-y-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-muted-foreground">
+          Thu thập đủ <strong className="font-semibold text-foreground">4 mảnh ghép</strong> từ Gói thẻ may mắn để đổi quà hiện vật tại lớp.
         </p>
+        {onOpenGacha && (
+          <Button size="sm" variant="outline" onClick={onOpenGacha} className="h-8 gap-1.5 text-xs">
+            <Sparkles className="h-3.5 w-3.5" /> Săn thêm mảnh
+          </Button>
+        )}
       </div>
 
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {puzzleProgress.map((item) => {
           const { reward, pieces, collectedCount, totalRequired, isComplete } = item;
-          const pieceMap = new Map(pieces.map((p) => [p.pieceIndex, p.count]));
+          const rarity = RARITY_META[reward.rarity.toLowerCase()] || RARITY_META.epic;
+          const pct = totalRequired > 0 ? Math.min(100, Math.round((collectedCount / totalRequired) * 100)) : 0;
 
           return (
             <div
               key={reward.id}
-              className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-white/10 rounded-[20px] p-5 shadow-[0_4px_20px_rgba(0,0,0,0.03)] dark:shadow-none flex flex-col justify-between transition-all hover:shadow-[0_8px_30px_rgba(0,0,0,0.06)]"
+              className={cn(
+                "flex flex-col justify-between rounded-xl border bg-card p-4 shadow-card transition-colors",
+                isComplete ? "border-emerald-500/40 ring-1 ring-emerald-500/15" : "border-border hover:border-primary/35",
+              )}
             >
               <div>
-                {/* Header Badge & Stock */}
-                <div className="flex items-center justify-between gap-2 mb-3">
-                  <span
-                    className={`px-2.5 py-0.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wider border ${getRarityBadge(
-                      reward.rarity
-                    )}`}
-                  >
-                    {reward.rarity}
+                <div className="mb-2.5 flex items-center justify-between gap-2">
+                  <span className={cn("rounded-md border px-2 py-0.5 text-[10px] font-semibold", rarity.cls)}>
+                    {rarity.label}
                   </span>
-                  <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 font-mono">
-                    Đã có: <b className="text-slate-900 dark:text-white">{collectedCount}</b>/{totalRequired}
+                  <span className="text-xs font-medium tabular-nums text-muted-foreground">
+                    <strong className="font-semibold text-foreground">{collectedCount}</strong>/{totalRequired} mảnh
                   </span>
                 </div>
 
-                {/* Title */}
-                <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate mb-1">
-                  {reward.name}
-                </h4>
+                <h4 className="truncate text-sm font-semibold text-foreground">{reward.name}</h4>
                 {reward.description && (
-                  <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-1 mb-4">
-                    {reward.description}
-                  </p>
+                  <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{reward.description}</p>
                 )}
 
-                {/* 4 Puzzle Pieces Grid: Ghép khít 100% không lệch 1 pixel */}
-                <div className="w-full h-[225px] flex items-center justify-center bg-slate-50 dark:bg-slate-950/60 rounded-2xl border border-slate-100 dark:border-white/5 mb-4 p-2 overflow-visible">
-                  <PuzzleBoard
-                    imageUrl={reward.imageUrl}
-                    pieces={pieces}
-                    size={200}
-                    showCount={true}
+                <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                  <div
+                    className={cn("h-full rounded-full transition-all duration-500", isComplete ? "bg-emerald-500" : "bg-primary")}
+                    style={{ width: `${pct}%` }}
                   />
+                </div>
+
+                <div className="my-3.5 flex h-[216px] w-full items-center justify-center overflow-visible rounded-lg border border-border/70 bg-muted/35 p-2">
+                  <PuzzleBoard imageUrl={reward.imageUrl} pieces={pieces} size={196} showCount={true} />
                 </div>
               </div>
 
-              {/* Action Button */}
-              <button
+              <Button
+                size="sm"
+                variant={isComplete ? "default" : "secondary"}
                 disabled={!isComplete || claimingId === reward.id}
                 onClick={() => handleClaim(reward.id, reward.name)}
-                className={`w-full h-10 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
-                  isComplete
-                    ? "bg-slate-900 hover:bg-slate-800 dark:bg-amber-500 dark:hover:bg-amber-400 text-white dark:text-black shadow-md active:scale-98 cursor-pointer"
-                    : "bg-slate-100 dark:bg-white/5 text-slate-400 dark:text-slate-500 border border-slate-200/50 dark:border-white/5 cursor-not-allowed"
-                }`}
+                className="h-9 w-full gap-1.5 text-xs"
               >
                 {claimingId === reward.id ? (
                   <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
                     <span>Đang gửi yêu cầu...</span>
                   </>
                 ) : isComplete ? (
                   <>
-                    <Gift className="h-4 w-4" />
-                    <span>Đổi Quà Hiện Vật Ngay!</span>
+                    <Gift className="h-3.5 w-3.5" />
+                    <span>Đổi quà hiện vật ngay</span>
                   </>
                 ) : (
-                  <span>Còn thiếu {totalRequired - collectedCount} mảnh ghép</span>
+                  <span>Còn thiếu {Math.max(0, totalRequired - collectedCount)} mảnh</span>
                 )}
-              </button>
+              </Button>
             </div>
           );
         })}

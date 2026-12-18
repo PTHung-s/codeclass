@@ -3,6 +3,7 @@ import { hashPassword, comparePassword, generateToken } from "../utils/jwt";
 import { authenticate } from "../middleware/auth";
 import prisma from "../utils/prisma";
 import { invalidateUserProfile } from "../services/gameWebSocket";
+import { FRAME_BY_ID, MASCOT_BY_ID, resolveEquippedId } from "../utils/mascotCatalog";
 
 const router = Router();
 const MAX_FULL_NAME_LENGTH = 40;
@@ -64,7 +65,11 @@ router.post("/register", async (req: Request, res: Response) => {
     const passwordHash = await hashPassword(password);
     const user = await prisma.user.create({
       data: { fullName: nameResult.fullName, nickname: nicknameResult.nickname, email, passwordHash, role: userRole },
-      select: { id: true, fullName: true, nickname: true, email: true, role: true, createdAt: true },
+      select: {
+        id: true, fullName: true, nickname: true, email: true, role: true, createdAt: true,
+        selectedMascot: true, selectedFrame: true, selectedFrameRim: true, selectedFrameMood: true,
+        unlockedMascots: true, unlockedFrames: true,
+      },
     });
 
     const token = generateToken({ userId: user.id, email: user.email, role: user.role });
@@ -117,6 +122,12 @@ router.post("/login", async (req: Request, res: Response) => {
         email: user.email,
         role: user.role,
         avatarUrl: user.avatarUrl,
+        selectedMascot: resolveEquippedId(user.selectedMascot, user.unlockedMascots, MASCOT_BY_ID),
+        selectedFrame: resolveEquippedId(user.selectedFrame, user.unlockedFrames, FRAME_BY_ID),
+        selectedFrameRim: user.selectedFrameRim,
+        selectedFrameMood: user.selectedFrameMood,
+        unlockedMascots: user.unlockedMascots,
+        unlockedFrames: user.unlockedFrames,
         mustChangePassword: user.mustChangePassword,
       },
       token,
@@ -134,6 +145,8 @@ router.get("/me", authenticate, async (req: Request, res: Response) => {
         id: true, fullName: true, nickname: true, email: true, role: true,
         avatarUrl: true, phone: true, bio: true, status: true,
         unlockedEmojis: true,
+        selectedMascot: true, selectedFrame: true, selectedFrameRim: true, selectedFrameMood: true,
+        unlockedMascots: true, unlockedFrames: true,
         createdAt: true, lastLoginAt: true, mustChangePassword: true,
       },
     });
@@ -143,7 +156,11 @@ router.get("/me", authenticate, async (req: Request, res: Response) => {
       return;
     }
 
-    res.json(user);
+    res.json({
+      ...user,
+      selectedMascot: resolveEquippedId(user.selectedMascot, user.unlockedMascots, MASCOT_BY_ID),
+      selectedFrame: resolveEquippedId(user.selectedFrame, user.unlockedFrames, FRAME_BY_ID),
+    });
   } catch (err) {
     res.status(500).json({ error: "Failed to get user info" });
   }

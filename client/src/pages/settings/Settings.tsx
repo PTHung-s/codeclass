@@ -1,7 +1,9 @@
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useMutation } from "@tanstack/react-query";
+import { Eye, EyeOff } from "lucide-react";
 import { useAuthContext } from "../../contexts/AuthContext";
 import { useToast } from "../../hooks/useToast";
 import api from "../../lib/api";
@@ -43,18 +45,35 @@ const textareaClass =
   "min-h-[88px] w-full resize-none rounded-lg border border-input bg-card px-3 py-2 text-sm outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 dark:bg-input/30";
 
 export default function Settings() {
-  const { user } = useAuthContext();
+  const { user, patchUser, refreshUser } = useAuthContext();
   const toast = useToast();
+  const [showCurrentPw, setShowCurrentPw] = useState(false);
+  const [showNewPw, setShowNewPw] = useState(false);
 
   const profileForm = useForm<ProfileForm>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
       fullName: user?.fullName || "",
       nickname: user?.nickname || "",
-      phone: "",
-      bio: "",
+      phone: user?.phone || "",
+      bio: user?.bio || "",
     },
   });
+
+  useEffect(() => {
+    let active = true;
+    void refreshUser().then((fresh) => {
+      if (!active || !fresh) return;
+      profileForm.reset({
+        fullName: fresh.fullName || "",
+        nickname: fresh.nickname || "",
+        phone: fresh.phone || "",
+        bio: fresh.bio || "",
+      });
+    });
+    return () => { active = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
   const fullNameValue = profileForm.watch("fullName") || "";
   const nicknameValue = profileForm.watch("nickname") || "";
 
@@ -65,8 +84,16 @@ export default function Settings() {
 
   const profileMutation = useMutation({
     mutationFn: (data: ProfileForm) => api.patch("/auth/me", data),
-    onSuccess: () =>
-      toast.success({ title: "Đã lưu", message: "Thông tin cá nhân đã được cập nhật." }),
+    onSuccess: (res, vars) => {
+      const updated = res.data?.user ?? res.data;
+      patchUser({
+        fullName: updated?.fullName ?? vars.fullName,
+        nickname: updated?.nickname !== undefined ? updated.nickname : (vars.nickname || null),
+        phone: updated?.phone !== undefined ? updated.phone : (vars.phone || null),
+        bio: updated?.bio !== undefined ? updated.bio : (vars.bio || null),
+      });
+      toast.success({ title: "Đã lưu", message: "Thông tin cá nhân đã được cập nhật." });
+    },
     onError: (err: any) =>
       toast.error({ title: "Lỗi", message: err.response?.data?.error || "Cập nhật thất bại" }),
   });
@@ -183,13 +210,24 @@ export default function Settings() {
               <label htmlFor="settings-current-password" className={fieldLabel}>
                 Mật khẩu hiện tại
               </label>
-              <Input
-                id="settings-current-password"
-                type="password"
-                autoComplete="current-password"
-                {...passwordForm.register("currentPassword")}
-                aria-invalid={Boolean(passwordForm.formState.errors.currentPassword)}
-              />
+              <div className="relative">
+                <Input
+                  id="settings-current-password"
+                  type={showCurrentPw ? "text" : "password"}
+                  autoComplete="current-password"
+                  className="pr-9"
+                  {...passwordForm.register("currentPassword")}
+                  aria-invalid={Boolean(passwordForm.formState.errors.currentPassword)}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowCurrentPw((v) => !v)}
+                  aria-label={showCurrentPw ? "Ẩn mật khẩu hiện tại" : "Hiện mật khẩu hiện tại"}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  {showCurrentPw ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                </button>
+              </div>
               {passwordForm.formState.errors.currentPassword ? (
                 <p className={fieldError}>{passwordForm.formState.errors.currentPassword.message}</p>
               ) : null}
@@ -199,13 +237,24 @@ export default function Settings() {
               <label htmlFor="settings-new-password" className={fieldLabel}>
                 Mật khẩu mới
               </label>
-              <Input
-                id="settings-new-password"
-                type="password"
-                autoComplete="new-password"
-                {...passwordForm.register("newPassword")}
-                aria-invalid={Boolean(passwordForm.formState.errors.newPassword)}
-              />
+              <div className="relative">
+                <Input
+                  id="settings-new-password"
+                  type={showNewPw ? "text" : "password"}
+                  autoComplete="new-password"
+                  className="pr-9"
+                  {...passwordForm.register("newPassword")}
+                  aria-invalid={Boolean(passwordForm.formState.errors.newPassword)}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowNewPw((v) => !v)}
+                  aria-label={showNewPw ? "Ẩn mật khẩu mới" : "Hiện mật khẩu mới"}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  {showNewPw ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                </button>
+              </div>
               {passwordForm.formState.errors.newPassword ? (
                 <p className={fieldError}>{passwordForm.formState.errors.newPassword.message}</p>
               ) : null}

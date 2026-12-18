@@ -1,6 +1,7 @@
 import prisma from "./prisma";
 import { getRates } from "./gamificationSettings";
 import { notifyWalletChanged } from "./realtimeEvents";
+import { grantMascotSnack } from "./mascotExtras";
 
 // ── Default token earning rates (admin can override via settings) ──
 // Tokens are a spendable currency, so rates are intentionally smaller/more deliberate than XP.
@@ -197,7 +198,11 @@ interface Ref {
 
 export async function awardProblemTokens(userId: string, difficulty: string, ref: Ref): Promise<AwardResult> {
   const { tokens } = await getRates();
-  return awardTokens(userId, difficultyTokens(difficulty, tokens), { reason: "problem_solved", ...ref });
+  const res = await awardTokens(userId, difficultyTokens(difficulty, tokens), { reason: "problem_solved", ...ref });
+  if (res.awarded) {
+    void grantMascotSnack(userId, "cookie", 1, 8, "ac_problem").catch(console.error);
+  }
+  return res;
 }
 
 export async function awardLessonTokens(userId: string, ref: Ref): Promise<AwardResult> {
@@ -225,10 +230,30 @@ export async function awardReviewTokens(userId: string, score: number, maxScore:
 export async function awardAdaptivePassTokens(userId: string, passed: boolean, partial: boolean, moduleId: string): Promise<void> {
   const { tokens } = await getRates();
   if (passed) {
-    await awardTokens(userId, tokens.adaptivePassTokens, { reason: "adaptive_passed", description: "Vượt bài kiểm tra chương", refType: "AdaptiveTest", refId: moduleId });
+    const partialTx = await prisma.tokenTransaction.findUnique({
+      where: { dedupKey: `${userId}_AdaptiveTestPartial_${moduleId}` },
+      select: { amount: true },
+    });
+    const legacyTx = partialTx
+      ? null
+      : await prisma.tokenTransaction.findUnique({
+          where: { dedupKey: `${userId}_AdaptiveTest_${moduleId}` },
+          select: { amount: true, reason: true },
+        });
+    const alreadyPartial = partialTx?.amount ?? (legacyTx?.reason === "adaptive_partial" ? legacyTx.amount : 0);
+    const fullAmount = Math.max(0, tokens.adaptivePassTokens - Math.max(0, alreadyPartial));
+    const fullRefType = legacyTx?.reason === "adaptive_partial" ? "AdaptiveTestUpgrade" : "AdaptiveTest";
+    if (fullAmount > 0) {
+      await awardTokens(userId, fullAmount, {
+        reason: "adaptive_passed",
+        description: alreadyPartial > 0 ? "Nâng cấp vượt hoàn toàn bài kiểm tra chương" : "Vượt bài kiểm tra chương",
+        refType: fullRefType,
+        refId: moduleId,
+      });
+    }
     await awardTokens(userId, tokens.chapterClearTokens, { reason: "chapter_cleared", description: "Xóa chương học", refType: "Chapter", refId: moduleId });
   } else if (partial) {
-    await awardTokens(userId, tokens.adaptivePartialTokens, { reason: "adaptive_partial", description: "Đạt một phần bài kiểm tra chương", refType: "AdaptiveTest", refId: moduleId });
+    await awardTokens(userId, tokens.adaptivePartialTokens, { reason: "adaptive_partial", description: "Đạt một phần bài kiểm tra chương", refType: "AdaptiveTestPartial", refId: moduleId });
   }
 }
 
@@ -271,5 +296,9 @@ export async function awardHacktestTokens(userId: string, hackTestId: string, ti
 
 export async function awardAttendanceTokens(userId: string, checkInId: string): Promise<AwardResult> {
   const { tokens } = await getRates();
-  return awardTokens(userId, tokens.attendanceTokens, { reason: "attendance_present", description: "Điểm danh có mặt", refType: "DailyCheckIn", refId: checkInId });
+  const res = await awardTokens(userId, tokens.attendanceTokens, { reason: "attendance_present", description: "Điểm danh có mặt", refType: "DailyCheckIn", refId: checkInId });
+  if (res.awarded) {
+    void grantMascotSnack(userId, "cookie", 1, 6, "attendance").catch(console.error);
+  }
+  return res;
 }

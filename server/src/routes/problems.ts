@@ -6,6 +6,7 @@ import { param, query, paginate, publicTestCases, sanitizeProblemForStudent, for
 import { importProblemPack, listBuiltInPacks, loadBuiltInPack } from "../services/problemPackService";
 import { buildCpRoadmap, getProblemNeighbors } from "../services/cpRoadmapService";
 import { normalizeCheckerType } from "../utils/judgeChecker";
+import { formatTagLabel, getProblemMetaMap, normalizeTagKey } from "../utils/problemMeta";
 
 const router = Router();
 
@@ -28,13 +29,78 @@ const LIST_PROBLEM_SELECT = {
   createdById: true,
   createdBy: { select: { id: true, fullName: true } },
   tags: { select: { tag: true } },
+  materialItems: {
+    take: 1,
+    select: { collection: { select: { slug: true, title: true } } },
+  },
   _count: { select: { problemSubmissions: true } },
 } as const;
 
-function sanitizeProblemForList(problem: any) {
+function dedupeInputTags(tags: unknown): string[] {
+  if (!Array.isArray(tags)) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of tags) {
+    if (typeof raw !== "string") continue;
+    const key = normalizeTagKey(raw);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    out.push(TIER_TAG_SET.has(key) ? key : formatTagLabel(raw));
+  }
+  return out;
+}
+
+async function resolveTagVariantMap(): Promise<Map<string, string[]>> {
+  const rows = await prisma.problemTag.findMany({ select: { tag: true }, distinct: ["tag"] });
+  const map = new Map<string, string[]>();
+  for (const r of rows) {
+    const key = normalizeTagKey(r.tag);
+    if (!key) continue;
+    let list = map.get(key);
+    if (!list) {
+      list = [];
+      map.set(key, list);
+    }
+    list.push(r.tag);
+  }
+  return map;
+}
+
+function sanitizeProblemForList(
+  problem: any,
+  meta?: { testCount: number; hiddenTestCount: number; subtaskCount: number; hasSolution: boolean },
+  solvedCount?: number,
+) {
+  let tier: number | null = null;
+  const seen = new Set<string>();
+  const cleanTags: { tag: string; label: string }[] = [];
+  for (const row of problem.tags || []) {
+    const key = normalizeTagKey(row.tag || "");
+    if (!key) continue;
+    const tierIdx = TIER_TAGS.indexOf(key);
+    if (tierIdx >= 0) {
+      if (tier === null || tierIdx + 1 < tier) tier = tierIdx + 1;
+      continue;
+    }
+    if (seen.has(key)) continue;
+    seen.add(key);
+    cleanTags.push({ tag: key, label: formatTagLabel(row.tag) });
+  }
+  const { materialItems, ...rest } = problem;
+  const materialCollection = materialItems?.[0]?.collection ?? null;
   return {
-    ...problem,
+    ...rest,
     shortDescription: formatProblemPreview(problem.shortDescription),
+    tags: cleanTags,
+    tier,
+    materialCollection,
+    ...(meta ? {
+      testCount: meta.testCount,
+      hiddenTestCount: meta.hiddenTestCount,
+      subtaskCount: meta.subtaskCount,
+      hasSolution: meta.hasSolution,
+    } : {}),
+    ...(typeof solvedCount === "number" ? { solvedCount } : {}),
   };
 }
 
@@ -50,96 +116,156 @@ function parseCsvParam(raw?: string): string[] {
   );
 }
 
+async function buildProblemListWhere(req: Request): Promise<{ where: any; empty: boolean }> {
+  const search = query(req, "search")?.trim();
+  const difficulties = parseCsvParam(query(req, "difficulties") ?? query(req, "difficulty"));
+  const tags = parseCsvParam(query(req, "tags") ?? query(req, "tag"));
+  const tier = query(req, "tier")?.trim();
+  const source = query(req, "source")?.trim();
+  const solved = query(req, "solved")?.trim();
+  const status = query(req, "status");
+  const { role, userId } = req.user!;
+
+  const where: any = {};
+  const andClauses: any[] = [];
+
+  if (role === "student") {
+    where.status = "published";
+  } else if (!status) {
+    // GV: ẩn bài đã archive khỏi danh sách mặc định (xem lại qua ?status=archived)
+    where.status = { not: "archived" };
+  }
+
+  if (status && role !== "student") {
+    where.status = status;
+  }
+
+  if (search) {
+    andClauses.push({
+      OR: [
+        { title: { contains: search } },
+        { shortDescription: { contains: search } },
+        { statement: { contains: search } },
+      ],
+    });
+  }
+
+  if (difficulties.length === 1) {
+    where.difficulty = difficulties[0];
+  } else if (difficulties.length > 1) {
+    where.difficulty = { in: difficulties };
+  }
+
+  const normalizedTier = tier ? normalizeTagKey(tier) : "";
+  const needsTagVariants =
+    tags.length > 0 ||
+    (normalizedTier && TIER_TAG_SET.has(normalizedTier)) ||
+    source === "roadmap" ||
+    source === "standalone";
+
+  const variantMap = needsTagVariants ? await resolveTagVariantMap() : null;
+  const allTierVariants = variantMap
+    ? TIER_TAGS.flatMap((t) => variantMap.get(t) ?? [t])
+    : TIER_TAGS;
+
+  if (variantMap && tags.length > 0) {
+    for (const rawTag of tags) {
+      const key = normalizeTagKey(rawTag);
+      const variants = variantMap.get(key);
+      if (!variants || variants.length === 0) {
+        return { where: {}, empty: true };
+      }
+      andClauses.push({ tags: { some: { tag: { in: variants } } } });
+    }
+  }
+
+  if (normalizedTier && TIER_TAG_SET.has(normalizedTier) && variantMap) {
+    const variants = variantMap.get(normalizedTier) ?? [normalizedTier];
+    andClauses.push({ tags: { some: { tag: { in: variants } } } });
+  }
+
+  if (source === "roadmap") {
+    andClauses.push({ tags: { some: { tag: { in: allTierVariants } } } });
+  } else if (source === "materials") {
+    andClauses.push({ materialItems: { some: {} } });
+  } else if (source === "standalone") {
+    andClauses.push({ materialItems: { none: {} } });
+    andClauses.push({ tags: { none: { tag: { in: allTierVariants } } } });
+  }
+
+  if (solved === "solved" || solved === "attempted" || solved === "unsolved") {
+    const subs = await prisma.problemSubmission.findMany({
+      where: { studentId: userId },
+      select: { problemId: true, passed: true },
+    });
+    const solvedSet = new Set<string>();
+    const touchedSet = new Set<string>();
+    for (const s of subs) {
+      touchedSet.add(s.problemId);
+      if (s.passed) solvedSet.add(s.problemId);
+    }
+    if (solved === "solved") {
+      if (solvedSet.size === 0) return { where: {}, empty: true };
+      andClauses.push({ id: { in: Array.from(solvedSet) } });
+    } else if (solved === "attempted") {
+      const attemptedOnly = Array.from(touchedSet).filter((id) => !solvedSet.has(id));
+      if (attemptedOnly.length === 0) return { where: {}, empty: true };
+      andClauses.push({ id: { in: attemptedOnly } });
+    } else if (solved === "unsolved" && touchedSet.size > 0) {
+      andClauses.push({ id: { notIn: Array.from(touchedSet) } });
+    }
+  }
+
+  if (andClauses.length > 0) {
+    where.AND = andClauses;
+  }
+  return { where, empty: false };
+}
+
+async function enrichProblemsPage(rows: any[]) {
+  if (rows.length === 0) return [];
+  const ids = rows.map((r) => r.id);
+  const [metaMap, solvedRows] = await Promise.all([
+    getProblemMetaMap(rows.map((r) => ({ id: r.id, updatedAt: r.updatedAt }))),
+    prisma.problemSubmission.findMany({
+      where: { problemId: { in: ids }, passed: true, student: { role: "student" } },
+      select: { problemId: true, studentId: true },
+      distinct: ["problemId", "studentId"],
+    }),
+  ]);
+  const solvedCounts = new Map<string, number>();
+  for (const s of solvedRows) {
+    solvedCounts.set(s.problemId, (solvedCounts.get(s.problemId) || 0) + 1);
+  }
+  return rows.map((r) => sanitizeProblemForList(r, metaMap.get(r.id), solvedCounts.get(r.id) || 0));
+}
+
 router.get("/", authenticate, async (req: Request, res: Response) => {
   try {
-    const search = query(req, "search")?.trim();
-    const difficulties = parseCsvParam(query(req, "difficulties") ?? query(req, "difficulty"));
-    const tags = parseCsvParam(query(req, "tags") ?? query(req, "tag"));
-    const tier = query(req, "tier")?.trim();
-    const solved = query(req, "solved")?.trim();
     const sort = query(req, "sort")?.trim() || "default";
-    const status = query(req, "status");
-    const { role, userId } = req.user!;
     // Opt-in pagination: only when page and/or limit is present (keeps legacy array clients working).
     const pg = paginate(req, { defaultLimit: 30, maxLimit: 100 });
-
-    const where: any = {};
-    const andClauses: any[] = [];
-
-    if (role === "student") {
-      where.status = "published";
-    } else if (!status) {
-      // GV: ẩn bài đã archive khỏi danh sách mặc định (xem lại qua ?status=archived)
-      where.status = { not: "archived" };
+    const { where, empty } = await buildProblemListWhere(req);
+    if (empty) {
+      res.json(pg.hasPagination ? pg.envelope("problems", [], 0) : []);
+      return;
     }
 
-    if (status && role !== "student") {
-      where.status = status;
-    }
-
-    if (search) {
-      andClauses.push({
-        OR: [
-          { title: { contains: search } },
-          { shortDescription: { contains: search } },
-          { statement: { contains: search } },
-        ],
-      });
-    }
-
-    if (difficulties.length === 1) {
-      where.difficulty = difficulties[0];
-    } else if (difficulties.length > 1) {
-      where.difficulty = { in: difficulties };
-    }
-
-    for (const tag of tags) {
-      andClauses.push({ tags: { some: { tag } } });
-    }
-
-    if (tier && TIER_TAG_SET.has(tier.toLowerCase())) {
-      andClauses.push({ tags: { some: { tag: tier.toLowerCase() } } });
-    }
-
-    if (role === "student" && (solved === "solved" || solved === "unsolved")) {
-      const solvedRows = await prisma.problemSubmission.findMany({
-        where: { studentId: userId, passed: true },
-        select: { problemId: true },
-        distinct: ["problemId"],
-      });
-      const solvedIds = solvedRows.map((r) => r.problemId);
-      if (solved === "solved") {
-        if (solvedIds.length === 0) {
-          res.json(pg.hasPagination ? pg.envelope("problems", [], 0) : []);
-          return;
-        }
-        where.id = { in: solvedIds };
-      } else if (solvedIds.length > 0) {
-        where.id = { notIn: solvedIds };
-      }
-    }
-
-    if (andClauses.length > 0) {
-      where.AND = andClauses;
-    }
-
-    if (sort === "difficulty") {
-      // Difficulty is stored as string ("easy" | "medium" | "hard"); sort lightweight metadata before slicing page.
+    if (sort === "difficulty" || sort === "difficulty_desc") {
       const allRows = await prisma.problem.findMany({
         where,
         select: LIST_PROBLEM_SELECT,
       });
       const rank: Record<string, number> = { easy: 1, medium: 2, hard: 3 };
+      const dir = sort === "difficulty_desc" ? -1 : 1;
       allRows.sort(
         (a, b) =>
-          (rank[a.difficulty] ?? 99) - (rank[b.difficulty] ?? 99) ||
+          dir * ((rank[a.difficulty] ?? 99) - (rank[b.difficulty] ?? 99)) ||
           a.title.localeCompare(b.title, "vi"),
       );
       const total = allRows.length;
-      const sliced = pg.hasPagination
-        ? allRows.slice(pg.skip, pg.skip + pg.limit)
-        : allRows;
-      const mapped = sliced.map(sanitizeProblemForList);
+      const sliced = pg.hasPagination ? allRows.slice(pg.skip, pg.skip + pg.limit) : allRows;
+      const mapped = pg.hasPagination ? await enrichProblemsPage(sliced) : sliced.map((r) => sanitizeProblemForList(r));
       res.json(pg.hasPagination ? pg.envelope("problems", mapped, total) : mapped);
       return;
     }
@@ -153,24 +279,27 @@ router.get("/", authenticate, async (req: Request, res: Response) => {
             ? [{ estimatedTime: "asc" }, { createdAt: "desc" }]
             : sort === "time_desc"
               ? [{ estimatedTime: "desc" }, { createdAt: "desc" }]
-              : [{ createdAt: "desc" }];
+              : sort === "oldest"
+                ? [{ createdAt: "asc" }]
+                : [{ createdAt: "desc" }];
 
-    const problems = await prisma.problem.findMany({
-      where,
-      select: LIST_PROBLEM_SELECT,
-      orderBy,
-      ...pg.clause,
-    });
-
-    const mapped = problems.map(sanitizeProblemForList);
+    const [problems, total] = await Promise.all([
+      prisma.problem.findMany({
+        where,
+        select: LIST_PROBLEM_SELECT,
+        orderBy,
+        ...pg.clause,
+      }),
+      pg.hasPagination ? prisma.problem.count({ where }) : Promise.resolve(0),
+    ]);
 
     if (pg.hasPagination) {
-      const total = await prisma.problem.count({ where });
+      const mapped = await enrichProblemsPage(problems);
       res.json(pg.envelope("problems", mapped, total));
       return;
     }
 
-    res.json(mapped);
+    res.json(problems.map((r) => sanitizeProblemForList(r)));
   } catch {
     res.status(500).json({ error: "Failed to fetch problems" });
   }
@@ -217,7 +346,7 @@ router.post("/", authenticate, requireRole("admin", "teacher"), async (req: Requ
         status: status || "draft",
         createdById: req.user!.userId,
         tags: tags && Array.isArray(tags)
-          ? { create: tags.map((t: string) => ({ tag: t })) }
+          ? { create: dedupeInputTags(tags).map((tag) => ({ tag })) }
           : undefined,
       },
       include: { tags: true },
@@ -229,7 +358,7 @@ router.post("/", authenticate, requireRole("admin", "teacher"), async (req: Requ
   }
 });
 
-// ─── Global Problem Bank Tags & Tier Counts ───
+// ─── Global Problem Bank Tags, Tiers & Source Counts ───
 router.get("/tags", authenticate, async (req: Request, res: Response) => {
   try {
     const status = query(req, "status");
@@ -243,11 +372,16 @@ router.get("/tags", authenticate, async (req: Request, res: Response) => {
 
     const problems = await prisma.problem.findMany({
       where,
-      select: { difficulty: true, tags: { select: { tag: true } } },
+      select: {
+        difficulty: true,
+        tags: { select: { tag: true } },
+        _count: { select: { materialItems: true } },
+      },
     });
 
     const difficulties = { easy: 0, medium: 0, hard: 0 };
-    const tagMap = new Map<string, number>();
+    const sources = { roadmap: 0, materials: 0, standalone: 0 };
+    const tagMap = new Map<string, { count: number; variants: Map<string, number> }>();
     const tierMap = new Map<string, number>(TIER_TAGS.map((t) => [t, 0]));
 
     for (const p of problems) {
@@ -255,29 +389,76 @@ router.get("/tags", authenticate, async (req: Request, res: Response) => {
       else if (p.difficulty === "hard") difficulties.hard++;
       else difficulties.medium++;
 
+      let inRoadmap = false;
+      const inMaterials = (p._count?.materialItems ?? 0) > 0;
       const seen = new Set<string>();
       for (const row of p.tags) {
-        const t = row.tag.trim();
-        if (!t || seen.has(t)) continue;
-        seen.add(t);
-        const low = t.toLowerCase();
-        if (TIER_TAG_SET.has(low)) {
-          tierMap.set(low, (tierMap.get(low) || 0) + 1);
+        const raw = row.tag.normalize("NFC").trim().replace(/\s+/g, " ");
+        const key = normalizeTagKey(raw);
+        if (!key || seen.has(key)) continue;
+        seen.add(key);
+        if (TIER_TAG_SET.has(key)) {
+          inRoadmap = true;
+          tierMap.set(key, (tierMap.get(key) || 0) + 1);
         } else {
-          tagMap.set(t, (tagMap.get(t) || 0) + 1);
+          let entry = tagMap.get(key);
+          if (!entry) {
+            entry = { count: 0, variants: new Map() };
+            tagMap.set(key, entry);
+          }
+          entry.count += 1;
+          entry.variants.set(raw, (entry.variants.get(raw) || 0) + 1);
         }
       }
+      if (inRoadmap) sources.roadmap++;
+      if (inMaterials) sources.materials++;
+      if (!inRoadmap && !inMaterials) sources.standalone++;
     }
 
     const tiers = TIER_TAGS.map((tag) => ({ tag, count: tierMap.get(tag) || 0 })).filter((x) => x.count > 0);
     const tags = Array.from(tagMap.entries())
-      .map(([tag, count]) => ({ tag, count }))
-      .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag, "vi"))
-      .slice(0, 35);
+      .map(([tag, info]) => {
+        // Pick the best-formatted display label (prefer mixed-case variant, then most frequent).
+        const ranked = Array.from(info.variants.entries()).sort((a, b) => {
+          const aMixed = a[0] !== a[0].toLocaleLowerCase("vi") && a[0] !== a[0].toLocaleUpperCase("vi") ? 1 : 0;
+          const bMixed = b[0] !== b[0].toLocaleLowerCase("vi") && b[0] !== b[0].toLocaleUpperCase("vi") ? 1 : 0;
+          if (aMixed !== bMixed) return bMixed - aMixed;
+          return b[1] - a[1];
+        });
+        const label = formatTagLabel(ranked[0]?.[0] ?? tag);
+        return { tag, label, count: info.count };
+      })
+      .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, "vi"))
+      .slice(0, 120);
 
-    res.json({ total: problems.length, difficulties, tiers, tags });
+    res.json({ total: problems.length, difficulties, tiers, sources, tags });
   } catch {
     res.status(500).json({ error: "Không thể tải danh sách chủ đề" });
+  }
+});
+
+// ─── Pick a Random Matching Problem ───
+router.get("/random", authenticate, async (req: Request, res: Response) => {
+  try {
+    const { where, empty } = await buildProblemListWhere(req);
+    if (empty) {
+      res.status(404).json({ error: "Không có đề bài phù hợp" });
+      return;
+    }
+    const count = await prisma.problem.count({ where });
+    if (count === 0) {
+      res.status(404).json({ error: "Không có đề bài phù hợp" });
+      return;
+    }
+    const skip = Math.floor(Math.random() * count);
+    const picked = await prisma.problem.findFirst({ where, select: { id: true }, skip });
+    if (!picked) {
+      res.status(404).json({ error: "Không có đề bài phù hợp" });
+      return;
+    }
+    res.json({ id: picked.id });
+  } catch {
+    res.status(500).json({ error: "Không thể chọn đề ngẫu nhiên" });
   }
 });
 
@@ -525,7 +706,7 @@ router.patch("/:id", authenticate, requireRole("admin", "teacher"), async (req: 
         ...(checkerType !== undefined && { checkerType: normalizeCheckerType(checkerType) }),
         ...(status !== undefined && { status }),
         ...(tags !== undefined && {
-          tags: { create: tags.map((t: string) => ({ tag: t })) },
+          tags: { create: dedupeInputTags(tags).map((tag) => ({ tag })) },
         }),
       },
       include: { tags: true },

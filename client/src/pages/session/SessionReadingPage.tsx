@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, BookOpen, Download, FileText } from "lucide-react";
+import { BookOpen, Download, FileText } from "lucide-react";
 import api from "../../lib/api";
 import { ArenaMarkdown } from "../../components/arena/ArenaMarkdown";
 import { Button } from "../../components/ui/button";
@@ -28,15 +28,6 @@ export default function SessionReadingPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-5">
-      <Button
-        variant="ghost"
-        size="sm"
-        className="gap-1.5 px-0 text-muted-foreground hover:bg-transparent hover:text-foreground"
-        onClick={() => navigate(`/course/${courseId}/lesson/${lessonId}`)}
-      >
-        <ArrowLeft className="h-4 w-4" /> Quay lại buổi học
-      </Button>
-
       <Card>
         <CardContent className="p-4 md:p-6">
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">

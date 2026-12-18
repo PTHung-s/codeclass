@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useParams, useNavigate } from "react-router-dom";
 import {
-  ArrowLeft,
   ArrowRight,
   BookOpen,
   CheckCircle2,
@@ -120,16 +119,6 @@ export default function SessionLessonHomePage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-5">
-      <Button
-        variant="ghost"
-        size="sm"
-        className="gap-1.5 px-0 text-muted-foreground hover:bg-transparent hover:text-foreground"
-        onClick={() => navigate(`/course/${courseId}`)}
-      >
-        <ArrowLeft className="h-4 w-4" />
-        Tất cả buổi học
-      </Button>
-
       <Card>
         <CardContent className="p-4 md:p-5">
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">

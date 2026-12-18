@@ -58,21 +58,36 @@ function getContentCandidates(slug: string): string[] {
  * Keep the two in sync: a course the client renders from a content JSON must
  * resolve to the same JSON here, or AI prompts silently lose the lesson detail.
  */
+function normalizeFold(value?: string | null): string {
+  return (value || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+}
+
 function detectSlug(course: { title: string; description?: string | null }): string | null {
-  const title = (course.title || "").toLowerCase();
-  const desc = (course.description || "").toLowerCase();
+  const title = normalizeFold(course.title);
+  const desc = normalizeFold(course.description);
   const marker = `${title} ${desc}`;
 
-  // C++ first: "C++ Cơ Bản" is the most specific signal and must not be
-  // swallowed by a looser match below.
-  if (title.includes("c++") || title.includes("cpp") || marker.includes("course-type:cpp-basic")) {
-    return "cpp-co-ban";
+  // Order mirrors `getStructuredCourseSlug` in client/src/lib/courseExperience.ts.
+  if (marker.includes("course-type:dsa-graph") || (title.includes("cau truc du lieu") && title.includes("do thi"))) {
+    return "cau-truc-du-lieu-va-do-thi";
+  }
+  if (marker.includes("course-type:advanced-algo") || title.includes("thuat toan nang cao")) {
+    return "thuat-toan-nang-cao";
   }
   if (title.includes("python") || marker.includes("course-type:python-basic")) {
     return "python-co-ban";
   }
-  if (title.includes("thuật toán") || title.includes("tư duy") || marker.includes("course-type:algorithm")) {
+  if (title.includes("c++") || title.includes("cpp") || marker.includes("course-type:cpp-basic")) {
+    return "cpp-co-ban";
+  }
+  if (title.includes("thuat toan") || title.includes("tu duy") || marker.includes("course-type:algorithm")) {
     return "tu-duy-thuat-toan-co-ban";
+  }
+  if (marker.includes("course-type:competitive")) {
+    return "lap-trinh-thi-dau-nhap-mon";
   }
   return null;
 }

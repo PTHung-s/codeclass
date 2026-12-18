@@ -8,6 +8,7 @@ import { getSandboxStatus } from "../utils/codeSandbox";
 const router = Router();
 const MAX_CODE_LENGTH = 50_000;
 const MAX_STDIN_LENGTH = 8_000_000;
+const MAX_INLINE_TEST_CASES = 50;
 
 router.get("/sandbox-status", authenticate, requireRole("admin", "teacher", "teaching_assistant"), (_req: Request, res: Response) => {
   res.json(getSandboxStatus());
@@ -61,12 +62,19 @@ router.post("/run/python/tests", authenticate, async (req: Request, res: Respons
 
   try {
     const testCases = Array.isArray(rawTestCases)
-      ? rawTestCases.map((tc) => ({
-          input: typeof tc.input === "string" ? tc.input : "",
-          output: typeof tc.output === "string" ? tc.output : "",
-          hidden: Boolean(tc.hidden),
-        }))
+      ? rawTestCases
+          .filter((tc): tc is Record<string, unknown> => Boolean(tc) && typeof tc === "object")
+          .map((tc) => ({
+            input: typeof tc.input === "string" ? tc.input : "",
+            output: typeof tc.output === "string" ? tc.output : "",
+            hidden: Boolean(tc.hidden),
+          }))
       : parseTestCases(JSON.stringify(rawTestCases || []));
+
+    if (testCases.length > MAX_INLINE_TEST_CASES) {
+      res.status(400).json({ error: `Tối đa ${MAX_INLINE_TEST_CASES} test case mỗi lần chạy.` });
+      return;
+    }
 
     res.setHeader("X-Run-Queue-Position", pythonQueuePosition());
     const result = await judgePythonCode(code, testCases.filter((tc) => tc.output.length > 0));
@@ -122,12 +130,19 @@ router.post("/run/cpp/tests", authenticate, async (req: Request, res: Response):
 
   try {
     const testCases = Array.isArray(rawTestCases)
-      ? rawTestCases.map((tc: any) => ({
-          input: typeof tc.input === "string" ? tc.input : "",
-          output: typeof tc.output === "string" ? tc.output : "",
-          hidden: Boolean(tc.hidden),
-        }))
+      ? rawTestCases
+          .filter((tc): tc is Record<string, unknown> => Boolean(tc) && typeof tc === "object")
+          .map((tc) => ({
+            input: typeof tc.input === "string" ? tc.input : "",
+            output: typeof tc.output === "string" ? tc.output : "",
+            hidden: Boolean(tc.hidden),
+          }))
       : [];
+
+    if (testCases.length > MAX_INLINE_TEST_CASES) {
+      res.status(400).json({ error: `Tối đa ${MAX_INLINE_TEST_CASES} test case mỗi lần chạy.` });
+      return;
+    }
 
     res.setHeader("X-Run-Queue-Position", cppQueuePosition());
     const result = await judgeCppCode(code, testCases.filter((tc) => tc.output.length > 0));

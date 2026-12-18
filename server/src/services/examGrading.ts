@@ -230,7 +230,8 @@ async function gradeOneAttempt(attemptId: string, force = false) {
         },
       });
     } else if (q.type === "tra_loi_ngan") {
-      needsReview = true;
+      const alreadyApproved = answer.finalScore != null;
+      if (!alreadyApproved) needsReview = true;
       const studentText = (answer.textAnswer || "").trim();
       let suggestion: { suggestedScore: number; rationale: string; confidence: number };
       if (!studentText) {
@@ -263,13 +264,13 @@ async function gradeOneAttempt(attemptId: string, force = false) {
                 maxPoints: q.points,
               });
       }
-      // Do NOT set finalScore — teacher must approve
+      // Preserve an existing teacher-approved finalScore; otherwise leave null for teacher approval
       await prisma.examAnswer.update({
         where: { id: answer.id },
         data: {
           maxScore: q.points,
           autoScore: suggestion.suggestedScore,
-          finalScore: null,
+          finalScore: alreadyApproved ? answer.finalScore : null,
           llmSuggestionJson: JSON.stringify(suggestion),
           gradedAt: new Date(),
         },
@@ -457,23 +458,46 @@ export async function startExamGradeJob(examId: string, startedById: string, for
     },
   });
 
-  // Fire-and-forget sequential grade (SQLite-friendly)
+  // Fire-and-forget sequential grade (SQLite-friendly), isolating per-attempt errors
   void (async () => {
+    const errors: string[] = [];
+    let succeeded = 0;
     try {
       for (const a of attempts) {
-        await prisma.examAttempt.update({
-          where: { id: a.id },
-          data: { gradeStatus: "grading" },
-        });
-        await gradeOneAttempt(a.id, force);
+        try {
+          await prisma.examAttempt.update({
+            where: { id: a.id },
+            data: { gradeStatus: "grading" },
+          });
+          await gradeOneAttempt(a.id, force);
+          succeeded += 1;
+        } catch (attemptErr: any) {
+          const msg = attemptErr?.message || String(attemptErr);
+          errors.push(`${a.id}: ${msg}`);
+          console.error(`[grade-job] attempt ${a.id} failed:`, attemptErr);
+          await prisma.examAttempt
+            .update({
+              where: { id: a.id },
+              data: {
+                gradeStatus: "needs_review",
+                gradeSummaryJson: JSON.stringify({ needsReview: true, error: msg, gradedAt: new Date().toISOString() }),
+              },
+            })
+            .catch(() => {});
+        }
         await prisma.examGradeJob.update({
           where: { id: job.id },
           data: { doneAttempts: { increment: 1 } },
         });
       }
+      const allFailed = attempts.length > 0 && succeeded === 0;
       await prisma.examGradeJob.update({
         where: { id: job.id },
-        data: { status: "done", finishedAt: new Date() },
+        data: {
+          status: allFailed ? "failed" : "done",
+          ...(errors.length > 0 ? { error: `${errors.length}/${attempts.length} bài lỗi: ${errors.slice(0, 3).join("; ")}` } : {}),
+          finishedAt: new Date(),
+        },
       });
     } catch (err: any) {
       await prisma.examGradeJob.update({

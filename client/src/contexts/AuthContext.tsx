@@ -1,15 +1,7 @@
 import { createContext, useContext } from "react";
+import type { AuthUser } from "../hooks/useAuth";
 
-interface User {
-  id: string;
-  fullName: string;
-  nickname?: string | null;
-  email: string;
-  role: string;
-  avatarUrl?: string;
-  unlockedEmojis?: string;
-  mustChangePassword?: boolean;
-}
+export type User = AuthUser;
 
 interface AuthContextType {
   user: User | null;
@@ -18,6 +10,8 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<User>;
   register: (fullName: string, email: string, password: string) => Promise<User>;
   logout: () => void;
+  refreshUser: () => Promise<User | null>;
+  patchUser: (partial: Partial<User>) => void;
 }
 
 export const AuthContext = createContext<AuthContextType | null>(null);

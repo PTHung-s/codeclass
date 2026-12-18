@@ -63,16 +63,8 @@ export default function ArenaReview() {
  const ranked = [...data.players].sort((a, b) => (a.finalRank || 99) - (b.finalRank || 99));
 
  return (
- <div className="dark -m-4 min-h-[calc(100dvh-4rem)] bg-[#0B1220] p-4 text-foreground [color-scheme:dark] md:-m-6 md:p-6 lg:-m-8 lg:p-8">
+ <div className="dark -mx-3.5 -my-3 min-h-[calc(100dvh-3rem)] bg-[#0B1220] p-4 text-foreground [color-scheme:dark] md:-mx-5 md:-my-4 md:p-5 lg:-mx-6 lg:p-6">
  <div className="mx-auto max-w-5xl space-y-4">
- <Button
- variant="ghost"
- onClick={() => navigate("/arena/history")}
- className="gap-1 hover:text-white"
- >
- <ArrowLeft className="h-4 w-4" /> Quay lại lịch sử
- </Button>
-
  <div>
  <h1 className="flex items-center gap-2 text-xl font-extrabold text-slate-50">
  <Bug className="h-5 w-5" /> {data.match.title}

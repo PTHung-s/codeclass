@@ -72,11 +72,6 @@ export default function CourseForm() {
             ? "Cập nhật thông tin, trạng thái và quyền truy cập."
             : "Thiết lập khóa học trước khi thêm bài học."
         }
-        onBack={() => {
-          if (window.history.length > 1) navigate(-1);
-          else navigate("/courses");
-        }}
-        backLabel="Quay lại"
       />
 
       <Card>

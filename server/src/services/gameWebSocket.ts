@@ -5,8 +5,13 @@ import prisma from "../utils/prisma";
 import { wsAuthenticate } from "../middleware/wsAuth";
 import { JwtPayload } from "../utils/jwt";
 import { setActiveWsCount } from "../utils/metrics";
-import { publishCentrifugo, realtimeChannel } from "./centrifugo";
+import { broadcastCentrifugo, publishCentrifugo, realtimeChannel } from "./centrifugo";
 import { chatReact, chatSend, getChatHistory, initChat } from "./chatService";
+import {
+  handleWhiteboardMessage,
+  initWhiteboard,
+  removeUserFromAllWhiteboards,
+} from "./whiteboardService";
 import {
   startInteractiveSession,
   stopInteractiveSession,
@@ -39,6 +44,7 @@ interface ConnectedClient {
   role?: string;
 }
 const clients = new Map<string, ConnectedClient>();
+let reportStudentPresence: ((studentId: string) => void) | undefined;
 const matchRooms = new Map<string, Set<string>>();
 const matchTimers = new Map<string, ReturnType<typeof setInterval>>();
 const STAFF_ROLES = new Set(["teacher", "admin", "teaching_assistant"]);
@@ -93,8 +99,20 @@ export function clearCodeDuelTabLocks(matchId: string) {
   }
 }
 
+interface CachedUserProfile {
+  fullName: string;
+  realName: string;
+  nickname: string | null;
+  role: string;
+  avatarUrl: string | null;
+  selectedMascot: string;
+  selectedFrame: string;
+  selectedFrameRim: string;
+  selectedFrameMood: string;
+}
+
 // ── Peer Chat state lives in services/chatService.ts (buffers, rate limit, handlers) ──
-const userProfiles = new Map<string, { fullName: string; realName: string; nickname: string | null; role: string; avatarUrl: string | null }>();
+const userProfiles = new Map<string, CachedUserProfile>();
 
 /** Clear the cached public name immediately when a user updates their profile. */
 export function invalidateUserProfile(userId: string) {
@@ -127,19 +145,52 @@ function canBroadcastPanel(roomId: string, userId: string) {
   return true;
 }
 
-async function resolveUserProfile(userId: string): Promise<{ fullName: string; realName: string; nickname: string | null; role: string; avatarUrl: string | null }> {
+async function resolveUserProfile(userId: string): Promise<CachedUserProfile> {
   const cached = userProfiles.get(userId);
   if (cached) return cached;
-  let info: { fullName: string; realName: string; nickname: string | null; role: string; avatarUrl: string | null };
+  let info: CachedUserProfile;
   try {
     const u = await prisma.user.findUnique({
       where: { id: userId },
-      select: { fullName: true, nickname: true, role: true, avatarUrl: true },
+      select: {
+        fullName: true,
+        nickname: true,
+        role: true,
+        avatarUrl: true,
+        selectedMascot: true,
+        selectedFrame: true,
+        selectedFrameRim: true,
+        selectedFrameMood: true,
+      },
     });
     const realName = u?.fullName || "Người dùng";
-    info = { fullName: u?.role === "student" ? u.nickname?.trim() || realName : realName, realName, nickname: u?.nickname ?? null, role: u?.role || "student", avatarUrl: u?.avatarUrl ?? null };
+    info = {
+      fullName: u?.role === "student" ? u.nickname?.trim() || realName : realName,
+      realName,
+      nickname: u?.nickname ?? null,
+      role: u?.role || "student",
+      avatarUrl: u?.avatarUrl ?? null,
+      selectedMascot: u?.selectedMascot || "",
+      selectedFrame: u?.selectedFrame || "",
+      selectedFrameRim: u?.selectedFrameRim || "slate",
+      selectedFrameMood: u?.selectedFrameMood || "theme",
+    };
   } catch {
-    info = { fullName: "Người dùng", realName: "Người dùng", nickname: null, role: "student", avatarUrl: null };
+    info = {
+      fullName: "Người dùng",
+      realName: "Người dùng",
+      nickname: null,
+      role: "student",
+      avatarUrl: null,
+      selectedMascot: "",
+      selectedFrame: "",
+      selectedFrameRim: "slate",
+      selectedFrameMood: "theme",
+    };
+  }
+  if (userProfiles.size > 1000) {
+    const firstKey = userProfiles.keys().next().value;
+    if (firstKey) userProfiles.delete(firstKey);
   }
   userProfiles.set(userId, info);
   return info;
@@ -232,6 +283,10 @@ interface PresenceInfo {
   nickname: string | null;
   role: string;
   avatarUrl: string | null;
+  selectedMascot?: string;
+  selectedFrame?: string;
+  selectedFrameRim?: string;
+  selectedFrameMood?: string;
   status: "online" | "idle" | "away" | "offline";
   activityType: string;
   activityLabel: string;
@@ -289,18 +344,23 @@ let presenceFlushPending = false;
  * A student who switched tabs still counts — they are in the room and will see
  * the card when they come back. Only a closed socket means absent.
  */
-export function onlineStudentIds(): Set<string> {
+export function connectedStudentIds(): Set<string> {
   const ids = new Set<string>();
   for (const [userId, client] of clients) {
-    if (client.sockets.size === 0) continue;
+    if (![...client.sockets].some((ws) => ws.readyState === WebSocket.OPEN)) continue;
     // `role` is set at registration; presence is consulted only as a fallback
     // for a client that connected before roles were tracked.
     const role = client.role ?? presence.get(userId)?.role;
     if (role === "student") ids.add(userId);
   }
+  return ids;
+}
+
+export function onlineStudentIds(maxAgeMs = PRESENCE_TTL_MS): Set<string> {
+  const ids = connectedStudentIds();
   // Centrifugo connections do not use the legacy socket registry. A recent
   // authenticated presence heartbeat is the equivalent liveness signal.
-  const staleBefore = Date.now() - PRESENCE_TTL_MS;
+  const staleBefore = Date.now() - Math.max(0, maxAgeMs);
   for (const p of presence.values()) {
     if (p.lastActiveAt >= staleBefore && p.role === "student") ids.add(p.userId);
   }
@@ -309,23 +369,30 @@ export function onlineStudentIds(): Set<string> {
 
 export function isUserOnline(userId: string): boolean {
   const client = clients.get(userId);
-  if (client && client.sockets.size > 0) return true;
+  if (client && [...client.sockets].some((ws) => ws.readyState === WebSocket.OPEN)) return true;
   const entry = presence.get(userId);
   return Boolean(entry && entry.lastActiveAt >= Date.now() - PRESENCE_TTL_MS);
 }
 
 function broadcastPresenceToStaff() {
+  presenceFlushPending = false;
   // Expire clients whose Centrifugo connection disappeared without a final
   // browser command; Centrifugo intentionally has no disconnect web-hook.
   const staleBefore = Date.now() - PRESENCE_TTL_MS;
   let expired = false;
   for (const [userId, entry] of presence) {
-    if (entry.lastActiveAt < staleBefore) { presence.delete(userId); expired = true; }
+    if (entry.lastActiveAt < staleBefore) {
+      presence.delete(userId);
+      expired = true;
+      const client = clients.get(userId);
+      if (client && client.sockets.size === 0) {
+        clients.delete(userId);
+      }
+    }
   }
   if (expired) presenceDirty = true;
   if (!presenceDirty) return;
   presenceDirty = false;
-  presenceFlushPending = false;
   const payload = { students: presenceSnapshot() };
   broadcastToStaff({ type: "presence_list", payload });
 }
@@ -447,6 +514,7 @@ function ensurePresenceFlush() {
 const DROPPABLE_MESSAGE_TYPES = new Set([
   "arena_panel", "code_duel_panel", "presence_list", "recording_live",
   "arena_timer", "code_duel_timer", "timer_sync",
+  "wb_cursor", "wb_viewport", "wb_reaction", "wb_spotlight",
 ]);
 const MAX_SOCKET_BUFFER_BYTES = 512 * 1024;
 
@@ -557,8 +625,28 @@ function sendToUser(userId: string, message: WSMessage) {
   const client = clients.get(userId);
   if (client) sendClient(client, message);
 }
+
+/**
+ * Send one message to a set of specific users using Centrifugo's batch `/broadcast`
+ * (reusing existing `user:<id>` channels) plus legacy `/ws` sockets in local dev.
+ */
+function sendToUsers(userIds: Iterable<string>, message: WSMessage, excludeUserId?: string) {
+  const unique = new Set<string>();
+  for (const id of userIds) {
+    if (id && id !== excludeUserId) unique.add(id);
+  }
+  if (unique.size === 0) return;
+  const channels = [...unique].map((id) => realtimeChannel.user(id));
+  void broadcastCentrifugo(channels, message);
+  const raw = JSON.stringify(message);
+  const droppable = DROPPABLE_MESSAGE_TYPES.has(message.type);
+  for (const id of unique) {
+    const client = clients.get(id);
+    if (client) sendClientRaw(client, raw, droppable);
+  }
+}
 /** Send one WebSocket message to a single user (realtime per-test judge pushes). */
-export { sendToUser };
+export { sendToUser, sendToUsers };
 
 function addEventFeed(matchId: string, type: string, message: string) {
   broadcastToMatch(matchId, {
@@ -609,6 +697,11 @@ function stopMatchTimer(matchId: string) {
 async function handleMessage(user: JwtPayload, ws: WebSocket, raw: string) {
   let msg: WSMessage;
   try { msg = JSON.parse(raw); } catch { return; }
+
+  if (typeof msg.type === "string" && msg.type.startsWith("wb_")) {
+    await handleWhiteboardMessage(user, msg);
+    return;
+  }
 
   switch (msg.type) {
     // ── Code Lab interactive terminal ──
@@ -675,16 +768,22 @@ async function handleMessage(user: JwtPayload, ws: WebSocket, raw: string) {
       const matchId = msg.payload?.matchId;
       if (!matchId) return;
 
-      // Look up player's team from DB
+      // Look up player's team from DB and verify membership (or staff role)
+      let playerTeam: string | null = null;
       try {
         const player = await prisma.gamePlayer.findUnique({
           where: { matchId_userId: { matchId, userId: user.userId } },
           select: { team: true },
         });
         if (player) {
+          playerTeam = player.team;
           playerTeams.set(`${user.userId}:${matchId}`, player.team);
         }
       } catch { /* ignore */ }
+      if (!playerTeam && !STAFF_ROLES.has(user.role)) {
+        send(ws, { type: "error", payload: { message: "Bạn không thuộc trận đấu này." } });
+        return;
+      }
 
       // Track client
       const client = registerClient(user.userId, ws, user.role);
@@ -751,21 +850,33 @@ async function handleMessage(user: JwtPayload, ws: WebSocket, raw: string) {
       break;
     }
 
-    // Teacher peek: student sends their current panel state (with code)
+    // Teacher peek: student sends their current panel state (with code) — deliver to staff only
     case "panel_state": {
       const matchId = msg.payload?.matchId;
-      if (!matchId) return;
-      broadcastToMatch(matchId, {
-        type: "panel_state",
-        payload: {
-          userId: user.userId,
-          fortressId: msg.payload.fortressId || null,
-          coreId: msg.payload.coreId || null,
-          hasCode: !!msg.payload.hasCode,
-          language: msg.payload.language || "python",
-          code: msg.payload.code || "", // current editor content (for teacher peek)
-        },
-      });
+      if (!matchId || typeof matchId !== "string") return;
+      if (!matchRooms.get(matchId)?.has(user.userId) && !STAFF_ROLES.has(user.role)) return;
+      if (!canBroadcastPanel(matchId, user.userId)) return;
+      const room = matchRooms.get(matchId);
+      const staffIds: string[] = [];
+      if (room) {
+        for (const memberId of room) {
+          const c = clients.get(memberId);
+          if (c?.role && STAFF_ROLES.has(c.role)) staffIds.push(memberId);
+        }
+      }
+      if (staffIds.length > 0) {
+        sendToUsers(staffIds, {
+          type: "panel_state",
+          payload: {
+            userId: user.userId,
+            fortressId: msg.payload.fortressId || null,
+            coreId: msg.payload.coreId || null,
+            hasCode: !!msg.payload.hasCode,
+            language: msg.payload.language || "python",
+            code: typeof msg.payload.code === "string" ? msg.payload.code.slice(0, 50_000) : "",
+          },
+        });
+      }
       break;
     }
 
@@ -1143,6 +1254,10 @@ async function handleMessage(user: JwtPayload, ws: WebSocket, raw: string) {
         nickname: existing?.nickname ?? profile.nickname,
         role: profile.role,
         avatarUrl: existing?.avatarUrl ?? profile.avatarUrl,
+        selectedMascot: profile.selectedMascot,
+        selectedFrame: profile.selectedFrame,
+        selectedFrameRim: profile.selectedFrameRim,
+        selectedFrameMood: profile.selectedFrameMood,
         status: existing?.status || "online",
         activityType: existing?.activityType || (msg.payload?.source === "code_lab" ? "code_lab" : "problem"),
         activityLabel: existing?.activityLabel || codeLabel || "Đang viết code",
@@ -1210,6 +1325,10 @@ async function handleMessage(user: JwtPayload, ws: WebSocket, raw: string) {
         nickname: profile.nickname,
         role: profile.role,
         avatarUrl: profile.avatarUrl,
+        selectedMascot: profile.selectedMascot,
+        selectedFrame: profile.selectedFrame,
+        selectedFrameRim: profile.selectedFrameRim,
+        selectedFrameMood: profile.selectedFrameMood,
         status: computeStatus(hidden, idle),
         activityType: String(msg.payload?.activityType || "browsing"),
         activityLabel: String(msg.payload?.activityLabel || "Đang duyệt web"),
@@ -1222,6 +1341,7 @@ async function handleMessage(user: JwtPayload, ws: WebSocket, raw: string) {
       ensurePresenceFlush();
       markPresenceDirty();
 
+      if (profile.role === "student") reportStudentPresence?.(user.userId);
       // Auto-enroll late online students when a recording session is active
       if (profile.role === "student" && isRecording()) {
         if (!isParticipant(user.userId) && isAutoEnrollEnabled()) {
@@ -1256,7 +1376,8 @@ export async function handleCentrifugoCommand(user: JwtPayload, message: WSMessa
 
 // ── Init ──
 
-export function initWebSocketServer(server: http.Server) {
+export function initWebSocketServer(server: http.Server, onStudentPresence?: (studentId: string) => void) {
+  reportStudentPresence = onStudentPresence;
   const wss = new WebSocketServer({ server, path: "/ws", maxPayload: 60 * 1024 });
   const heartbeat = setInterval(() => {
     for (const candidate of wss.clients) {
@@ -1286,6 +1407,7 @@ export function initWebSocketServer(server: http.Server) {
     // Register client for global broadcasts (chat, etc.)
     // Update ws reference if user already has a client (e.g. reconnection)
     const client = registerClient(user.userId, ws, user.role);
+    if (user.role === "student") reportStudentPresence?.(user.userId);
     const heartbeatSocket = ws as WebSocket & { isAlive?: boolean };
     heartbeatSocket.isAlive = true;
     heartbeatSocket.on("pong", () => { heartbeatSocket.isAlive = true; });
@@ -1312,12 +1434,18 @@ export function initWebSocketServer(server: http.Server) {
     // Register live presence for this user
     ensurePresenceFlush();
     resolveUserProfile(user.userId).then((profile) => {
+      const currentClient = clients.get(user.userId);
+      if (ws.readyState !== WebSocket.OPEN || !currentClient?.sockets.has(ws)) return;
       presence.set(user.userId, {
         userId: user.userId,
         fullName: profile.realName,
         nickname: profile.nickname,
         role: profile.role,
         avatarUrl: profile.avatarUrl,
+        selectedMascot: profile.selectedMascot,
+        selectedFrame: profile.selectedFrame,
+        selectedFrameRim: profile.selectedFrameRim,
+        selectedFrameMood: profile.selectedFrameMood,
         status: "online",
         activityType: "browsing",
         activityLabel: "Vừa vào web",
@@ -1361,6 +1489,7 @@ export function initWebSocketServer(server: http.Server) {
         panelLastBroadcastAt.delete(roomMemberKey(matchId, user.userId));
         broadcastCodeDuelPresence(matchId, user.userId, false);
       }
+      removeUserFromAllWhiteboards(user.userId);
       clients.delete(user.userId);
       // Presence cleanup
       presence.delete(user.userId);
@@ -1381,4 +1510,10 @@ initChat({
   broadcastToArena,
   resolveUserProfile,
   canAccessArena,
+});
+initWhiteboard({
+  sendToUser,
+  sendToUsers,
+  broadcastToAll,
+  resolveUserProfile,
 });

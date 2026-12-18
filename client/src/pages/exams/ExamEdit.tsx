@@ -5,7 +5,7 @@ import api from "../../lib/api";
 import { Button } from "../../components/ui/button";
 import ExamMarkdown from "../../components/ui/ExamMarkdown";
 import {
-  ArrowLeft, CheckCircle2, Clock, Eye, FlaskConical, Radar, Save, Send, Trophy, XCircle,
+  CheckCircle2, Clock, Eye, FlaskConical, Radar, Save, Send, Trophy, XCircle,
 } from "lucide-react";
 
 const LOAI_LABEL: Record<string, string> = {
@@ -84,10 +84,6 @@ export default function ExamEdit() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
-      <Button variant="ghost" size="sm" className="-ml-2 mb-3" onClick={() => navigate("/exams")}>
-        <ArrowLeft className="h-4 w-4" /> Danh sách
-      </Button>
-
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-xs uppercase tracking-wide text-muted-foreground">Soạn đề · {exam.status}</p>

@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import api from "../lib/api";
 import { useReward, consumeRecentReward } from "./useReward";
 import { socketIsOpen, socketSubscribe } from "../lib/socket";
+import { dispatchMascotEvent } from "../contexts/MascotContext";
 
 const OFFLINE_FALLBACK_MS = 60_000;
 
@@ -32,6 +33,9 @@ export default function useBalanceRewards() {
         if (cancelled) return;
         const prev = baseline.current;
         baseline.current = { xp: data.xp ?? 0, tokenBalance: data.tokenBalance ?? 0 };
+        if (typeof data.tokenBalance === "number") {
+          window.dispatchEvent(new CustomEvent<number>("codeclass:token-balance", { detail: data.tokenBalance }));
+        }
         if (prev) {
           const xpDiff = data.xp - prev.xp;
           const balDiff = data.tokenBalance - prev.tokenBalance;
@@ -39,6 +43,9 @@ export default function useBalanceRewards() {
           // shown at the action button within the last few seconds).
           if (xpDiff !== 0 && !consumeRecentReward("exp", xpDiff)) showExp(xpDiff);
           if (balDiff !== 0 && !consumeRecentReward("gold", balDiff)) showGold(balDiff);
+          if (xpDiff > 0 || balDiff > 0) {
+            dispatchMascotEvent({ type: "reward", xp: xpDiff > 0 ? xpDiff : 0, gold: balDiff > 0 ? balDiff : 0 });
+          }
         }
       } catch {
         // A reconnect or the offline fallback retries the snapshot.

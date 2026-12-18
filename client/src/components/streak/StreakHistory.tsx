@@ -120,17 +120,43 @@ export function StreakCalendar({
   onSelectDay?: (day: StreakDay) => void;
 }) {
   const weeks = useMemo(() => groupByWeek(days), [days]);
-  const cell = compact ? "h-3.5 w-3.5 rounded-[4px]" : "h-5 w-5 rounded-md";
+  const monthLabels = useMemo(() => {
+    let lastMonth = -1;
+    return weeks.map((week, wi) => {
+      const first = week.find(Boolean);
+      if (!first) return "";
+      const m = Number(first.date.slice(5, 7));
+      // Avoid crowding two month labels on consecutive columns (e.g. partial week 0)
+      if (wi === 0 && weeks[1]) {
+        const nextFirst = weeks[1].find(Boolean);
+        if (nextFirst && Number(nextFirst.date.slice(5, 7)) !== m) {
+          lastMonth = m;
+          return "";
+        }
+      }
+      if (m !== lastMonth) {
+        lastMonth = m;
+        return `T${m}`;
+      }
+      return "";
+    });
+  }, [weeks]);
+  const cell = compact ? "h-3.5 w-3.5 rounded-[3px]" : "h-4 w-4 rounded-[4px] sm:h-[18px] sm:w-[18px]";
   return (
-    <div className="overflow-x-auto pb-1">
-      <div className="flex gap-1">
-        <div className="mr-1 flex flex-col justify-between py-0.5 text-[9px] leading-none text-muted-foreground/70">
-          {DOW_LABELS.map((d) => (
-            <span key={d} className={compact ? "h-3.5" : "h-5"}>{d}</span>
+    <div className="overflow-x-auto pb-1 no-scrollbar">
+      <div className="inline-flex gap-1">
+        <div className={cn("mr-1 flex flex-col justify-between text-[9px] leading-none text-muted-foreground/75", "pt-[15px]")}>
+          {DOW_LABELS.map((d, i) => (
+            <span key={d} className={cn("flex items-center", compact ? "h-3.5" : "h-4 sm:h-[18px]", i % 2 === 1 && "opacity-0 sm:opacity-70")}>
+              {d}
+            </span>
           ))}
         </div>
         {weeks.map((week, wi) => (
           <div key={wi} className="flex flex-col gap-1">
+            <span className="h-[11px] text-[9px] font-medium leading-none text-muted-foreground/80">
+              {monthLabels[wi]}
+            </span>
             {week.map((day, di) =>
               day ? (
                 <button
@@ -140,7 +166,7 @@ export function StreakCalendar({
                   onClick={onSelectDay ? () => onSelectDay(day) : undefined}
                   className={cn(
                     cell,
-                    "transition-transform hover:scale-125",
+                    "transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary",
                     onSelectDay && "cursor-pointer",
                     STREAK_STATUS_META[day.status].cell,
                     day.lost && "ring-2 ring-red-500 ring-offset-1 ring-offset-card",
@@ -160,11 +186,18 @@ export function StreakCalendar({
 /** ─────────────── Panel đầy đủ: stats + calendar (self view) ─────────────── */
 export function StreakHistoryPanel({
   userId,
-  days = 70,
+  days: initialDays = 70,
+  showRangeNav = false,
+  onClose,
+  className,
 }: {
   userId?: string; // undefined = của chính mình
   days?: number;
+  showRangeNav?: boolean;
+  onClose?: () => void;
+  className?: string;
 }) {
+  const [days, setDays] = useState(initialDays);
   const { data, isLoading } = useQuery<StreakHistoryData>({
     queryKey: ["streak-history", userId ?? "me", days],
     queryFn: () =>
@@ -178,7 +211,15 @@ export function StreakHistoryPanel({
   if (!data) return null;
 
   return (
-    <StreakHistoryInner data={data} days={days} userId={userId} manage={false} />
+    <StreakHistoryInner
+      data={data}
+      days={days}
+      userId={userId}
+      manage={false}
+      onChangeDays={showRangeNav ? setDays : undefined}
+      onClose={onClose}
+      className={className}
+    />
   );
 }
 
@@ -199,11 +240,17 @@ function StreakHistoryInner({
   userId,
   days,
   manage,
+  onChangeDays,
+  onClose,
+  className,
 }: {
   data: StreakHistoryData | null;
   userId?: string;
   days: number;
   manage: boolean;
+  onChangeDays?: (d: number) => void;
+  onClose?: () => void;
+  className?: string;
 }) {
   const { user: me } = useAuthContext();
   const toast = useToast();
@@ -256,26 +303,50 @@ function StreakHistoryInner({
   ];
 
   return (
-    <Card className="p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h3 className="text-base font-semibold text-foreground">Lịch sử chuỗi học</h3>
-          {data.user && <p className="text-xs text-muted-foreground">{data.user.fullName}</p>}
+    <Card className={cn("p-4", className)}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div>
+            <h3 className="text-sm font-semibold text-foreground">Lịch sử chuỗi học</h3>
+            {data.user && <p className="text-[11px] text-muted-foreground">{data.user.fullName}</p>}
+          </div>
+          {onChangeDays && (
+            <div className="inline-flex rounded-md border border-border bg-muted/40 p-0.5 text-[11px]">
+              {[70, 140, 210].map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  onClick={() => onChangeDays(d)}
+                  className={cn(
+                    "rounded px-2 py-0.5 font-medium transition-colors",
+                    days === d ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {d} ngày
+                </button>
+              ))}
+            </div>
+          )}
         </div>
-        <div className="grid grid-cols-2 gap-x-5 gap-y-2 sm:grid-cols-4">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           {stats.map((s) => (
-            <div key={s.label} className="flex items-center gap-2">
-              <s.icon className={cn("h-4 w-4 shrink-0", s.tone)} />
-              <div className="leading-tight">
-                <p className="text-sm font-semibold tabular-nums text-foreground">{s.value}</p>
-                <p className="text-[10px] text-muted-foreground">{s.label}</p>
+            <div key={s.label} className="flex items-center gap-1.5">
+              <s.icon className={cn("h-3.5 w-3.5 shrink-0", s.tone)} />
+              <div className="flex items-baseline gap-1 leading-tight">
+                <span className="text-xs font-semibold tabular-nums text-foreground">{s.value}</span>
+                <span className="text-[11px] text-muted-foreground">{s.label.toLowerCase()}</span>
               </div>
             </div>
           ))}
+          {onClose && (
+            <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label="Thu gọn lịch chuỗi">
+              <X className="h-3.5 w-3.5" />
+            </Button>
+          )}
         </div>
       </div>
 
-      <div className="mt-4">
+      <div className="mt-3">
         <StreakCalendar days={data.days} onSelectDay={setSelected} />
       </div>
 
@@ -350,15 +421,28 @@ function StreakHistoryInner({
 }
 
 /** ─────────────── Ô lịch nhỏ đang phát triển (dashboard) ─────────────── */
-export function StreakMiniStrip({ days, max = 28 }: { days: StreakDay[]; max?: number }) {
+export function StreakMiniStrip({
+  days,
+  max = 28,
+  fluid = false,
+}: {
+  days: StreakDay[];
+  max?: number;
+  /** Stretch bars evenly across the full container width so narrow cards never clip. */
+  fluid?: boolean;
+}) {
   const tail = days.slice(-max);
   return (
-    <div className="flex items-end gap-[3px]">
+    <div className={cn("flex items-end gap-[3px]", fluid && "w-full min-w-0")}>
       {tail.map((day) => (
         <div
           key={day.date}
           title={statusTooltip(day)}
-          className={cn("h-4 w-1.5 rounded-sm", STREAK_STATUS_META[day.status].dot)}
+          className={cn(
+            "rounded-[3px]",
+            fluid ? "h-3 min-w-[3px] flex-1" : "h-4 w-1.5",
+            STREAK_STATUS_META[day.status].dot,
+          )}
         />
       ))}
     </div>

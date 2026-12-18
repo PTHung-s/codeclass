@@ -1,65 +1,16 @@
 import { Router, Request, Response } from "express";
 import { authenticate } from "../middleware/auth";
 import prisma from "../utils/prisma";
-import { vnStartOfDay, vnStartOfMonth, vnStartOfWeek } from "../utils/vnTime";
+import { vnDayKey, vnStartOfDay, vnStartOfMonth, vnStartOfWeek } from "../utils/vnTime";
+import { getLevelInfo } from "../utils/xp";
 import { getStreakByUser } from "../utils/xpLedger";
 import { awardTokens } from "../utils/tokens";
+import { USER_MASCOT_SELECT } from "../utils/mascotCatalog";
+import { summarizeBrainBadge } from "../utils/mascotBrain";
+import { getAffectionInfo } from "../utils/mascotExtras";
+import { onlineStudentIds } from "../services/gameWebSocket";
 
 const router = Router();
-
-// ── Shared XP → Level logic (mirrors client/src/lib/levels.ts) ──
-
-function getLevelFromXp(xp: number): number {
-  return Math.floor(Math.sqrt(Math.max(0, xp) / 10)) + 1;
-}
-
-function getXpForLevel(level: number): number {
-  return (level - 1) * (level - 1) * 10;
-}
-
-interface LevelInfo {
-  level: number;
-  league: string;
-  leagueEmoji: string;
-  levelTitle: string;
-  currentLevelMinXp: number;
-  nextLevelXp: number;
-  xpToNextLevel: number;
-  levelProgress: number;
-}
-
-const ROMAN = ["V", "IV", "III", "II", "I"];
-
-function getLevelInfo(xp: number): LevelInfo {
-  const level = getLevelFromXp(xp);
-  const LEAGUES = [
-    { name: "Bronze", emoji: "🥉", min: 1, max: 5 },
-    { name: "Silver", emoji: "🥈", min: 6, max: 10 },
-    { name: "Gold", emoji: "🥇", min: 11, max: 15 },
-    { name: "Platinum", emoji: "💎", min: 16, max: 20 },
-    { name: "Diamond", emoji: "💠", min: 21, max: 25 },
-    { name: "Master", emoji: "👑", min: 26, max: 30 },
-    { name: "Grandmaster", emoji: "⚡", min: 31, max: Infinity },
-  ];
-  const ldef = LEAGUES.find((l) => level >= l.min && level <= l.max)!;
-  const tierIdx = level - ldef.min; // 0..4
-  const subTier = ROMAN[tierIdx];
-  const currentLevelMinXp = getXpForLevel(level);
-  const nextLevelXp = getXpForLevel(level + 1);
-  const xpToNextLevel = nextLevelXp - currentLevelMinXp;
-  const levelProgress = xpToNextLevel > 0 ? Math.round(((xp - currentLevelMinXp) / xpToNextLevel) * 100) : 100;
-
-  return {
-    level,
-    league: ldef.name,
-    leagueEmoji: ldef.emoji,
-    levelTitle: `${ldef.name} ${subTier}`,
-    currentLevelMinXp,
-    nextLevelXp,
-    xpToNextLevel,
-    levelProgress,
-  };
-}
 
 // ── Time filter helpers ──
 // "week"/"month" are calendar periods in VN time, not rolling windows. A rolling
@@ -83,39 +34,89 @@ function getTimeFilter(period: string): Date | null {
 
 // ── Snapshot helper ──
 
-async function ensureTodaySnapshot() {
-  // VN midnight, not the host's: the container runs in UTC, so setHours(0,0,0,0)
-  // stamped snapshots 7 hours early and split one VN day across two keys.
-  const today = vnStartOfDay();
-  // Full leaderboard from User.xp (ledger totals) plus the recovered streak
-  // derived from study/session history. Re-upserting today is intentional: an
-  // earlier version stored every streak as 0, and a visitor should not have to
-  // wait until tomorrow for the repaired snapshot to become visible.
-  const [users, streakByUser, problemCounts] = await Promise.all([
-    prisma.user.findMany({
-    where: { role: "student", status: "active" },
-    select: { id: true, xp: true },
-    }),
-    import("../utils/xpLedger").then(({ getStreakByUser }) => getStreakByUser()),
-    import("../utils/xpLedger").then(({ countXpByUser }) => countXpByUser("Problem")),
-  ]);
-  const entries = users.map((u) => ({
-    userId: u.id,
-    xp: u.xp,
-    problemCount: problemCounts.get(u.id) ?? 0,
-    streak: streakByUser.get(u.id) ?? 0,
-  }));
-  entries.sort((a, b) => b.xp - a.xp);
+const SNAPSHOT_TTL_MS = 5 * 60_000;
+let lastSnapshotDay = "";
+let lastSnapshotAt = 0;
+let snapshotInFlight: Promise<void> | null = null;
 
-  // Save snapshot
-  for (let i = 0; i < entries.length; i++) {
-    const e = entries[i];
-    await prisma.rankSnapshot.upsert({
-      where: { userId_date: { userId: e.userId, date: today } },
-      create: { userId: e.userId, xp: e.xp, rank: i + 1, streak: e.streak, problemCount: e.problemCount, date: today },
-      update: { xp: e.xp, rank: i + 1, streak: e.streak, problemCount: e.problemCount },
-    });
+async function ensureTodaySnapshot() {
+  const now = new Date();
+  const dayKey = vnDayKey(now);
+  if (lastSnapshotDay === dayKey && Date.now() - lastSnapshotAt < SNAPSHOT_TTL_MS) {
+    return;
   }
+  if (snapshotInFlight) return snapshotInFlight;
+
+  snapshotInFlight = (async () => {
+    // VN midnight, not the host's: the container runs in UTC, so setHours(0,0,0,0)
+    // stamped snapshots 7 hours early and split one VN day across two keys.
+    const today = vnStartOfDay(now);
+    const [users, streakByUser, problemCounts] = await Promise.all([
+      prisma.user.findMany({
+        where: { role: "student", status: "active" },
+        select: { id: true, xp: true },
+      }),
+      import("../utils/xpLedger").then(({ getStreakByUser }) => getStreakByUser()),
+      import("../utils/xpLedger").then(({ countXpByUser }) => countXpByUser("Problem")),
+    ]);
+    const entries = users.map((u) => ({
+      userId: u.id,
+      xp: u.xp,
+      problemCount: problemCounts.get(u.id) ?? 0,
+      streak: streakByUser.get(u.id) ?? 0,
+    }));
+    entries.sort((a, b) => b.xp - a.xp);
+
+    if (entries.length > 0) {
+      await prisma.$transaction(
+        entries.map((e, i) =>
+          prisma.rankSnapshot.upsert({
+            where: { userId_date: { userId: e.userId, date: today } },
+            create: { userId: e.userId, xp: e.xp, rank: i + 1, streak: e.streak, problemCount: e.problemCount, date: today },
+            update: { xp: e.xp, rank: i + 1, streak: e.streak, problemCount: e.problemCount },
+          }),
+        ),
+      );
+    }
+    lastSnapshotDay = dayKey;
+    lastSnapshotAt = Date.now();
+  })().finally(() => {
+    snapshotInFlight = null;
+  });
+
+  return snapshotInFlight;
+}
+
+async function getTopActiveStreakStudents(limit: number) {
+  const streakByUser = await getStreakByUser();
+  const positiveIds: string[] = [];
+  for (const [id, streak] of streakByUser.entries()) {
+    if (streak > 0) positiveIds.push(id);
+  }
+  if (positiveIds.length === 0) return [];
+  const online = onlineStudentIds();
+  const users = await prisma.user.findMany({
+    where: { id: { in: positiveIds }, role: "student", status: "active" },
+    select: { id: true, fullName: true, nickname: true, avatarUrl: true, ...USER_MASCOT_SELECT, mascotBrain: true, mascotAffection: true },
+  });
+  users.sort((a, b) => {
+    const diff = (streakByUser.get(b.id) ?? 0) - (streakByUser.get(a.id) ?? 0);
+    return diff !== 0 ? diff : a.id.localeCompare(b.id);
+  });
+  return users.slice(0, limit).map((u, i) => ({
+    userId: u.id,
+    fullName: u.nickname || u.fullName,
+    avatarUrl: u.avatarUrl,
+    selectedMascot: u.selectedMascot,
+    selectedFrame: u.selectedFrame,
+    selectedFrameRim: u.selectedFrameRim,
+    selectedFrameMood: u.selectedFrameMood,
+    mascotBadge: u.selectedMascot ? summarizeBrainBadge(u.mascotBrain, u.mascotAffection ?? 0, (p) => getAffectionInfo(p).level) : null,
+    online: online.has(u.id),
+    value: streakByUser.get(u.id) ?? 0,
+    rank: i + 1,
+    reward: i < 10 ? (11 - (i + 1)) * 2 : 0,
+  }));
 }
 
 // ── GET /leaderboard ──
@@ -126,16 +127,23 @@ router.get("/", authenticate, async (req: Request, res: Response) => {
 
     // ── Top Tokens ──
     if (type === "tokens") {
+      const online = onlineStudentIds();
       const users = await prisma.user.findMany({
         where: { role: "student", status: "active" },
-        select: { id: true, fullName: true, nickname: true, avatarUrl: true, tokenBalance: true },
-        orderBy: { tokenBalance: "desc" },
+        select: { id: true, fullName: true, nickname: true, avatarUrl: true, ...USER_MASCOT_SELECT, mascotBrain: true, mascotAffection: true, tokenBalance: true },
+        orderBy: [{ tokenBalance: "desc" }, { id: "asc" }],
         take: 20,
       });
       const result = users.map((u, i) => ({
         userId: u.id,
         fullName: u.nickname || u.fullName,
         avatarUrl: u.avatarUrl,
+        selectedMascot: u.selectedMascot,
+        selectedFrame: u.selectedFrame,
+        selectedFrameRim: u.selectedFrameRim,
+        selectedFrameMood: u.selectedFrameMood,
+        mascotBadge: u.selectedMascot ? summarizeBrainBadge(u.mascotBrain, u.mascotAffection ?? 0, (p) => getAffectionInfo(p).level) : null,
+        online: online.has(u.id),
         value: u.tokenBalance,
         rank: i + 1,
         reward: i < 10 ? (11 - (i + 1)) * 2 : 0,
@@ -146,48 +154,29 @@ router.get("/", authenticate, async (req: Request, res: Response) => {
 
     // ── Top Streak ──
     if (type === "streak") {
-      const streakByUser = await getStreakByUser();
-      const userIds = [...streakByUser.entries()]
-        .filter(([, s]) => s > 0)
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 20)
-        .map(([id]) => id);
-      const users = await prisma.user.findMany({
-        where: { id: { in: userIds }, role: "student", status: "active" },
-        select: { id: true, fullName: true, nickname: true, avatarUrl: true },
-      });
-      const userMap = new Map(users.map((u) => [u.id, u]));
-      const result = userIds
-        .map((id, i) => {
-          const u = userMap.get(id);
-          if (!u) return null;
-          return {
-            userId: u.id,
-            fullName: u.nickname || u.fullName,
-            avatarUrl: u.avatarUrl,
-            value: streakByUser.get(id) ?? 0,
-            rank: i + 1,
-            reward: i < 10 ? (11 - (i + 1)) * 2 : 0,
-          };
-        })
-        .filter(Boolean);
+      const result = await getTopActiveStreakStudents(20);
       res.json({ leaderboard: result, type: "streak" });
       return;
     }
 
-    // Ensure today's snapshot exists
+    // Refresh today's snapshot in the background when already primed, else populate once
     const timeFilter = getTimeFilter(period);
-    await ensureTodaySnapshot();
+    if (lastSnapshotDay === vnDayKey(new Date())) {
+      void ensureTodaySnapshot().catch(() => {});
+    } else {
+      await ensureTodaySnapshot();
+    }
 
     // Windowed XP from the ledger (single source of truth). All-time reads
     // User.xp directly; windowed sums the ledger since the period start.
     // Deliberately NOT excluding roster-removed students — that list is an
     // attendance/tuition tool ("Học sinh đã loại", with a Restore button), and
     // on production it holds real, active students alongside the test accounts.
+    const online = onlineStudentIds();
     const xpLedger = await import("../utils/xpLedger");
     const users = await prisma.user.findMany({
       where: { role: "student", status: "active" },
-      select: { id: true, fullName: true, nickname: true, avatarUrl: true, xp: true },
+      select: { id: true, fullName: true, nickname: true, avatarUrl: true, ...USER_MASCOT_SELECT, mascotBrain: true, mascotAffection: true, xp: true },
     });
     let xpByUser: Map<string, number>;
     let problemCounts = new Map<string, number>();
@@ -218,6 +207,12 @@ router.get("/", authenticate, async (req: Request, res: Response) => {
         fullName: u.nickname || u.fullName,
         ...(req.user!.role !== "student" ? { realName: u.fullName } : {}),
         avatarUrl: u.avatarUrl,
+        selectedMascot: u.selectedMascot,
+        selectedFrame: u.selectedFrame,
+        selectedFrameRim: u.selectedFrameRim,
+        selectedFrameMood: u.selectedFrameMood,
+        mascotBadge: u.selectedMascot ? summarizeBrainBadge(u.mascotBrain, u.mascotAffection ?? 0, (p) => getAffectionInfo(p).level) : null,
+        online: online.has(u.id),
         xp,
         problemCount: problemCounts.get(u.id) ?? 0,
         submissionCount: 0,
@@ -243,8 +238,11 @@ router.get("/", authenticate, async (req: Request, res: Response) => {
     const yesterdaySnaps = await prisma.rankSnapshot.findMany({ where: { date: yesterday } });
     const yesterdayMap = new Map(yesterdaySnaps.map((s) => [s.userId, s.rank]));
 
-    // Badges
-    const badges = await prisma.userBadge.findMany({ include: { badge: true } });
+    // Badges (scoped to active students in this board)
+    const userIds = users.map((u) => u.id);
+    const badges = userIds.length
+      ? await prisma.userBadge.findMany({ where: { userId: { in: userIds } }, include: { badge: true } })
+      : [];
     const badgeMap: Record<string, { id: string; name: string; icon: string | null }[]> = {};
     badges.forEach((b) => {
       if (!badgeMap[b.userId]) badgeMap[b.userId] = [];
@@ -288,6 +286,10 @@ router.get("/", authenticate, async (req: Request, res: Response) => {
 // Idempotent: mỗi user được thưởng 1 lần/ngày cho mỗi bảng.
 router.post("/claim-rewards", authenticate, async (req: Request, res: Response) => {
   try {
+    if (req.user!.role !== "student") {
+      res.json({ rewards: [] });
+      return;
+    }
     const userId = req.user!.userId;
     const todayKey = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(new Date());
 
@@ -300,33 +302,29 @@ router.post("/claim-rewards", authenticate, async (req: Request, res: Response) 
       const refId = `${userId}_${todayKey}_${type}`;
       const existing = await prisma.tokenTransaction.findFirst({ where: { refType: `lb_reward_${type}`, refId } });
       if (existing) return; // đã thưởng hôm nay
-      await awardTokens(userId, amount, {
+      const award = await awardTokens(userId, amount, {
         reason: "leaderboard_reward",
         description: `Top ${rank} bảng ${type === "tokens" ? "Vàng" : "Chuỗi"} ngày ${todayKey}`,
         refType: `lb_reward_${type}`,
         refId,
       });
-      results.push({ type, rank, amount });
+      if (award.awarded) results.push({ type, rank, amount });
     };
 
     // Top tokens
     const topTokens = await prisma.user.findMany({
       where: { role: "student", status: "active" },
       select: { id: true },
-      orderBy: { tokenBalance: "desc" },
+      orderBy: [{ tokenBalance: "desc" }, { id: "asc" }],
       take: 10,
     });
     const tokenRank = topTokens.findIndex((u) => u.id === userId);
     if (tokenRank >= 0) await awardIfEligible("tokens", tokenRank + 1);
 
-    // Top streak
-    const streakByUser = await getStreakByUser();
-    const topStreak = [...streakByUser.entries()]
-      .filter(([, s]) => s > 0)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 10);
-    const streakRank = topStreak.findIndex(([id]) => id === userId);
-    if (streakRank >= 0) await awardIfEligible("streak", streakRank + 1);
+    // Top streak (filtered to active students before slicing so non-students/inactive users never occupy ranks)
+    const topStreak = await getTopActiveStreakStudents(10);
+    const streakEntry = topStreak.find((u) => u.userId === userId);
+    if (streakEntry) await awardIfEligible("streak", streakEntry.rank);
 
     res.json({ rewards: results });
   } catch (err: any) {
@@ -339,31 +337,51 @@ router.post("/claim-rewards", authenticate, async (req: Request, res: Response) 
 router.get("/history", authenticate, async (req: Request, res: Response) => {
   try {
     const { from, to } = req.query as { from?: string; to?: string };
+    const isStaff = req.user!.role !== "student";
+    const MAX_SPAN_MS = 180 * 86_400_000;
+    const DEFAULT_SPAN_MS = 30 * 86_400_000;
 
-    let dateFilter: any = {};
-    if (from) dateFilter.gte = new Date(from + "T00:00:00+07:00");
+    let endDate = new Date();
     if (to) {
-      const toDate = new Date(to + "T00:00:00+07:00");
-      toDate.setDate(toDate.getDate() + 1); // inclusive
-      dateFilter.lte = toDate;
+      const parsed = new Date(to + "T00:00:00+07:00");
+      if (Number.isNaN(parsed.getTime())) {
+        res.status(400).json({ error: "Invalid 'to' date" });
+        return;
+      }
+      parsed.setDate(parsed.getDate() + 1); // inclusive
+      endDate = parsed;
+    }
+    let startDate = new Date(endDate.getTime() - DEFAULT_SPAN_MS);
+    if (from) {
+      const parsed = new Date(from + "T00:00:00+07:00");
+      if (Number.isNaN(parsed.getTime())) {
+        res.status(400).json({ error: "Invalid 'from' date" });
+        return;
+      }
+      startDate = parsed;
+    }
+    if (endDate.getTime() - startDate.getTime() > MAX_SPAN_MS) {
+      startDate = new Date(endDate.getTime() - MAX_SPAN_MS);
     }
 
     const snapshots = await prisma.rankSnapshot.findMany({
-      where: { ...(from || to ? { date: dateFilter } : {}) },
+      where: { date: { gte: startDate, lte: endDate } },
       orderBy: [{ date: "asc" }, { rank: "asc" }],
+      take: 5000,
       include: {
-        user: { select: { fullName: true } },
+        user: { select: { fullName: true, nickname: true } },
       },
     });
 
-    // Group by date
+    // Group by date (mask realName with nickname for non-staff)
     const byDate: Record<string, any[]> = {};
     snapshots.forEach((s) => {
       const key = s.date.toISOString().slice(0, 10);
       if (!byDate[key]) byDate[key] = [];
       byDate[key].push({
         userId: s.userId,
-        fullName: s.user.fullName,
+        fullName: s.user.nickname || s.user.fullName,
+        ...(isStaff ? { realName: s.user.fullName } : {}),
         xp: s.xp,
         rank: s.rank,
         streak: s.streak,

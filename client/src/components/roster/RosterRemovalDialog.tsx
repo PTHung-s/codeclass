@@ -8,7 +8,13 @@ export default function RosterRemovalDialog({ open, studentId, studentName, stud
   const qc = useQueryClient();
   const mutation = useMutation({
     mutationFn: () => api.post("/roster-exclusions", { studentId, reason: reason.trim() || undefined }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["roster-exclusions"] }); qc.invalidateQueries({ queryKey: ["attendance-sheet"] }); qc.invalidateQueries({ queryKey: ["tuition-sheet"] }); setReason(""); onClose(); },
+    onSuccess: () => {
+      ["roster-exclusions", "attendance-sheet", "attendance-stats", "attendance-pending", "attendance-pending-count", "attendance-active-session", "attendance-schedule", "tuition-sheet", "tuition-stats"].forEach((k) =>
+        qc.invalidateQueries({ queryKey: [k] }),
+      );
+      setReason("");
+      onClose();
+    },
   });
   if (!open) return null;
   return <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>

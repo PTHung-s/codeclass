@@ -3,7 +3,7 @@ import Editor from "@monaco-editor/react";
 import { CheckCircle2, XCircle, CircleDot } from "lucide-react";
 import { ARENA_EDITOR_OPTIONS, configureArenaEditor } from "../arena/arenaMonaco";
 import { useDarkMode } from "../../hooks/useDarkMode";
-import ExamMarkdown from "../ui/ExamMarkdown";
+import ExamMarkdown, { ExamMarkdownInline } from "../ui/ExamMarkdown";
 
 export const LOAI_LABEL: Record<string, string> = {
   trac_nghiem: "Trắc nghiệm",
@@ -89,7 +89,7 @@ export default function QuestionPaperView({
                   {!isSel && isCor && <CheckCircle2 className="h-4 w-4 text-emerald-600/50" />}
                   {!isSel && !isCor && <CircleDot className="h-4 w-4 text-muted-foreground/40" />}
                 </span>
-                <span className="flex-1">{opt}</span>
+                <span className="flex-1 min-w-0"><ExamMarkdownInline content={opt} /></span>
                 {isCor && (
                   <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-emerald-600 dark:text-emerald-400">
                     Đáp án

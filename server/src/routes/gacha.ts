@@ -12,6 +12,8 @@ import {
   GEM_RATES,
   getDynamicRewardPool,
   getHeheCatPool,
+  getActiveMochiPool,
+  RARITY_RANK,
   rollGachaPack,
   BASE_VIRTUAL_POOL,
 } from "../utils/gachaEngine";
@@ -19,6 +21,16 @@ import { notifyWalletChanged } from "../utils/realtimeEvents";
 import { notifyNotificationChanged } from "../services/notificationEvents";
 import { HEHE_CAT_BANNER } from "../utils/heheCatCatalog";
 import { rollHeheCatPack } from "../utils/rollHeheCatPack";
+import {
+  AVATAR_FRAMES,
+  FRAME_BY_ID,
+  MASCOT_BY_ID,
+  MASCOT_SKINS,
+  MOCHI_BANNER,
+  parseUnlockedIds,
+  resolveEquippedId,
+} from "../utils/mascotCatalog";
+import { rollMochiPack } from "../utils/rollMochiPack";
 
 const router = Router();
 router.use(authenticate);
@@ -47,13 +59,26 @@ router.get("/info", async (req: Request, res: Response) => {
     const userId = req.user!.userId;
     const user = await prisma.user.findUnique({
       where: { id: userId },
-      select: { tokenBalance: true, xp: true, gachaPity: true, unlockedEmojis: true, unlockedStickers: true, gemBalance: true },
+      select: {
+        tokenBalance: true,
+        xp: true,
+        gachaPity: true,
+        unlockedEmojis: true,
+        unlockedStickers: true,
+        unlockedMascots: true,
+        unlockedFrames: true,
+        selectedMascot: true,
+        selectedFrame: true,
+        gemBalance: true,
+      },
     });
 
-    const unlockedEmojis: string[] = JSON.parse(user?.unlockedEmojis || "[]");
-    const unlockedStickers: string[] = JSON.parse(user?.unlockedStickers || "[]");
+    const unlockedEmojis = parseUnlockedIds(user?.unlockedEmojis);
+    const unlockedStickers = parseUnlockedIds(user?.unlockedStickers);
+    const unlockedMascots = parseUnlockedIds(user?.unlockedMascots);
+    const unlockedFrames = parseUnlockedIds(user?.unlockedFrames);
 
-    const [recentPulls, pool, userPieces, physicalRewards, allStickers] = await Promise.all([
+    const [recentPulls, pool, userPieces, physicalRewards, allStickers, mochiConfigs] = await Promise.all([
       prisma.gachaPull.findMany({
         where: { userId },
         orderBy: { createdAt: "desc" },
@@ -70,6 +95,9 @@ router.get("/info", async (req: Request, res: Response) => {
       }),
       prisma.chatSticker.findMany({
         orderBy: [{ isGachaReward: "desc" }, { name: "asc" }],
+      }),
+      prisma.gachaVirtualRewardConfig.findMany({
+        where: { OR: [{ id: { startsWith: "mascot-" } }, { id: { startsWith: "frame-" } }] },
       }),
     ]);
 
@@ -100,8 +128,13 @@ router.get("/info", async (req: Request, res: Response) => {
       rates: GACHA_RATES,
       rewardsPool: pool,
       heheCatPool: getHeheCatPool(allStickers),
+      mochiPool: getActiveMochiPool(mochiConfigs),
       unlockedEmojis,
       unlockedStickers,
+      unlockedMascots,
+      unlockedFrames,
+      selectedMascot: resolveEquippedId(user?.selectedMascot, unlockedMascots, MASCOT_BY_ID),
+      selectedFrame: resolveEquippedId(user?.selectedFrame, unlockedFrames, FRAME_BY_ID),
       stickers: allStickers.map((s) => ({
         id: s.id,
         name: s.name,
@@ -133,6 +166,12 @@ router.post("/roll", withPackLock(async (req: Request, res: Response) => {
       res.status(result.status).json(result.data);
       return;
     }
+    if (req.body.banner === MOCHI_BANNER) {
+      const result = await rollMochiPack(userId, count);
+      if (result.status === 200) notifyWalletChanged(userId);
+      res.status(result.status).json(result.data);
+      return;
+    }
     if (req.body.banner !== undefined && req.body.banner !== "booster") {
       res.status(400).json({ error: "Gói thẻ không tồn tại." });
       return;
@@ -140,7 +179,15 @@ router.post("/roll", withPackLock(async (req: Request, res: Response) => {
 
     const user = await prisma.user.findUnique({
       where: { id: userId },
-      select: { tokenBalance: true, gachaPity: true, unlockedAvatars: true, unlockedEmojis: true, unlockedStickers: true },
+      select: {
+        tokenBalance: true,
+        gachaPity: true,
+        unlockedAvatars: true,
+        unlockedEmojis: true,
+        unlockedStickers: true,
+        unlockedMascots: true,
+        unlockedFrames: true,
+      },
     });
 
     if (!user) {
@@ -179,16 +226,21 @@ router.post("/roll", withPackLock(async (req: Request, res: Response) => {
     });
 
     // 4. Phân phối phần thưởng
-    const currentUnlockedAvatars: string[] = JSON.parse(user.unlockedAvatars || "[]");
+    const currentUnlockedAvatars = parseUnlockedIds(user.unlockedAvatars);
     const newUnlockedAvatars = new Set<string>(currentUnlockedAvatars);
-    const currentUnlockedEmojis: string[] = JSON.parse(user.unlockedEmojis || "[]");
+    const currentUnlockedEmojis = parseUnlockedIds(user.unlockedEmojis);
     const newUnlockedEmojis = new Set<string>(currentUnlockedEmojis);
-    const currentUnlockedStickers: string[] = JSON.parse(user.unlockedStickers || "[]");
+    const currentUnlockedStickers = parseUnlockedIds(user.unlockedStickers);
     const newUnlockedStickers = new Set<string>(currentUnlockedStickers);
+    const currentUnlockedMascots = parseUnlockedIds(user.unlockedMascots);
+    const newUnlockedMascots = new Set<string>(currentUnlockedMascots);
+    const currentUnlockedFrames = parseUnlockedIds(user.unlockedFrames);
+    const newUnlockedFrames = new Set<string>(currentUnlockedFrames);
     let gemsEarned = 0;
-    const perCardGem = new Map<string, number>();
+    const perCardGem: number[] = new Array(cards.length).fill(0);
 
-    for (const card of cards) {
+    for (let idx = 0; idx < cards.length; idx++) {
+      const card = cards[idx];
       await prisma.gachaPull.create({
         data: {
           userId,
@@ -230,7 +282,7 @@ router.post("/roll", withPackLock(async (req: Request, res: Response) => {
         if (newUnlockedAvatars.has(card.avatarId)) {
           const g = GEM_RATES[card.rarity] || 1;
           gemsEarned += g;
-          perCardGem.set(card.id, g);
+          perCardGem[idx] = g;
         } else {
           newUnlockedAvatars.add(card.avatarId);
         }
@@ -238,7 +290,7 @@ router.post("/roll", withPackLock(async (req: Request, res: Response) => {
         if (newUnlockedEmojis.has(card.emojiCode)) {
           const g = GEM_RATES[card.rarity] || 1;
           gemsEarned += g;
-          perCardGem.set(card.id, g);
+          perCardGem[idx] = g;
         } else {
           newUnlockedEmojis.add(card.emojiCode);
         }
@@ -246,9 +298,25 @@ router.post("/roll", withPackLock(async (req: Request, res: Response) => {
         if (newUnlockedStickers.has(card.stickerId)) {
           const g = GEM_RATES[card.rarity] || 1;
           gemsEarned += g;
-          perCardGem.set(card.id, g);
+          perCardGem[idx] = g;
         } else {
           newUnlockedStickers.add(card.stickerId);
+        }
+      } else if (card.rewardType === "mascot_skin" && card.mascotId) {
+        if (newUnlockedMascots.has(card.mascotId) || MASCOT_BY_ID.get(card.mascotId)?.free) {
+          const g = GEM_RATES[card.rarity] || 1;
+          gemsEarned += g;
+          perCardGem[idx] = g;
+        } else {
+          newUnlockedMascots.add(card.mascotId);
+        }
+      } else if (card.rewardType === "avatar_frame" && card.frameId) {
+        if (newUnlockedFrames.has(card.frameId) || FRAME_BY_ID.get(card.frameId)?.free) {
+          const g = GEM_RATES[card.rarity] || 1;
+          gemsEarned += g;
+          perCardGem[idx] = g;
+        } else {
+          newUnlockedFrames.add(card.frameId);
         }
       } else if (card.rewardType === "puzzle_piece" && card.puzzleRewardId && card.pieceIndex !== undefined) {
         // Lưu mảnh ghép vào bảng user_puzzle_pieces
@@ -309,6 +377,20 @@ router.post("/roll", withPackLock(async (req: Request, res: Response) => {
       });
     }
 
+    if (newUnlockedMascots.size > currentUnlockedMascots.length) {
+      await prisma.user.update({
+        where: { id: userId },
+        data: { unlockedMascots: JSON.stringify(Array.from(newUnlockedMascots)) },
+      });
+    }
+
+    if (newUnlockedFrames.size > currentUnlockedFrames.length) {
+      await prisma.user.update({
+        where: { id: userId },
+        data: { unlockedFrames: JSON.stringify(Array.from(newUnlockedFrames)) },
+      });
+    }
+
     // Cập nhật gem balance nếu có trùng
     if (gemsEarned > 0) {
       await prisma.user.update({
@@ -322,17 +404,30 @@ router.post("/roll", withPackLock(async (req: Request, res: Response) => {
 
     const updatedUser = await prisma.user.findUnique({
       where: { id: userId },
-      select: { tokenBalance: true, xp: true, gachaPity: true, hintCredits: true, streakFreezes: true, unlockedStickers: true, gemBalance: true },
+      select: {
+        tokenBalance: true,
+        xp: true,
+        gachaPity: true,
+        hintCredits: true,
+        streakFreezes: true,
+        unlockedStickers: true,
+        unlockedMascots: true,
+        unlockedFrames: true,
+        gemBalance: true,
+      },
     });
 
+    const stamp = Date.now();
     res.json({
-      cards: cards.map((c, idx) => ({ ...c, uniqueId: `${c.id}-${Date.now()}-${idx}`, gemsEarned: perCardGem.get(c.id) || 0 })),
+      cards: cards.map((c, idx) => ({ ...c, uniqueId: `${c.id}-${stamp}-${idx}`, gemsEarned: perCardGem[idx] || 0 })),
       balance: updatedUser?.tokenBalance ?? 0,
       xp: updatedUser?.xp ?? 0,
       pity: updatedUser?.gachaPity ?? 0,
       hintCredits: updatedUser?.hintCredits ?? 0,
       streakFreezes: updatedUser?.streakFreezes ?? 0,
-      unlockedStickers: JSON.parse(updatedUser?.unlockedStickers || "[]"),
+      unlockedStickers: parseUnlockedIds(updatedUser?.unlockedStickers),
+      unlockedMascots: parseUnlockedIds(updatedUser?.unlockedMascots),
+      unlockedFrames: parseUnlockedIds(updatedUser?.unlockedFrames),
       gemsEarned,
       gemBalance: updatedUser?.gemBalance ?? 0,
     });
@@ -349,77 +444,67 @@ router.post("/claim-puzzle/:rewardId", async (req: Request, res: Response) => {
     const rewardId = String(req.params.rewardId);
     const { note } = req.body;
 
-    const reward = await prisma.physicalReward.findUnique({
-      where: { id: rewardId },
-    });
+    const txResult = await prisma.$transaction(async (tx) => {
+      const reward = await tx.physicalReward.findUnique({ where: { id: rewardId } });
+      if (!reward || !reward.isActive) return { status: 404 as const, error: "Quà tặng không tồn tại hoặc đã ngừng" };
+      if (reward.stock !== null && reward.stock <= 0) return { status: 400 as const, error: "Quà tặng này hiện đã hết hàng" };
 
-    if (!reward || !reward.isActive) {
-      res.status(404).json({ error: "Quà tặng không tồn tại hoặc đã ngừng" });
-      return;
-    }
+      const pieces = await tx.userPuzzlePiece.findMany({ where: { userId, rewardId } });
+      const byIdx = new Map(pieces.map((p) => [p.pieceIndex, p]));
+      if (![0, 1, 2, 3].every((idx) => (byIdx.get(idx)?.count ?? 0) >= 1)) {
+        return { status: 400 as const, error: "Bạn chưa thu thập đủ 4 mảnh ghép của phần thưởng này!" };
+      }
 
-    if (reward.stock !== null && reward.stock <= 0) {
-      res.status(400).json({ error: "Quà tặng này hiện đã hết hàng" });
-      return;
-    }
-
-    // Kiểm tra sở hữu đủ 4 mảnh ghép
-    const pieces = await prisma.userPuzzlePiece.findMany({
-      where: { userId, rewardId },
-    });
-
-    const hasAll4 = [0, 1, 2, 3].every((idx) => pieces.some((p) => p.pieceIndex === idx));
-    if (!hasAll4) {
-      res.status(400).json({ error: "Bạn chưa thu thập đủ 4 mảnh ghép của phần thưởng này!" });
-      return;
-    }
-
-    // Tiêu thụ 1 mảnh mỗi loại
-    for (let idx = 0; idx < 4; idx++) {
-      const p = pieces.find((item) => item.pieceIndex === idx);
-      if (p && p.count > 1) {
-        await prisma.userPuzzlePiece.update({
-          where: { id: p.id },
+      for (let idx = 0; idx < 4; idx++) {
+        const p = byIdx.get(idx)!;
+        const dec = await tx.userPuzzlePiece.updateMany({
+          where: { id: p.id, count: { gte: 1 } },
           data: { count: { decrement: 1 } },
         });
-      } else if (p) {
-        await prisma.userPuzzlePiece.delete({
-          where: { id: p.id },
-        });
+        if (dec.count === 0) throw new Error("PIECES_CHANGED");
+        if (p.count <= 1) {
+          await tx.userPuzzlePiece.deleteMany({ where: { id: p.id, count: { lte: 0 } } });
+        }
       }
-    }
 
-    // Trừ stock nếu hữu hạn
-    if (reward.stock !== null) {
-      await prisma.physicalReward.update({
-        where: { id: rewardId },
-        data: { stock: { decrement: 1 } },
+      if (reward.stock !== null) {
+        const upd = await tx.physicalReward.updateMany({
+          where: { id: rewardId, stock: { gt: 0 } },
+          data: { stock: { decrement: 1 } },
+        });
+        if (upd.count === 0) throw new Error("OUT_OF_STOCK");
+      }
+
+      const claim = await tx.physicalRewardClaim.create({
+        data: { userId, rewardId, note, status: "pending" },
       });
+
+      await tx.notification.create({
+        data: {
+          userId,
+          title: "Yêu cầu đổi quà đã gửi! 🎁",
+          message: `Bạn đã đổi thành công 4 mảnh ghép của "${reward.name}". Vui lòng liên hệ giáo viên tại lớp để nhận quà thực tế nhé!`,
+          type: "physical_claim_pending",
+        },
+      });
+      return { status: 201 as const, claim };
+    });
+
+    if (txResult.status !== 201) {
+      res.status(txResult.status).json({ error: txResult.error });
+      return;
     }
-
-    // Tạo yêu cầu nhận quà hiện vật
-    const claim = await prisma.physicalRewardClaim.create({
-      data: {
-        userId,
-        rewardId,
-        note,
-        status: "pending",
-      },
-    });
-
-    // Thông báo cho học sinh
-    await prisma.notification.create({
-      data: {
-        userId,
-        title: "Yêu cầu đổi quà đã gửi! 🎁",
-        message: `Bạn đã đổi thành công 4 mảnh ghép của "${reward.name}". Vui lòng liên hệ giáo viên tại lớp để nhận quà thực tế nhé!`,
-        type: "physical_claim_pending",
-      },
-    });
     notifyNotificationChanged(userId);
-
-    res.status(201).json({ claim, message: "Đổi quà thành công! Đang chờ giáo viên trao quà." });
+    res.status(201).json({ claim: txResult.claim, message: "Đổi quà thành công! Đang chờ giáo viên trao quà." });
   } catch (err: any) {
+    if (err?.message === "OUT_OF_STOCK") {
+      res.status(400).json({ error: "Quà tặng này vừa hết hàng" });
+      return;
+    }
+    if (err?.message === "PIECES_CHANGED") {
+      res.status(409).json({ error: "Số lượng mảnh ghép vừa thay đổi, vui lòng thử lại." });
+      return;
+    }
     console.error("Claim puzzle error:", err);
     res.status(500).json({ error: err.message || "Lỗi khi đổi quà mảnh ghép" });
   }
@@ -431,25 +516,147 @@ router.post("/claim-puzzle/:rewardId", async (req: Request, res: Response) => {
 
 const GEM_SHOP_COST: Record<string, number> = { common: 5, rare: 10, epic: 25, legendary: 80, mythic: 250 };
 
-// GET /api/gacha/gem-shop: Danh sách sticker có thể mua bằng gems (chưa sở hữu)
+// GET /api/gacha/gem-shop: Danh sách sticker & Mochi/Khung có thể mua bằng gems (chưa sở hữu)
 router.get("/gem-shop", authenticate, async (req: Request, res: Response) => {
   try {
     const userId = req.user!.userId;
     const user = await prisma.user.findUnique({
       where: { id: userId },
-      select: { gemBalance: true, unlockedStickers: true, unlockedAvatars: true, unlockedEmojis: true },
+      select: {
+        gemBalance: true,
+        unlockedStickers: true,
+        unlockedAvatars: true,
+        unlockedEmojis: true,
+        unlockedMascots: true,
+        unlockedFrames: true,
+      },
     });
-    const stickerIds = new Set(JSON.parse(user?.unlockedStickers || "[]"));
-    const allStickers = await prisma.chatSticker.findMany({ where: { isGachaReward: true }, orderBy: { rarity: "asc" }, select: { id: true, name: true, imageUrl: true, rarity: true, category: true } });
+    const stickerIds = new Set(parseUnlockedIds(user?.unlockedStickers));
+    const mascotIds = new Set(parseUnlockedIds(user?.unlockedMascots));
+    const frameIds = new Set(parseUnlockedIds(user?.unlockedFrames));
+    const [allStickers, mochiConfigs] = await Promise.all([
+      prisma.chatSticker.findMany({ where: { isGachaReward: true }, orderBy: { rarity: "asc" }, select: { id: true, name: true, imageUrl: true, rarity: true, category: true } }),
+      prisma.gachaVirtualRewardConfig.findMany({
+        where: { OR: [{ id: { startsWith: "mascot-" } }, { id: { startsWith: "frame-" } }] },
+      }),
+    ]);
+    const cfgById = new Map(mochiConfigs.map((c) => [c.id, c]));
     const catalog = allStickers.filter((s) => !stickerIds.has(s.id)).map((s) => ({
       ...s,
       gemCost: GEM_SHOP_COST[s.rarity] || 10,
     }));
-    res.json({ gemBalance: user?.gemBalance ?? 0, catalog });
+    const frameItems = AVATAR_FRAMES.filter((f) => !f.free && !frameIds.has(f.id)).map((f) => {
+      const rarity = cfgById.get(`frame-${f.id}`)?.rarity || f.rarity;
+      return {
+        id: `frame-${f.id}`,
+        rewardType: "avatar_frame" as const,
+        itemId: f.id,
+        name: f.name,
+        description: f.description,
+        cat: f.cat,
+        rarity,
+        icon: f.icon,
+        gemCost: GEM_SHOP_COST[rarity] || 10,
+      };
+    });
+    const mascotItems = MASCOT_SKINS.filter((s) => !s.free && !mascotIds.has(s.id)).map((s) => {
+      const rarity = cfgById.get(`mascot-${s.id}`)?.rarity || s.rarity;
+      return {
+        id: `mascot-${s.id}`,
+        rewardType: "mascot_skin" as const,
+        itemId: s.id,
+        name: s.name,
+        description: s.description,
+        cat: "Bé Mochi",
+        rarity,
+        icon: s.icon,
+        gemCost: GEM_SHOP_COST[rarity] || 10,
+      };
+    });
+    const cosmetics = [...frameItems, ...mascotItems].sort((a, b) => {
+      const ra = RARITY_RANK[a.rarity as keyof typeof RARITY_RANK] ?? 0;
+      const rb = RARITY_RANK[b.rarity as keyof typeof RARITY_RANK] ?? 0;
+      return ra !== rb ? ra - rb : a.name.localeCompare(b.name, "vi");
+    });
+    res.json({ gemBalance: user?.gemBalance ?? 0, catalog, cosmetics });
   } catch (err: any) {
     res.status(500).json({ error: err.message || "Failed to load gem shop" });
   }
 });
+
+// POST /api/gacha/gem-shop/buy-cosmetic: Mua bé Mochi hoặc Khung Avatar bằng gems
+router.post("/gem-shop/buy-cosmetic", authenticate, withPackLock(async (req: Request, res: Response) => {
+  try {
+    const userId = req.user!.userId;
+    const rewardType = req.body?.rewardType === "mascot_skin" ? "mascot_skin" : req.body?.rewardType === "avatar_frame" ? "avatar_frame" : null;
+    const itemId = typeof req.body?.itemId === "string" ? req.body.itemId.trim() : "";
+    if (!rewardType || !itemId) {
+      res.status(400).json({ error: "Vật phẩm không hợp lệ" });
+      return;
+    }
+
+    const meta = rewardType === "mascot_skin" ? MASCOT_BY_ID.get(itemId) : FRAME_BY_ID.get(itemId);
+    if (!meta || meta.free) {
+      res.status(400).json({ error: "Vật phẩm không tồn tại hoặc đã miễn phí" });
+      return;
+    }
+
+    const result = await prisma.$transaction(async (tx) => {
+      const cfg = await tx.gachaVirtualRewardConfig.findUnique({
+        where: { id: rewardType === "mascot_skin" ? `mascot-${itemId}` : `frame-${itemId}` },
+      });
+      const rarity = cfg?.rarity || meta.rarity;
+      const cost = GEM_SHOP_COST[rarity] || 10;
+
+      const user = await tx.user.findUnique({
+        where: { id: userId },
+        select: { gemBalance: true, unlockedMascots: true, unlockedFrames: true },
+      });
+      if (!user) return { status: 404, data: { error: "Không tìm thấy người dùng" } };
+
+      const mascots = parseUnlockedIds(user.unlockedMascots);
+      const frames = parseUnlockedIds(user.unlockedFrames);
+      const alreadyOwned = rewardType === "mascot_skin" ? mascots.includes(itemId) : frames.includes(itemId);
+      if (alreadyOwned) {
+        return { status: 400, data: { error: "Bạn đã sở hữu vật phẩm này rồi" } };
+      }
+
+      const debited = await tx.user.updateMany({
+        where: { id: userId, gemBalance: { gte: cost } },
+        data: { gemBalance: { decrement: cost } },
+      });
+      if (!debited.count) {
+        return { status: 400, data: { error: "Không đủ gems", gemBalance: user.gemBalance, cost } };
+      }
+
+      if (rewardType === "mascot_skin") mascots.push(itemId);
+      else frames.push(itemId);
+
+      const updated = await tx.user.update({
+        where: { id: userId },
+        data: rewardType === "mascot_skin"
+          ? { unlockedMascots: JSON.stringify(mascots) }
+          : { unlockedFrames: JSON.stringify(frames) },
+        select: { gemBalance: true },
+      });
+
+      return {
+        status: 200,
+        data: {
+          ok: true,
+          gemBalance: updated.gemBalance,
+          unlockedMascots: mascots,
+          unlockedFrames: frames,
+          item: { rewardType, itemId, name: meta.name },
+        },
+      };
+    });
+
+    res.status(result.status).json(result.data);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message || "Không thể mua vật phẩm" });
+  }
+}));
 
 // POST /api/gacha/gem-shop/buy/:stickerId: Mua sticker bằng gems
 router.post("/gem-shop/buy/:stickerId", authenticate, withPackLock(async (req: Request, res: Response) => {
@@ -462,19 +669,26 @@ router.post("/gem-shop/buy/:stickerId", authenticate, withPackLock(async (req: R
       return;
     }
     const cost = GEM_SHOP_COST[sticker.rarity] || 10;
-    const user = await prisma.user.findUnique({ where: { id: userId }, select: { gemBalance: true, unlockedStickers: true } });
-    if (!user || user.gemBalance < cost) {
-      res.status(400).json({ error: "Không đủ gems", gemBalance: user?.gemBalance ?? 0, cost });
-      return;
-    }
-    const unlocked: string[] = JSON.parse(user.unlockedStickers || "[]");
-    if (unlocked.includes(stickerId)) {
-      res.status(400).json({ error: "Bạn đã sở hữu sticker này rồi" });
-      return;
-    }
-    unlocked.push(stickerId);
-    await prisma.user.update({ where: { id: userId }, data: { unlockedStickers: JSON.stringify(unlocked), gemBalance: { decrement: cost } } });
-    res.json({ ok: true, gemBalance: user.gemBalance - cost, sticker });
+    const outcome = await prisma.$transaction(async (tx) => {
+      const user = await tx.user.findUnique({ where: { id: userId }, select: { gemBalance: true, unlockedStickers: true } });
+      if (!user || user.gemBalance < cost) {
+        return { status: 400 as const, data: { error: "Không đủ gems", gemBalance: user?.gemBalance ?? 0, cost } };
+      }
+      const unlocked: string[] = parseUnlockedIds(user.unlockedStickers);
+      if (unlocked.includes(stickerId)) {
+        return { status: 400 as const, data: { error: "Bạn đã sở hữu sticker này rồi" } };
+      }
+      unlocked.push(stickerId);
+      const upd = await tx.user.updateMany({
+        where: { id: userId, gemBalance: { gte: cost } },
+        data: { unlockedStickers: JSON.stringify(unlocked), gemBalance: { decrement: cost } },
+      });
+      if (upd.count === 0) {
+        return { status: 400 as const, data: { error: "Không đủ gems", gemBalance: user.gemBalance, cost } };
+      }
+      return { status: 200 as const, data: { ok: true, gemBalance: user.gemBalance - cost, sticker } };
+    });
+    res.status(outcome.status).json(outcome.data);
   } catch (err: any) {
     res.status(500).json({ error: err.message || "Failed to buy sticker" });
   }
@@ -697,6 +911,8 @@ router.get("/admin/virtual-rewards", requireRole("admin", "teacher"), async (_re
       return {
         id: r.id,
         rewardType: r.rewardType,
+        mascotId: r.mascotId,
+        frameId: r.frameId,
         baseName: r.name,
         baseRarity: r.rarity,
         baseAmount: r.amount,
@@ -731,12 +947,18 @@ router.put("/admin/virtual-rewards/:id", requireRole("admin", "teacher"), async 
       return;
     }
 
+    const parsedAmount = amount !== undefined ? Math.round(Number(amount)) : base.amount;
+    if (!Number.isFinite(parsedAmount) || parsedAmount < 1) {
+      res.status(400).json({ error: "Số lượng phần thưởng không hợp lệ" });
+      return;
+    }
+
     const data: any = {
       id,
       name: name !== undefined ? String(name) : base.name,
       description: description !== undefined ? String(description) : base.description,
       rarity: rarity !== undefined ? String(rarity) : (await prisma.gachaVirtualRewardConfig.findUnique({ where: { id } }))?.rarity ?? base.rarity,
-      amount: amount !== undefined ? Math.max(1, Number(amount)) : base.amount,
+      amount: parsedAmount,
       icon: icon !== undefined ? String(icon) : base.icon,
       isActive: isActive !== undefined ? !!isActive : true,
     };

@@ -41,16 +41,17 @@ export function getXpForLevel(level: number): number {
 
 /** Get full level info from XP */
 export function getLevelInfo(xp: number): LevelInfo {
-  const level = getLevelFromXp(xp);
+  const safeXp = Number.isFinite(xp) ? Math.max(0, xp) : 0;
+  const level = getLevelFromXp(safeXp);
   const currentLevelMinXp = getXpForLevel(level);
   const nextLevelXp = getXpForLevel(level + 1);
-  const xpInLevel = xp - currentLevelMinXp;
+  const xpInLevel = safeXp - currentLevelMinXp;
   const xpToNextLevel = nextLevelXp - currentLevelMinXp;
-  const levelProgress = xpToNextLevel > 0 ? Math.round((xpInLevel / xpToNextLevel) * 100) : 100;
+  const levelProgress = xpToNextLevel > 0 ? Math.max(0, Math.min(100, Math.round((xpInLevel / xpToNextLevel) * 100))) : 100;
 
-  const leagueDef = LEAGUE_DEFS.find((l) => level >= l.minLevel && level <= l.maxLevel)!;
-  const levelInLeague = level - leagueDef.minLevel + 1; // 1..5 within league
-  const subTier = ROMAN_TIERS[levelInLeague - 1]; // 1→I (highest), 5→V (lowest)
+  const leagueDef = LEAGUE_DEFS.find((l) => level >= l.minLevel && level <= l.maxLevel) ?? LEAGUE_DEFS[LEAGUE_DEFS.length - 1];
+  const tierIdx = Math.max(0, Math.min(ROMAN_TIERS.length - 1, level - leagueDef.minLevel));
+  const subTier = ROMAN_TIERS[tierIdx]; // Lv1 of league→V (lowest), Lv5+→I (highest, clamped for Grandmaster 36+)
 
   return {
     level,

@@ -1,6 +1,6 @@
 import { useState, useEffect } from"react";
 import { useParams, Link } from"react-router-dom";
-import { ArrowLeft, Eye, EyeOff, AlertTriangle, Users, Pause, Play, Plus, Maximize2, Minimize2, UserMinus, Wifi, WifiOff, Loader2 } from"lucide-react";
+import { Eye, EyeOff, AlertTriangle, Users, Pause, Play, Plus, Maximize2, Minimize2, UserMinus, Wifi, WifiOff, Loader2 } from"lucide-react";
 import { useCodeDuelMatch } from"../../hooks/useCodeDuelMatch";
 import { useAuthContext } from"../../contexts/AuthContext";
 import api from"../../lib/api";
@@ -147,10 +147,7 @@ export default function CodeDuelMonitor() {
  <div className="mx-auto max-w-7xl space-y-4 px-4 py-5">
  <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card p-4">
  <div>
- <Link to={`/code-duel/${state.match.id}/game`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
- <ArrowLeft className="h-4 w-4" /> Về trận đấu
- </Link>
- <h1 className="mt-1 flex items-center gap-2 text-lg font-bold text-foreground">
+ <h1 className="flex items-center gap-2 text-lg font-bold text-foreground">
  <Eye className="h-5 w-5 text-primary" /> Giám sát · {state.match.title}
  </h1>
  </div>
@@ -168,10 +165,7 @@ export default function CodeDuelMonitor() {
  <div className="mx-auto max-w-7xl space-y-4 px-4 py-5">
  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4">
  <div>
- <Link to={`/code-duel/${state.match.id}/game`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
- <ArrowLeft className="h-4 w-4" /> Về trận đấu
- </Link>
- <h1 className="mt-1 flex items-center gap-2 text-lg font-bold text-foreground">
+ <h1 className="flex items-center gap-2 text-lg font-bold text-foreground">
  <Eye className="h-5 w-5 text-primary" /> Giám sát · {state.match.title}
  </h1>
  </div>

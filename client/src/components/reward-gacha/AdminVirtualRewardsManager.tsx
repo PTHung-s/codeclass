@@ -2,10 +2,14 @@
 import api from "../../lib/api";
 import { useToast } from "../../hooks/useToast";
 import { Loader2, Sparkles, Pencil, Power } from "lucide-react";
+import { MochiMascot } from "../mascot/MochiMascot";
+import { AvatarHomeFrame } from "../mascot/AvatarHomeFrame";
 
 interface VirtualReward {
   id: string;
   rewardType: string;
+  mascotId?: string;
+  frameId?: string;
   baseName: string;
   baseRarity: string;
   baseAmount: number;
@@ -27,6 +31,17 @@ const RARITY_COLORS: Record<string, string> = {
 };
 
 const RARITY_ORDER: Record<string, number> = { common: 0, rare: 1, epic: 2, legendary: 3, mythic: 4 };
+
+const TYPE_LABEL: Record<string, string> = {
+  xp: "EXP",
+  tokens: "Vàng",
+  hint_credits: "Gợi ý",
+  streak_freeze: "Khiên Streak",
+  avatar: "Avatar thú",
+  mascot_skin: "Bé Mochi",
+  avatar_frame: "Khung Avatar",
+  emoji: "Emoji",
+};
 
 export function AdminVirtualRewardsManager() {
   const toast = useToast();
@@ -123,7 +138,7 @@ export function AdminVirtualRewardsManager() {
           Quản Lý Quà Ảo Gacha
         </h2>
         <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-          Bật/tắt, đổi độ hiếm, tên và số lượng cho các quà ảo (EXP, Vàng, Gợi ý, Khiên, Avatar, Emoji) khi mở gói thẻ.
+          Bật/tắt, đổi độ hiếm, tên và số lượng cho các quà ảo (EXP, Vàng, Gợi ý, Khiên, Avatar, Bé Mochi, Khung Avatar, Emoji) khi mở gói thẻ.
           Đang có: <b className="text-amber-600 dark:text-amber-400">{activeCount}/{rewards.length}</b> quà được kích hoạt.
         </p>
       </div>
@@ -140,12 +155,18 @@ export function AdminVirtualRewardsManager() {
           >
             {/* Icon + Type + name */}
             <div className="flex items-start gap-3 mb-3">
-              <span className="w-11 h-11 grid place-items-center rounded-xl bg-white dark:bg-slate-950/60 border border-slate-100 dark:border-white/10 text-2xl shadow-sm">
-                {r.icon}
+              <span className="w-11 h-11 shrink-0 grid place-items-center overflow-visible rounded-xl bg-white dark:bg-slate-950/60 border border-slate-100 dark:border-white/10 text-2xl shadow-sm">
+                {r.rewardType === "mascot_skin" && r.mascotId ? (
+                  <MochiMascot skin={r.mascotId} inline size={36} />
+                ) : r.rewardType === "avatar_frame" && r.frameId ? (
+                  <AvatarHomeFrame frameId={r.frameId} showMascot={false} occupied={false} mood="theme" size={28} />
+                ) : (
+                  r.icon
+                )}
               </span>
               <div className="min-w-0 flex-1">
                 <h4 className="font-bold text-sm text-slate-900 dark:text-slate-100 truncate">{r.name}</h4>
-                <span className="text-[10px] uppercase tracking-wider text-slate-400 font-mono">{r.rewardType}</span>
+                <span className="text-[10px] uppercase tracking-wider text-slate-400 font-mono">{TYPE_LABEL[r.rewardType] ?? r.rewardType}</span>
               </div>
               <span
                 className={`shrink-0 w-7 h-7 grid place-items-center rounded-lg border ${

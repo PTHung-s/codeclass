@@ -62,6 +62,8 @@ export default function YouTubePlayer({ youtubeId, title, resumeAt = 0, onPositi
     iframe.allow = "encrypted-media; picture-in-picture; fullscreen";
     iframe.allowFullscreen = true;
     iframe.referrerPolicy = "strict-origin-when-cross-origin";
+    setFailed(false);
+    iframe.onerror = () => { if (!disposed) setFailed(true); };
     host.appendChild(iframe);
 
     let disposed = false;
@@ -91,7 +93,10 @@ export default function YouTubePlayer({ youtubeId, title, resumeAt = 0, onPositi
         },
         onError: () => { if (!disposed) setFailed(true); },
       } });
-    }).catch(() => { /* iframe controls remain available */ });
+    }).catch(() => {
+      // Keep iframe visible, but let user know JS API tracking couldn't load if offline/blocked
+      if (!disposed) setFailed(false);
+    });
     const timer = window.setInterval(() => { if (playing) save(); }, 10_000);
     const pagehide = () => save(false, true);
     window.addEventListener("pagehide", pagehide);

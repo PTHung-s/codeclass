@@ -1,7 +1,7 @@
 import { Router, Request, Response } from "express";
 import { authenticate } from "../middleware/auth";
 import prisma from "../utils/prisma";
-import { CHECKLISTS } from "../data/checklist";
+import { CHECKLISTS, matchesChecklistItem } from "../data/checklist";
 
 const router = Router();
 
@@ -41,7 +41,7 @@ async function buildChecklist(studentId: string) {
     icon: group.icon,
     items: group.items.map(item => {
       const matched = problemsWithTests.filter(p =>
-        p.tags.some(t => t.tag.toLowerCase().includes(item.tagFilter.toLowerCase()))
+        matchesChecklistItem(p.tags.map(t => t.tag), item)
       );
       const problemList = matched.map(p => ({
         id: p.id,

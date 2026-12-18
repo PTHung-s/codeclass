@@ -2,6 +2,9 @@ import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
+import rehypeKatex from "rehype-katex";
+import "katex/dist/katex.min.css";
 import { SyntaxHighlighter, oneDark } from "./CodeHighlighter";
 import api from "../../lib/api";
 import { useAuthContext } from "../../contexts/AuthContext";
@@ -74,11 +77,15 @@ function QuizMarkdown({ content, compact = false }: { content: string; compact?:
   return (
     <div className={`quiz-content max-w-none ${compact ? "text-sm" : ""}`}>
       <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
+        remarkPlugins={[remarkGfm, remarkMath]}
+        rehypePlugins={[rehypeKatex]}
         components={{
-          code({ className, children, ...props }) {
+          pre: ({ children }) => <>{children}</>,
+          code({ className, children, node, ...props }) {
             const match = /language-([\w+-]+)/.exec(className || "");
-            const codeStr = String(children).replace(/\n$/, "");
+            const raw = String(children);
+            const codeStr = raw.replace(/\n$/, "");
+            const isBlock = Boolean(match) || raw.includes("\n") || (node?.position && node.position.end.line > node.position.start.line);
             if (match) {
               return (
                 <div className="my-2 rounded-lg overflow-hidden border border-border">
@@ -91,6 +98,13 @@ function QuizMarkdown({ content, compact = false }: { content: string; compact?:
                     {codeStr}
                   </SyntaxHighlighter>
                 </div>
+              );
+            }
+            if (isBlock) {
+              return (
+                <pre className="my-2 overflow-x-auto rounded-lg border border-border bg-[#0d1117] px-4 py-3 font-mono text-[0.8rem] leading-6 text-zinc-100">
+                  {codeStr}
+                </pre>
               );
             }
             return (
@@ -118,7 +132,8 @@ function QuizMarkdownInline({ content }: { content: string }) {
   return (
     <span className="min-w-0">
       <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
+        remarkPlugins={[remarkGfm, remarkMath]}
+        rehypePlugins={[rehypeKatex]}
         components={{
           p: ({ children }) => <>{children}</>,
           code({ children, ...props }) {
@@ -649,10 +664,11 @@ function QuizRunner({ quiz, isStaff, lessonId, onPassed, redraw }: { quiz: QuizD
 
   return (
     <section className="mt-10">
-      {/* Anti-cheat UI — strictly mandatory fullscreen */}
-      {!antiCheat.fullscreenActive && !gameOver && (
+      {/* Anti-cheat UI — fullscreen with recorded fallback for unsupported devices */}
+      {!antiCheat.fullscreenActive && !fullscreenBypassed && !gameOver && (
         <FullscreenModal
           onEnter={antiCheat.requestFullscreen}
+          onBypass={() => setFullscreenBypassed(true)}
         />
       )}
       {antiCheat.lastViolation && <ViolationToast reason={antiCheat.lastViolation} />}
@@ -682,7 +698,7 @@ function QuizRunner({ quiz, isStaff, lessonId, onPassed, redraw }: { quiz: QuizD
         <div className="flex-1 min-w-0 rounded-2xl border border-border bg-card p-5 shadow-sm dark:border-border dark:bg-card sm:p-6">
           {/* Progress bar */}
           <div className="mb-5">
-            <div className="mb-1.5 flex items-center justify-between text-xs font-medium text-muted-foreground dark:text-muted-foreground">
+            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-muted-foreground dark:text-muted-foreground">
               <span className="tabular-nums">Câu {idx + 1} / {total}</span>
               <Hearts hearts={antiCheat.hearts} maxHearts={antiCheat.maxHearts} />
               <span className="tabular-nums">Đã trả lời {answeredCount}/{total}</span>

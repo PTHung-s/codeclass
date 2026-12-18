@@ -18,12 +18,12 @@ export default function CodeDuelDetail() {
       .then((res) => {
         const status = res.data?.match?.status;
         if (isStaff && status === "draft") {
-          navigate(`/code-duel/${id}/authoring`);
+          navigate(`/code-duel/${id}/authoring`, { replace: true });
         } else {
-          navigate(`/code-duel/${id}/game`);
+          navigate(`/code-duel/${id}/game`, { replace: true });
         }
       })
-      .catch(() => navigate("/code-duel"));
+      .catch(() => navigate("/code-duel", { replace: true }));
   }, [id, user?.role]);
 
   return <div className="py-16 text-center text-muted-foreground">Đang chuyển...</div>;

@@ -6,7 +6,7 @@ import { isStaff } from "../../lib/roles";
 import { openInCodeLab } from "../../lib/codeLabBridge";
 import { clearLiveEditor, publishLiveEditor } from "../../lib/liveEditorBridge";
 import { reportRecordingRun } from "../../hooks/useSessionRecorder";
-import type { SupportedLanguage } from "../../lib/codeRunner";
+import { CPP_STARTER, type SupportedLanguage } from "../../lib/codeRunner";
 import { getAvatarBgColor } from "../../lib/utils";
 import api from "../../lib/api";
 import ProblemViewer, { parseVisibleTests } from "../../components/ui/ProblemViewer";
@@ -25,7 +25,6 @@ import { SkeletonProblemDetail } from "../../components/ui/skeletons/SkeletonPro
 import { StudentName } from "../../components/ui/StudentName";
 import Editor from "@monaco-editor/react";
 import {
-  ArrowLeft,
   Bug,
   CheckCircle2,
   ChevronDown,
@@ -45,6 +44,7 @@ import {
   Loader2,
   Maximize2,
   Minimize2,
+  Presentation,
   Printer,
   RotateCcw,
   Send,
@@ -159,7 +159,20 @@ function formatLimitSec(ms?: number) {
   return Number.isInteger(sec) ? `${sec}.0s` : `${sec.toFixed(1)}s`;
 }
 
+type PracticeDraft = {
+  language: SupportedLanguage;
+  sources: Partial<Record<SupportedLanguage, string>>;
+  answer: string;
+  note: string;
+};
+
 export default function ProblemDetail() {
+  const { problemId } = useParams();
+  const { user } = useAuthContext();
+  return user && problemId ? <PracticeProblem key={JSON.stringify([user.id, problemId])} storageKey={`practice:v2:${user.id}:${problemId}`} /> : null;
+}
+
+function PracticeProblem({ storageKey }: { storageKey: string }) {
   const { problemId } = useParams();
   const { user } = useAuthContext();
   const navigate = useNavigate();
@@ -188,6 +201,7 @@ export default function ProblemDetail() {
   );
   const [showTagsSpoiler, setShowTagsSpoiler] = useState(isTeacher);
   const [expandedSubId, setExpandedSubId] = useState<string | null>(null);
+  const [selectedTestDetail, setSelectedTestDetail] = useState<Record<string, { testNum: number; verdict: string; detail: string } | null>>({});
   const [showNoteDrawer, setShowNoteDrawer] = useState(false);
   const [externalRunReq, setExternalRunReq] = useState<ExternalRunRequest | null>(null);
   const runSeqRef = useRef(0);
@@ -217,10 +231,33 @@ export default function ProblemDetail() {
   const [hackError, setHackError] = useState("");
   const [rejectTarget, setRejectTarget] = useState<{ hackTestId: string } | null>(null);
   const [rejectReason, setRejectReason] = useState("");
+  useEffect(() => {
+    if (!rejectTarget) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setRejectTarget(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [rejectTarget]);
   const [plagiarismOpen, setPlagiarismOpen] = useState(false);
+  const [openingBoard, setOpeningBoard] = useState(false);
 
-  const draftKeyRef = useRef(`problem_draft_${problemId}`);
-  const restoredDraftRef = useRef(false);
+  const draftRef = useRef<PracticeDraft>({ language: "python", sources: {}, answer: "", note: "" });
+  const [saveLabel, setSaveLabel] = useState("Tự lưu nháp");
+  const persist = useCallback((draft: PracticeDraft) => {
+    draftRef.current = draft;
+    try {
+      if (Object.keys(draft.sources).length || draft.answer || draft.note) {
+        localStorage.setItem(storageKey, JSON.stringify(draft));
+      } else {
+        localStorage.removeItem(storageKey);
+      }
+      setSaveLabel("Đã lưu nháp");
+    } catch {
+      setSaveLabel("Chưa lưu được nháp");
+    }
+  }, [storageKey]);
+
   const trackingRef = useRef<PracticeTrackingState>({
     startedAt: Date.now(),
     lastActivityAt: null,
@@ -246,7 +283,7 @@ export default function ProblemDetail() {
   }, [layoutMode]);
 
   useEffect(() => {
-    const onMouseMove = (e: MouseEvent) => {
+    const onPointerMove = (e: PointerEvent) => {
       if (!draggingSplitRef.current || !splitContainerRef.current) return;
       const rect = splitContainerRef.current.getBoundingClientRect();
       if (rect.width <= 0) return;
@@ -254,18 +291,20 @@ export default function ProblemDetail() {
       const clamped = Math.max(30, Math.min(68, Math.round(pct * 10) / 10));
       setSplitRatio(clamped);
     };
-    const onMouseUp = () => {
+    const onPointerUp = () => {
       if (draggingSplitRef.current) {
         draggingSplitRef.current = false;
         document.body.style.userSelect = "";
         localStorage.setItem("codeclass_split_ratio", String(splitRatio));
       }
     };
-    window.addEventListener("mousemove", onMouseMove);
-    window.addEventListener("mouseup", onMouseUp);
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerUp);
     return () => {
-      window.removeEventListener("mousemove", onMouseMove);
-      window.removeEventListener("mouseup", onMouseUp);
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerUp);
     };
   }, [splitRatio]);
 
@@ -297,7 +336,9 @@ export default function ProblemDetail() {
     state.typedChars += Math.max(0, value.length - state.lastCode.length);
     state.lastCode = value;
     setCode(value);
-  }, []);
+    const current = draftRef.current;
+    persist({ ...current, sources: { ...current.sources, [current.language]: value } });
+  }, [persist]);
 
   const getPracticeTrackingPayload = useCallback(() => {
     const now = Date.now();
@@ -314,7 +355,7 @@ export default function ProblemDetail() {
     return { typingSpeed, activeTimeSeconds, totalTimeSeconds };
   }, []);
 
-  const { data: problem, isLoading } = useQuery({
+  const { data: problem, isLoading, isError: problemError, refetch: refetchProblem } = useQuery({
     queryKey: ["problem", problemId],
     queryFn: () => api.get(`/problems/${problemId}`).then((r) => r.data),
   });
@@ -327,7 +368,7 @@ export default function ProblemDetail() {
   });
 
   const submissionsQuery = useQuery({
-    queryKey: ["problemSubmissions", problemId],
+    queryKey: ["problemSubmissions", problemId, user?.id],
     queryFn: () => api.get(`/problems/${problemId}/submissions`).then((r) => r.data),
     enabled: !!problemId && isStudent,
     refetchInterval: (query) => {
@@ -369,87 +410,54 @@ export default function ProblemDetail() {
     }
   }, [isSplitActive, activeTab]);
 
-  const codeInitialized = useRef(false);
+  const initialized = useRef(false);
+  const starterLanguage: SupportedLanguage = /#include\s*<|\bint\s+main\s*\(/.test(problem?.starterCode || "") ? "cpp" : "python";
+  const starterFor = useCallback((lang: SupportedLanguage) =>
+    (lang === starterLanguage && problem?.starterCode) ||
+    (lang === "cpp" ? CPP_STARTER : "import sys\ninput = sys.stdin.readline\n\ndef solve():\n    pass\n\nif __name__ == \"__main__\":\n    solve()\n"),
+    [starterLanguage, problem?.starterCode]);
 
   useEffect(() => {
-    draftKeyRef.current = `problem_draft_${problemId}`;
-    restoredDraftRef.current = false;
-    codeInitialized.current = false;
-    setExpandedSubId(null);
-    setSubmitError("");
-    setSubmitSuccess("");
-    setActiveTab(0);
-    setShowTagsSpoiler(isTeacher);
-    resetPracticeTracking("");
-  }, [problemId, isTeacher, resetPracticeTracking]);
-
-  useEffect(() => {
-    const saved = localStorage.getItem(draftKeyRef.current);
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        if (parsed.code) setCodeWithoutTracking(parsed.code);
-        if (parsed.language === "cpp" || parsed.language === "python") {
-          setLanguage(parsed.language);
-        } else if (
-          parsed.code &&
-          (/#include\s*</.test(parsed.code) || /\bint\s+main\s*\(/.test(parsed.code))
-        ) {
-          setLanguage("cpp");
+    if (!problem || initialized.current) return;
+    initialized.current = true;
+    let draft: PracticeDraft = { language: starterLanguage, sources: {}, answer: "", note: "" };
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+      if (saved && (saved.language === "cpp" || saved.language === "python")) {
+        draft.language = saved.language;
+        for (const lang of ["python", "cpp"] as const) {
+          if (typeof saved.sources?.[lang] === "string") draft.sources[lang] = saved.sources[lang];
         }
-        if (parsed.answer) setAnswer(parsed.answer);
-        if (parsed.note) setNote(parsed.note);
-        restoredDraftRef.current = true;
-        codeInitialized.current = true;
-        return;
-      } catch {
-        /* ignore corrupt draft */
+        draft.answer = typeof saved.answer === "string" ? saved.answer : "";
+        draft.note = typeof saved.note === "string" ? saved.note : "";
       }
-    }
+    } catch { /* A missing or damaged draft opens the starter. */ }
+    draftRef.current = draft;
+    setLanguage(draft.language);
+    setCodeWithoutTracking(draft.sources[draft.language] ?? starterFor(draft.language));
+    setAnswer(draft.answer);
+    setNote(draft.note);
+  }, [problem, storageKey, starterLanguage, starterFor, setCodeWithoutTracking]);
 
-    if (problem && !codeInitialized.current) {
-      const starter = problem.starterCode || "";
-      setCodeWithoutTracking(starter);
-      if (/#include\s*</.test(starter) || /\bint\s+main\s*\(/.test(starter)) {
-        setLanguage("cpp");
-      } else {
-        setLanguage("python");
-      }
-      codeInitialized.current = true;
-    }
-  }, [problemId, problem, setCodeWithoutTracking]);
+  function switchLanguage(lang: SupportedLanguage, restoredCode?: string) {
+    const draft = draftRef.current;
+    const sources = { ...draft.sources };
+    const nextCode = restoredCode ?? sources[lang] ?? starterFor(lang);
+    sources[lang] = nextCode;
+    setLanguage(lang);
+    setCodeWithoutTracking(nextCode);
+    persist({ ...draft, sources, language: lang });
+  }
 
-  const saveTimer = useRef<ReturnType<typeof setInterval>>();
-  const codeRef = useRef(code);
-  const langRef = useRef(language);
-  const answerRef = useRef(answer);
-  const noteRef = useRef(note);
+  function changeNote(value: string) {
+    setNote(value);
+    persist({ ...draftRef.current, note: value });
+  }
+
   const workspaceRef = useRef<HTMLDivElement>(null);
   const justSubmittedRef = useRef<Set<string>>(new Set());
   const prevPendingRef = useRef<Set<string>>(new Set());
   const celebratedRef = useRef<Set<string>>(new Set());
-  codeRef.current = code;
-  langRef.current = language;
-  answerRef.current = answer;
-  noteRef.current = note;
-
-  useEffect(() => {
-    saveTimer.current = setInterval(() => {
-      if (codeRef.current || answerRef.current || noteRef.current) {
-        localStorage.setItem(
-          draftKeyRef.current,
-          JSON.stringify({
-            code: codeRef.current,
-            language: langRef.current,
-            answer: answerRef.current,
-            note: noteRef.current,
-          }),
-        );
-      }
-    }, 2000);
-    return () => clearInterval(saveTimer.current);
-  }, [problemId]);
-
   useEffect(() => {
     if (!isStudent) return;
     if (code.trim().length > 0) {
@@ -466,10 +474,6 @@ export default function ProblemDetail() {
     return () => clearLiveEditor("problem");
   }, []);
 
-  const clearDraft = useCallback(() => {
-    localStorage.removeItem(draftKeyRef.current);
-  }, []);
-
   const submitMutation = useMutation({
     mutationFn: (payload: {
       code: string;
@@ -480,22 +484,33 @@ export default function ProblemDetail() {
       activeTimeSeconds: number;
       totalTimeSeconds: number;
     }) => api.post(`/problems/${problemId}/submissions`, payload).then((r) => r.data),
-    onSuccess: (data) => {
-      qc.invalidateQueries({ queryKey: ["problemSubmissions", problemId] });
-      clearDraft();
-      resetPracticeTracking(codeRef.current);
+    onSuccess: (data, submitted) => {
+      qc.invalidateQueries({ queryKey: ["problemSubmissions", problemId, user?.id] });
+      qc.invalidateQueries({ queryKey: ["problemProgress"] });
+      const current = draftRef.current;
+      if (current.sources[submitted.language]?.trim() === submitted.code || current.sources[submitted.language] === undefined) {
+        const sources = { ...current.sources };
+        delete sources[submitted.language];
+        const answer = current.answer.trim() === submitted.answer ? "" : current.answer;
+        const note = current.note.trim() === submitted.note ? "" : current.note;
+        persist({ ...current, sources, answer, note });
+        setAnswer(answer);
+        setNote(note);
+        resetPracticeTracking(submitted.code);
+      }
       setSubmitError("");
       if (isStudent) {
         reportRecordingRun(
           problem?.title ? `Nộp bài: ${problem.title}` : "Nộp bài tập",
           null,
-          codeRef.current,
+          submitted.code,
         );
       }
       if (data.judging) {
         justSubmittedRef.current.add(data.submission?.id);
         if (data.submission?.id) setExpandedSubId(data.submission.id);
         setSubmitSuccess("Đã nộp bài — hệ thống đang chấm test ngầm...");
+        window.dispatchEvent(new CustomEvent("codeclass:mascot", { detail: { type: "coding", text: "Đang chấm bài..." } }));
         toast.success({
           title: "Đã nộp bài",
           message: "Hệ thống đang chấm nền. Kết quả sẽ hiện ở Lịch sử sau ít giây.",
@@ -530,14 +545,27 @@ export default function ProblemDetail() {
       }
       if (s.tokensAwarded > 0) reward.showGold(s.tokensAwarded, { target: workspaceRef.current });
       if (s.xpAwarded > 0) reward.showExp(s.xpAwarded, { target: workspaceRef.current });
+      window.dispatchEvent(new CustomEvent("codeclass:mascot", { detail: { type: "ac" } }));
       qc.invalidateQueries({ queryKey: ["problemProgress", "solved"] });
       qc.invalidateQueries({ queryKey: ["problemProgress", "summary"] });
+    }
+    let anyFinished = false;
+    for (const id of Array.from(prevPendingRef.current)) {
+      if (!pendingIds.has(id)) anyFinished = true;
     }
     for (const id of Array.from(justSubmittedRef.current)) {
       const row = subs.find((x) => x?.id === id);
       if (row && row.status !== "pending" && row.status !== "judging") {
         justSubmittedRef.current.delete(id);
+        anyFinished = true;
+        if (isStudent && row.status === "done" && row.passed === false) {
+          window.dispatchEvent(new CustomEvent("codeclass:mascot", { detail: { type: "wa" } }));
+        }
       }
+    }
+    if (anyFinished) {
+      qc.invalidateQueries({ queryKey: ["problemProgress"] });
+      qc.invalidateQueries({ queryKey: ["material-library"] });
     }
     prevPendingRef.current = pendingIds;
   }, [submissionsQuery.data, isStudent, qc, reward]);
@@ -652,6 +680,19 @@ export default function ProblemDetail() {
     return <SkeletonProblemDetail />;
   }
 
+  if (problemError && !problem) {
+    return (
+      <div className="py-16 text-center">
+        <FileText className="mx-auto mb-3 h-12 w-12 text-muted-foreground/40" />
+        <p className="font-medium text-foreground">Không thể tải đề bài</p>
+        <p className="mt-1 text-xs text-muted-foreground">Kiểm tra kết nối mạng và thử lại.</p>
+        <Button size="sm" variant="outline" className="mt-4" onClick={() => void refetchProblem()}>
+          Thử lại
+        </Button>
+      </div>
+    );
+  }
+
   if (!problem) {
     return (
       <div className="py-16 text-center">
@@ -750,16 +791,36 @@ export default function ProblemDetail() {
                         )}
                       </div>
                       <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 md:grid-cols-5">
-                        {judge.testLines.map((t) => (
-                          <span
-                            key={t.testNum}
-                            title={t.detail || t.verdict}
-                            className={`rounded-md border px-2 py-1 text-center text-[11px] font-semibold tabular-nums ${VERDICT_BADGE_CLASS[t.verdict]}`}
-                          >
-                            T{t.testNum}: {t.verdict}
-                          </span>
-                        ))}
+                        {judge.testLines.map((t) => {
+                          const active = selectedTestDetail[submission.id]?.testNum === t.testNum;
+                          return (
+                            <button
+                              key={t.testNum}
+                              type="button"
+                              title={t.detail || t.verdict}
+                              onClick={() =>
+                                setSelectedTestDetail((prev) => ({
+                                  ...prev,
+                                  [submission.id]: active ? null : { testNum: t.testNum, verdict: t.verdict, detail: t.detail || t.verdict },
+                                }))
+                              }
+                              className={`rounded-md border px-2 py-1 text-center text-[11px] font-semibold tabular-nums transition ${VERDICT_BADGE_CLASS[t.verdict]} ${active ? "ring-2 ring-primary/50" : "hover:brightness-95"}`}
+                            >
+                              T{t.testNum}: {t.verdict}
+                            </button>
+                          );
+                        })}
                       </div>
+                      {selectedTestDetail[submission.id] && (
+                        <div className="mt-2 rounded-md border border-border bg-card px-2.5 py-2 text-xs">
+                          <p className="font-semibold text-foreground">
+                            Test {selectedTestDetail[submission.id]!.testNum} · {selectedTestDetail[submission.id]!.verdict}
+                          </p>
+                          <pre className="mt-1 max-h-36 overflow-auto whitespace-pre-wrap break-words font-mono text-[11px] text-muted-foreground">
+                            {selectedTestDetail[submission.id]!.detail}
+                          </pre>
+                        </div>
+                      )}
                     </div>
                   )}
 
@@ -774,8 +835,7 @@ export default function ProblemDetail() {
                               submission.language === "cpp" || /#include\s*</.test(submission.code)
                                 ? "cpp"
                                 : "python";
-                            setLanguage(lang);
-                            setCodeWithoutTracking(submission.code);
+                            switchLanguage(lang, submission.code);
                             toast.success({ title: "Đã nạp code vào Editor" });
                             if (!isSplitActive) setActiveTab(1);
                           }}
@@ -936,19 +996,19 @@ export default function ProblemDetail() {
           code={code}
           onCodeChange={handleTrackedCodeChange}
           language={language}
-          onLanguageChange={setLanguage}
-          starterCode={problem.starterCode}
+          onLanguageChange={switchLanguage}
+          starterCode={starterFor(language)}
           sampleInput={problem.sampleInput}
           sampleOutput={problem.sampleOutput}
           visibleTests={visibleTests}
           checkerType={problem.checkerType}
           note={note}
-          onNoteChange={isSplitActive ? undefined : setNote}
+          onNoteChange={isSplitActive ? undefined : changeNote}
           onSubmit={handleSubmit}
           submitLabel="Nộp bài"
           submitting={submitMutation.isPending}
-          autosaveLabel="Tự lưu nháp"
-          height={isSplitActive ? (layoutMode === "zen" ? 410 : 350) : 440}
+          autosaveLabel={saveLabel}
+          height={isSplitActive ? (layoutMode === "zen" ? "clamp(22rem, 52dvh, 38rem)" : "clamp(19rem, 44dvh, 32rem)") : "clamp(16rem, 46dvh, 27.5rem)"}
           liveLabel={problem?.title ? `Bài tập: ${problem.title}` : "Bài tập"}
           disableLivePublish
           layout={isSplitActive ? "stacked" : "side-by-side"}
@@ -973,8 +1033,8 @@ export default function ProblemDetail() {
             size="sm"
             className="h-6 gap-1 px-2 text-[11px]"
             onClick={() =>
-              openInCodeLab(navigate, {
-                code: code || problem.starterCode || "",
+              user && openInCodeLab(navigate, user.id, {
+                code,
                 language,
                 fileName: `bai_${problem.id.slice(0, 6)}.${language === "cpp" ? "cpp" : "py"}`,
                 inputText: problem.sampleInput || "",
@@ -989,7 +1049,10 @@ export default function ProblemDetail() {
           <div className="mt-2 grid gap-2 sm:grid-cols-2">
             <textarea
               value={answer}
-              onChange={(event) => setAnswer(event.target.value)}
+              onChange={(event) => {
+                setAnswer(event.target.value);
+                persist({ ...draftRef.current, answer: event.target.value });
+              }}
               rows={2}
               placeholder="Giải thích thuật toán / độ phức tạp (tuỳ chọn)..."
               className="w-full resize-none rounded-md border border-input bg-card px-2.5 py-1.5 text-xs outline-none focus:border-ring"
@@ -997,7 +1060,7 @@ export default function ProblemDetail() {
             {isSplitActive && (
               <textarea
                 value={note}
-                onChange={(event) => setNote(event.target.value)}
+                onChange={(event) => changeNote(event.target.value)}
                 rows={2}
                 placeholder="Ghi chú cho giáo viên..."
                 className="w-full resize-none rounded-md border border-input bg-card px-2.5 py-1.5 text-xs outline-none focus:border-ring"
@@ -1109,6 +1172,30 @@ export default function ProblemDetail() {
                 }
               >
                 <ClipboardCheck className="h-3.5 w-3.5" /> Giao bài cho lớp
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                className="w-full"
+                disabled={openingBoard}
+                onClick={async () => {
+                  setOpeningBoard(true);
+                  try {
+                    const { data } = await api.post<{ id: string }>("/whiteboards", {
+                      title: problem.title.slice(0, 140),
+                      status: "live",
+                      initialProblem: { id: problem.id, title: problem.title, difficulty: problem.difficulty },
+                    });
+                    navigate(`/whiteboard/${data.id}`);
+                  } catch {
+                    toast.error({ title: "Không tạo được bảng dạy học" });
+                  } finally {
+                    setOpeningBoard(false);
+                  }
+                }}
+              >
+                {openingBoard ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Presentation className="h-3.5 w-3.5 text-primary" />}
+                Giảng trên bảng
               </Button>
               <div className="grid grid-cols-2 gap-2">
                 <Button
@@ -1227,14 +1314,6 @@ export default function ProblemDetail() {
       {layoutMode !== "zen" && (
         <div className="no-print flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => navigate("/problems")}
-              className="-ml-2 px-2 text-muted-foreground hover:bg-transparent hover:text-foreground"
-            >
-              <ArrowLeft className="h-4 w-4" /> Thư viện đề
-            </Button>
             {neighbors?.packTitle && (
               <span className="hidden rounded-full border border-border bg-card px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground sm:inline-flex">
                 {neighbors.packTitle}
@@ -1374,13 +1453,15 @@ export default function ProblemDetail() {
               style={{ width: `${splitRatio}%` }}
             >
               <div className="no-print flex items-center justify-between border-b border-border bg-muted/25 px-2">
-                <div className="flex overflow-x-auto">
-                  {tabs.map((tab) => (
+                <div className="no-scrollbar flex min-w-0 overflow-x-auto">
+                  {tabs
+                    .filter((tab) => isTeacher || tab.id !== 3 || hasAccepted)
+                    .map((tab) => (
                     <button
                       key={tab.id}
                       type="button"
                       onClick={() => setActiveTab(tab.id)}
-                      className={`inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-xs font-medium transition-colors ${
+                      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2 text-xs font-medium transition-colors ${
                         activeTab === tab.id
                           ? "border-primary text-foreground"
                           : "border-transparent text-muted-foreground hover:text-foreground"
@@ -1397,11 +1478,11 @@ export default function ProblemDetail() {
                   ))}
                 </div>
                 {hasAccepted ? (
-                  <span className="mr-2 inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
+                  <span className="mr-2 inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
                     <CheckCircle2 className="h-3 w-3" /> AC
                   </span>
                 ) : hasAttempted ? (
-                  <span className="mr-2 inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
+                  <span className="mr-2 inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
                     Đang thử
                   </span>
                 ) : null}
@@ -1433,11 +1514,11 @@ export default function ProblemDetail() {
               role="separator"
               aria-orientation="vertical"
               aria-label="Kéo để thay đổi tỷ lệ khung đề bài và code"
-              onMouseDown={() => {
+              onPointerDown={() => {
                 draggingSplitRef.current = true;
                 document.body.style.userSelect = "none";
               }}
-              className="no-print w-1.5 shrink-0 cursor-col-resize bg-border/30 transition-colors hover:bg-primary/50 active:bg-primary"
+              className="no-print w-2 shrink-0 touch-none cursor-col-resize bg-border/30 transition-colors hover:bg-primary/50 active:bg-primary"
               title="Kéo để điều chỉnh độ rộng"
             />
 
@@ -1451,8 +1532,8 @@ export default function ProblemDetail() {
         <div className={showVnojSidebar ? "grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px] xl:grid-cols-[minmax(0,1fr)_300px]" : ""}>
           {/* Main Contest Sheet Card */}
           <section className="min-w-0 overflow-hidden rounded-xl border border-border bg-card shadow-card">
-            <div className="no-scrollbar no-print flex items-center justify-between overflow-x-auto border-b border-border bg-muted/25 px-3">
-              <div className="flex">
+            <div className="no-scrollbar no-print flex items-center justify-between gap-2 overflow-x-auto border-b border-border bg-muted/25 px-3">
+              <div className="flex shrink-0">
                 {tabs
                   .filter((tab) => isTeacher || tab.id !== 3 || hasAccepted)
                   .map((tab) => (
@@ -1460,7 +1541,7 @@ export default function ProblemDetail() {
                       key={tab.id}
                       type="button"
                       onClick={() => setActiveTab(tab.id)}
-                      className={`inline-flex items-center gap-1.5 border-b-2 px-3.5 py-2.5 text-xs font-medium transition-colors ${
+                      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3.5 py-2.5 text-xs font-medium transition-colors ${
                         activeTab === tab.id
                           ? "border-primary text-foreground"
                           : "border-transparent text-muted-foreground hover:text-foreground"
@@ -1496,7 +1577,7 @@ export default function ProblemDetail() {
               )}
             </div>
 
-            <div className="p-5 sm:p-6 lg:p-8">
+            <div className={activeTab === 1 && isStudent ? "px-0 py-2 sm:p-4" : "p-5 sm:p-6 lg:p-8"}>
               {activeTab === 0 && (
                 <ProblemViewer
                   problem={problem}

@@ -14,23 +14,33 @@ export function Hearts({ hearts, maxHearts }: { hearts: number; maxHearts: numbe
   );
 }
 
-/** Fullscreen prompt modal — strictly mandatory, no bypass */
-export function FullscreenModal({ onEnter }: { onEnter: () => void; onBypass?: () => void }) {
+/** Fullscreen prompt modal — supports optional recorded bypass when fullscreen is unsupported/blocked */
+export function FullscreenModal({ onEnter, onBypass }: { onEnter: () => void; onBypass?: () => void }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md">
-      <div className="mx-4 w-full max-w-sm rounded-2xl bg-card p-6 text-center shadow-2xl dark:bg-card">
+      <div role="dialog" aria-modal="true" aria-label="Bắt buộc toàn màn hình" className="mx-4 w-full max-w-sm rounded-2xl bg-card p-6 text-center shadow-2xl dark:bg-card">
         <Maximize className="mx-auto h-12 w-12 text-primary animate-pulse" />
         <h2 className="mt-4 text-lg font-bold text-foreground dark:text-foreground">Bắt buộc toàn màn hình</h2>
         <p className="mt-2 text-sm text-muted-foreground dark:text-muted-foreground">
           Bài kiểm tra yêu cầu chế độ toàn màn hình để chống gian lận (không được chia đôi màn hình hoặc mở cửa sổ khác).
         </p>
         <button
+          type="button"
           onClick={onEnter}
           className="mt-5 w-full rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground shadow-md hover:bg-primary/90 transition active:scale-95"
         >
           <Maximize className="inline h-4 w-4 mr-1.5" />
           Vào toàn màn hình để làm bài
         </button>
+        {onBypass && (
+          <button
+            type="button"
+            onClick={onBypass}
+            className="mt-2.5 w-full rounded-xl border border-border bg-transparent px-4 py-2 text-xs font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground"
+          >
+            Thiết bị không hỗ trợ? Tiếp tục (sẽ ghi nhận)
+          </button>
+        )}
       </div>
     </div>
   );
@@ -39,9 +49,9 @@ export function FullscreenModal({ onEnter }: { onEnter: () => void; onBypass?: (
 /** Violation toast — shows briefly then fades */
 export function ViolationToast({ reason }: { reason: string }) {
   return (
-    <div className="fixed top-4 left-1/2 z-50 -translate-x-1/2 animate-slide-down rounded-xl border border-red-500/25 bg-red-500/10 px-4 py-2.5 shadow-lg dark:border-red-900/50 dark:bg-red-950/50">
+    <div className="fixed left-1/2 top-4 z-50 w-max max-w-[calc(100vw-1.5rem)] -translate-x-1/2 animate-slide-down rounded-xl border border-red-500/25 bg-red-500/10 px-4 py-2.5 shadow-lg dark:border-red-900/50 dark:bg-red-950/50">
       <div className="flex items-center gap-2">
-        <AlertTriangle className="h-4 w-4 text-red-500 animate-bounce" />
+        <AlertTriangle className="h-4 w-4 shrink-0 text-red-500 animate-bounce" />
         <span className="text-sm font-semibold text-red-700 dark:text-red-400">
           {reason} — <span className="text-red-500">-1 ❤️</span>
         </span>
@@ -53,11 +63,11 @@ export function ViolationToast({ reason }: { reason: string }) {
 /** Away countdown banner — warns student when they are out of the test window */
 export function AwayCountdownToast({ seconds }: { seconds: number }) {
   return (
-    <div className="fixed top-16 left-1/2 z-50 -translate-x-1/2 animate-pulse rounded-xl border border-amber-300 bg-amber-500 px-4 py-2.5 text-white shadow-xl">
+    <div className="fixed left-1/2 top-16 z-50 w-max max-w-[calc(100vw-1.5rem)] -translate-x-1/2 animate-pulse rounded-xl border border-amber-300 bg-amber-500 px-4 py-2.5 text-amber-950 shadow-xl">
       <div className="flex items-center gap-2">
-        <Timer className="h-5 w-5 animate-spin" />
+        <Timer className="h-5 w-5 shrink-0 animate-spin" />
         <span className="text-sm font-bold">
-          Quay lại bài làm ngay! Trừ tiếp 1 ❤️ sau: <span className="rounded bg-black/30 px-1.5 py-0.5 font-mono text-base">{seconds}s</span>
+          Quay lại bài làm ngay! Trừ tiếp 1 ❤️ sau: <span className="rounded bg-black/15 px-1.5 py-0.5 font-mono text-base">{seconds}s</span>
         </span>
       </div>
     </div>

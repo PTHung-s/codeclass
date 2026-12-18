@@ -1,7 +1,8 @@
-import { useEffect, useState } from"react";
+import { useEffect } from"react";
 import { useQuery, useQueryClient } from"@tanstack/react-query";
 import { useNavigate } from"react-router-dom";
 import { useAuthContext } from"../../contexts/AuthContext";
+import { usePersistedState } from"../../hooks/usePersistedState";
 import api from"../../lib/api";
 import { socketSubscribe } from"../../lib/socket";
 import StudentAvatar from"../../components/ui/StudentAvatar";
@@ -9,6 +10,7 @@ import { StudentName } from"../../components/ui/StudentName";
 import { Button } from"../../components/ui/button";
 import { Input } from"../../components/ui/input";
 import { Badge } from"../../components/ui/badge";
+import { PageHeader } from"../../components/ui/page-header";
 import {
  HelpCircle,
  Plus,
@@ -53,8 +55,8 @@ export default function HelpList() {
  const { user } = useAuthContext();
  const navigate = useNavigate();
  const qc = useQueryClient();
- const [search, setSearch] = useState("");
- const [statusFilter, setStatusFilter] = useState("");
+ const [search, setSearch] = usePersistedState("help:search", "");
+ const [statusFilter, setStatusFilter] = usePersistedState("help:statusFilter", "");
 
  const { data: requests, isLoading } = useQuery<HelpRequest[]>({
  queryKey: ["help-requests", statusFilter, search],
@@ -74,17 +76,17 @@ export default function HelpList() {
  }), [qc]);
 
  return (
- <div className="max-w-5xl mx-auto px-4 py-8">
- <div className="flex items-center justify-between mb-6">
- <div>
- <h1 className="text-2xl font-bold dark:text-foreground">Trợ giúp</h1>
- <p className="text-sm mt-1">Học viên giúp đỡ lẫn nhau — đặt câu hỏi hoặc trả lời</p>
- </div>
- <Button variant="default" onClick={() => navigate("/help/new")}>
- <Plus className="w-4 h-4" />
+ <div className="max-w-5xl mx-auto space-y-4">
+ <PageHeader
+ title="Trợ giúp"
+ description="Học viên giúp đỡ lẫn nhau — đặt câu hỏi hoặc trả lời"
+ actions={
+ <Button size="sm" className="h-8 text-xs" variant="default" onClick={() => navigate("/help/new")}>
+ <Plus className="size-3.5" />
  Tạo yêu cầu mới
  </Button>
- </div>
+ }
+ />
 
  {/* Search + Filters */}
  <div className="flex items-center gap-3 mb-4">

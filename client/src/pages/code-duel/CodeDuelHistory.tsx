@@ -1,6 +1,6 @@
 import { useEffect, useState } from"react";
 import { useParams, Link } from"react-router-dom";
-import { ArrowLeft, ShieldCheck, Code2 } from"lucide-react";
+import { ShieldCheck, Code2 } from"lucide-react";
 import api from"../../lib/api";
 import { useToast } from"../../hooks/useToast";
 import { ArenaMarkdown } from"../../components/arena/ArenaMarkdown";
@@ -41,10 +41,6 @@ export default function CodeDuelHistory() {
 
  return (
  <div className="mx-auto max-w-4xl space-y-5 px-4 py-6">
- <Link to={`/code-duel/${id}`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
- <ArrowLeft className="h-4 w-4" /> Về trận đấu
- </Link>
-
  <div>
  <h1 className="flex items-center gap-2 text-2xl font-extrabold text-foreground">
  <ShieldCheck className="h-6 w-6" /> Code mẫu đã xác thực

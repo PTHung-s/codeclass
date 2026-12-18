@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, useNavigate } from "react-router-dom";
 import {
-  ArrowLeft,
   ArrowRight,
   BookOpen,
   Code2,
@@ -321,15 +320,6 @@ export default function SessionVideoPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-5">
-      <Button
-        variant="ghost"
-        size="sm"
-        className="gap-1.5 px-0 text-muted-foreground hover:bg-transparent hover:text-foreground"
-        onClick={() => go("")}
-      >
-        <ArrowLeft className="h-4 w-4" /> Quay lại buổi học
-      </Button>
-
       <Card>
         <CardContent className="p-4 md:p-5">
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">

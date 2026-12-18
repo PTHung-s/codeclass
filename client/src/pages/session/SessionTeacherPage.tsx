@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from"@tanstack/react-query";
 import { Link, useParams, useNavigate } from"react-router-dom";
-import { ArrowLeft, CheckCircle2, ClipboardList, Code2, Download, FileText, FileUp, FlaskConical, FolderUp, Plus, RefreshCw, Trash2, Upload } from"lucide-react";
+import { CheckCircle2, ClipboardList, Code2, Download, FileText, FileUp, FlaskConical, FolderUp, Plus, RefreshCw, Trash2, Upload } from"lucide-react";
 import { useEffect, useState } from"react";
 import api from"../../lib/api";
 import { useToast } from"../../hooks/useToast";
@@ -305,7 +305,6 @@ function TeacherForm({ lessonId, data }: { lessonId: string; data: any }) {
  <section className="mx-auto max-w-6xl rounded-xl border border-border bg-card px-6 py-7 shadow-sm md:px-8">
  <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
  <div>
- <button className="mb-3 flex items-center gap-2 text-sm font-semibold hover:text-foreground" onClick={() => navigate(`/course/${courseId}`)}><ArrowLeft className="h-4 w-4" /> Quay lại khóa học</button>
  <p className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">Chuẩn bị buổi học · Buổi {String(lesson.orderIndex).padStart(2,"0")}</p>
  <h1 className="mt-2 text-3xl font-bold tracking-tight text-foreground md:text-4xl">{lesson.title}</h1>
  <p className="mt-3 text-muted-foreground">Chuẩn bị nội dung trong lúc dạy, sau đó publish để học sinh truy cập.</p>

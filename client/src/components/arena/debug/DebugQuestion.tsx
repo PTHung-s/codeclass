@@ -57,8 +57,24 @@ export function DebugQuestion({
 
   const [tab, setTab] = useState<Tab>("lines");
   const [briefOpen, setBriefOpen] = useState(true);
-  const [highlighted, setHighlighted] = useState<number[]>([]);
-  const [code, setCode] = useState(q?.shownCode || "");
+  const storageKey = isPlayer && userId && q ? `debug-draft:${userId}:${arenaId}:${q.id}` : null;
+  const [draft, setDraft] = useState(() => {
+    const initial = { code: q?.shownCode ?? "", highlighted: [] as number[] };
+    try {
+      const saved = storageKey && JSON.parse(localStorage.getItem(storageKey) || "null");
+      if (saved && typeof saved.code === "string" && Array.isArray(saved.highlighted) && saved.highlighted.every(Number.isInteger)) {
+        return { code: saved.code as string, highlighted: saved.highlighted as number[] };
+      }
+    } catch { /* Use the question starter if storage is unavailable. */ }
+    return initial;
+  });
+  const highlighted = alreadySubmitted ? myAnswer?.highlightedLines ?? [] : draft.highlighted;
+  const code = alreadySubmitted ? myAnswer?.submittedCode ?? q?.shownCode ?? "" : draft.code;
+  function updateDraft(next: typeof draft) {
+    if (!storageKey || alreadySubmitted || locked) return;
+    setDraft(next);
+    try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch { /* Storage full */ }
+  }
   const [runResult, setRunResult] = useState<{ output: string; matches: boolean; error?: string } | null>(null);
   const [running, setRunning] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -66,17 +82,6 @@ export function DebugQuestion({
   const [submitMsg, setSubmitMsg] = useState<string | null>(null);
   const [chaosMsg, setChaosMsg] = useState<string | null>(null);
   const autoFiredRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    setHighlighted([]);
-    setCode(q?.shownCode || "");
-    setRunResult(null);
-    setSubmitMsg(null);
-    setChaosMsg(null);
-    setLocked(false);
-    setTab("lines");
-    autoFiredRef.current = null;
-  }, [q?.id, q?.shownCode]);
 
   const effLocked = alreadySubmitted || locked;
 
@@ -156,7 +161,7 @@ export function DebugQuestion({
   if (!q) return <div className="flex flex-1 items-center justify-center text-sm text-slate-400">Đang tải câu hỏi...</div>;
 
   const toggleLine = (ln: number) =>
-    setHighlighted((prev) => (prev.includes(ln) ? prev.filter((x) => x !== ln) : [...prev, ln]));
+    updateDraft({ code, highlighted: highlighted.includes(ln) ? highlighted.filter((x) => x !== ln) : [...highlighted, ln] });
 
   const handleRun = async () => {
     setRunning(true);
@@ -385,7 +390,7 @@ export function DebugQuestion({
                   beforeMount={configureArenaEditor}
                   theme="codeclass-arena"
                   value={code}
-                  onChange={(v) => setCode(v || "")}
+                  onChange={(v) => updateDraft({ code: v ?? "", highlighted })}
                   options={{ ...ARENA_EDITOR_OPTIONS, readOnly: effLocked, tabSize: 4 }}
                 />
               </div>

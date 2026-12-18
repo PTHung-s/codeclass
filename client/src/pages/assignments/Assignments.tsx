@@ -4,6 +4,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import api from "../../lib/api";
 import { useToast } from "../../hooks/useToast";
+import { usePersistedState } from "../../hooks/usePersistedState";
 import { PageHeader } from "../../components/ui/page-header";
 import { Button } from "../../components/ui/button";
 import { Card, CardContent } from "../../components/ui/card";
@@ -275,8 +276,8 @@ export default function Assignments() {
   const toast = useToast();
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [showArchived, setShowArchived] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [showArchived, setShowArchived] = usePersistedState("assignments:showArchived", false);
+  const [searchQuery, setSearchQuery] = usePersistedState("assignments:searchQuery", "");
   const [formState, setFormState] = useState<{
     open: boolean;
     mode: "create" | "edit";
@@ -504,7 +505,7 @@ export default function Assignments() {
               return (
                 <Card key={a.id} className="surface-interactive hover:border-primary/40">
                   <CardContent className="flex flex-wrap items-center justify-between gap-3 p-3.5">
-                    <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setDetailId(a.id)}>
+                    <button type="button" className="min-w-0 basis-full text-left sm:min-w-[240px] sm:basis-0 sm:flex-1" onClick={() => setDetailId(a.id)}>
                       <div className="flex flex-wrap items-center gap-1.5">
                         <p className="truncate text-[13px] font-semibold text-foreground hover:underline">{a.title}</p>
                         {a.course && (
@@ -1224,7 +1225,7 @@ function AssignmentDetailDialog({
   const toast = useToast();
   const queryClient = useQueryClient();
   const [addStudentId, setAddStudentId] = useState("");
-  const [rowFilter, setRowFilter] = useState<"all" | "not_started" | "attempting" | "passed" | "late">("all");
+  const [rowFilter, setRowFilter] = usePersistedState<"all" | "not_started" | "attempting" | "passed" | "late">("assignments:detailRowFilter", "all");
   const [inspectStudentId, setInspectStudentId] = useState<string | null>(null);
   const [removeTarget, setRemoveTarget] = useState<{ id: string; name: string } | null>(null);
 

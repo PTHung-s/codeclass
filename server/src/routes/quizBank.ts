@@ -106,6 +106,10 @@ router.post("/import", async (req: Request, res: Response) => {
       res.status(400).json({ error: "Thiếu danh sách questions." });
       return;
     }
+    if (questions.length > 500) {
+      res.status(400).json({ error: "Tối đa 500 câu hỏi mỗi lần import." });
+      return;
+    }
 
     let imported = 0, skipped = 0, invalid = 0;
     for (const q of questions) {

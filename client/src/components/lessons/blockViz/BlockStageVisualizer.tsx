@@ -1003,7 +1003,7 @@ export default function BlockStageVisualizer({
             Dòng {step.line + 1}
           </span>
         </div>
-        <div className="max-h-48 overflow-auto rounded-xl border border-border bg-background px-1 py-1.5 font-mono text-[11.5px] leading-5">
+        <div className="overflow-x-auto rounded-xl border border-border bg-background px-1 py-1.5 font-mono text-xs leading-5">
           {scene.code.map((ln, idx) => {
             const active = idx === step.line;
             return (

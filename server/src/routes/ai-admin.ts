@@ -3,6 +3,7 @@ import { authenticate } from "../middleware/auth";
 import { requireRole } from "../middleware/rbac";
 import prisma from "../utils/prisma";
 import { exec } from "child_process";
+import { randomUUID } from "crypto";
 import { writeFileSync, unlinkSync } from "fs";
 import { join } from "path";
 import { chatCompletion, hasLLM } from "../utils/llmClient";
@@ -28,7 +29,6 @@ CHẾ ĐỘ 2 - THAO TÁC DỮ LIỆU (khi người dùng yêu cầu tạo/sửa
 === DATABASE SCHEMA (Prisma + SQLite) ===
 
 User: id, fullName, email, passwordHash, role (student|teacher|teaching_assistant|admin), avatarUrl?, phone?, bio?, status, createdAt, updatedAt, lastLoginAt?
-Teacher mặc định: email="teacher@codeclass.com", pass="password123"
 
 Course: id, title, description?, coverImageUrl?, ownerId→User, status (draft|active|archived), visibility (private|public), startDate?, endDate?, createdAt, updatedAt
 CourseMember: id, courseId, userId, roleInCourse (teacher|teaching_assistant|student), joinedAt, status
@@ -118,6 +118,17 @@ router.post(
       return;
     }
 
+    if (mode === "execute") {
+      if (req.user!.role !== "admin") {
+        res.status(403).json({ error: "Chỉ quản trị viên (admin) mới được phép chạy chế độ execute." });
+        return;
+      }
+      if (process.env.AI_EXEC_ENABLED !== "true") {
+        res.status(403).json({ error: "Execute mode is disabled. Set AI_EXEC_ENABLED=true to enable." });
+        return;
+      }
+    }
+
     if (!hasLLM()) {
       res.status(500).json({ error: "Chưa cấu hình LLM (VILAO_API_KEY hoặc DEEPSEEK_API_KEY) trong .env" });
       return;
@@ -186,14 +197,8 @@ router.post(
         return;
       }
 
-      // Safety: disable execute in production unless explicitly enabled
-      if (process.env.NODE_ENV === "production" && process.env.AI_EXEC_ENABLED !== "true") {
-        res.status(403).json({ error: "Execute mode is disabled in production. Set AI_EXEC_ENABLED=true to enable." });
-        return;
-      }
-
       const sanitized = code.replace(/process\.exit|require\(|import\s*\(/g, "// blocked: $&");
-      const filename = `temp-ai-${Date.now()}.ts`;
+      const filename = `temp-ai-${randomUUID()}.ts`;
       const filepath = join(__dirname, "..", "..", "scripts", filename);
 
       writeFileSync(filepath, sanitized, "utf-8");
@@ -217,7 +222,7 @@ router.post(
               result: output || (error ? `Exit code: ${error.code}` : "OK"),
               status,
             },
-          });
+          }).catch(() => {});
 
           res.json({
             explanation,

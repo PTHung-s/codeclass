@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import api from "../../lib/api";
 import { useAuthContext } from "../../contexts/AuthContext";
 import QuizWidget from "../../components/ui/QuizWidget";
-import { ArrowLeft, ArrowRight, CheckCircle2, Lock, History } from "lucide-react";
+import { ArrowRight, CheckCircle2, Lock, History } from "lucide-react";
 import { Button } from "../../components/ui/button";
 
 export default function QuizPage() {
@@ -36,6 +36,7 @@ export default function QuizPage() {
     onSuccess: () => {
       qc.invalidateQueries({ predicate: (q) => Array.isArray(q.queryKey) && q.queryKey.some((k) => typeof k === "string" && (k.includes("flat") || k === "quizzes")) });
       setPassed(true);
+      window.dispatchEvent(new CustomEvent("codeclass:mascot", { detail: { type: "quiz_pass" } }));
     },
   });
 
@@ -49,25 +50,19 @@ export default function QuizPage() {
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
       {/* Header */}
-      <div className="mb-4">
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm"
-            onClick={() => navigate(`/lessons/${lessonId}`)}
-            className="-ml-2 px-2 text-muted-foreground hover:bg-transparent hover:text-foreground"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" /> Quay lại
-          </Button>
-          {courseId && (
-            <Button variant="ghost" size="sm"
-              onClick={() => navigate(`/adaptive-history?courseId=${courseId}`)}
-              className="ml-auto text-muted-foreground hover:bg-transparent hover:text-foreground"
-            >
-              <History className="h-3 w-3" /> Lịch sử
-            </Button>
-          )}
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Bài kiểm tra</p>
+          <h1 className="mt-0.5 text-2xl font-semibold tracking-tight text-foreground">{lesson?.title}</h1>
         </div>
-        <p className="mt-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Bài kiểm tra</p>
-        <h1 className="mt-0.5 text-2xl font-semibold tracking-tight text-foreground">{lesson?.title}</h1>
+        {courseId && (
+          <Button variant="ghost" size="sm"
+            onClick={() => navigate(`/adaptive-history?courseId=${courseId}`)}
+            className="text-muted-foreground hover:bg-transparent hover:text-foreground"
+          >
+            <History className="h-3.5 w-3.5" /> Lịch sử
+          </Button>
+        )}
       </div>
 
       {isCheckingLock ? (

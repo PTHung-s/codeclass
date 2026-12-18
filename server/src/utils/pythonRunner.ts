@@ -414,9 +414,15 @@ export async function judgePythonCode(
 
 export function parseTestCases(value?: string | null): TestCase[] {
   if (!value) return [];
-  const parsed = JSON.parse(value);
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(value);
+  } catch {
+    return [];
+  }
   if (!Array.isArray(parsed)) return [];
   return parsed
+    .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === "object")
     .map((item) => ({
       input: typeof item.input === "string" ? item.input : "",
       output: typeof item.output === "string" ? item.output : "",

@@ -175,9 +175,6 @@ export default function ExamMonitor() {
 
   return (
     <div className="mx-auto max-w-7xl px-3 py-4 sm:px-5">
-      <Button variant="ghost" size="sm" className="-ml-2 mb-2 h-7 text-xs text-muted-foreground" onClick={() => navigate(`/exams/${examId}/edit`)}>
-        <ArrowLeft className="h-3.5 w-3.5" /> Về soạn đề
-      </Button>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="flex items-center gap-2 text-lg font-semibold tracking-tight">

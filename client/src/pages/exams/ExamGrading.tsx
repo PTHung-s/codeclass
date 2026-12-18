@@ -6,6 +6,7 @@ import { Button } from "../../components/ui/button";
 import QuestionPaperView, { buildDisplayPaper } from "../../components/exams/QuestionPaperView";
 import PlagiarismDialog from "../../components/ui/PlagiarismDialog";
 import { useToast } from "../../hooks/useToast";
+import { usePersistedState } from "../../hooks/usePersistedState";
 import {
   ArrowLeft, ChevronDown, ChevronUp, Download, Play, Save, ShieldAlert, Sparkles, Trophy,
 } from "lucide-react";
@@ -26,7 +27,7 @@ export default function ExamGrading() {
   });
   const [suggestingKey, setSuggestingKey] = useState<string | null>(null);
   const [qIdx, setQIdx] = useState(0);
-  const [filterNeedsReview, setFilterNeedsReview] = useState(false);
+  const [filterNeedsReview, setFilterNeedsReview] = usePersistedState(`exam-grading:needs-review:${examId ?? "default"}`, false);
   const [plagiarismOpen, setPlagiarismOpen] = useState(false);
   const [msg, setMsg] = useState("");
 
@@ -180,9 +181,6 @@ export default function ExamGrading() {
 
   return (
     <div className="mx-auto max-w-7xl px-3 py-4 sm:px-5">
-      <Button variant="ghost" size="sm" className="-ml-2 mb-2 h-7 text-xs text-muted-foreground" onClick={() => navigate(`/exams/${examId}/edit`)}>
-        <ArrowLeft className="h-3.5 w-3.5" /> Về soạn đề
-      </Button>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h1 className="text-lg font-semibold tracking-tight">Chấm điểm sau thi</h1>

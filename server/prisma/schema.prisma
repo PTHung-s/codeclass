@@ -47,6 +47,15 @@ model User {
   // backward compatibility with the old avatar display logic.
   unlockedAvatars                              String                @default("[]") @map("unlocked_avatars")
   selectedAvatar                               String                @default("default") @map("selected_avatar")
+  unlockedMascots                              String                @default("[]") @map("unlocked_mascots")
+  unlockedFrames                               String                @default("[]") @map("unlocked_frames")
+  selectedMascot                               String                @default("") @map("selected_mascot")
+  selectedFrame                                String                @default("") @map("selected_frame")
+  selectedFrameRim                             String                @default("slate") @map("selected_frame_rim")
+  selectedFrameMood                            String                @default("theme") @map("selected_frame_mood")
+  mascotBrain                                  String                @default("") @map("mascot_brain")
+  mascotSnacks                                 String                @default("{}") @map("mascot_snacks")
+  mascotAffection                              Int                   @default(0) @map("mascot_affection")
   unlockedEmojis                               String                @default("[]") @map("unlocked_emojis")
   unlockedStickers                             String                @default("[]") @map("unlocked_stickers")
   gachaPity                                    Int                   @default(0) @map("gacha_pity")
@@ -147,6 +156,8 @@ model User {
   hostedMeetingRooms                            MeetingRoom[]          @relation("MeetingHost")
   meetingAttendances                            MeetingAttendance[]
   meetingQuizSubmissions                        MeetingQuizSubmission[]
+  whiteboards                                   Whiteboard[]           @relation("WhiteboardOwner")
+  whiteboardSnapshots                           WhiteboardSnapshot[]   @relation("WhiteboardSnapshotCreator")
 
   @@map("users")
 }
@@ -204,6 +215,7 @@ model Course {
   sessionLessons  SessionLesson[]
   exams           Exam[]
   meetingRooms    MeetingRoom[]
+  whiteboards     Whiteboard[]
 
   @@map("courses")
 }
@@ -239,6 +251,7 @@ model Module {
   lessons           Lesson[]
   course            Course                @relation(fields: [courseId], references: [id], onDelete: Cascade)
 
+  @@index([courseId, orderIndex])
   @@map("modules")
 }
 
@@ -263,6 +276,8 @@ model Lesson {
   course            Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
   quizzes           Quiz[]
 
+  @@index([courseId, status])
+  @@index([moduleId, orderIndex])
   @@map("lessons")
 }
 
@@ -441,6 +456,8 @@ model ContestSubmission {
   contestProblem   ContestProblem @relation(fields: [contestProblemId], references: [id], onDelete: Cascade)
   contest          Contest        @relation(fields: [contestId], references: [id], onDelete: Cascade)
 
+  @@index([contestId, verdict])
+  @@index([studentId, contestId])
   @@map("contest_submissions")
 }
 
@@ -483,6 +500,7 @@ model Problem {
   tags               ProblemTag[]
   createdBy          User                @relation(fields: [createdById], references: [id])
 
+  @@index([status, createdAt])
   @@map("problems")
 }
 
@@ -513,6 +531,8 @@ model ProblemTag {
   tag       String
   problem   Problem @relation(fields: [problemId], references: [id], onDelete: Cascade)
 
+  @@index([problemId])
+  @@index([tag])
   @@map("problem_tags")
 }
 
@@ -553,6 +573,8 @@ model Assignment {
   rubricCriteria        RubricCriterion[]
   submissions           Submission[]
 
+  @@index([courseId])
+  @@index([status])
   @@map("assignments")
 }
 
@@ -600,6 +622,7 @@ model SubmissionVersion {
   createdAt    DateTime   @default(now()) @map("created_at")
   submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
 
+  @@index([submissionId])
   @@map("submission_versions")
 }
 
@@ -644,6 +667,7 @@ model Quiz {
   assignmentItems AssignmentItem[]
   lesson          Lesson           @relation(fields: [lessonId], references: [id], onDelete: Cascade)
 
+  @@index([lessonId])
   @@map("quizzes")
 }
 
@@ -673,6 +697,7 @@ model QuizQuestion {
   responses    QuizQuestionResponse[]
   calibrations QuizQuestionCalibration[]
 
+  @@index([quizId, orderIndex])
   @@index([skillTagStatus])
   @@map("quiz_questions")
 }
@@ -895,6 +920,7 @@ model AssignmentStudent {
   assignment   Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
 
   @@unique([assignmentId, studentId])
+  @@index([studentId])
   @@map("assignment_students")
 }
 
@@ -916,6 +942,7 @@ model Submission {
   assignment   Assignment          @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
 
   @@index([studentId])
+  @@index([assignmentId, studentId])
   @@map("submissions")
 }
 
@@ -1007,6 +1034,8 @@ model Notification {
   createdAt         DateTime @default(now()) @map("created_at")
   user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@index([userId, isRead, createdAt])
+  @@index([userId, createdAt])
   @@map("notifications")
 }
 
@@ -1143,6 +1172,7 @@ model AILog {
   createdAt DateTime @default(now()) @map("created_at")
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@index([userId, createdAt])
   @@map("ai_logs")
 }
 
@@ -1179,6 +1209,7 @@ model BugReport {
   assignedTo   User?     @relation("BugReportAssignee", fields: [assignedToId], references: [id])
   reportedBy   User      @relation("BugReportReporter", fields: [reportedById], references: [id])
 
+  @@index([status, createdAt])
   @@map("bug_reports")
 }
 
@@ -1203,6 +1234,8 @@ model HelpRequest {
   claimedBy   User?       @relation("HelpRequestClaimer", fields: [claimedById], references: [id])
   createdBy   User        @relation("HelpRequestAuthor", fields: [createdById], references: [id])
 
+  @@index([type, createdAt])
+  @@index([status, createdAt])
   @@map("help_requests")
 }
 
@@ -1217,6 +1250,7 @@ model HelpReply {
   author     User        @relation("HelpReplyAuthor", fields: [authorId], references: [id])
   request    HelpRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
 
+  @@index([requestId, createdAt])
   @@map("help_replies")
 }
 
@@ -1256,6 +1290,7 @@ model AttendanceSession {
   startedAt    DateTime           @default(now()) @map("started_at")
   endsAt       DateTime?          @map("ends_at")
   status       String             @default("scheduled")
+  automatic    Boolean            @default(false)
   note         String?
   dailyRoster  String?            @map("daily_roster")
   takenById    String?            @map("taken_by")
@@ -1406,6 +1441,7 @@ model XpTransaction {
 
   @@index([userId, refType, refId])
   @@index([userId, createdAt])
+  @@index([createdAt])
   @@map("xp_transactions")
 }
 
@@ -2868,6 +2904,88 @@ model MeetingQuizSubmission {
   @@unique([sessionId, participantKey])
   @@index([userId, completedAt])
   @@map("meeting_quiz_submissions")
+}
+
+model Whiteboard {
+  id                String               @id @default(uuid())
+  title             String
+  description       String?
+  courseId          String?              @map("course_id")
+  ownerId           String               @map("owner_id")
+  /// "live" | "published" | "draft" | "archived"
+  status            String               @default("live")
+  allowAllDraw      Boolean              @default(false) @map("allow_all_draw")
+  /// Protect staff-authored elements from edits/deletes by students in collaborative mode
+  lockStaffElements Boolean              @default(true) @map("lock_staff_elements")
+  /// "all" | "course" | "pin"
+  accessMode        String               @default("all") @map("access_mode")
+  accessPinHash     String?              @map("access_pin_hash")
+  /// JSON array of userIds who unlocked this PIN-protected board (persists across restarts; cleared on PIN change)
+  unlockedUsersJson String               @default("[]") @map("unlocked_users_json")
+  /// Student private scratchpad board (visible/editable only by owner)
+  isPersonal        Boolean              @default(false) @map("is_personal")
+  /// Small cached preview image under /uploads/whiteboards/:id/thumb.png?v=...
+  thumbnailUrl      String?              @map("thumbnail_url")
+  /// JSON-serialized Excalidraw scene: { elements, appState, files } (binary files stored under /uploads/whiteboards/:id/)
+  sceneJson         String               @default("{\"elements\":[],\"appState\":{},\"files\":{}}") @map("scene_json")
+  /// Optional shared live code panel state synced alongside the board
+  codePanelJson     String?              @map("code_panel_json")
+  /// Optional pinned problem reference: { id, title, difficulty }
+  problemJson       String?              @map("problem_json")
+  elementCount      Int                  @default(0) @map("element_count")
+  revision          Int                  @default(0)
+  createdAt         DateTime             @default(now()) @map("created_at")
+  updatedAt         DateTime             @updatedAt @map("updated_at")
+  lastActiveAt      DateTime             @default(now()) @map("last_active_at")
+
+  course    Course?              @relation(fields: [courseId], references: [id], onDelete: SetNull)
+  owner     User                 @relation("WhiteboardOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  snapshots WhiteboardSnapshot[]
+  events    WhiteboardEvent[]
+
+  @@index([status, lastActiveAt])
+  @@index([courseId, updatedAt])
+  @@index([isPersonal, ownerId, updatedAt])
+  @@map("whiteboards")
+}
+
+model WhiteboardSnapshot {
+  id            String     @id @default(uuid())
+  boardId       String     @map("board_id")
+  label         String
+  /// "manual" | "auto" | "before_clear" | "before_end" | "before_restore"
+  reason        String     @default("manual")
+  sceneJson     String     @map("scene_json")
+  codePanelJson String?    @map("code_panel_json")
+  elementCount  Int        @default(0) @map("element_count")
+  revision      Int        @default(0)
+  createdById   String?    @map("created_by_id")
+  createdAt     DateTime   @default(now()) @map("created_at")
+
+  board     Whiteboard @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  createdBy User?      @relation("WhiteboardSnapshotCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([boardId, createdAt])
+  @@map("whiteboard_snapshots")
+}
+
+model WhiteboardEvent {
+  id          String     @id @default(uuid())
+  boardId     String     @map("board_id")
+  seq         Int
+  /// "delta" | "clear" | "restore"
+  kind        String     @default("delta")
+  /// JSON array of changed/deleted elements (or full live elements on restore)
+  payloadJson String     @map("payload_json")
+  actorId     String?    @map("actor_id")
+  actorName   String?    @map("actor_name")
+  createdAt   DateTime   @default(now()) @map("created_at")
+
+  board Whiteboard @relation(fields: [boardId], references: [id], onDelete: Cascade)
+
+  @@unique([boardId, seq])
+  @@index([boardId, createdAt])
+  @@map("whiteboard_events")
 }
 
 

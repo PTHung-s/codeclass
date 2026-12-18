@@ -132,7 +132,6 @@ export default function ProblemForm() {
             ? "Cập nhật đề, gợi ý và lời giải cho giáo viên."
             : "Soạn đề bài, sample I/O và gợi ý progressive."
         }
-        onBack={goBack}
       />
 
       <Card>

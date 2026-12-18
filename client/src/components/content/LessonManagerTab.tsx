@@ -4,6 +4,7 @@ import { ChevronDown, ChevronRight, Plus, Pencil, Trash2, Search } from "lucide-
 import api from "../../lib/api";
 import { Button } from "../ui/button";
 import { useConfirmContext } from "../../hooks/useConfirm";
+import { usePersistedState } from "../../hooks/usePersistedState";
 import LessonFormDialog from "./LessonFormDialog";
 
 interface Course {
@@ -28,9 +29,9 @@ interface Lesson {
 export default function LessonManagerTab() {
   const confirm = useConfirmContext();
   const queryClient = useQueryClient();
-  const [searchTerm, setSearchTerm] = useState("");
-  const [selectedCourse, setSelectedCourse] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
+  const [searchTerm, setSearchTerm] = usePersistedState("content-lessons:search", "");
+  const [selectedCourse, setSelectedCourse] = usePersistedState("content-lessons:course", "");
+  const [statusFilter, setStatusFilter] = usePersistedState("content-lessons:status", "");
   const [expandedCourses, setExpandedCourses] = useState<Set<string>>(new Set());
   const [expandedModules, setExpandedModules] = useState<Set<string>>(new Set());
   const [courseModulesCache, setCourseModulesCache] = useState<Map<string, Module[]>>(new Map());

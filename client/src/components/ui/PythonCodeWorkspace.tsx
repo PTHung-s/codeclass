@@ -1,8 +1,10 @@
 ﻿import { useCallback, useEffect, useRef, useState } from "react";
 import Editor from "@monaco-editor/react";
 import {
+  Check,
   CheckCircle2,
   Code2,
+  Copy,
   FlaskConical,
   Loader2,
   Play,
@@ -187,6 +189,9 @@ export default function PythonCodeWorkspace({
     sampleOutput ?? samplesList[0]?.output ?? null,
   );
   const [runResult, setRunResult] = useState<CodeRunResult | null>(null);
+  const [testedExpected, setTestedExpected] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState(false);
+  const busy = useRef(false);
   const [running, setRunning] = useState(false);
   const [consoleTab, setConsoleTab] = useState<"custom" | "samples">(
     samplesList.length > 0 ? "samples" : "custom",
@@ -215,18 +220,21 @@ export default function PythonCodeWorkspace({
 
   const canRun = code.trim().length > 0;
   const samplePassed =
-    runResult?.status === "success" && expectedOutput !== null && expectedOutput !== undefined
-      ? compareSampleOutput(runResult.stdout, expectedOutput, checkerType)
+    runResult?.status === "success" && testedExpected !== null
+      ? compareSampleOutput(runResult.stdout, testedExpected, checkerType)
       : null;
 
   const handleRun = useCallback(
     async (customInput?: string, customExpected?: string | null) => {
-      if (!code.trim()) return;
+      if (!code.trim() || busy.current) return;
+      busy.current = true;
       const usedInput = customInput !== undefined ? customInput : stdin;
       const usedExpected = customExpected !== undefined ? customExpected : expectedOutput;
       setConsoleTab("custom");
       setRunning(true);
       const result = await runCode(language, code, usedInput);
+      busy.current = false;
+      setTestedExpected(usedExpected);
       setRunResult(result);
       setRunning(false);
 
@@ -238,12 +246,17 @@ export default function PythonCodeWorkspace({
             : null
           : false;
       reportRecordingRun(liveLabel || "Chạy thử bài tập", passed, code);
+      window.dispatchEvent(new CustomEvent("codeclass:mascot", { detail: { type: "code_run", ok: result.status === "success" } }));
+      if (passed === true) window.dispatchEvent(new CustomEvent("codeclass:mascot", { detail: { type: "ac" } }));
+      else if (passed === false && hasExpected) window.dispatchEvent(new CustomEvent("codeclass:mascot", { detail: { type: "wa" } }));
     },
     [code, stdin, expectedOutput, language, checkerType, liveLabel],
   );
 
   const handleRunAllSamples = useCallback(async () => {
-    if (!code.trim() || samplesList.length === 0) return;
+    if (!code.trim() || samplesList.length === 0 || busy.current) return;
+    busy.current = true;
+    setSampleResults(null);
     setConsoleTab("samples");
     setRunningSamples(true);
     setActiveSampleIdx(0);
@@ -265,6 +278,7 @@ export default function PythonCodeWorkspace({
       });
       setSampleResults([...collected]);
     }
+    busy.current = false;
     setRunningSamples(false);
     const allPass = collected.every((r) => r.passed);
     reportRecordingRun(liveLabel || "Chạy tất cả ví dụ", allPass, code);
@@ -272,7 +286,7 @@ export default function PythonCodeWorkspace({
 
   const lastSeqRef = useRef(0);
   useEffect(() => {
-    if (!externalRunRequest || externalRunRequest.seq === lastSeqRef.current) return;
+    if (busy.current || !externalRunRequest || externalRunRequest.seq === lastSeqRef.current) return;
     lastSeqRef.current = externalRunRequest.seq;
     if (externalRunRequest.mode === "all") {
       void handleRunAllSamples();
@@ -285,9 +299,25 @@ export default function PythonCodeWorkspace({
     }
   }, [externalRunRequest, handleRun, handleRunAllSamples]);
 
+  const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [showWhitespace, setShowWhitespace] = useState(false);
+  const copySampleText = (key: string, text: string) => {
+    void navigator.clipboard?.writeText(text).then(() => {
+      setCopiedField(key);
+      window.setTimeout(() => setCopiedField((cur) => (cur === key ? null : cur)), 1400);
+    });
+  };
+  const visualizeWs = (text: string) => text.replace(/ /g, "·").replace(/\t/g, "→   ").replace(/\n/g, "↵\n");
+
   const handleRunRef = useRef(handleRun);
+  const handleRunAllSamplesRef = useRef(handleRunAllSamples);
+  const consoleTabRef = useRef(consoleTab);
+  const samplesCountRef = useRef(samplesList.length);
   useEffect(() => {
     handleRunRef.current = handleRun;
+    handleRunAllSamplesRef.current = handleRunAllSamples;
+    consoleTabRef.current = consoleTab;
+    samplesCountRef.current = samplesList.length;
   });
 
   const resetStarter = () => {
@@ -303,7 +333,7 @@ export default function PythonCodeWorkspace({
       trimmed.length === 0 ||
       trimmed === (starterCode || "").trim() ||
       trimmed === CPP_STARTER.trim() ||
-      trimmed.startsWith("# Viết lời giải Python");
+      trimmed === "# Viết lời giải Python";
 
     if (!isBoilerplate && !confirmTemplate) {
       setConfirmTemplate(true);
@@ -315,10 +345,11 @@ export default function PythonCodeWorkspace({
   };
 
   const handleLanguageSwitch = (lang: SupportedLanguage) => {
+    if (busy.current || lang === language) return;
     setLanguage(lang);
-    if (lang === "cpp" && (!code || code === "" || code.startsWith("# Viết lời giải Python"))) {
-      onCodeChange(CPP_STARTER);
-    }
+    setRunResult(null);
+    setSampleResults(null);
+    setConfirmTemplate(false);
   };
 
   const isStacked = layout === "stacked";
@@ -414,20 +445,54 @@ export default function PythonCodeWorkspace({
             return (
               <div className="space-y-2.5">
                 <div>
-                  <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                    Input
-                  </p>
+                  <div className="mb-1 flex items-center justify-between">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                      Input
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => copySampleText(`in-${activeSampleIdx}`, tc.input || "")}
+                      className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+                      aria-label="Sao chép Input mẫu"
+                    >
+                      {copiedField === `in-${activeSampleIdx}` ? <Check className="h-3 w-3 text-emerald-500" /> : <Copy className="h-3 w-3" />}
+                      {copiedField === `in-${activeSampleIdx}` ? "Đã chép" : "Chép"}
+                    </button>
+                  </div>
                   <pre className="max-h-24 overflow-auto rounded-md border border-border bg-card px-2.5 py-1.5 font-mono text-xs text-foreground">
                     {tc.input || "(rỗng)"}
                   </pre>
                 </div>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <div>
-                    <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                      Output mong đợi
-                    </p>
-                    <pre className="max-h-28 overflow-auto rounded-md border border-border bg-card px-2.5 py-1.5 font-mono text-xs text-foreground">
-                      {tc.output || "(rỗng)"}
+                    <div className="mb-1 flex items-center justify-between">
+                      <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                        Output mong đợi
+                      </p>
+                      <div className="flex items-center gap-1">
+                        {res && !res.passed && !res.errorText && (
+                          <button
+                            type="button"
+                            onClick={() => setShowWhitespace((v) => !v)}
+                            className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${showWhitespace ? "bg-primary/15 text-primary" : "text-muted-foreground hover:bg-muted"}`}
+                            title="Hiện ký tự khoảng trắng (·) và xuống dòng (↵)"
+                          >
+                            ·↵
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => copySampleText(`out-${activeSampleIdx}`, tc.output || "")}
+                          className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+                          aria-label="Sao chép Output mong đợi"
+                        >
+                          {copiedField === `out-${activeSampleIdx}` ? <Check className="h-3 w-3 text-emerald-500" /> : <Copy className="h-3 w-3" />}
+                          {copiedField === `out-${activeSampleIdx}` ? "Đã chép" : "Chép"}
+                        </button>
+                      </div>
+                    </div>
+                    <pre className="max-h-28 overflow-auto whitespace-pre-wrap rounded-md border border-border bg-card px-2.5 py-1.5 font-mono text-xs text-foreground">
+                      {tc.output ? (showWhitespace ? visualizeWs(tc.output) : tc.output) : "(rỗng)"}
                     </pre>
                   </div>
                   <div>
@@ -449,17 +514,28 @@ export default function PythonCodeWorkspace({
                       <pre className="max-h-28 overflow-auto whitespace-pre-wrap rounded-md border border-destructive/30 bg-destructive/10 px-2.5 py-1.5 font-mono text-xs text-destructive">
                         {res.errorText}
                       </pre>
-                    ) : (
-                      <pre
-                        className={`max-h-28 overflow-auto rounded-md border px-2.5 py-1.5 font-mono text-xs ${
-                          res.passed
-                            ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300"
-                            : "border-destructive/35 bg-destructive/10 text-destructive"
-                        }`}
-                      >
-                        {res.actual || "(không có output)"}
-                      </pre>
-                    )}
+                    ) : (() => {
+                      const wsOnlyDiff = !res.passed && (res.actual || "").replace(/\s+/g, " ").trim() === (tc.output || "").replace(/\s+/g, " ").trim();
+                      const display = res.actual ? (showWhitespace || wsOnlyDiff ? visualizeWs(res.actual) : res.actual) : "(không có output)";
+                      return (
+                        <div className="space-y-1">
+                          <pre
+                            className={`max-h-28 overflow-auto whitespace-pre-wrap rounded-md border px-2.5 py-1.5 font-mono text-xs ${
+                              res.passed
+                                ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300"
+                                : "border-destructive/35 bg-destructive/10 text-destructive"
+                            }`}
+                          >
+                            {display}
+                          </pre>
+                          {wsOnlyDiff && (
+                            <p className="text-[10px] text-amber-700 dark:text-amber-300">
+                              Chú ý: chỉ khác khoảng trắng (·) hoặc dấu xuống dòng (↵).
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })()}
                   </div>
                 </div>
               </div>
@@ -479,7 +555,9 @@ export default function PythonCodeWorkspace({
                     <button
                       key={i}
                       type="button"
+                      disabled={running}
                       onClick={() => {
+                        setRunResult(null);
                         setStdin(tc.input);
                         setExpectedOutput(tc.output);
                       }}
@@ -492,9 +570,14 @@ export default function PythonCodeWorkspace({
               )}
             </div>
             <textarea
+              readOnly={running}
               data-slot="workspace-stdin"
               value={stdin}
-              onChange={(event) => setStdin(event.target.value)}
+              onChange={(event) => {
+                setStdin(event.target.value);
+                setExpectedOutput(null);
+                setRunResult(null);
+              }}
               placeholder="Nhập input để chạy thử..."
               spellCheck={false}
               className="h-20 w-full resize-y rounded-md border border-border bg-card px-2.5 py-2 font-mono text-xs text-foreground outline-none focus:border-primary/60 dark:bg-[#0b0e14]"
@@ -530,11 +613,21 @@ export default function PythonCodeWorkspace({
                   {runResult.output}
                 </pre>
                 <p className="mt-2 text-xs text-blue-600 dark:text-blue-400">
-                  Kiểm tra cú pháp C++: thiếu dấu `;`, sai tên biến, hoặc chưa khai báo thư viện.
+                  {language === "python"
+                    ? "Kiểm tra cú pháp Python: dấu hai chấm `:`, thụt lề (indent), hoặc ngoặc đóng/mở."
+                    : "Kiểm tra cú pháp C++: thiếu dấu `;`, sai tên biến, hoặc chưa khai báo thư viện."}
                 </p>
               </div>
             ) : (
               <div className="space-y-2">
+                {(runResult.status === "time_limit" || runResult.status === "memory_limit") && (
+                  <div className="flex items-center gap-2 rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-800 dark:text-amber-300">
+                    <XCircle className="h-4 w-4 shrink-0" />
+                    {runResult.status === "time_limit"
+                      ? "Quá thời gian chạy (TLE) — kiểm tra vòng lặp vô hạn hoặc tối ưu độ phức tạp."
+                      : "Quá bộ nhớ cho phép (MLE) — giảm kích thước mảng/cấu trúc dữ liệu."}
+                  </div>
+                )}
                 {samplePassed !== null && (
                   <div
                     className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-semibold ${
@@ -583,16 +676,17 @@ export default function PythonCodeWorkspace({
   );
 
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-card">
+    <div className="practice-editor overflow-hidden rounded-lg border border-border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/45 px-3 py-2 dark:bg-[#14171f]">
         <div className="flex items-center gap-2">
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground">
             <Terminal className="size-3.5 text-primary" />
             Code
           </span>
-          <div className="flex h-7 items-center rounded-[6px] border border-border bg-background/80 p-0.5 dark:bg-zinc-900/90">
+          <div className="flex items-center sm:h-7 rounded-[6px] border border-border bg-background/80 p-0.5 dark:bg-zinc-900/90">
             <button
               type="button"
+              disabled={running || runningSamples}
               onClick={() => handleLanguageSwitch("python")}
               className={`h-6 rounded-[4px] px-2 text-xs font-medium transition-colors ${
                 language === "python"
@@ -606,6 +700,7 @@ export default function PythonCodeWorkspace({
             </button>
             <button
               type="button"
+              disabled={running || runningSamples}
               onClick={() => handleLanguageSwitch("cpp")}
               className={`h-6 rounded-[4px] px-2 text-xs font-medium transition-colors ${
                 language === "cpp"
@@ -622,6 +717,9 @@ export default function PythonCodeWorkspace({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
+          <button type="button" aria-expanded={expanded} onClick={() => setExpanded(v => !v)} className="rounded border px-2 text-xs sm:hidden">
+            {expanded ? "Thu gọn" : "Mở rộng"}
+          </button>
           <button
             type="button"
             onClick={applyFastIoTemplate}
@@ -690,7 +788,8 @@ export default function PythonCodeWorkspace({
       <div className={isStacked ? "flex flex-col" : "grid min-h-[480px] lg:grid-cols-[minmax(0,1fr)_320px]"}>
         <div className={`min-w-0 ${isStacked ? "" : "border-b border-border lg:border-b-0 lg:border-r"}`}>
           <Editor
-            height={typeof height === "number" ? `${height}px` : height}
+            key={language}
+            height={expanded ? "75dvh" : height}
             language={language === "cpp" ? "cpp" : "python"}
             value={code}
             onChange={(value) => onCodeChange(value || "")}
@@ -705,12 +804,17 @@ export default function PythonCodeWorkspace({
               detectIndentation: false,
               padding: { top: 12, bottom: 12 },
               scrollBeyondLastLine: false,
+              scrollbar: { alwaysConsumeMouseWheel: false },
               wordWrap: "on",
             }}
             onMount={(editor, monaco) => {
               editor.updateOptions({ tabFocusMode: false });
               editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => {
-                void handleRunRef.current();
+                if (consoleTabRef.current === "samples" && samplesCountRef.current > 0) {
+                  void handleRunAllSamplesRef.current();
+                } else {
+                  void handleRunRef.current();
+                }
               });
             }}
           />

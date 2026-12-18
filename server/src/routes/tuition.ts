@@ -1,9 +1,18 @@
 import { Router, Request, Response } from "express";
+import { rateLimit } from "express-rate-limit";
 import prisma from "../utils/prisma";
 import { authenticate } from "../middleware/auth";
 import { requireRole } from "../middleware/rbac";
 
 const router = Router();
+
+const publicSheetLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Quá nhiều lượt truy cập. Vui lòng thử lại sau 1 phút." },
+});
 
 // ─── GET /tuition/sheet?year=YYYY ───
 // Public endpoint: Get tuition payment sheet for a year
@@ -51,15 +60,15 @@ router.get("/sheet", authenticate, requireRole("admin", "teacher", "teaching_ass
   }
 });
 
-// Read-only public sheet for parents; no notes, email addresses, statistics, or write access.
-router.get("/public-sheet", async (req: Request, res: Response) => {
+// Read-only public sheet for parents; rate-limited and omits notes, email addresses, statistics, and user UUIDs.
+router.get("/public-sheet", publicSheetLimiter, async (req: Request, res: Response) => {
   try {
     const year = parseInt(req.query.year as string) || new Date().getFullYear();
     const periods = Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, "0")}`);
     const students = await prisma.user.findMany({ where: { role: "student", status: "active", studentRosterExclusions: { none: {} } }, select: { id: true, fullName: true, nickname: true }, orderBy: { fullName: "asc" } });
     const payments = await prisma.globalTuitionPayment.findMany({ where: { period: { in: periods }, userId: { in: students.map(s => s.id) } }, select: { userId: true, period: true, status: true, amount: true } });
     const map = new Map(payments.map(p => [`${p.userId}:${p.period}`, { status: p.status, amount: p.amount }]));
-    res.json({ year, rows: students.map(s => ({ studentId: s.id, studentName: s.nickname?.trim() || s.fullName, months: periods.map(p => map.get(`${s.id}:${p}`) || { status: "unpaid", amount: null }) })) });
+    res.json({ year, rows: students.map((s, idx) => ({ studentId: String(idx + 1), studentName: s.nickname?.trim() || s.fullName, months: periods.map(p => map.get(`${s.id}:${p}`) || { status: "unpaid", amount: null }) })) });
   } catch (err) { console.error("public tuition error:", err); res.status(500).json({ error: "Failed to load public tuition" }); }
 });
 

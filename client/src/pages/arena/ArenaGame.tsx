@@ -211,6 +211,7 @@ export default function ArenaGame() {
 
         {phase === "question" && (
           <DebugQuestion
+            key={JSON.stringify([arenaId, state.question?.id, user?.id, isPlayer])}
             state={state}
             arenaId={arenaId!}
             isPlayer={isPlayer}

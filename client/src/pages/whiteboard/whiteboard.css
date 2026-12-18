@@ -1,0 +1,174 @@
+/* Scoped overrides so Excalidraw adopts CodeClass's Apple-blue palette and
+   never collides with Tailwind preflight or global app overlays/dialogs. */
+.codeclass-excalidraw {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  isolation: isolate;
+  z-index: 0;
+  font-family: "Geist Variable", system-ui, -apple-system, sans-serif;
+}
+
+.codeclass-excalidraw .excalidraw {
+  position: relative;
+  --color-primary: #0066cc;
+  --color-primary-darker: #0052a3;
+  --color-primary-darkest: #003f7f;
+  --color-primary-light: #e8f2fc;
+  --color-primary-light-darker: #d0e5fa;
+  --color-primary-hover: #005bb5;
+  --color-selection: #0066cc;
+  --color-surface-primary-container: #e8f2fc;
+  --color-on-primary-container: #00448a;
+  --default-button-size: 2.25rem;
+  --ui-font: "Geist Variable", system-ui, -apple-system, sans-serif;
+}
+
+.codeclass-excalidraw .excalidraw.theme--dark {
+  --color-primary: #4da3fa;
+  --color-primary-darker: #72b7fb;
+  --color-primary-darkest: #99ccff;
+  --color-primary-light: #132c47;
+  --color-primary-light-darker: #1a3b5e;
+  --color-primary-hover: #2f8ef5;
+  --color-selection: #4da3fa;
+  --color-surface-primary-container: #15314f;
+  --color-on-primary-container: #cce4ff;
+  --default-bg-color: #1c1c1c;
+}
+
+/* ── Local per-viewer eye-comfort board surfaces ──
+   Implemented purely in CSS via `::after` between Excalidraw's canvas (z-index 1-3)
+   and its floating UI layer (z-index 4), so switching surfaces NEVER broadcasts or
+   mutates the shared board's canonical light `viewBackgroundColor` or PDF exports. */
+.codeclass-excalidraw[data-wb-surface] .excalidraw::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* 1. Soft Light: cuts pure #ffffff glare down to gentle paper white #faf9f5 */
+.codeclass-excalidraw[data-wb-surface="light"] .excalidraw::after {
+  background: #faf9f5;
+  mix-blend-mode: multiply;
+}
+
+/* 2. Warm Paper (Sepia): low blue light #f4ecd8, also softens white PDFs & LaTeX cards */
+.codeclass-excalidraw[data-wb-surface="warm"] .excalidraw {
+  --color-surface-low: #f7f1e3;
+  --color-surface-high: #efe7d6;
+  --island-bg-color: #fbf8f0;
+}
+.codeclass-excalidraw[data-wb-surface="warm"] .excalidraw::after {
+  background: #f4ecd8;
+  mix-blend-mode: multiply;
+}
+
+/* 3. Sage / Eye-Care Green: classic anti-glare notebook tint #e9f2ea */
+.codeclass-excalidraw[data-wb-surface="sage"] .excalidraw {
+  --color-surface-low: #f1f7f2;
+  --color-surface-high: #e3eee5;
+  --island-bg-color: #f6fbf7;
+}
+.codeclass-excalidraw[data-wb-surface="sage"] .excalidraw::after {
+  background: #e9f2ea;
+  mix-blend-mode: multiply;
+}
+
+/* 4. Soft Dark: gentler charcoal #1c1c1c instead of harsh #121212 (ink CR 10.63:1) */
+.codeclass-excalidraw[data-wb-surface="dark"] .excalidraw.theme--dark {
+  --theme-filter: invert(89%) hue-rotate(180deg);
+  --color-surface-low: #22262e;
+  --color-surface-high: #2b303a;
+  --island-bg-color: #20242c;
+}
+.codeclass-excalidraw[data-wb-surface="dark"] .excalidraw::after {
+  display: none;
+}
+
+/* 5. Classroom Chalkboard: deep pine green #183028 with soft chalk ink (CR 9.90:1) */
+.codeclass-excalidraw[data-wb-surface="chalk"] .excalidraw.theme--dark {
+  --theme-filter: invert(93%) hue-rotate(180deg);
+  --color-surface-low: #172b24;
+  --color-surface-high: #203b32;
+  --island-bg-color: #152822;
+}
+.codeclass-excalidraw[data-wb-surface="chalk"] .excalidraw::after {
+  background: #062018;
+  mix-blend-mode: screen;
+}
+
+/* Optional gentle dimming on dark/chalkboard surfaces so white PDF sheets & LaTeX cards never glare */
+.codeclass-excalidraw[data-wb-soft-media="true"] .excalidraw.theme--dark canvas {
+  filter: var(--theme-filter) brightness(0.88) contrast(0.96);
+}
+
+/* Keep Excalidraw's own dialogs/popovers above its canvas but below app modal Dialogs (z-50) */
+.codeclass-excalidraw .excalidraw .Island {
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.06);
+}
+
+.codeclass-excalidraw .excalidraw.theme--dark .Island {
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+/* Keep Excalidraw's "Thư viện" button crisp as an icon when Code live split pane is open on compact laptops */
+@media (max-width: 1480px) {
+  .codeclass-excalidraw--split .excalidraw .sidebar-trigger__label-element {
+    display: none;
+  }
+  .codeclass-excalidraw--split .excalidraw {
+    --default-button-size: 2rem;
+  }
+}
+
+/* Slightly nudge bottom-right footer items so floating controls never clip */
+.codeclass-excalidraw .excalidraw .App-toolbar__extra-tools-trigger {
+  font-size: 0.75rem;
+}
+
+/* In view-only student mode, keep the floating canvas crisp without extra chrome */
+.codeclass-excalidraw--readonly .excalidraw .disable-zen-mode {
+  display: none;
+}
+
+/* Floating reaction animation */
+@keyframes wb-reaction-float {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.7);
+  }
+  15% {
+    opacity: 1;
+    transform: translateY(-6px) scale(1.1);
+  }
+  80% {
+    opacity: 1;
+    transform: translateY(-110px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-148px) scale(0.9);
+  }
+}
+
+.wb-reaction-bubble {
+  animation: wb-reaction-float 2.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Shift Excalidraw's bottom-left zoom bar slightly so quick dock stays centered on wide screens */
+.codeclass-excalidraw .excalidraw .layer-ui__wrapper__footer-center {
+  pointer-events: none;
+}
+
+/* Custom scrollbar inside whiteboard side panels */
+.wb-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+.wb-scroll::-webkit-scrollbar-thumb {
+  background: rgba(120, 120, 128, 0.28);
+  border-radius: 999px;
+}

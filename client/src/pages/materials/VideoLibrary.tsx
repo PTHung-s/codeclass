@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, Check, Film, Search, Settings2 } from "lucide-react";
+import { ArrowRight, Check, Film, Search, Settings2 } from "lucide-react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useAuthContext } from "../../contexts/AuthContext";
+import { TopbarActions } from "../../contexts/TopbarSlotContext";
+import { usePersistedState } from "../../hooks/usePersistedState";
 import { isStaff } from "../../lib/roles";
 import api from "../../lib/api";
 import { cn } from "../../lib/utils";
@@ -27,13 +29,23 @@ export default function VideoLibrary() {
   const video = library.data?.videos.find((item) => item.id === videoId);
   const unavailable = videoId && library.isSuccess && !video;
   return <div className="mx-auto max-w-[1600px] space-y-3">
-    <header className="flex min-h-9 flex-wrap items-center justify-between gap-1 border-b pb-2">
-      <nav aria-label="Đường dẫn" className="flex min-w-0 items-center gap-2 text-sm">
-        <Link to="/materials" className="text-muted-foreground hover:text-foreground">Tài liệu</Link><span aria-hidden="true">/</span>
-        {videoId ? <Link to="/materials/videos" className="font-medium hover:text-primary">Video</Link> : <h1 className="font-semibold">Video</h1>}
-      </nav>
-      {staff && <Link to="/materials/videos/manage" className={buttonVariants({ variant: "outline", size: "sm" })}><Settings2 /> Quản lý video</Link>}
-    </header>
+    {videoId ? (
+      <header className="hidden min-h-9 flex-wrap items-center justify-between gap-1 border-b pb-2 lg:flex">
+        <nav aria-label="Đường dẫn" className="flex min-w-0 items-center gap-2 text-sm">
+          <Link to="/materials" className="text-muted-foreground hover:text-foreground">Tài nguyên</Link><span aria-hidden="true">/</span>
+          <Link to="/materials/videos" state={{ restoreScroll: true }} className="font-medium hover:text-primary">Thư viện video</Link>
+        </nav>
+        {staff && <Link to="/materials/videos/manage" className={buttonVariants({ variant: "outline", size: "sm" })}><Settings2 /> Quản lý video</Link>}
+      </header>
+    ) : (
+      staff ? (
+        <TopbarActions className="justify-end">
+          <Link to="/materials/videos/manage" className={buttonVariants({ variant: "outline", size: "sm" })}>
+            <Settings2 /> Quản lý video
+          </Link>
+        </TopbarActions>
+      ) : null
+    )}
     {library.isPending && <p role="status" className="text-sm text-muted-foreground">Đang tải video…</p>}
     {library.isError && <Button variant="outline" size="sm" onClick={() => void library.refetch()}>Tải lại video</Button>}
     {unavailable && <p role="status" className="text-sm text-muted-foreground">Video không còn khả dụng.</p>}
@@ -42,8 +54,8 @@ export default function VideoLibrary() {
 }
 
 function BrowseVideos({ data }: { data: VideoLibraryData }) {
-  const [search, setSearch] = useState("");
-  const [topic, setTopic] = useState("");
+  const [search, setSearch] = usePersistedState("video-library:search", "");
+  const [topic, setTopic] = usePersistedState("video-library:topic", "");
   const text = search.trim().toLocaleLowerCase("vi");
   const byId = new Map(data.videos.map((video) => [video.id, video]));
   const topics = [...new Set([...data.collections, ...data.videos].map((item) => item.topic))].sort((a, b) => a.localeCompare(b, "vi"));
@@ -137,7 +149,6 @@ function WatchVideo({ video, data, selectedCollection }: { video: LearningVideo;
       </div>
       {video.description && <p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">{video.description}</p>}
       {saveFailed && <p role="status" className="mt-2 text-sm text-destructive">Chưa lưu được tiến độ.</p>}
-      <Link to="/materials/videos" className="mt-3 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"><ArrowLeft size={14} /> Thư viện video</Link>
     </article>
     {collection && <aside className="min-w-0 overflow-hidden rounded-lg border bg-card">
       <header className="space-y-1.5 border-b px-3 py-2.5"><h2 className="font-semibold">{collection.title}</h2>

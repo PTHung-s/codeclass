@@ -4,6 +4,8 @@ import { ArrowLeft, ArrowRight, CheckCircle2, Info } from "lucide-react";
 import { useState, useEffect } from "react";
 import api from "../../lib/api";
 import { useAntiCheat } from "../../hooks/useAntiCheat";
+import { useToast } from "../../hooks/useToast";
+import { dispatchMascotEvent } from "../../contexts/MascotContext";
 import {
   FullscreenModal,
   GameOverModal,
@@ -19,6 +21,7 @@ export default function SessionQuizPage() {
   const { courseId, lessonId } = useParams();
   const navigate = useNavigate();
   const qc = useQueryClient();
+  const toast = useToast();
 
   const lessonQ = useQuery<any>({
     queryKey: ["session-lesson", lessonId],
@@ -37,6 +40,7 @@ export default function SessionQuizPage() {
   const [cur, setCur] = useState(0);
   const [result, setResult] = useState<any>(null);
   const [gameOver, setGameOver] = useState(false);
+  const [fullscreenBypassed, setFullscreenBypassed] = useState(false);
 
   const submit = useMutation({
     mutationFn: () =>
@@ -49,10 +53,11 @@ export default function SessionQuizPage() {
         .then((r) => r.data),
     onSuccess: (res: any) => {
       setResult(res);
+      if (res?.passed) dispatchMascotEvent({ type: "quiz_pass" });
       qc.invalidateQueries({ queryKey: ["session-course", courseId] });
       qc.invalidateQueries({ queryKey: ["session-lesson", lessonId] });
     },
-    onError: (err: any) => alert(err.response?.data?.error || "Không nộp được quiz"),
+    onError: (err: any) => toast.error({ title: err.response?.data?.error || "Không nộp được quiz" }),
   });
 
   const antiCheat = useAntiCheat({
@@ -152,8 +157,11 @@ export default function SessionQuizPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-5">
-      {!antiCheat.fullscreenActive && !result && !gameOver && questions.length > 0 ? (
-        <FullscreenModal onEnter={antiCheat.requestFullscreen} />
+      {!antiCheat.fullscreenActive && !result && !gameOver && !fullscreenBypassed && questions.length > 0 ? (
+        <FullscreenModal
+          onEnter={antiCheat.requestFullscreen}
+          onBypass={() => setFullscreenBypassed(true)}
+        />
       ) : null}
       {antiCheat.lastViolation ? <ViolationToast reason={antiCheat.lastViolation} /> : null}
       {antiCheat.awayCountdown !== null ? (
@@ -167,15 +175,6 @@ export default function SessionQuizPage() {
           }}
         />
       ) : null}
-
-      <Button
-        variant="ghost"
-        size="sm"
-        className="gap-1.5 px-0 text-muted-foreground hover:bg-transparent hover:text-foreground"
-        onClick={() => navigate(`/course/${courseId}/lesson/${lessonId}`)}
-      >
-        <ArrowLeft className="h-4 w-4" /> Quay lại buổi học
-      </Button>
 
       <Card>
         <CardContent className="p-4 md:p-5">

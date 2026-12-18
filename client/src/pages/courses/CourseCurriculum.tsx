@@ -6,6 +6,8 @@ import { useState } from "react";
 import { useAuthContext } from "../../contexts/AuthContext";
 import { isStaff } from "../../lib/roles";
 import { useConfirmContext } from "../../hooks/useConfirm";
+import { useToast } from "../../hooks/useToast";
+import { usePersistedState } from "../../hooks/usePersistedState";
 import { SkeletonTable } from "../../components/ui/skeletons";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
@@ -15,6 +17,7 @@ import AlgorithmCourseCurriculum from "./AlgorithmCourseCurriculum";
 
 export default function CourseCurriculum() {
   const confirm = useConfirmContext();
+  const toast = useToast();
   const ctx = useOutletContext<{ course: any; courseId: string } | null>();
   const course = ctx?.course;
   const courseId = ctx?.courseId || "";
@@ -23,7 +26,10 @@ export default function CourseCurriculum() {
   const qc = useQueryClient();
   const isTeacher = isStaff(user?.role);
 
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const [expanded, setExpanded] = usePersistedState<Record<string, boolean>>(
+    `course-curriculum-legacy:expanded:${courseId || "default"}`,
+    {},
+  );
   const [showModuleForm, setShowModuleForm] = useState(false);
   const [editingModule, setEditingModule] = useState<any>(null);
   const [moduleTitle, setModuleTitle] = useState("");
@@ -78,13 +84,20 @@ export default function CourseCurriculum() {
       setModuleDesc("");
       qc.invalidateQueries({ queryKey: ["course-modules", courseId] });
       qc.invalidateQueries({ queryKey: ["course-all-lessons", courseId] });
-    } catch (err) {}
+    } catch (err: any) {
+      toast.error({ title: err?.response?.data?.error || "Không thể lưu chương" });
+    }
   };
 
   const handleDeleteModule = async (id: string) => {
     const ok = await confirm({ title: "Xóa chương", message: "Bạn có chắc muốn xóa chương này?", variant: "danger" });
     if (!ok) return;
-    try { await api.delete(`/modules/${id}`); qc.invalidateQueries({ queryKey: ["course-modules", courseId] }); } catch (err) {}
+    try {
+      await api.delete(`/modules/${id}`);
+      qc.invalidateQueries({ queryKey: ["course-modules", courseId] });
+    } catch (err: any) {
+      toast.error({ title: err?.response?.data?.error || "Không thể xóa chương" });
+    }
   };
 
   const handleSaveLesson = async () => {
@@ -100,13 +113,20 @@ export default function CourseCurriculum() {
       setLessonTitle("");
       setLessonContent("");
       qc.invalidateQueries({ queryKey: ["course-all-lessons", courseId] });
-    } catch (err) {}
+    } catch (err: any) {
+      toast.error({ title: err?.response?.data?.error || "Không thể lưu bài học" });
+    }
   };
 
   const handleDeleteLesson = async (id: string) => {
     const ok = await confirm({ title: "Xóa bài học", message: "Bạn có chắc muốn xóa bài học này?", variant: "danger" });
     if (!ok) return;
-    try { await api.delete(`/lessons/${id}`); qc.invalidateQueries({ queryKey: ["course-all-lessons", courseId] }); } catch (err) {}
+    try {
+      await api.delete(`/lessons/${id}`);
+      qc.invalidateQueries({ queryKey: ["course-all-lessons", courseId] });
+    } catch (err: any) {
+      toast.error({ title: err?.response?.data?.error || "Không thể xóa bài học" });
+    }
   };
 
   const handleSaveQuiz = async () => {
@@ -120,7 +140,10 @@ export default function CourseCurriculum() {
       setQuizTitle("");
       setQuizQuestions([{ question: "", options: ["", ""], correctIndex: 0 }]);
       qc.invalidateQueries({ queryKey: ["quizzes", showQuizForm] });
-    } catch (err) {}
+      toast.success({ title: "Đã tạo quiz!" });
+    } catch (err: any) {
+      toast.error({ title: err?.response?.data?.error || "Không thể tạo quiz" });
+    }
   };
 
   if (isLoading) return <div className="bg-card rounded-b-xl border border-border border-t-0"><SkeletonTable rows={5} cols={3} /></div>;
@@ -187,25 +210,37 @@ export default function CourseCurriculum() {
 
           return (
             <div key={modId} className="group overflow-hidden">
-              <button type="button" className="flex w-full items-center px-4 py-3 hover:bg-muted cursor-pointer" onClick={() => setExpanded(prev => ({ ...prev, [modId]: !prev[modId] }))}>
-                <Button variant="ghost" size="icon-sm" className="mr-2 text-muted-foreground">{expanded[modId] ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}</Button>
-                <span className="text-xs font-semibold text-muted-foreground mr-2 dark:text-muted-foreground">Chương {idx + 1}</span>
-                <span className="text-sm font-medium text-foreground flex-1 dark:text-foreground">{mod.title}</span>
-                <span className="text-xs text-muted-foreground mr-3 dark:text-muted-foreground">{lessons.length} bài học</span>
+              <div
+                role="button"
+                tabIndex={0}
+                aria-expanded={Boolean(expanded[modId])}
+                className="flex w-full items-center px-4 py-3 hover:bg-muted cursor-pointer"
+                onClick={() => setExpanded(prev => ({ ...prev, [modId]: !prev[modId] }))}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setExpanded(prev => ({ ...prev, [modId]: !prev[modId] }));
+                  }
+                }}
+              >
+                <span aria-hidden="true" className="mr-2 inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground">{expanded[modId] ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}</span>
+                <span className="mr-2 shrink-0 text-xs font-semibold text-muted-foreground dark:text-muted-foreground">Chương {idx + 1}</span>
+                <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground dark:text-foreground">{mod.title}</span>
+                <span className="mx-2 shrink-0 text-xs text-muted-foreground dark:text-muted-foreground sm:mr-3">{lessons.length} bài học</span>
                 {isTeacher && (
-                  <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <Button onClick={(e) => { e.stopPropagation(); setEditingModule(mod); setModuleTitle(mod.title); setModuleDesc(mod.description || ""); setShowModuleForm(true); }} variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-primary dark:text-muted-foreground"><Edit className="w-3.5 h-3.5" /></Button>
-                    <Button onClick={(e) => { e.stopPropagation(); handleDeleteModule(modId); }} variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-red-500 dark:text-muted-foreground"><Trash2 className="w-3.5 h-3.5" /></Button>
+                  <div className="flex shrink-0 gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
+                    <Button onClick={(e) => { e.stopPropagation(); setEditingModule(mod); setModuleTitle(mod.title); setModuleDesc(mod.description || ""); setShowModuleForm(true); }} variant="ghost" size="icon-sm" aria-label="Sửa chương" className="text-muted-foreground hover:text-primary dark:text-muted-foreground"><Edit className="w-3.5 h-3.5" /></Button>
+                    <Button onClick={(e) => { e.stopPropagation(); handleDeleteModule(modId); }} variant="ghost" size="icon-sm" aria-label="Xóa chương" className="text-muted-foreground hover:text-red-500 dark:text-muted-foreground"><Trash2 className="w-3.5 h-3.5" /></Button>
                   </div>
                 )}
-              </button>
+              </div>
 
               <div className={`grid transition-all duration-200 ease-out ${expanded[modId] ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
                 <div className="overflow-hidden">
-                  <div className="bg-muted/40 pl-10 dark:bg-muted/40">
+                  <div className="bg-muted/40 pl-3 dark:bg-muted/40 sm:pl-10">
                   {lessons.map((lesson: any, li: number) => (
-                    <div key={lesson.id} className="flex items-center px-4 py-2.5 hover:bg-muted group/lesson border-b border-border last:border-0">
-                      <span className="text-xs text-muted-foreground mr-2 dark:text-muted-foreground">{idx + 1}.{li + 1}</span>
+                    <div key={lesson.id} className="group/lesson flex items-center border-b border-border px-2.5 py-2.5 hover:bg-muted last:border-0 sm:px-4">
+                      <span className="mr-2 shrink-0 text-xs text-muted-foreground dark:text-muted-foreground">{idx + 1}.{li + 1}</span>
                       {lesson.completed ? (
                         <CheckCircle2 className="w-3.5 h-3.5 text-green-500 mr-1.5 flex-shrink-0" />
                       ) : (
@@ -214,13 +249,13 @@ export default function CourseCurriculum() {
                       <Button
                         onClick={() => navigate(`/lessons/${lesson.id}`)}
                         variant="ghost"
-                        className="flex-1 text-left justify-start text-foreground/90 hover:text-primary dark:text-muted-foreground"
+                        className="min-w-0 flex-1 justify-start overflow-hidden text-left text-foreground/90 hover:text-primary dark:text-muted-foreground"
                       >
-                        {lesson.title}
+                        <span className="truncate">{lesson.title}</span>
                       </Button>
-                      {lesson.estimatedDuration && <span className="text-xs text-muted-foreground mr-3 dark:text-muted-foreground">{lesson.estimatedDuration}p</span>}
+                      {lesson.estimatedDuration && <span className="mx-2 shrink-0 text-xs text-muted-foreground dark:text-muted-foreground sm:mr-3">{lesson.estimatedDuration}p</span>}
                       {isTeacher && (
-                        <div className="flex gap-1 opacity-0 group-hover/lesson:opacity-100 transition-opacity">
+                        <div className="flex shrink-0 gap-1 opacity-100 sm:opacity-0 sm:group-hover/lesson:opacity-100 group-focus-within:opacity-100 transition-opacity">
                           <Button onClick={() => { setEditingLesson(lesson); setLessonTitle(lesson.title); setLessonContent(lesson.content || ""); setShowLessonForm(modId); }} variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-primary dark:text-muted-foreground"><Edit className="w-3.5 h-3.5" /></Button>
                           <Button onClick={() => handleDeleteLesson(lesson.id)} variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-red-500 dark:text-muted-foreground"><Trash2 className="w-3.5 h-3.5" /></Button>
                           <Button onClick={(e) => { e.stopPropagation(); setShowQuizForm(lesson.id); setQuizTitle(""); setQuizQuestions([{ question: "", options: ["", ""], correctIndex: 0 }]); }} variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-primary dark:text-muted-foreground" title="Tạo quiz"><HelpCircle className="w-3.5 h-3.5" /></Button>
@@ -247,7 +282,9 @@ export default function CourseCurriculum() {
                                 setLessonTitle("");
                                 setLessonContent("");
                                 qc.invalidateQueries({ queryKey: ["course-all-lessons", courseId] });
-                              }).catch(() => {});
+                              }).catch((err: any) => {
+                                toast.error({ title: err?.response?.data?.error || "Không thể lưu bài học" });
+                              });
                             }}
                             onCancel={() => { setShowLessonForm(null); setEditingLesson(null); }}
                           />
@@ -260,7 +297,7 @@ export default function CourseCurriculum() {
                     </div>
                   )}
                   {/* Quiz creation form */}
-                  {isTeacher && showQuizForm === modId && (
+                  {isTeacher && showQuizForm && (showQuizForm === modId || lessons.some((l: any) => l.id === showQuizForm)) && (
                     <div className="px-4 pb-4">
                       <div className="border border-primary/20 rounded-lg p-4 bg-primary/10 space-y-3">
                         <div className="flex items-center gap-2">

@@ -72,24 +72,20 @@ router.get("/tokens/leaderboard", authenticate, async (_req: Request, res: Respo
       getStreakByUser(),
     ]);
 
-    // getStreakByUser returns Map<userId, streak> for ALL users; filter to active students
-    const topStreakIds = [...streaks.entries()]
+    // getStreakByUser returns Map<userId, streak> for ALL users; filter to active students BEFORE slicing
+    const positiveStreakIds = [...streaks.entries()]
       .filter(([, s]) => s > 0)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 20);
-
-    // Resolve names for top streak users
-    const streakUsers = await prisma.user.findMany({
-      where: { id: { in: topStreakIds.map(([id]) => id) }, role: "student", status: "active" },
-      select: { id: true, fullName: true, avatarUrl: true },
-    });
-    const userMap = new Map(streakUsers.map((u) => [u.id, u]));
-    const topStreak = topStreakIds
-      .map(([id, streak]) => {
-        const u = userMap.get(id);
-        return u ? { id: u.id, fullName: u.fullName, avatarUrl: u.avatarUrl, streak } : null;
-      })
-      .filter(Boolean);
+      .map(([id]) => id);
+    const streakUsers = positiveStreakIds.length
+      ? await prisma.user.findMany({
+          where: { id: { in: positiveStreakIds }, role: "student", status: "active" },
+          select: { id: true, fullName: true, avatarUrl: true },
+        })
+      : [];
+    const topStreak = streakUsers
+      .sort((a, b) => (streaks.get(b.id) ?? 0) - (streaks.get(a.id) ?? 0) || a.id.localeCompare(b.id))
+      .slice(0, 20)
+      .map((u) => ({ id: u.id, fullName: u.fullName, avatarUrl: u.avatarUrl, streak: streaks.get(u.id) ?? 0 }));
 
     res.json({
       topTokens: topTokens.map((u) => ({ id: u.id, fullName: u.fullName, avatarUrl: u.avatarUrl, tokens: u.tokenBalance })),
@@ -251,52 +247,66 @@ router.post("/rewards/:id/redeem", authenticate, async (req: Request, res: Respo
       return;
     }
 
-    // Create redemption, then spend atomically.
-    const redemption = await prisma.rewardRedemption.create({
-      data: {
-        userId,
-        rewardId,
-        tokenCost: reward.tokenCost,
-        status: reward.autoFulfill ? "completed" : "pending",
-        note,
-      },
-    });
-
+    // Atomic: check balance, decrement finite stock, create redemption + spend ledger inside one transaction.
+    let redemption: { id: string; userId: string; rewardId: string; tokenCost: number; status: string; note: string | null };
+    let newBalance: number;
     try {
-      await spendTokens(userId, reward.tokenCost, {
-        reason: "redeem",
-        description: `Đổi: ${reward.name}`,
-        refType: "reward_redemption",
-        refId: redemption.id,
+      const txOut = await prisma.$transaction(async (tx) => {
+        const freshReward = await tx.reward.findUnique({ where: { id: rewardId } });
+        if (!freshReward || !freshReward.isActive) throw new Error("NOT_FOUND");
+        if (freshReward.stock !== null) {
+          const upd = await tx.reward.updateMany({
+            where: { id: rewardId, stock: { gt: 0 } },
+            data: { stock: { decrement: 1 } },
+          });
+          if (upd.count === 0) throw new Error("OUT_OF_STOCK");
+        }
+        const user = await tx.user.findUnique({ where: { id: userId }, select: { tokenBalance: true } });
+        const current = user?.tokenBalance ?? 0;
+        if (current < freshReward.tokenCost) throw new Error("INSUFFICIENT");
+        const balanceAfter = current - freshReward.tokenCost;
+        const created = await tx.rewardRedemption.create({
+          data: {
+            userId,
+            rewardId,
+            tokenCost: freshReward.tokenCost,
+            status: freshReward.autoFulfill ? "completed" : "pending",
+            note,
+          },
+        });
+        await tx.tokenTransaction.create({
+          data: {
+            userId,
+            amount: -freshReward.tokenCost,
+            balanceAfter,
+            type: "spend",
+            reason: "redeem",
+            description: `Đổi: ${freshReward.name}`,
+            refType: "reward_redemption",
+            refId: created.id,
+          },
+        });
+        await tx.user.update({ where: { id: userId }, data: { tokenBalance: balanceAfter } });
+        return { created, balanceAfter };
       });
+      redemption = txOut.created;
+      newBalance = txOut.balanceAfter;
+      import("../utils/realtimeEvents").then(({ notifyWalletChanged }) => notifyWalletChanged(userId)).catch(() => {});
     } catch (err: any) {
-      // Roll back the redemption if spend failed (e.g. race)
-      await prisma.rewardRedemption.delete({ where: { id: redemption.id } }).catch(() => {});
-      res.status(400).json({ error: err.message || "Không thể đổi thưởng" });
-      return;
-    }
-
-    // Decrement stock atomically if finite (prevents oversell under concurrency)
-    if (reward.stock !== null) {
-      const upd = await prisma.reward.updateMany({
-        where: { id: rewardId, stock: { gt: 0 } },
-        data: { stock: { decrement: 1 } },
-      });
-      if (upd.count === 0) {
-        // Sold out between check and decrement: refund and cancel
-        await prisma.rewardRedemption.delete({ where: { id: redemption.id } }).catch(() => {});
-        await awardTokens(userId, reward.tokenCost, {
-          reason: "refund",
-          description: `Hoàn tokens: phần thưởng hết hàng`,
-          refType: "refund",
-          refId: redemption.id,
-        }).catch(() => {});
+      if (err?.message === "NOT_FOUND") {
+        res.status(404).json({ error: "Phần thưởng không tồn tại hoặc đã ngừng" });
+        return;
+      }
+      if (err?.message === "OUT_OF_STOCK") {
         res.status(400).json({ error: "Phần thưởng vừa hết hàng", balance: await getTokenBalance(userId) });
         return;
       }
+      if (err?.message === "INSUFFICIENT") {
+        res.status(400).json({ error: "Số dư token không đủ", balance: await getTokenBalance(userId), cost: reward.tokenCost });
+        return;
+      }
+      throw err;
     }
-
-    const newBalance = await getTokenBalance(userId);
 
     // Fulfill virtual perks (e.g. hint credits) if applicable
     if (reward.autoFulfill && reward.metadata) {
@@ -363,8 +373,8 @@ router.post(
   async (req: Request, res: Response) => {
     try {
       const { name, description, type, icon, tokenCost, category, stock, autoFulfill, metadata } = req.body;
-      if (!name || typeof tokenCost !== "number") {
-        res.status(400).json({ error: "name và tokenCost là bắt buộc" });
+      if (!name || typeof tokenCost !== "number" || !Number.isFinite(tokenCost) || tokenCost <= 0) {
+        res.status(400).json({ error: "name và tokenCost (> 0) là bắt buộc" });
         return;
       }
       const reward = await prisma.reward.create({
@@ -399,7 +409,13 @@ router.put(
       if (description !== undefined) data.description = description;
       if (type !== undefined) data.type = type;
       if (icon !== undefined) data.icon = icon;
-      if (tokenCost !== undefined) data.tokenCost = tokenCost;
+      if (tokenCost !== undefined) {
+        if (typeof tokenCost !== "number" || !Number.isFinite(tokenCost) || tokenCost <= 0) {
+          res.status(400).json({ error: "tokenCost phải là số dương" });
+          return;
+        }
+        data.tokenCost = Math.round(tokenCost);
+      }
       if (category !== undefined) data.category = category;
       if (stock !== undefined) data.stock = typeof stock === "number" ? stock : null;
       if (isActive !== undefined) data.isActive = isActive;

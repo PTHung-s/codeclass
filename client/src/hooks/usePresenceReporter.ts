@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
-import { socketSend, socketSendIfOpen, socketSubscribe } from "../lib/socket";
+import { socketSendIfOpen, socketSubscribe } from "../lib/socket";
+import { useAuthContext } from "../contexts/AuthContext";
 import { subscribe } from "../lib/activityMonitor";
 import { getLiveEditorSnapshot, subscribeLiveEditor } from "../lib/liveEditorBridge";
 
@@ -41,6 +42,8 @@ function deriveActivity(pathname: string): { type: string; label: string } {
   if (p.startsWith("/games")) return { type: "arena", label: "Sảnh trò chơi" };
   if (p.startsWith("/quiz")) return { type: "quiz", label: "Làm quiz" };
   if (p.startsWith("/meet")) return { type: "meet", label: "Lớp học Meeting" };
+  if (p.startsWith("/whiteboard/")) return { type: "whiteboard", label: "Đang xem bảng dạy học" };
+  if (p === "/whiteboard") return { type: "whiteboard", label: "Danh sách bảng dạy học" };
   if (p.startsWith("/my-assignments") || p.startsWith("/assignments")) {
     return { type: "assignment", label: "Bài tập được giao" };
   }
@@ -57,6 +60,7 @@ function deriveActivity(pathname: string): { type: string; label: string } {
  */
 export function usePresenceReporter() {
   const location = useLocation();
+  const isStudent = useAuthContext().user?.role === "student";
   const lastInputRef = useRef(Date.now());
   const pathnameRef = useRef(location.pathname);
   const windowFocusedRef = useRef(true);
@@ -98,8 +102,9 @@ export function usePresenceReporter() {
     ) {
       return;
     }
-    lastReportRef.current = snap;
-    socketSend("presence_update", { activityType: act.type, activityLabel: act.label, hidden, idle });
+    if (socketSendIfOpen("presence_update", { activityType: act.type, activityLabel: act.label, hidden, idle })) {
+      lastReportRef.current = snap;
+    }
   }, []);
 
   useEffect(() => {
@@ -156,9 +161,10 @@ export function usePresenceReporter() {
         report(true);
         pushLiveCode(true);
       }
+      if (isStudent && msg.type === "attendance.session_started" && msg.payload?.automatic) report(true);
     });
     const interval = setInterval(() => {
-      report();
+      report(isStudent);
       if (getLiveEditorSnapshot()) pushLiveCode(false);
     }, REPORT_INTERVAL);
     report(true);
@@ -166,5 +172,5 @@ export function usePresenceReporter() {
       unsub();
       clearInterval(interval);
     };
-  }, [report, pushLiveCode]);
+  }, [isStudent, report, pushLiveCode]);
 }

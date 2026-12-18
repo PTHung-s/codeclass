@@ -4,27 +4,29 @@ interface AttendanceDay {
 }
 
 const STATUS_COLOR: Record<string, string> = {
-  present: "bg-emerald-500",
-  late: "bg-lime-400",
-  excused: "bg-sky-400",
-  absent: "bg-red-500",
-  cancelled: "bg-gray-300 dark:bg-gray-600",
-  none: "bg-gray-100 dark:bg-gray-700/50",
+  present: "bg-emerald-600 dark:bg-emerald-500",
+  late: "bg-amber-500 dark:bg-amber-400",
+  excused: "bg-sky-600 dark:bg-sky-400",
+  absent: "bg-red-600 dark:bg-red-500",
+  pending: "bg-muted-foreground/35",
+  cancelled: "bg-muted-foreground/50",
+  none: "bg-muted",
 };
 
 const STATUS_LABEL: Record<string, string> = {
   present: "Có mặt",
-  late: "Muộn",
+  late: "Trễ",
   excused: "Có phép",
   absent: "Vắng",
+  pending: "Chờ duyệt",
   cancelled: "Nghỉ (cả lớp)",
   none: "—",
 };
 
 export function AttendanceLegend() {
-  const items: Array<keyof typeof STATUS_COLOR> = ["present", "late", "excused", "absent", "cancelled", "none"];
+  const items: Array<keyof typeof STATUS_COLOR> = ["present", "late", "excused", "absent", "pending", "none"];
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-gray-500 dark:text-gray-400">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
       {items.map((s) => (
         <span key={s} className="inline-flex items-center gap-1">
           <span className={`h-2.5 w-2.5 rounded-sm ${STATUS_COLOR[s]}`} />

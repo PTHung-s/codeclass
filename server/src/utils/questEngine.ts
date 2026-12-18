@@ -257,9 +257,18 @@ export async function resolveQuests(userId: string): Promise<ResolvedQuests> {
 }
 
 export async function claimQuest(userId: string, questId: string): Promise<{ success: boolean; tokenReward: number; message: string }> {
-  const quest = await prisma.quest.findUnique({ where: { id: questId } });
+  const quest = await prisma.quest.findUnique({
+    where: { id: questId },
+    include: { event: true },
+  });
   if (!quest || !quest.isActive) {
     return { success: false, tokenReward: 0, message: "Nhiệm vụ không tồn tại" };
+  }
+  const now = new Date();
+  if (quest.event) {
+    if (!quest.event.isActive || quest.event.startsAt > now || (quest.event.endsAt && quest.event.endsAt < now)) {
+      return { success: false, tokenReward: 0, message: "Sự kiện này không còn đang mở" };
+    }
   }
 
   const pk = quest.eventId ? `event:${quest.eventId}` : periodKeyFor(quest.type);
@@ -271,23 +280,36 @@ export async function claimQuest(userId: string, questId: string): Promise<{ suc
     return { success: false, tokenReward: 0, message: "Chưa hoàn thành nhiệm vụ" };
   }
 
-  // Atomic claim: only update if not already claimed
-  const existing = await prisma.questProgress.findUnique({
-    where: { userId_questId_periodKey: { userId, questId, periodKey: pk } },
+  // Atomic claim: conditional updateMany or unique insert inside one transaction
+  const claimedNow = await prisma.$transaction(async (tx) => {
+    const existing = await tx.questProgress.findUnique({
+      where: { userId_questId_periodKey: { userId, questId, periodKey: pk } },
+      select: { claimed: true },
+    });
+    if (existing) {
+      if (existing.claimed) return false;
+      const upd = await tx.questProgress.updateMany({
+        where: { userId, questId, periodKey: pk, claimed: false },
+        data: { current, claimed: true, claimedAt: now },
+      });
+      return upd.count > 0;
+    }
+    try {
+      await tx.questProgress.create({
+        data: { userId, questId, current, claimed: true, claimedAt: now, periodKey: pk },
+      });
+      return true;
+    } catch (err: any) {
+      if (err?.code === "P2002") return false;
+      throw err;
+    }
   });
 
-  if (existing?.claimed) {
+  if (!claimedNow) {
     return { success: false, tokenReward: 0, message: "Đã nhận thưởng rồi" };
   }
 
-  // Upsert progress as claimed
-  await prisma.questProgress.upsert({
-    where: { userId_questId_periodKey: { userId, questId, periodKey: pk } },
-    create: { userId, questId, current, claimed: true, claimedAt: new Date(), periodKey: pk },
-    update: { current, claimed: true, claimedAt: new Date() },
-  });
-
-  // Award tokens
+  // Award tokens (also deduped by refType + refId)
   const { awardTokens } = await import("./tokens");
   await awardTokens(userId, quest.tokenReward, {
     reason: "quest_claim",

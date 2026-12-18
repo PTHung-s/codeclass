@@ -1,12 +1,17 @@
 import { useState, type CSSProperties, type PointerEvent } from "react";
 import { Cat } from "lucide-react";
+import type { GachaBanner } from "../../types/gacha";
+import { AvatarHomeFrame } from "../mascot/AvatarHomeFrame";
 
-export function FoilPack({ opening, count = 1, heheCat = false, cover }: {
+export function FoilPack({ opening, count = 1, banner, heheCat = false, cover }: {
   opening: boolean;
   count?: number;
+  banner?: GachaBanner;
   heheCat?: boolean;
   cover?: string;
 }) {
+  const isHeheCat = banner ? banner === "hehe-cat" : heheCat;
+  const isMochi = banner === "mochi";
   const [tilt, setTilt] = useState({ rotX: 0, rotY: 0, gx: 50, gy: 50 });
 
   const handlePointerMove = (e: PointerEvent<HTMLDivElement>) => {
@@ -70,18 +75,25 @@ export function FoilPack({ opening, count = 1, heheCat = false, cover }: {
           <div className="pack-foil-hologram" />
 
           <div className="pack-front-art">
-            <div className={heheCat ? "pack-cat-cover" : "pack-logo-badge"}>
-              {heheCat ? cover ? <img src={cover} alt="" /> : <Cat size={32} /> : <span>✦</span>}
-            </div>
-            <h3 className="pack-series-title">{heheCat ? "HEHE CAT" : "GENESIS SERIES"}</h3>
+            {isMochi ? (
+              <div className="pack-mochi-cover">
+                <AvatarHomeFrame frameId="wizard" mascotId="wizard" size={64} expr="happy" animated />
+              </div>
+            ) : (
+              <div className={isHeheCat ? "pack-cat-cover" : "pack-logo-badge"}>
+                {isHeheCat ? cover ? <img src={cover} alt="" /> : <Cat size={32} /> : <span>✦</span>}
+              </div>
+            )}
+            <h3 className="pack-series-title">{isHeheCat ? "HEHE CAT" : isMochi ? "MOCHI & KHUNG" : "GENESIS SERIES"}</h3>
             <span className="pack-series-tag">
-              {heheCat ? "MEME STICKERS" : count === 10 ? "10 CARDS • FOIL SPECIAL" : "1 CARD • ULTRA RARE FOIL"}
+              {isHeheCat ? "MEME STICKERS" : isMochi ? "12 SKIN • 12 KHUNG AVATAR" : count === 10 ? "10 CARDS • FOIL SPECIAL" : "1 CARD • ULTRA RARE FOIL"}
             </span>
           </div>
 
           <div className="pack-bottom-section">
             <div className="pack-meta-row">
-              {!heheCat && <><span>VER 2.4</span><span>1ST EDITION</span></>}
+              {!isHeheCat && !isMochi && <><span>VER 2.4</span><span>1ST EDITION</span></>}
+              {isMochi && <><span>HOME EDITION</span><span>2D COLLECTIBLE</span></>}
             </div>
             <div className="pack-crimp pack-crimp-bottom" />
           </div>

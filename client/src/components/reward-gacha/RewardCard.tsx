@@ -2,10 +2,13 @@ import { useRef, type CSSProperties, type PointerEvent, type ReactNode } from "r
 import { rarityConfig } from "../../lib/gacha/rarityConfig";
 import type { GachaReward } from "../../types/gacha";
 import { PuzzlePieceDisplay } from "./PuzzlePieceDisplay";
+import { MochiMascot } from "../mascot/MochiMascot";
+import { AvatarHomeFrame } from "../mascot/AvatarHomeFrame";
 
 export function RewardCard({
   reward,
   compact = false,
+  featured = false,
   revealed = true,
   active = false,
   index = 0,
@@ -14,6 +17,7 @@ export function RewardCard({
 }: {
   reward: GachaReward;
   compact?: boolean;
+  featured?: boolean;
   revealed?: boolean;
   active?: boolean;
   index?: number;
@@ -24,6 +28,8 @@ export function RewardCard({
   const config = rarityConfig[reward.rarity] || rarityConfig.common;
   const isPuzzle = reward.rewardType === "puzzle_piece" && reward.puzzleImageUrl && reward.pieceIndex !== undefined;
   const isSticker = reward.rewardType === "sticker" && reward.stickerUrl;
+  const isMascot = reward.rewardType === "mascot_skin" && Boolean(reward.mascotId);
+  const isFrame = reward.rewardType === "avatar_frame" && Boolean(reward.frameId);
 
   const move = (event: PointerEvent<HTMLButtonElement>) => {
     const card = ref.current;
@@ -89,6 +95,14 @@ export function RewardCard({
           <div className="card-art card-art-sticker">
             <img src={reward.stickerUrl!} alt={reward.name} className="max-w-[80%] max-h-[80%] object-contain drop-shadow-lg" />
           </div>
+        ) : isMascot ? (
+          <div className="card-art card-art-cosmetic mochi-on-dark">
+            <MochiMascot skin={reward.mascotId} inline size={featured ? 104 : compact ? 60 : 96} expr="happy" animated={featured} />
+          </div>
+        ) : isFrame ? (
+          <div className="card-art card-art-cosmetic">
+            <AvatarHomeFrame frameId={reward.frameId} showMascot={false} occupied={false} mood="theme" size={featured ? 76 : compact ? 46 : 70} animated={featured} />
+          </div>
         ) : (
           <span className="card-art">
             <i>{reward.icon}</i>
@@ -99,12 +113,14 @@ export function RewardCard({
         <span className="card-rarity">{config.label}</span>
         <strong>{reward.name}</strong>
         <small>{reward.description}</small>
-        {reward.gemsEarned && reward.gemsEarned > 0 && (
+        {reward.gemsEarned && reward.gemsEarned > 0 ? (
           <span className="card-gem-badge">💎 +{reward.gemsEarned}</span>
-        )}
+        ) : (isMascot || isFrame) && reward.uniqueId ? (
+          <span className="card-new-badge">MỚI!</span>
+        ) : null}
         <span className="card-footer">
           <b>STUDY VAULT</b>
-          <em>{isPuzzle ? "MẢNH GHÉP 1/4" : reward.amount > 1 ? `+${reward.amount}` : "VẬT PHẨM"}</em>
+          <em>{isPuzzle ? "MẢNH GHÉP 1/4" : isMascot ? "BÉ MOCHI" : isFrame ? "KHUNG AVATAR" : reward.amount > 1 ? `+${reward.amount}` : "VẬT PHẨM"}</em>
         </span>
       </span>
       {children}

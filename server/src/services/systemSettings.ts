@@ -38,11 +38,13 @@ export async function setSetting(key: string, value: string, updatedBy?: string)
     update: { value, updatedBy },
   });
   cache = null; // invalidate
+  mascotAiCache = null;
 }
 
 export async function deleteSetting(key: string): Promise<void> {
   await prisma.systemSetting.deleteMany({ where: { key } });
   cache = null;
+  mascotAiCache = null;
 }
 
 export async function listSettings(): Promise<{ key: string; value: string; updatedAt: Date; updatedBy: string | null }[]> {
@@ -168,4 +170,72 @@ export async function loadAnnouncement(): Promise<AnnouncementConfig> {
 
 export async function saveAnnouncement(cfg: AnnouncementConfig, updatedBy?: string): Promise<void> {
   await setSetting(announcementKey(), JSON.stringify(cfg), updatedBy);
+}
+
+// ── Mascot AI config (OpenRouter gpt-oss-20b by default, optional fallback to main LLM) ──
+
+export type MascotAiConfig = {
+  enabled: boolean;
+  apiKey: string;
+  baseUrl: string;
+  model: string;
+  fallbackToMain: boolean;
+  dailyLimit: number;
+  source: "db" | "env" | "default";
+};
+
+export const DEFAULT_MASCOT_AI_BASE_URL = "https://openrouter.ai/api/v1/chat/completions";
+export const DEFAULT_MASCOT_AI_MODEL = "openai/gpt-oss-20b";
+export const DEFAULT_MASCOT_AI_DAILY_LIMIT = 60;
+
+let mascotAiCache: { config: MascotAiConfig; loadedAt: number } | null = null;
+
+export function invalidateMascotAiCache() {
+  mascotAiCache = null;
+}
+
+export async function loadMascotAiConfig(force = false): Promise<MascotAiConfig> {
+  if (!force && mascotAiCache && Date.now() - mascotAiCache.loadedAt < CACHE_TTL_MS) {
+    return mascotAiCache.config;
+  }
+  const envKey = (process.env.OPENROUTER_API_KEY || "").trim();
+  const envUrl = (process.env.OPENROUTER_BASE_URL || "").trim();
+  const envModel = (process.env.MASCOT_AI_MODEL || "").trim();
+  const config: MascotAiConfig = {
+    enabled: true,
+    apiKey: envKey,
+    baseUrl: envUrl || DEFAULT_MASCOT_AI_BASE_URL,
+    model: envModel || DEFAULT_MASCOT_AI_MODEL,
+    fallbackToMain: false,
+    dailyLimit: DEFAULT_MASCOT_AI_DAILY_LIMIT,
+    source: envKey ? "env" : "default",
+  };
+  try {
+    const [enabled, apiKey, baseUrl, model, fallback, limit] = await Promise.all([
+      getSetting("mascot.ai.enabled"),
+      getSetting("mascot.ai.apiKey"),
+      getSetting("mascot.ai.baseUrl"),
+      getSetting("mascot.ai.model"),
+      getSetting("mascot.ai.fallbackToMain"),
+      getSetting("mascot.ai.dailyLimit"),
+    ]);
+    if (enabled === "false") config.enabled = false;
+    else if (enabled === "true") config.enabled = true;
+    if (apiKey) {
+      config.apiKey = apiKey.trim();
+      config.source = "db";
+    }
+    if (baseUrl?.trim()) config.baseUrl = baseUrl.trim();
+    if (model?.trim()) config.model = model.trim();
+    if (fallback === "true") config.fallbackToMain = true;
+    else if (fallback === "false") config.fallbackToMain = false;
+    const parsedLimit = limit ? Number.parseInt(limit, 10) : Number.NaN;
+    if (Number.isFinite(parsedLimit) && parsedLimit >= 5 && parsedLimit <= 500) {
+      config.dailyLimit = parsedLimit;
+    }
+  } catch (err) {
+    console.warn("[systemSettings] mascot.ai load failed:", (err as Error).message);
+  }
+  mascotAiCache = { config, loadedAt: Date.now() };
+  return config;
 }

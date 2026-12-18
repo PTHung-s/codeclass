@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
+import { usePersistedState } from "../../hooks/usePersistedState";
 import {
   ArrowRight,
   BookOpen,
@@ -37,6 +38,7 @@ import {
 } from "../../components/skills/RadarChart";
 import { ErrorState } from "../../components/ui/StateViews";
 import { useAuthContext } from "../../contexts/AuthContext";
+import { TopbarActions, TopbarMeta } from "../../contexts/TopbarSlotContext";
 import { Button } from "../../components/ui/button";
 import { Card, CardContent } from "../../components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../../components/ui/dialog";
@@ -44,6 +46,7 @@ import { cn, getAnimalAvatarUrl, getAvatarBgColor } from "../../lib/utils";
 import { DailyStudyPlanCard } from "../../components/skills/DailyStudyPlanCard";
 import { StudentName } from "../../components/ui/StudentName";
 import { DashboardQuizCard } from "./DashboardQuizCard";
+import { UserAvatar } from "../../components/mascot/UserAvatar";
 
 export default function Dashboard() {
   const { user } = useAuthContext();
@@ -90,6 +93,17 @@ function StudentDashboard() {
   });
 
   if (dashQ.isLoading) return <StudentDashboardSkeleton />;
+  if (dashQ.isError && !dashQ.data) {
+    return (
+      <div className="mx-auto flex max-w-md flex-col items-center justify-center gap-3 rounded-xl border border-border bg-card px-6 py-12 text-center">
+        <p className="text-sm font-semibold text-foreground">Không thể tải bảng tin</p>
+        <p className="text-xs text-muted-foreground">Kiểm tra kết nối mạng và thử tải lại.</p>
+        <Button size="sm" variant="outline" onClick={() => void dashQ.refetch()}>
+          Thử lại
+        </Button>
+      </div>
+    );
+  }
 
   const leaderboard = lbQ.data?.leaderboard || [];
   const streak = dashQ.data?.streak ?? 0;
@@ -122,19 +136,22 @@ function StudentDashboard() {
 
   return (
     <div className="stagger-in mx-auto max-w-6xl space-y-4">
-      {/* Compact Hero + KPI Bar */}
+      <TopbarMeta>
+        <span className="truncate">
+          Xin chào, <strong className="font-semibold text-foreground">{user?.nickname || user?.fullName || "Học viên"}</strong>
+        </span>
+      </TopbarMeta>
+      {/* Compact KPI Bar */}
       <Card>
-        <CardContent className="p-4">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div className="min-w-0">
-              <p className="text-xs font-medium text-muted-foreground">Xin chào,</p>
-              <h1 className="truncate text-lg font-semibold tracking-tight text-card-foreground">
-                {user?.nickname || user?.fullName || "Học viên"}
-              </h1>
-              <p className="mt-0.5 text-xs text-muted-foreground">Theo dõi tiến độ và kế hoạch học tập hôm nay.</p>
+        <CardContent className="p-3.5">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="min-w-0 xl:hidden">
+              <p className="truncate text-sm font-semibold tracking-tight text-card-foreground">
+                Xin chào, {user?.nickname || user?.fullName || "Học viên"}
+              </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-4">
+            <div className="grid flex-1 grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-4">
               <div
                 className="bg-card px-3 py-2"
                 title={streak > 0 ? `Kỷ lục: ${longestStreak} ngày · +${streakReward} tokens/ngày` : undefined}
@@ -156,7 +173,7 @@ function StudentDashboard() {
                 <p className="mt-0.5 text-sm font-semibold tabular-nums">
                   {(dashQ.data?.xp ?? 0).toLocaleString("vi-VN")} XP
                 </p>
-                <div className="mt-1 h-1 overflow-hidden rounded-full bg-muted">
+                <div className="mt-1 h-1 overflow-hidden rounded-full bg-muted" data-mascot-surface="progress">
                   <div
                     className="h-full rounded-full bg-primary transition-[width] duration-500 ease-out"
                     style={{ width: `${dashQ.data?.levelProgress ?? 0}%` }}
@@ -338,12 +355,17 @@ function StudentDashboard() {
                       >
                         {i + 1}
                       </span>
-                      <img
-                        src={entry.avatarUrl || getAnimalAvatarUrl(entry.fullName)}
-                        alt=""
-                        className="size-6 rounded-full object-cover"
-                        style={{ backgroundColor: getAvatarBgColor(entry.fullName) }}
-                      />
+                      <span className="shrink-0 overflow-visible px-0.5">
+                        <UserAvatar
+                          name={entry.fullName}
+                          avatarUrl={entry.avatarUrl}
+                          mascotId={entry.selectedMascot}
+                          frameId={entry.selectedFrame}
+                          frameRim={entry.selectedFrameRim}
+                          frameMood={entry.selectedFrameMood}
+                          size={26}
+                        />
+                      </span>
                       <span className="min-w-0 flex-1 truncate text-xs font-medium">{entry.fullName}</span>
                       <span className="text-[11px] text-muted-foreground">Lv.{entry.level}</span>
                       <span className="w-14 text-right text-[11px] font-semibold tabular-nums text-foreground">
@@ -407,13 +429,17 @@ interface LeaderboardEntry {
   userId: string;
   fullName: string;
   avatarUrl: string | null;
+  selectedMascot?: string;
+  selectedFrame?: string;
+  selectedFrameRim?: string;
+  selectedFrameMood?: string;
   xp: number;
   level: number;
 }
 
 function TeacherDashboard() {
-  const [studentQuery, setStudentQuery] = useState("");
-  const [showAllStudents, setShowAllStudents] = useState(false);
+  const [studentQuery, setStudentQuery] = usePersistedState("dashboard:studentQuery", "");
+  const [showAllStudents, setShowAllStudents] = usePersistedState("dashboard:showAllStudents", false);
   const dashQ = useQuery({
     queryKey: ["dashboard-staff"],
     queryFn: () => api.get("/dashboard").then((r) => r.data),
@@ -459,40 +485,32 @@ function TeacherDashboard() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-4">
-      {/* Compact Header + Quick Actions */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-lg font-semibold tracking-tight text-foreground">Bảng tin giáo viên</h1>
-          <p className="text-xs text-muted-foreground">Tổng quan lớp học, học viên và công cụ giảng dạy.</p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Link
-            to="/attendance"
-            className="inline-flex h-8 items-center gap-1.5 rounded-[7px] bg-primary px-3 text-xs font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
-          >
-            <CalendarCheck className="size-3.5" /> Điểm danh
-          </Link>
-          <Link
-            to="/code-lab"
-            className="inline-flex h-8 items-center gap-1.5 rounded-[7px] border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
-          >
-            <Terminal className="size-3.5 text-primary" /> Code Lab
-          </Link>
-          <Link
-            to="/courses"
-            className="inline-flex h-8 items-center gap-1.5 rounded-[7px] border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
-          >
-            <BookOpen className="size-3.5 text-muted-foreground" /> Khóa học
-          </Link>
-          <Link
-            to="/exams"
-            className="inline-flex h-8 items-center gap-1.5 rounded-[7px] border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
-          >
-            <ClipboardList className="size-3.5 text-muted-foreground" /> Phòng thi
-          </Link>
-        </div>
-      </div>
+      <TopbarActions className="justify-end">
+        <Link
+          to="/code-lab"
+          className="inline-flex h-8 items-center gap-1.5 rounded-[7px] border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+        >
+          <Terminal className="size-3.5 text-primary" /> Code Lab
+        </Link>
+        <Link
+          to="/courses"
+          className="inline-flex h-8 items-center gap-1.5 rounded-[7px] border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+        >
+          <BookOpen className="size-3.5 text-muted-foreground" /> Khóa học
+        </Link>
+        <Link
+          to="/exams"
+          className="inline-flex h-8 items-center gap-1.5 rounded-[7px] border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+        >
+          <ClipboardList className="size-3.5 text-muted-foreground" /> Phòng thi
+        </Link>
+        <Link
+          to="/attendance"
+          className="inline-flex h-8 items-center gap-1.5 rounded-[7px] bg-primary px-3 text-xs font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
+        >
+          <CalendarCheck className="size-3.5" /> Điểm danh
+        </Link>
+      </TopbarActions>
 
       {/* Compact KPI Row */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

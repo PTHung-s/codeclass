@@ -28,7 +28,7 @@ export function useArenaMatch(arenaId: string | null, viewerId: string | undefin
   const { connected, state: wsState } = socket;
 
   const { data: restState, isLoading } = useQuery<ArenaState>({
-    queryKey: ["arena", arenaId],
+    queryKey: ["arena", arenaId, viewerId],
     queryFn: () => api.get(`/arenas/${arenaId}`).then((r) => r.data),
     enabled: !!arenaId,
     staleTime: 2000,

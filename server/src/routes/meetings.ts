@@ -75,22 +75,24 @@ router.get("/rooms", authenticate, async (_req: Request, res: Response) => {
         });
       }
 
-      for (const liveRoom of liveSnap.rooms) {
-        await syncRoomEvent({
-          roomId: liveRoom.roomId,
-          title: liveRoom.title,
-          courseId: liveRoom.courseId,
-          hostUserId: liveRoom.hostUserId,
-          hostName: liveRoom.hostName,
-          hasPassword: liveRoom.hasPassword,
-          isBreakout: liveRoom.isBreakout,
-          parentRoomId: liveRoom.parentRoomId,
-          activeParticipantCount: liveRoom.activeParticipantCount,
-          activeQuizTitle: liveRoom.activeQuizTitle,
-          examMonitoring: liveRoom.examMonitoring,
-          participants: liveRoom.participants,
-        });
-      }
+      await Promise.allSettled(
+        liveSnap.rooms.map((liveRoom) =>
+          syncRoomEvent({
+            roomId: liveRoom.roomId,
+            title: liveRoom.title,
+            courseId: liveRoom.courseId,
+            hostUserId: liveRoom.hostUserId,
+            hostName: liveRoom.hostName,
+            hasPassword: liveRoom.hasPassword,
+            isBreakout: liveRoom.isBreakout,
+            parentRoomId: liveRoom.parentRoomId,
+            activeParticipantCount: liveRoom.activeParticipantCount,
+            activeQuizTitle: liveRoom.activeQuizTitle,
+            examMonitoring: liveRoom.examMonitoring,
+            participants: liveRoom.participants,
+          }),
+        ),
+      );
     }
 
     const dbRooms = await prisma.meetingRoom.findMany({

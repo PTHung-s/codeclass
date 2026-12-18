@@ -6,6 +6,79 @@ import { param, checkCourseAccess } from "../utils/routeHelpers";
 
 const router = Router();
 
+interface GatedLessonItem {
+  id: string;
+  moduleId: string;
+  completed?: boolean;
+  hasQuiz?: boolean;
+  quizPassed?: boolean;
+  locked?: boolean;
+}
+
+/** Applies identical sequential/quiz/chapter gating to a course's ordered lessons for a student. */
+async function applyStudentLessonGating<T extends GatedLessonItem>(
+  userId: string,
+  result: T[],
+  completedSet: Set<string>,
+): Promise<void> {
+  if (result.length === 0) return;
+  const lessonIds = result.map((l) => l.id);
+  const quizzes = await prisma.quiz.findMany({
+    where: { lessonId: { in: lessonIds } },
+    select: { lessonId: true, _count: { select: { questions: true } } },
+  });
+  const gateSet = new Set(quizzes.filter((q) => q._count.questions > 0).map((q) => q.lessonId));
+  const passedQuiz = await prisma.quizAttempt.findMany({
+    where: { userId, passed: true, quiz: { lessonId: { in: lessonIds } } },
+    select: { quiz: { select: { lessonId: true } } },
+  });
+  const passedSet = new Set(passedQuiz.map((a) => a.quiz.lessonId));
+
+  const moduleIds = [...new Set(result.map((l) => l.moduleId))];
+  const clearedChapters = await prisma.chapterProgress.findMany({
+    where: { userId, moduleId: { in: moduleIds } },
+    select: { moduleId: true },
+  });
+  const clearedSet = new Set(clearedChapters.map((c) => c.moduleId));
+
+  const moduleLessonIds = new Map<string, string[]>();
+  for (const l of result) {
+    const ids = moduleLessonIds.get(l.moduleId) || [];
+    ids.push(l.id);
+    moduleLessonIds.set(l.moduleId, ids);
+  }
+  const fullyCompletedModules = new Set<string>();
+  for (const [modId, mids] of moduleLessonIds) {
+    const allCleared = mids.every((lid) => completedSet.has(lid) || (gateSet.has(lid) && passedSet.has(lid)));
+    if (allCleared) fullyCompletedModules.add(modId);
+  }
+
+  const moduleOrder: string[] = [];
+  for (const l of result) {
+    if (!moduleOrder.includes(l.moduleId)) moduleOrder.push(l.moduleId);
+  }
+
+  let reachable = true;
+  let lastModuleId = "";
+  for (const l of result) {
+    if (l.moduleId !== lastModuleId) {
+      const prevIdx = moduleOrder.indexOf(l.moduleId) - 1;
+      if (prevIdx >= 0) {
+        const prevMod = moduleOrder[prevIdx];
+        reachable = clearedSet.has(prevMod) || fullyCompletedModules.has(prevMod);
+      } else {
+        reachable = true;
+      }
+      lastModuleId = l.moduleId;
+    }
+    l.hasQuiz = gateSet.has(l.id);
+    l.quizPassed = passedSet.has(l.id);
+    const cleared = !l.hasQuiz || l.quizPassed || completedSet.has(l.id);
+    l.locked = !reachable && !completedSet.has(l.id);
+    if (!cleared) reachable = false;
+  }
+}
+
 router.get("/modules/:moduleId/lessons", authenticate, async (req: Request, res: Response) => {
   try {
     const moduleId = param(req, "moduleId");
@@ -102,6 +175,35 @@ router.get("/lessons/:id", authenticate, async (req: Request, res: Response) => 
       const access = await checkCourseAccess(userId, role, lesson.courseId);
       if (!access) {
         res.status(403).json({ error: "Access denied" });
+        return;
+      }
+    }
+
+    if (role === "student" && lesson.status !== "archived") {
+      const modules = await prisma.module.findMany({
+        where: { courseId: lesson.courseId },
+        orderBy: { orderIndex: "asc" },
+        include: {
+          lessons: {
+            where: { status: { not: "archived" } },
+            orderBy: { orderIndex: "asc" },
+            select: { id: true },
+          },
+        },
+      });
+      const flat: GatedLessonItem[] = [];
+      for (const mod of modules) {
+        for (const l of mod.lessons) flat.push({ id: l.id, moduleId: mod.id });
+      }
+      const progressList = await prisma.lessonProgress.findMany({
+        where: { userId, lessonId: { in: flat.map((l) => l.id) } },
+        select: { lessonId: true },
+      });
+      const completedSet = new Set(progressList.map((p) => p.lessonId));
+      await applyStudentLessonGating(userId, flat, completedSet);
+      const target = flat.find((l) => l.id === lesson.id);
+      if (target?.locked) {
+        res.status(403).json({ error: "Bài học chưa được mở khóa. Hãy hoàn thành bài kiểm tra trước đó.", locked: true });
         return;
       }
     }
@@ -207,75 +309,7 @@ router.get("/courses/:courseId/lessons/flat", authenticate, async (req: Request,
     // Quiz gating (students only): a lesson is "locked" if a prior lesson has a
     // quiz the student hasn't passed. Lessons without a quiz never gate.
     if (role === "student" && result.length) {
-      const lessonIds = result.map((l) => l.id);
-      const quizzes = await prisma.quiz.findMany({
-        where: { lessonId: { in: lessonIds } },
-        select: { lessonId: true, _count: { select: { questions: true } } },
-      });
-      const gateSet = new Set(quizzes.filter((q) => q._count.questions > 0).map((q) => q.lessonId));
-      const passedQuiz = await prisma.quizAttempt.findMany({
-        where: { userId, passed: true, quiz: { lessonId: { in: lessonIds } } },
-        select: { quiz: { select: { lessonId: true } } },
-      });
-      const passedSet = new Set(passedQuiz.map((a) => a.quiz.lessonId));
-
-      // Chapter gating: get which chapters are cleared via adaptive test
-      const moduleIds = [...new Set(result.map((l) => l.moduleId))];
-      const clearedChapters = await prisma.chapterProgress.findMany({
-        where: { userId, moduleId: { in: moduleIds } },
-        select: { moduleId: true },
-      });
-      const clearedSet = new Set(clearedChapters.map((c) => c.moduleId));
-
-      // A module is "fully completed" if all its lessons are cleared
-      // (no-quiz lessons have progress OR quiz-gated lessons have passed quiz)
-      const moduleLessonIds = new Map<string, string[]>();
-      for (const l of result) {
-        const ids = moduleLessonIds.get(l.moduleId) || [];
-        ids.push(l.id);
-        moduleLessonIds.set(l.moduleId, ids);
-      }
-      const fullyCompletedModules = new Set<string>();
-      for (const [modId, lessonIds] of moduleLessonIds) {
-        const allCleared = lessonIds.every((lid) => {
-          if (completedSet.has(lid)) return true; // has LessonProgress record
-          // No progress — lesson might be quiz-gated, check if quiz was passed
-          if (gateSet.has(lid) && passedSet.has(lid)) return true;
-          return false;
-        });
-        if (allCleared) fullyCompletedModules.add(modId);
-      }
-
-      // Build ordered module list from flat results
-      const moduleOrder: string[] = [];
-      for (const l of result) {
-        if (!moduleOrder.includes(l.moduleId)) moduleOrder.push(l.moduleId);
-      }
-
-      let reachable = true;
-      let lastModuleId = "";
-      for (const l of result) {
-        // Chapter gate: entering new module → check prev module accessible
-        if (l.moduleId !== lastModuleId) {
-          const prevIdx = moduleOrder.indexOf(l.moduleId) - 1;
-          if (prevIdx >= 0) {
-            const prevMod = moduleOrder[prevIdx];
-            // Prev chapter is cleared via: adaptive test OR all lessons completed
-            reachable = clearedSet.has(prevMod) || fullyCompletedModules.has(prevMod);
-          } else {
-            reachable = true; // first module always reachable
-          }
-          lastModuleId = l.moduleId;
-        }
-
-        l.hasQuiz = gateSet.has(l.id);
-        l.quizPassed = passedSet.has(l.id);
-        // Cleared = no quiz OR quiz passed OR lesson completed via adaptive skip
-        const cleared = !l.hasQuiz || l.quizPassed || completedSet.has(l.id);
-        // Unlocked if: reachable (prev chapter cleared) OR already completed via adaptive
-        l.locked = !reachable && !completedSet.has(l.id);
-        if (!cleared) reachable = false;
-      }
+      await applyStudentLessonGating(userId, result, completedSet);
     } else {
       for (const l of result) {
         l.hasQuiz = false;

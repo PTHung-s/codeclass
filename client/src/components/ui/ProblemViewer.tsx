@@ -1,6 +1,7 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Editor from "@monaco-editor/react";
 import type { LucideIcon } from "lucide-react";
+import api from "../../lib/api";
 import {
   Check,
   ChevronRight,
@@ -12,6 +13,7 @@ import {
   Link2,
   ListChecks,
   Code2,
+  Lock,
   Play,
   Scale,
   Star,
@@ -31,6 +33,7 @@ export interface TestCaseLike {
 }
 
 export interface ProblemData {
+  id?: string;
   statement?: string | null;
   sampleInput?: string | null;
   sampleOutput?: string | null;
@@ -345,6 +348,64 @@ export default function ProblemViewer({
     fontSize === "sm" ? "text-[13.5px]" : fontSize === "lg" ? "text-[16px] leading-7" : "text-[15px]";
 
   const hintSteps = parseHintSteps(problem.hints);
+  const [dbHints, setDbHints] = useState<{
+    totalCount: number;
+    credits: number | null;
+    revealed: Array<{ id: string; content: string; orderIndex: number }>;
+  }>({ totalCount: 0, credits: null, revealed: [] });
+  const [unlockingHint, setUnlockingHint] = useState(false);
+  const [hintErr, setHintErr] = useState("");
+
+  useEffect(() => {
+    setHintErr("");
+    if (!problem.id) {
+      setDbHints({ totalCount: 0, credits: null, revealed: [] });
+      return;
+    }
+    let active = true;
+    api
+      .get<{ totalCount: number; credits: number | null; revealed: Array<{ id: string; content: string; orderIndex: number }> }>(
+        `/problems/${problem.id}/hints?meta=1`,
+      )
+      .then((res) => {
+        if (!active) return;
+        const d = res.data;
+        if (d && typeof d.totalCount === "number") setDbHints(d);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [problem.id]);
+
+  const unlockNextDbHint = async () => {
+    if (!problem.id || unlockingHint) return;
+    setUnlockingHint(true);
+    setHintErr("");
+    try {
+      const nextIndex = dbHints.revealed.length;
+      const res = await api.get<Array<{ id: string; content: string; orderIndex: number }>>(
+        `/problems/${problem.id}/hints?index=${nextIndex}`,
+      );
+      const added = Array.isArray(res.data) ? res.data[0] : null;
+      if (!added) {
+        setHintErr("Không tìm thấy gợi ý tiếp theo.");
+        return;
+      }
+      const hdrCredits = res.headers?.["x-hint-credits"];
+      const parsedCredits = hdrCredits !== undefined ? Number(hdrCredits) : Number.NaN;
+      setDbHints((prev) => ({
+        ...prev,
+        credits: Number.isFinite(parsedCredits) ? parsedCredits : prev.credits,
+        revealed: !prev.revealed.some((h) => h.id === added.id) ? [...prev.revealed, added] : prev.revealed,
+      }));
+    } catch (err: any) {
+      setHintErr(err?.response?.data?.error || "Không thể mở gợi ý lúc này.");
+      if (typeof err?.response?.data?.credits === "number") {
+        setDbHints((prev) => ({ ...prev, credits: err.response.data.credits }));
+      }
+    } finally {
+      setUnlockingHint(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -537,8 +598,60 @@ export default function ProblemViewer({
         </section>
       )}
 
-      {/* Gợi ý mở từng bước */}
-      {hintSteps.length > 0 && (
+      {/* Gợi ý mở từng bước (ưu tiên ProblemHint/hintCredits nếu có, fallback problem.hints) */}
+      {dbHints.totalCount > 0 && (
+        <section className="no-print overflow-hidden rounded-lg border border-amber-500/30 bg-amber-500/[0.07] dark:border-amber-400/25 dark:bg-amber-400/[0.06]">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
+            <div className="flex items-center gap-2 text-sm font-semibold text-amber-800 dark:text-amber-300">
+              <Lightbulb className="h-4 w-4 shrink-0" />
+              <span>
+                Gợi ý giáo viên ({dbHints.revealed.length}/{dbHints.totalCount})
+              </span>
+              {!showTeacherSolution && dbHints.credits !== null && (
+                <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium tabular-nums">
+                  {dbHints.credits} credit
+                </span>
+              )}
+            </div>
+            {dbHints.revealed.length < dbHints.totalCount && (
+              <button
+                type="button"
+                disabled={unlockingHint}
+                onClick={() => void unlockNextDbHint()}
+                className="inline-flex items-center gap-1 rounded bg-amber-500/20 px-2.5 py-1 text-[11px] font-semibold text-amber-900 transition-colors hover:bg-amber-500/30 disabled:opacity-50 dark:text-amber-200"
+              >
+                <Lock className="h-3 w-3" />
+                {unlockingHint
+                  ? "Đang mở…"
+                  : showTeacherSolution
+                    ? `Mở gợi ý ${dbHints.revealed.length + 1}`
+                    : `Mở gợi ý ${dbHints.revealed.length + 1} (-1 credit)`}
+              </button>
+            )}
+          </div>
+          {hintErr && (
+            <p className="border-t border-amber-500/20 px-4 py-2 text-xs text-destructive">{hintErr}</p>
+          )}
+          {dbHints.revealed.length > 0 && (
+            <div className="space-y-2 border-t border-amber-500/20 px-4 py-3 dark:border-amber-400/15">
+              {dbHints.revealed.map((h, idx) => (
+                <div
+                  key={h.id}
+                  className="flex items-start gap-2.5 rounded-md border border-amber-500/20 bg-card/80 px-3 py-2 text-sm dark:bg-card/40"
+                >
+                  <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-amber-500/20 text-[11px] font-bold text-amber-800 dark:text-amber-300">
+                    {idx + 1}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <LatexRenderer text={h.content} className="[&_p]:my-0.5 text-[13.5px]" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+      {dbHints.totalCount === 0 && hintSteps.length > 0 && (
         <section className="no-print overflow-hidden rounded-lg border border-amber-500/30 bg-amber-500/[0.07] dark:border-amber-400/25 dark:bg-amber-400/[0.06]">
           <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
             <div className="flex items-center gap-2 text-sm font-semibold text-amber-800 dark:text-amber-300">

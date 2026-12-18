@@ -13,6 +13,12 @@ import {
   evaluateAssignmentsForStudents,
 } from "../services/assignmentService";
 import { buildStudentWeeklyReport } from "../services/weeklyReportService";
+import { vnDayKey, vnStartOfDay } from "../utils/vnTime";
+import {
+  FINALIZED_ATTENDANCE_STATUSES,
+  mergeAttendanceRecords,
+  summarizeAttendance,
+} from "../utils/attendanceSummary";
 
 const router = Router();
 
@@ -144,6 +150,7 @@ router.get("/students/:studentId", authenticate, async (req: Request, res: Respo
       where: { id: studentId },
       select: {
         id: true, fullName: true, nickname: true, email: true, avatarUrl: true,
+        selectedMascot: true, selectedFrame: true, selectedFrameRim: true, selectedFrameMood: true,
         phone: true, bio: true, role: true, createdAt: true, lastLoginAt: true,
       },
     });
@@ -438,38 +445,37 @@ router.get("/students/:studentId/attendance", authenticate, async (req: Request,
       res.status(403).json({ error: "Access denied" }); return;
     }
 
-    const records = await prisma.attendanceRecord.findMany({
-      where: { studentId },
-      include: { session: { select: { sessionDate: true, status: true, classGroup: { select: { name: true } } } } },
-      orderBy: { session: { sessionDate: "desc" } },
-    });
+    const [legacyRecords, dailyRecords] = await Promise.all([
+      prisma.attendanceRecord.findMany({
+        where: { studentId },
+        include: { session: { select: { sessionDate: true, status: true, classGroup: { select: { name: true } } } } },
+        orderBy: { session: { sessionDate: "desc" } },
+      }),
+      prisma.dailyCheckIn.findMany({
+        where: { studentId, status: { in: [...FINALIZED_ATTENDANCE_STATUSES] } },
+        select: { date: true, status: true, note: true },
+        orderBy: { date: "desc" },
+      }),
+    ]);
 
-    let present = 0, absent = 0, late = 0, excused = 0;
-    for (const r of records) {
-      if (r.status === "present") present++;
-      else if (r.status === "absent") absent++;
-      else if (r.status === "late") late++;
-      else if (r.status === "excused") excused++;
-    }
-    const held = present + absent + late + excused;
-    const attended = present + late;
-    const rate = held > 0 ? Math.round((attended / held) * 100) : null;
+    const merged = mergeAttendanceRecords(
+      legacyRecords.map((r) => ({
+        date: r.session.sessionDate,
+        status: r.status,
+        note: r.note,
+        courseTitle: r.session.classGroup?.name || null,
+      })),
+      dailyRecords,
+    );
+    const stats = summarizeAttendance(merged.map((entry) => entry.status));
 
-    // Last 30 days for heatmap
-    const dayMap = new Map<string, string>();
-    const cutoff = new Date();
-    cutoff.setDate(cutoff.getDate() - 30);
-    for (const r of records) {
-      if (r.session.sessionDate >= cutoff) {
-        const key = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(r.session.sessionDate);
-        if (!dayMap.has(key)) dayMap.set(key, r.status);
-      }
-    }
+    // Last 30 VN days for heatmap
+    const cutoffKey = vnDayKey(new Date(vnStartOfDay(new Date()).getTime() - 29 * 86_400_000));
+    const recentDays = merged
+      .filter((entry) => entry.dayKey >= cutoffKey)
+      .map((entry) => ({ date: entry.dayKey, status: entry.status }));
 
-    res.json({
-      stats: { present, absent, late, excused, held, attended, rate },
-      recentDays: [...dayMap.entries()].map(([date, status]) => ({ date, status })),
-    });
+    res.json({ stats, recentDays });
   } catch (err) {
     console.error("student attendance error:", err);
     res.status(500).json({ error: "Failed to fetch attendance" });

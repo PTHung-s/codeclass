@@ -3,6 +3,9 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
+import rehypeKatex from "rehype-katex";
+import "katex/dist/katex.min.css";
 import { SyntaxHighlighter, oneDark } from "../../components/ui/CodeHighlighter";
 import api from "../../lib/api";
 import { useAntiCheat } from "../../hooks/useAntiCheat";
@@ -85,11 +88,15 @@ function MdBlock({ content }: { content: string }) {
   return (
     <div className="quiz-content max-w-none">
       <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
+        remarkPlugins={[remarkGfm, remarkMath]}
+        rehypePlugins={[rehypeKatex]}
         components={{
-          code({ className, children, ...props }) {
+          pre: ({ children }) => <>{children}</>,
+          code({ className, children, node, ...props }) {
             const match = /language-([\w+-]+)/.exec(className || "");
-            const codeStr = String(children).replace(/\n$/, "");
+            const raw = String(children);
+            const codeStr = raw.replace(/\n$/, "");
+            const isBlock = Boolean(match) || raw.includes("\n") || (node?.position && node.position.end.line > node.position.start.line);
             if (match) {
               return (
                 <div className="my-2 rounded-lg overflow-hidden border border-border dark:border-border">
@@ -99,7 +106,14 @@ function MdBlock({ content }: { content: string }) {
                 </div>
               );
             }
-            return <code className="rounded bg-muted px-1.5 py-0.5 text-[0.82rem] font-mono text-rose-700 dark:bg-muted dark:text-rose-300" {...props}>{children}</code>;
+            if (isBlock) {
+              return (
+                <pre className="my-2 overflow-x-auto rounded-lg border border-border bg-[#0d1117] px-4 py-3 font-mono text-[0.8rem] leading-6 text-zinc-100">
+                  {codeStr}
+                </pre>
+              );
+            }
+            return <code className="whitespace-pre-wrap rounded bg-muted px-1.5 py-0.5 text-[0.82rem] font-mono text-rose-700 dark:bg-muted dark:text-rose-300" {...props}>{children}</code>;
           },
           p({ children }) {
             return <p className="mb-1 last:mb-0 leading-relaxed">{children}</p>;
@@ -115,7 +129,8 @@ function MdInline({ content }: { content: string }) {
   return (
     <span className="min-w-0">
       <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
+        remarkPlugins={[remarkGfm, remarkMath]}
+        rehypePlugins={[rehypeKatex]}
         components={{
           p: ({ children }) => <>{children}</>,
           code({ children, ...props }) {
@@ -212,27 +227,31 @@ export default function AdaptiveTestPage() {
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [expandedIdx, setExpandedIdx] = useState<number | null>(null);
   const [timeLeft, setTimeLeft] = useState(TEST_TIME_SECONDS);
+  const expiresAtRef = useRef<number | null>(null);
   const [gameOver, setGameOver] = useState(false);
   const [fullscreenBypassed, setFullscreenBypassed] = useState(false);
   const forceExitRef = useRef(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const countdownRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  // Countdown timer — paused when game over
+  // Drift-free countdown timer anchored to server expiresAt — keeps syncing even when tab is throttled
   useEffect(() => {
     if (phase !== "taking" && phase !== "feedback") return;
-    if (gameOver) return; // stop timer when hearts depleted
-    countdownRef.current = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          if (countdownRef.current) clearInterval(countdownRef.current);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
+    if (!expiresAtRef.current) {
+      expiresAtRef.current = Date.now() + timeLeft * 1000;
+    }
+    const sync = () => {
+      const target = expiresAtRef.current;
+      if (!target) return;
+      const rem = Math.max(0, Math.floor((target - Date.now()) / 1000));
+      setTimeLeft(rem);
+      if (rem <= 0 && countdownRef.current) clearInterval(countdownRef.current);
+    };
+    sync();
+    countdownRef.current = setInterval(sync, 1000);
     return () => { if (countdownRef.current) clearInterval(countdownRef.current); };
-  }, [phase, gameOver]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase]);
 
   // Resume interrupted test on mount
   const [resuming, setResuming] = useState(false);
@@ -286,6 +305,7 @@ export default function AdaptiveTestPage() {
   // The server owns the deadline. Local storage only remembers the latest
   // server-provided expiry so refresh can reconnect to the session.
   function setLocalSessionExpiry(expiresAt: number) {
+    expiresAtRef.current = expiresAt;
     const saved = localStorage.getItem(LS_KEY);
     if (!saved) return;
     try {
@@ -352,6 +372,7 @@ export default function AdaptiveTestPage() {
       setTotalQ(data.totalQuestions);
       setAbility(data.currentAbility);
       const expiresAt = Number(data.expiresAt || Date.now() + TEST_TIME_SECONDS * 1000);
+      expiresAtRef.current = expiresAt;
       setTimeLeft(Math.max(0, Math.floor((expiresAt - Date.now()) / 1000)));
       setPhase("taking");
       setTimeout(() => antiCheat.requestFullscreen(), 100);
@@ -509,11 +530,7 @@ export default function AdaptiveTestPage() {
   if (phase === "intro") {
     return (
       <div className="mx-auto max-w-3xl px-4 py-6 sm:py-8">
-        <Button variant="ghost" onClick={() => navigate(`/courses/${courseId}`)} className="mb-4 text-muted-foreground hover:text-primary">
-          <ArrowLeft className="h-4 w-4" /> Quay lại khóa học
-        </Button>
-
-        <div className="rounded-2xl border border-primary/20 bg-primary/10 p-8 sm:p-10 dark:border-primary/30 dark:bg-card">
+        <div className="rounded-2xl border border-primary/20 bg-primary/10 p-5 sm:p-10 dark:border-primary/30 dark:bg-card">
           <div className="mx-auto max-w-lg text-center">
             <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary text-white shadow-lg shadow-primary/20">
               <Zap className="h-8 w-8" />
@@ -524,7 +541,7 @@ export default function AdaptiveTestPage() {
               Bài test thích ứng <span className="font-bold text-primary">25 câu</span> — độ khó tự điều chỉnh theo năng lực của bạn.
             </p>
 
-            <div className="mt-5 grid grid-cols-3 gap-3 text-center text-xs">
+            <div className="mt-5 grid grid-cols-1 gap-3 text-center text-xs sm:grid-cols-3">
               <div className="rounded-xl bg-card/70 p-3 dark:bg-card/50">
                 <Target className="mx-auto mb-1 h-5 w-5 text-primary" />
                 <p className="font-semibold text-foreground/90 dark:text-foreground/90">Thích ứng</p>
@@ -595,7 +612,7 @@ export default function AdaptiveTestPage() {
         {antiCheat.awayCountdown !== null && <AwayCountdownToast seconds={antiCheat.awayCountdown} />}
         {gameOver && <GameOverModal mode="submit" onExit={handleGameOverExit} />}
         {/* Top bar */}
-        <div className="mb-4 flex items-center justify-between gap-3 text-xs text-muted-foreground dark:text-muted-foreground">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-xs text-muted-foreground dark:text-muted-foreground">
           <span className="tabular-nums font-semibold">Câu {qIndex} / {totalQ}</span>
           <Hearts hearts={antiCheat.hearts} maxHearts={antiCheat.maxHearts} />
           {/* Timer */}
@@ -688,6 +705,15 @@ export default function AdaptiveTestPage() {
       </div>
     );
   }
+
+  /* Mascot celebration on adaptive test pass/partial pass */
+  const celebratedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (phase === "result" && result && (result.passed || result.partialPass) && celebratedRef.current !== sessionId) {
+      celebratedRef.current = sessionId || "done";
+      window.dispatchEvent(new CustomEvent("codeclass:mascot", { detail: { type: "quiz_pass" } }));
+    }
+  }, [phase, result, sessionId]);
 
   /* ── RESULT ── */
   if (phase === "result" && result) {

@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
+import { usePersistedState } from "../../hooks/usePersistedState";
 import {
   ArrowRight,
   BookOpen,
@@ -50,7 +51,10 @@ export default function AlgorithmCourseCurriculum({
   const course = courseProp || outlet?.course;
   const courseId = courseIdProp || outlet?.courseId || course?.id;
   const navigate = useNavigate();
-  const [openModules, setOpenModules] = useState<Record<string, boolean>>({});
+  const [openModules, setOpenModules] = usePersistedState<Record<string, boolean>>(
+    `course-curriculum:open:${courseId || "default"}`,
+    {},
+  );
 
   const { data: modules = [], isLoading: loadingModules } = useQuery<ModuleItem[]>({
     queryKey: ["course-modules", courseId],
@@ -134,7 +138,11 @@ export default function AlgorithmCourseCurriculum({
           <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-wide text-primary">{courseLabel}</p>
             <h2 className="mt-2 text-2xl font-bold leading-tight text-foreground">
-              {nextLesson ? "Tiếp tục bài học gần nhất" : "Bắt đầu khóa học"}
+              {totalLessons > 0 && completedLessons >= totalLessons
+                ? "Bạn đã hoàn thành khóa học!"
+                : nextLesson
+                  ? "Tiếp tục bài học gần nhất"
+                  : "Bắt đầu khóa học"}
             </h2>
             {nextLesson ? (
               <div className="mt-4 rounded-lg border border-border bg-muted/40 p-4 dark:border-border dark:bg-background/30">
@@ -150,7 +158,7 @@ export default function AlgorithmCourseCurriculum({
                     onClick={() => navigate(`/lessons/${nextLesson.id}`)}
                     size="lg"
                   >
-                    Vào học <ArrowRight className="h-4 w-4" />
+                    {totalLessons > 0 && completedLessons >= totalLessons ? "Ôn lại bài 1" : "Vào học"} <ArrowRight className="h-4 w-4" />
                   </Button>
                 </div>
               </div>
@@ -233,7 +241,7 @@ export default function AlgorithmCourseCurriculum({
                           variant="ghost"
                           className={`group flex w-full items-center justify-start gap-3 rounded-lg px-3 py-3 text-left transition ${
                             locked
-                              ? "cursor-not-allowed text-muted-foreground/40 dark:text-muted-foreground disabled:opacity-100"
+                              ? "cursor-not-allowed text-muted-foreground/50 dark:text-muted-foreground/50 disabled:opacity-55"
                               : "hover:bg-card hover:shadow-sm dark:hover:bg-muted"
                           }`}
                           onClick={() => !locked && navigate(`/lessons/${lesson.id}`)}

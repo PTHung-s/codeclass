@@ -1,6 +1,6 @@
 import { useState, useEffect } from"react";
-import { useNavigate, Link } from"react-router-dom";
-import { ArrowLeft, Swords, Users, Coins } from"lucide-react";
+import { useNavigate } from"react-router-dom";
+import { Swords, Users, Coins } from"lucide-react";
 import api from"../../lib/api";
 import { useToast } from"../../hooks/useToast";
 
@@ -92,10 +92,6 @@ export default function CodeDuelCreate() {
 
  return (
  <div className="mx-auto max-w-3xl space-y-5 px-4 py-6">
- <Link to="/code-duel" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
- <ArrowLeft className="h-4 w-4" /> Quay lại
- </Link>
-
  <div>
  <h1 className="flex items-center gap-2 text-2xl font-extrabold text-foreground">
  <Swords className="h-6 w-6 text-primary" /> Tạo trận Code Duel
