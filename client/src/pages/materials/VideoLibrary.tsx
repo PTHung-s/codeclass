@@ -739,18 +739,13 @@ function BrowseVideos({ data }: { data: VideoLibraryData }) {
       {/* YouTube-style Sticky Top Search + Chips Bar */}
       <div className="sticky top-0 z-20 -mx-1 space-y-3 bg-background/95 px-1 pb-2.5 pt-1 backdrop-blur-md">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-red-600 text-white shadow-sm">
-              <Play className="ml-0.5 size-4 fill-white" />
-            </span>
-            <div className="min-w-0">
-              <h1 className="truncate text-lg font-bold leading-tight tracking-tight">Thư viện video</h1>
-              <p className="truncate text-xs text-muted-foreground">
-                {data.videos.length} video · {data.collections.length} khóa học
-                {stats.totalHours ? ` · ${stats.totalHours}` : ""}
-                {stats.doneCount > 0 ? ` · Đã xem ${stats.doneCount}` : ""}
-              </p>
-            </div>
+          <div className="min-w-0">
+            <h1 className="truncate text-lg font-bold leading-tight tracking-tight">Thư viện video</h1>
+            <p className="truncate text-xs text-muted-foreground">
+              {data.videos.length} video · {data.collections.length} khóa học
+              {stats.totalHours ? ` · ${stats.totalHours}` : ""}
+              {stats.doneCount > 0 ? ` · Đã xem ${stats.doneCount}` : ""}
+            </p>
           </div>
 
           {/* Centered YouTube Pill Search */}
