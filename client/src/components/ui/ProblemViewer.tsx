@@ -578,6 +578,8 @@ export default function ProblemViewer({
               theme={dark ? "vs-dark" : "vs"}
               options={{
                 readOnly: true,
+                automaticLayout: true,
+                wordWrap: "on",
                 minimap: { enabled: false },
                 fontSize: 13,
                 scrollBeyondLastLine: false,
@@ -760,6 +762,8 @@ export default function ProblemViewer({
               theme={dark ? "vs-dark" : "vs"}
               options={{
                 readOnly: true,
+                automaticLayout: true,
+                wordWrap: "on",
                 minimap: { enabled: false },
                 fontSize: 13,
                 scrollBeyondLastLine: false,

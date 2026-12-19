@@ -7,7 +7,7 @@ import rehypeKatex from "rehype-katex";
 import "katex/dist/katex.min.css";
 import {
   ArrowLeft, ArrowRight, BookOpen, CheckCircle2, ChevronDown, ClipboardList,
-  Code2, Eye, Layers3, Lock, Target, Menu, PlayCircle, ImageIcon,
+  Code2, Eye, Layers3, Lock, Maximize2, Minimize2, Target, Menu, PlayCircle, ImageIcon,
 } from "lucide-react";
 import PythonRunner from "../../components/ui/PythonRunner";
 import { BlockStageVisualizer, resolveBlockVizScene } from "../../components/lessons/blockViz";
@@ -86,13 +86,14 @@ export default function AlgorithmLessonView({ lesson, flatLessons, lessonId, cou
   const [stageOverride, setStageOverride] = useState<(StageCode & { nonce: number }) | null>(null);
   /** Index of currently selected mistake in common_mistakes block (for diff view). */
   const [selectedMistakeIdx, setSelectedMistakeIdx] = useState(0);
+  const [stageWide, setStageWide] = useState(false);
 
   const blockCount = structuredLesson?.blocks.length || 0;
   const totalSlides = structuredLesson ? blockCount + 1 : 0;
   const isFinalSlide = !!structuredLesson && activeBlockIdx >= blockCount;
   const activeBlock = (structuredLesson?.blocks[activeBlockIdx] as StructuredBlock & { figures?: Figure[] }) || null;
 
-  useEffect(() => { setActiveBlockIdx(0); }, [lessonId]);
+  useEffect(() => { setActiveBlockIdx(0); setStageWide(false); }, [lessonId]);
   useEffect(() => { setStageOverride(null); }, [lessonId, activeBlockIdx]);
   useEffect(() => { setSelectedMistakeIdx(0); }, [lessonId, activeBlockIdx]);
 
@@ -192,7 +193,7 @@ export default function AlgorithmLessonView({ lesson, flatLessons, lessonId, cou
   }
 
   return (
-    <div className="course-reader mx-auto w-full max-w-[1480px] px-3 pb-12 pt-2 sm:px-5 lg:px-6">
+    <div className="course-reader mx-auto w-full max-w-[1680px] px-3 pb-12 pt-2 sm:px-5 lg:px-6">
       <header className="mb-3 border-b pb-3">
         <div className="flex items-center justify-between gap-2">
         <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
@@ -219,9 +220,9 @@ export default function AlgorithmLessonView({ lesson, flatLessons, lessonId, cou
         </div>
         <h1 className="mt-1 break-words text-lg font-semibold leading-tight tracking-tight sm:text-2xl">{lesson.title}</h1>
       </header>
-      <div className={cn("grid min-w-0 items-start gap-4", !isReadingOnlySlide && "lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]")}>
+      <div className={cn("grid min-w-0 items-start gap-4", !isReadingOnlySlide && !stageWide && "lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)]")}>
           {!isReadingOnlySlide && (
-          <div ref={stageRef} className="order-2 min-w-0 space-y-2 lg:order-1">
+          <div ref={stageRef} className={cn("min-w-0 space-y-2", stageWide ? "order-1" : "order-2 lg:order-1")}>
             {courseContentLoading && !structuredLesson ? (
               <div className="flex h-full min-h-[240px] items-center justify-center rounded-xl border border-border bg-card text-sm text-muted-foreground shadow-sm">
                 Đang tải sân khấu code...
@@ -232,6 +233,8 @@ export default function AlgorithmLessonView({ lesson, flatLessons, lessonId, cou
                 mistakes={(activeBlock as any).mistakes || []}
                 selectedIdx={selectedMistakeIdx}
                 language={courseLanguage}
+                wide={stageWide}
+                onToggleWide={() => setStageWide(v => !v)}
               /></div>
             ) : showStageViz && stageVizScene ? (
               <BlockStageVisualizer
@@ -259,15 +262,29 @@ export default function AlgorithmLessonView({ lesson, flatLessons, lessonId, cou
                       highlightLines={stage.highlightLines}
                       revealAfterRun={stage.revealAfterRun}
                       language={courseLanguage}
-                      headerExtra={stageOverride ? (
-                        <button onClick={() => setStageOverride(null)} className="rounded-md border border-border px-2 py-1 text-[11px] font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
-                          {stageVizScene
-                            ? "← Quay lại minh họa"
-                            : stageMode === "none" || isFinalSlide || activeBlock?.type === "quiz_gate"
-                              ? "← Đóng sân khấu code"
-                              : "← Code của bài"}
-                        </button>
-                      ) : undefined}
+                      headerExtra={
+                        <div className="flex items-center gap-1.5">
+                          {stageOverride && (
+                            <button onClick={() => setStageOverride(null)} className="rounded-md border border-border px-2 py-1 text-[11px] font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+                              {stageVizScene
+                                ? "← Quay lại minh họa"
+                                : stageMode === "none" || isFinalSlide || activeBlock?.type === "quiz_gate"
+                                  ? "← Đóng sân khấu code"
+                                  : "← Code của bài"}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            data-stage-wide-btn
+                            onClick={() => setStageWide(v => !v)}
+                            title={stageWide ? "Thu gọn khung code" : "Mở rộng khung code"}
+                            className="hidden items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-[11px] font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:inline-flex"
+                          >
+                            {stageWide ? <Minimize2 className="h-3 w-3" /> : <Maximize2 className="h-3 w-3" />}
+                            <span>{stageWide ? "Thu gọn" : "Mở rộng"}</span>
+                          </button>
+                        </div>
+                      }
                     />
                   </div>
                 )}
@@ -276,7 +293,7 @@ export default function AlgorithmLessonView({ lesson, flatLessons, lessonId, cou
           </div>
           )}
 
-          <div ref={articleRef} className={cn("order-1 min-w-0 space-y-3 lg:order-2", isReadingOnlySlide && "mx-auto w-full max-w-5xl")}>
+          <div ref={articleRef} className={cn("min-w-0 space-y-3", stageWide ? "order-2" : "order-1 lg:order-2", (isReadingOnlySlide || stageWide) && "mx-auto w-full max-w-5xl")}>
               {(structuredLesson?.video?.url || structuredLesson?.video?.youtubeId) && (
                 <LessonVideoPlayer
                   video={structuredLesson.video}
@@ -534,7 +551,7 @@ function StructuredBlockView({ block, id, onTryCode, lessonId, onSelectMistake, 
             <div className="mt-3 space-y-3">
               {m.description && <MarkdownBlock className="text-sm text-muted-foreground" content={cleanMistakeDescription(m.description, Boolean(m.wrongCode || m.correctCode))} />}
               {(m.wrongCode || m.correctCode) && (
-                <div className="grid gap-3 lg:grid-cols-2">
+                <div className="grid gap-3">
                   {m.wrongCode && <CodePanel title="Sai ❌" code={m.wrongCode} tone="bad" onTry={() => onTryCode(m.wrongCode!, `Chạy thử code SAI — ${m.title}`)} tryLabel="Chạy thử để thấy lỗi" />}
                   {m.correctCode && <CodePanel title="Đúng ✅" code={m.correctCode} tone="good" onTry={() => onTryCode(m.correctCode!, `Code ĐÚNG — ${m.title}`)} tryLabel="Chạy bản đúng" />}
                 </div>
@@ -999,7 +1016,7 @@ function parseContentSegments(html: string): {type:"html"|"python_run"|"challeng
 function decodeHtml(v:string){return v.replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&amp;/g,"&").replace(/&quot;/g,'"');}
 
 /* ── MistakeDiffView: Monaco diff editor cho common_mistakes ── */
-function MistakeDiffView({ mistakes, selectedIdx, language }: { mistakes: Array<{ wrongCode?: string; correctCode?: string; title?: string }>; selectedIdx: number; language?: string }) {
+function MistakeDiffView({ mistakes, selectedIdx, language, wide = false, onToggleWide }: { mistakes: Array<{ wrongCode?: string; correctCode?: string; title?: string }>; selectedIdx: number; language?: string; wide?: boolean; onToggleWide?: () => void }) {
   const { dark } = useDarkMode();
   const m = mistakes[selectedIdx] || mistakes[0] || {};
   const original = m.wrongCode || "";
@@ -1009,11 +1026,25 @@ function MistakeDiffView({ mistakes, selectedIdx, language }: { mistakes: Array<
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm dark:border-border dark:bg-card">
-      <div className="flex shrink-0 items-center justify-between border-b border-border bg-muted/40 px-4 py-2.5 dark:border-border dark:bg-card/60">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/40 px-4 py-2.5 dark:border-border dark:bg-card/60">
         <span className="truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground dark:text-muted-foreground">
           So sánh SAI vs ĐÚNG
         </span>
-        <span className="text-[11px] font-medium text-rose-600 dark:text-rose-400">{title}</span>
+        <div className="flex items-center gap-2">
+          <span className="truncate text-[11px] font-medium text-rose-600 dark:text-rose-400">{title}</span>
+          {onToggleWide && (
+            <button
+              type="button"
+              data-stage-wide-btn
+              onClick={onToggleWide}
+              title={wide ? "Thu gọn khung so sánh" : "Mở rộng khung so sánh"}
+              className="hidden items-center gap-1 rounded-md border border-border bg-card px-2 py-0.5 text-[11px] font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:inline-flex"
+            >
+              {wide ? <Minimize2 className="h-3 w-3" /> : <Maximize2 className="h-3 w-3" />}
+              <span>{wide ? "Thu gọn" : "Mở rộng"}</span>
+            </button>
+          )}
+        </div>
       </div>
       <div className="min-h-0 flex-1">
         <DiffEditor
@@ -1034,6 +1065,8 @@ function MistakeDiffView({ mistakes, selectedIdx, language }: { mistakes: Array<
           options={{
             readOnly: true,
             renderSideBySide: true,
+            automaticLayout: true,
+            wordWrap: "on",
             minimap: { enabled: false },
             fontSize: 13,
             lineHeight: 20,

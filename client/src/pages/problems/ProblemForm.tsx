@@ -299,7 +299,7 @@ export default function ProblemForm() {
                   value={starterCode}
                   onChange={(val) => setStarterCode(val || "")}
                   theme="vs-light"
-                  options={{ minimap: { enabled: false }, fontSize: 14 }}
+                  options={{ minimap: { enabled: false }, fontSize: 14, automaticLayout: true, wordWrap: "on" }}
                 />
               </div>
             </div>
@@ -331,7 +331,7 @@ export default function ProblemForm() {
                   value={teacherSolution}
                   onChange={(val) => setTeacherSolution(val || "")}
                   theme="vs-light"
-                  options={{ minimap: { enabled: false }, fontSize: 14 }}
+                  options={{ minimap: { enabled: false }, fontSize: 14, automaticLayout: true, wordWrap: "on" }}
                 />
               </div>
             </div>

@@ -456,7 +456,7 @@ export default function LessonView() {
  }
 
  return (
- <div className="course-reader mx-auto max-w-5xl px-3 py-3 sm:px-5 lg:px-6">
+ <div className="course-reader mx-auto max-w-6xl px-3 py-3 sm:px-5 lg:px-6">
  {/* Global scroll progress bar */}
  <div className="fixed top-0 left-0 right-0 z-50 h-[3px] bg-muted">
  <div

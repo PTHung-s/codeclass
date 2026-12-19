@@ -855,6 +855,8 @@ function PracticeProblem({ storageKey }: { storageKey: string }) {
                         theme={dark ? "vs-dark" : "vs"}
                         options={{
                           readOnly: true,
+                          automaticLayout: true,
+                          wordWrap: "on",
                           minimap: { enabled: false },
                           fontSize: 13,
                           scrollBeyondLastLine: false,
@@ -1945,7 +1947,7 @@ function PracticeProblem({ storageKey }: { storageKey: string }) {
             aria-hidden="true"
           />
           <EscapeOnOpen onEscape={() => setViewingSubmission(null)} />
-          <div className="relative mx-4 flex max-h-[86vh] w-full max-w-4xl flex-col rounded-2xl border border-border bg-card shadow-elevated">
+          <div className="relative mx-4 flex max-h-[86vh] w-full max-w-[min(95vw,1280px)] flex-col rounded-2xl border border-border bg-card shadow-elevated">
             <div className="flex items-start justify-between border-b border-border px-5 py-4">
               <div>
                 <p className="text-sm font-semibold text-foreground">
@@ -1983,6 +1985,8 @@ function PracticeProblem({ storageKey }: { storageKey: string }) {
                     theme={dark ? "vs-dark" : "vs"}
                     options={{
                       readOnly: true,
+                      automaticLayout: true,
+                      wordWrap: "on",
                       minimap: { enabled: false },
                       fontSize: 13,
                       scrollBeyondLastLine: false,

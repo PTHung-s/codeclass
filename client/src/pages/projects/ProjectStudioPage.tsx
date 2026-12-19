@@ -43,6 +43,8 @@ import {
   Loader2,
   Lock,
   Map as MapIcon,
+  Maximize2,
+  Minimize2,
   PartyPopper,
   Pause,
   Pencil,
@@ -287,7 +289,47 @@ export default function ProjectStudioPage() {
 
   // Floating overlays (world stays 100% full-screen!)
   const [codeOpen, setCodeOpen] = useState(false);
+  const [drawerWidth, setDrawerWidth] = useState<number>(() => {
+    try {
+      const saved = Number(localStorage.getItem("codeclass.projectStudio.drawerWidth.v1"));
+      if (Number.isFinite(saved) && saved >= 420 && saved <= 1180) return Math.round(saved);
+    } catch { /* ignore */ }
+    return 560;
+  });
+  const [drawerWide, setDrawerWide] = useState(false);
   const [drawerTab, setDrawerTab] = useState<"code" | "api" | "result">("code");
+  const effectiveDrawerW = drawerWide
+    ? Math.min(1040, Math.max(760, typeof window !== "undefined" ? window.innerWidth - 48 : 980))
+    : drawerWidth;
+
+  const handleDrawerResizeStart = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const startX = e.clientX;
+    const startW = effectiveDrawerW;
+    setDrawerWide(false);
+    document.body.style.userSelect = "none";
+    document.body.style.cursor = "col-resize";
+    const clampW = (clientX: number) => {
+      const maxW = Math.min(1180, Math.max(560, window.innerWidth - 48));
+      return Math.max(420, Math.min(maxW, Math.round(startW + (clientX - startX))));
+    };
+    const onMove = (ev: PointerEvent) => {
+      setDrawerWidth(clampW(ev.clientX));
+    };
+    const onUp = (ev: PointerEvent) => {
+      const finalW = clampW(ev.clientX);
+      setDrawerWidth(finalW);
+      try {
+        localStorage.setItem("codeclass.projectStudio.drawerWidth.v1", String(finalW));
+      } catch { /* ignore */ }
+      document.body.style.userSelect = "";
+      document.body.style.cursor = "";
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  }, [effectiveDrawerW]);
   const [helpOpen, setHelpOpen] = useState(false);
   const [revealedHints, setRevealedHints] = useState<Record<string, number>>({});
   const [leaderboardOpen, setLeaderboardOpen] = useState(false);
@@ -2329,7 +2371,10 @@ export default function ProjectStudioPage() {
   );
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-slate-950">
+    <div
+      className="relative h-full w-full overflow-hidden bg-slate-950"
+      style={{ "--code-drawer-w": `${effectiveDrawerW}px` } as React.CSSProperties}
+    >
       {/* ── 100% FULL-SCREEN 2D TOP-DOWN 3/4 STORYBOOK VALLEY (or compact grid fallback) ── */}
       {useWorld ? (
         <Suspense
@@ -2847,7 +2892,7 @@ export default function ProjectStudioPage() {
         <div
           className={cn(
             "pointer-events-none absolute inset-x-0 top-14 z-[33] flex justify-center px-3 transition-[left] duration-300",
-            codeOpen && "lg:left-[472px]",
+            codeOpen && !drawerWide && "lg:left-[calc(var(--code-drawer-w,560px)+24px)]",
           )}
         >
           <button
@@ -2882,7 +2927,7 @@ export default function ProjectStudioPage() {
         <div
           className={cn(
             "pointer-events-none absolute inset-x-0 top-14 z-[34] flex justify-center px-3 transition-[left] duration-300",
-            codeOpen && "lg:left-[472px]",
+            codeOpen && !drawerWide && "lg:left-[calc(var(--code-drawer-w,560px)+24px)]",
           )}
         >
           <div
@@ -2951,7 +2996,7 @@ export default function ProjectStudioPage() {
           className={cn(
             "pointer-events-none absolute inset-x-0 z-[32] flex justify-center px-3 transition-[left] duration-300",
             orderTickets && orderTickets.length > 0 ? "top-28" : "top-16",
-            codeOpen && "lg:left-[472px]",
+            codeOpen && !drawerWide && "lg:left-[calc(var(--code-drawer-w,560px)+24px)]",
           )}
         >
           <div className="proj-pop-in pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-2 rounded-full border-2 border-emerald-200 bg-emerald-600/95 px-3.5 py-1.5 text-xs font-extrabold text-white shadow-xl">
@@ -3127,7 +3172,7 @@ export default function ProjectStudioPage() {
         <div
           className={cn(
             "pointer-events-none absolute inset-x-0 bottom-[74px] z-[36] flex justify-center px-3 transition-[left] duration-300",
-            codeOpen && "lg:left-[472px]",
+            codeOpen && !drawerWide && "lg:left-[calc(var(--code-drawer-w,560px)+24px)]",
           )}
         >
           <div
@@ -3228,7 +3273,7 @@ export default function ProjectStudioPage() {
         <div
           className={cn(
             "pointer-events-none absolute inset-x-0 bottom-[74px] z-[35] flex justify-center px-3 transition-[left] duration-300",
-            codeOpen && "lg:left-[472px]",
+            codeOpen && !drawerWide && "lg:left-[calc(var(--code-drawer-w,560px)+24px)]",
           )}
         >
           <div
@@ -3299,7 +3344,7 @@ export default function ProjectStudioPage() {
       <div
         className={cn(
           "pointer-events-none absolute inset-x-0 bottom-3.5 z-[35] flex justify-center px-3 transition-[left] duration-300",
-          codeOpen && "lg:left-[472px]",
+          codeOpen && !drawerWide && "lg:left-[calc(var(--code-drawer-w,560px)+24px)]",
         )}
       >
         {isVisiting && visiting ? (
@@ -3719,10 +3764,19 @@ export default function ProjectStudioPage() {
         <aside
           data-code-drawer
           className={cn(
-            "absolute bottom-3 left-3 top-14 z-[40] flex w-[calc(100%-24px)] flex-col overflow-hidden rounded-2xl border-[3px] border-[#3a2110] bg-gradient-to-b from-[#2b1e14]/95 to-[#1d130c]/95 text-[#fff6e2] shadow-[0_20px_50px_rgba(18,10,4,0.65),inset_0_0_0_2px_#7e4f28] lg:w-[448px]",
+            "absolute bottom-3 left-3 top-14 z-[40] flex w-[calc(100%-24px)] flex-col overflow-hidden rounded-2xl border-[3px] border-[#3a2110] bg-gradient-to-b from-[#2b1e14]/95 to-[#1d130c]/95 text-[#fff6e2] shadow-[0_20px_50px_rgba(18,10,4,0.65),inset_0_0_0_2px_#7e4f28] lg:w-[min(var(--code-drawer-w,560px),calc(100%-24px))]",
             !isEco && "backdrop-blur-md",
           )}
         >
+          {/* Right-edge desktop resize handle */}
+          <div
+            data-code-drawer-resize
+            onPointerDown={handleDrawerResizeStart}
+            title="Kéo để chỉnh độ rộng khung code"
+            className="hidden lg:flex absolute inset-y-3 -right-1 z-20 w-2.5 cursor-col-resize items-center justify-center rounded-full opacity-0 transition-opacity hover:bg-amber-400/35 hover:opacity-100"
+          >
+            <span className="h-12 w-0.5 rounded-full bg-amber-300/90" />
+          </div>
           {/* Drawer header: Tabs + Python/C++ + Reset + Close */}
           <div className="sb-header flex shrink-0 items-center justify-between gap-2 px-3 py-2">
             <div className="flex items-center gap-1">
@@ -3802,6 +3856,20 @@ export default function ProjectStudioPage() {
                 className="inline-flex size-7 items-center justify-center rounded-lg text-[#f3dfb8] hover:bg-white/10 hover:text-white"
               >
                 <RotateCcw className="size-3.5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                data-code-drawer-expand
+                title={drawerWide ? "Thu gọn khung code" : "Mở rộng khung code"}
+                aria-label={drawerWide ? "Thu gọn khung code" : "Mở rộng khung code"}
+                onClick={() => setDrawerWide((v) => !v)}
+                className="hidden size-7 items-center justify-center rounded-lg text-[#f3dfb8] hover:bg-white/10 hover:text-white lg:inline-flex"
+              >
+                {drawerWide ? (
+                  <Minimize2 className="size-3.5" aria-hidden="true" />
+                ) : (
+                  <Maximize2 className="size-3.5" aria-hidden="true" />
+                )}
               </button>
               <button
                 type="button"

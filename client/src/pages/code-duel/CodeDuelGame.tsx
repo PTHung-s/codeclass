@@ -458,7 +458,7 @@ export default function CodeDuelGame() {
  value={code}
  onChange={(v) => setCode(v ||"")}
  theme="vs-dark"
- options={{ minimap: { enabled: false }, fontSize: 14, scrollBeyondLastLine: false, automaticLayout: true }}
+ options={{ minimap: { enabled: false }, fontSize: 14, scrollBeyondLastLine: false, automaticLayout: true, wordWrap: "on" }}
  />
  </div>
 

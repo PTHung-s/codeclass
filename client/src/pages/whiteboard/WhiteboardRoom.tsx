@@ -1645,11 +1645,13 @@ export default function WhiteboardRoom() {
     const startX = e.clientX;
     const startW = codeDrawerWidth;
     const onMove = (ev: PointerEvent) => {
-      const next = Math.max(320, Math.min(760, Math.round(startW + (startX - ev.clientX))));
+      const maxW = Math.min(1200, Math.round(window.innerWidth * 0.85));
+      const next = Math.max(320, Math.min(maxW, Math.round(startW + (startX - ev.clientX))));
       setCodeDrawerWidth(next);
     };
     const onUp = (ev: PointerEvent) => {
-      const next = Math.max(320, Math.min(760, Math.round(startW + (startX - ev.clientX))));
+      const maxW = Math.min(1200, Math.round(window.innerWidth * 0.85));
+      const next = Math.max(320, Math.min(maxW, Math.round(startW + (startX - ev.clientX))));
       try { localStorage.setItem("codeclass.wb.codeWidth", String(next)); } catch { /* ignore */ }
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
@@ -3107,7 +3109,7 @@ export default function WhiteboardRoom() {
         {/* Split-screen Live Code Drawer */}
         {showCodeDrawer && codePanel && user && (
           <div
-            className="absolute inset-y-0 right-0 z-20 w-full max-w-[460px] shadow-xl lg:static lg:z-auto lg:w-[var(--wb-code-w)] lg:max-w-none lg:shrink-0 lg:shadow-none"
+            className="absolute inset-y-0 right-0 z-20 w-full max-w-[min(100vw,640px)] shadow-xl lg:static lg:z-auto lg:w-[var(--wb-code-w)] lg:max-w-none lg:shrink-0 lg:shadow-none"
             style={{ "--wb-code-w": `${codeDrawerWidth}px` } as React.CSSProperties}
           >
             <WhiteboardCodeDrawer

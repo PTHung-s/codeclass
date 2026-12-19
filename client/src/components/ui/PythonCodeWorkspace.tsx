@@ -796,6 +796,7 @@ export default function PythonCodeWorkspace({
             theme={dark ? "vs-dark" : "vs"}
             options={{
               minimap: { enabled: false },
+              automaticLayout: true,
               fontSize: 13,
               lineHeight: 20,
               fontFamily: "'JetBrains Mono', 'Cascadia Code', Consolas, monospace",

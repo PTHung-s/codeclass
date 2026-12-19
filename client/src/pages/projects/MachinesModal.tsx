@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Editor, { type OnMount } from "@monaco-editor/react";
-import { ArrowRight, CheckCircle2, ChevronDown, Copy, Loader2, Power, RotateCcw, Save, Sparkles, X, XCircle } from "lucide-react";
+import { ArrowRight, CheckCircle2, ChevronDown, Copy, Loader2, Maximize2, Minimize2, Power, RotateCcw, Save, Sparkles, X, XCircle } from "lucide-react";
 import api from "../../lib/api";
 import { cn } from "../../lib/utils";
 import { registerProjectStudioCompletions } from "./codeHelper";
@@ -28,6 +28,7 @@ export function MachinesModal({
   const qc = useQueryClient();
   const [selectedId, setSelectedId] = useState<MachineId>("scanner");
   const [lang, setLang] = useState<StudioLanguage>(initialLang);
+  const [editorWide, setEditorWide] = useState(false);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [hintOpen, setHintOpen] = useState(false);
   const [testResult, setTestResult] = useState<{
@@ -171,7 +172,7 @@ export function MachinesModal({
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-[#180f07]/65 p-2.5 backdrop-blur-sm sm:p-4">
       <div
         data-machines-modal
-        className="proj-pop-in flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-[26px] border-[3px] border-[#3a2110] bg-gradient-to-b from-[#2b1e14] to-[#1e140d] text-[#fff6e2] shadow-[0_22px_52px_rgba(18,10,4,0.6),inset_0_0_0_3px_#7e4f28,inset_0_0_0_4px_#c89b54]"
+        className="proj-pop-in flex max-h-[92vh] w-full max-w-[min(96vw,1400px)] flex-col overflow-hidden rounded-[26px] border-[3px] border-[#3a2110] bg-gradient-to-b from-[#2b1e14] to-[#1e140d] text-[#fff6e2] shadow-[0_22px_52px_rgba(18,10,4,0.6),inset_0_0_0_3px_#7e4f28,inset_0_0_0_4px_#c89b54]"
       >
         {/* Header */}
         <div className="sb-header flex shrink-0 items-center justify-between gap-3 px-5 py-3">
@@ -253,9 +254,9 @@ export function MachinesModal({
             <Loader2 className="mr-2 size-4 animate-spin" /> Đang mở Xưởng Máy...
           </div>
         ) : (
-          <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto lg:grid-cols-[340px_minmax(0,1fr)] lg:overflow-hidden">
+          <div className={cn("grid min-h-0 flex-1 grid-cols-1 overflow-y-auto lg:overflow-hidden", editorWide ? "lg:grid-cols-1" : "lg:grid-cols-[340px_minmax(0,1fr)]")}>
             {/* Left Info & Upgrade Spec / Mill Recipes */}
-            <div className="min-h-0 min-w-0 space-y-3 border-b border-[#5b3d24] bg-[#291c12] p-4 lg:overflow-y-auto lg:border-b-0 lg:border-r-2 lg:border-r-[#3a2110]">
+            <div className={cn("min-h-0 min-w-0 space-y-3 border-b border-[#5b3d24] bg-[#291c12] p-4 lg:overflow-y-auto lg:border-b-0 lg:border-r-2 lg:border-r-[#3a2110]", editorWide && "hidden lg:hidden")}>
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="flex items-center gap-1.5 text-sm font-black text-white">
@@ -490,9 +491,22 @@ export function MachinesModal({
                     <RotateCcw className="size-3.5" />
                   </button>
                 </div>
-                <span className="truncate font-mono text-[10.5px] text-slate-400">
-                  mod_{selectedId}.{lang === "cpp" ? "cpp" : "py"}
-                </span>
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="truncate font-mono text-[10.5px] text-slate-400">
+                    mod_{selectedId}.{lang === "cpp" ? "cpp" : "py"}
+                  </span>
+                  <button
+                    type="button"
+                    data-machines-expand-btn
+                    title={editorWide ? "Hiện cột hướng dẫn" : "Mở rộng khung code"}
+                    aria-label={editorWide ? "Hiện cột hướng dẫn" : "Mở rộng khung code"}
+                    onClick={() => setEditorWide((v) => !v)}
+                    className="hidden h-7 items-center gap-1 rounded-lg border border-white/15 bg-black/35 px-2 text-[10.5px] font-bold text-slate-200 transition-colors hover:bg-white/10 hover:text-white lg:inline-flex"
+                  >
+                    {editorWide ? <Minimize2 className="size-3.5" /> : <Maximize2 className="size-3.5" />}
+                    <span>{editorWide ? "Thu gọn" : "Mở rộng"}</span>
+                  </button>
+                </div>
               </div>
 
               <div className="min-h-[220px] min-w-0 flex-1 overflow-hidden lg:min-h-0">

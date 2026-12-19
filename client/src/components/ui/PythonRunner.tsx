@@ -292,9 +292,11 @@ function LessonRunner({
   const showDock = !(revealAfterRun && !hasRun);
   const hasDock = showDock && (showInput || !!stdin.trim() || !!output);
 
+  const autoHeight = `${Math.min(420, Math.max(180, code.split("\n").length * 20 + 28))}px`;
+
   const editorNode = (
     <Editor
-      height={fill ? "100%" : "160px"}
+      height={fill ? "100%" : autoHeight}
       defaultLanguage={monacoLanguage}
       language={monacoLanguage}
       value={code}
@@ -302,7 +304,7 @@ function LessonRunner({
       theme={dark ? "vs-dark" : "vs"}
       options={{
         readOnly,
-        automaticLayout: fill,
+        automaticLayout: true,
         minimap: { enabled: false },
         fontSize: 13,
         lineHeight: 20,

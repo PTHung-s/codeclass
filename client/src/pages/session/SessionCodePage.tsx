@@ -1,7 +1,7 @@
 import { useAuthContext } from "../../contexts/AuthContext";
 import { useQuery } from "@tanstack/react-query";
 import { useParams, useNavigate } from "react-router-dom";
-import { Code2, Copy, Download, Eye, FileCode2, FileText, Check, Terminal } from "lucide-react";
+import { Code2, Copy, Download, Eye, FileCode2, FileText, Check, Maximize2, Minimize2, Terminal } from "lucide-react";
 import { useState } from "react";
 import api from "../../lib/api";
 import { openInCodeLab } from "../../lib/codeLabBridge";
@@ -37,6 +37,7 @@ export default function SessionCodePage() {
   const { user } = useAuthContext();
   const [active, setActive] = useState(0);
   const [copied, setCopied] = useState<string | null>(null);
+  const [wideCode, setWideCode] = useState(false);
 
   const { data, isLoading, isError } = useQuery<any>({
     queryKey: ["session-lesson", lessonId],
@@ -46,7 +47,7 @@ export default function SessionCodePage() {
 
   if (isLoading || isError || !data) {
     return (
-      <div className="mx-auto max-w-6xl py-16 text-center text-sm text-muted-foreground">
+      <div className="mx-auto max-w-[1440px] py-16 text-center text-sm text-muted-foreground">
         Đang tải...
       </div>
     );
@@ -73,7 +74,7 @@ export default function SessionCodePage() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl space-y-5">
+    <div className="mx-auto max-w-[1440px] space-y-5">
       <Card>
         <CardContent className="p-4 md:p-5">
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
@@ -90,10 +91,10 @@ export default function SessionCodePage() {
           <div
             className={cn(
               "mt-5 grid gap-5 border-t border-border pt-5",
-              codeFiles.length ? "lg:grid-cols-[290px_minmax(0,1fr)]" : "",
+              codeFiles.length && !wideCode ? "lg:grid-cols-[260px_minmax(0,1fr)]" : "grid-cols-1",
             )}
           >
-            {codeFiles.length > 0 ? (
+            {codeFiles.length > 0 && !wideCode ? (
               <div>
                 <h2 className="text-lg font-semibold text-foreground">Danh sách file code</h2>
                 <div className="mt-4 space-y-3">
@@ -169,7 +170,14 @@ export default function SessionCodePage() {
                   {file ? file.filename : "Nội dung file"}
                 </h2>
                 {file ? (
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
+                    {codeFiles.length > 0 && (
+                      <Action
+                        icon={wideCode ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+                        text={wideCode ? "Hiện danh sách file" : "Mở rộng"}
+                        onClick={() => setWideCode((v) => !v)}
+                      />
+                    )}
                     <Action
                       icon={
                         copied === file.id ? (
