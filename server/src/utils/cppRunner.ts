@@ -8,6 +8,7 @@ import {
   buildSafeEnv,
   releaseSandboxSlot,
   runSandboxedProcess,
+  SandboxBusyError,
   SANDBOX_UNPRIVILEGED_GID,
   SANDBOX_UNPRIVILEGED_UID,
   sandboxQueuePosition,
@@ -156,6 +157,7 @@ async function compileCpp(
     "-O2",
     "-Wall",
     "-fmax-errors=5",
+    "-ftemplate-depth=64",
     "-o",
     binaryPath,
     sourcePath,
@@ -166,6 +168,7 @@ async function compileCpp(
     memoryLimitMb: 512,
     maxFileBytes: 32_000_000,
     maxFiles: 64,
+    useBwrap: true,
   });
 
   return new Promise((resolve) => {
@@ -263,7 +266,20 @@ export async function runCppCode(
     };
   }
 
-  await acquireSandboxSlot();
+  try {
+    await acquireSandboxSlot();
+  } catch (err) {
+    const msg = err instanceof SandboxBusyError ? err.message : "Máy chấm tạm thời bận, vui lòng thử lại.";
+    return {
+      status: "runtime_error",
+      stdout: "",
+      stderr: msg,
+      output: msg,
+      exitCode: null,
+      durationMs: 0,
+      timedOut: false,
+    };
+  }
   const workDir = path.join(os.tmpdir(), `codeclass-cpp-${randomUUID()}`);
   const sourcePath = path.join(workDir, "main.cpp");
   const binaryPath = path.join(workDir, process.platform === "win32" ? "main.exe" : "main");
@@ -409,7 +425,33 @@ export async function judgeCppCode(
     };
   }
 
-  await acquireSandboxSlot();
+  try {
+    await acquireSandboxSlot();
+  } catch (err) {
+    const msg = err instanceof SandboxBusyError ? err.message : "Máy chấm tạm thời bận, vui lòng thử lại.";
+    const result: CppRunResult = {
+      status: "runtime_error",
+      stdout: "",
+      stderr: msg,
+      output: msg,
+      exitCode: null,
+      durationMs: 0,
+      timedOut: false,
+    };
+    return {
+      passedCount: 0,
+      totalTests: testCases.length,
+      score: 0,
+      results: testCases.map((tc, i) => ({
+        ...result,
+        testNum: i + 1,
+        passed: false,
+        hidden: Boolean(tc.hidden),
+        subtask: tc.subtask,
+      })),
+      status: "partial",
+    };
+  }
   const workDir = path.join(os.tmpdir(), `codeclass-cppj-${randomUUID()}`);
   const sourcePath = path.join(workDir, "main.cpp");
   const binaryPath = path.join(workDir, process.platform === "win32" ? "main.exe" : "main");

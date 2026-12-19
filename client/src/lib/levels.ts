@@ -76,7 +76,7 @@ export function leagueTailwind(leagueColor: string): { bg: string; text: string;
     yellow: { bg: "bg-yellow-100",  text: "text-yellow-700",  border: "border-yellow-200",  bar: "bg-yellow-500" },
     cyan:   { bg: "bg-cyan-100",    text: "text-cyan-700",    border: "border-cyan-200",    bar: "bg-cyan-500" },
     blue:   { bg: "bg-blue-100",    text: "text-blue-700",    border: "border-blue-200",    bar: "bg-blue-500" },
-    purple: { bg: "bg-blue-100",  text: "text-blue-700",  border: "border-blue-200",  bar: "bg-blue-500" },
+    purple: { bg: "bg-purple-100", text: "text-purple-700", border: "border-purple-200", bar: "bg-purple-500" },
     red:    { bg: "bg-red-100",     text: "text-red-700",     border: "border-red-200",     bar: "bg-red-500" },
   };
   return map[leagueColor] || map.amber;

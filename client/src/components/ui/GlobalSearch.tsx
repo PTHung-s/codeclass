@@ -10,6 +10,7 @@ import {
   ClipboardCheck,
   FolderOpen,
   ListChecks,
+  Clapperboard,
 } from "lucide-react";
 import api from "../../lib/api";
 import { useAuthContext } from "../../contexts/AuthContext";
@@ -23,6 +24,7 @@ interface SearchResult {
   exams: { id: string; title: string; subject: string; status: string; durationMinutes: number }[];
   materials: { id: string; title: string; type: string }[];
   assignments: { id: string; title: string; problemId: string | null; deadline: string | null }[];
+  videos?: { id: string; title: string; topic: string; chapter: string | null; durationSeconds: number | null; collectionId: string | null }[];
 }
 
 interface FlatItem {
@@ -98,6 +100,9 @@ export default function GlobalSearch({ compact = false }: { compact?: boolean })
     const items: FlatItem[] = [];
     for (const c of results.courses || []) {
       items.push({ key: `course:${c.id}`, to: c.kind === "session" ? `/course/${c.id}` : `/courses/${c.id}` });
+    }
+    for (const v of results.videos || []) {
+      items.push({ key: `video:${v.id}`, to: `/materials/videos/${v.id}${v.collectionId ? `?bo=${v.collectionId}` : ""}` });
     }
     for (const s of results.sessionLessons || []) {
       items.push({ key: `session:${s.id}`, to: `/course/${s.courseId}/lesson/${s.id}` });
@@ -237,6 +242,41 @@ export default function GlobalSearch({ compact = false }: { compact?: boolean })
                         <p className="truncate text-xs font-medium text-foreground sm:text-sm">{c.title}</p>
                         <p className="text-[11px] text-muted-foreground">
                           {c.kind === "session" ? "Khóa học theo buổi" : "Khóa học nội dung"}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
+
+            {results?.videos && results.videos.length > 0 ? (
+              <div>
+                <div className="bg-muted/50 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  Video bài giảng
+                </div>
+                {results.videos.map((v) => {
+                  const idx = indexMap.get(`video:${v.id}`) ?? -1;
+                  const to = `/materials/videos/${v.id}${v.collectionId ? `?bo=${v.collectionId}` : ""}`;
+                  const dur =
+                    v.durationSeconds && v.durationSeconds > 0
+                      ? `${Math.floor(v.durationSeconds / 60)}:${String(Math.floor(v.durationSeconds % 60)).padStart(2, "0")}`
+                      : null;
+                  return (
+                    <button
+                      key={v.id}
+                      type="button"
+                      onMouseEnter={() => idx >= 0 && setActiveIndex(idx)}
+                      onClick={() => handleNavigate(to)}
+                      className={`flex w-full items-center gap-2.5 px-3.5 py-2 text-left transition-colors ${
+                        idx === activeIndex ? "bg-muted/80" : "hover:bg-muted/50"
+                      }`}
+                    >
+                      <Clapperboard className="size-4 shrink-0 text-fuchsia-500" />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-xs font-medium text-foreground sm:text-sm">{v.title}</p>
+                        <p className="truncate text-[11px] text-muted-foreground">
+                          {[v.topic, v.chapter, dur].filter(Boolean).join(" · ")}
                         </p>
                       </div>
                     </button>

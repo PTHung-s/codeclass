@@ -55,6 +55,8 @@ export default function ProblemPackImportDialog({
       setResult(data);
       qc.invalidateQueries({ queryKey: ["problems"] });
       qc.invalidateQueries({ queryKey: ["problem-packs"] });
+      qc.invalidateQueries({ queryKey: ["roadmap-competition"] });
+      qc.invalidateQueries({ queryKey: ["roadmap-foundation"] });
     },
   });
 

@@ -69,8 +69,12 @@ export async function awardTokens(
 
   try {
     const result = await prisma.$transaction(async (tx) => {
-      const user = await tx.user.findUnique({ where: { id: userId }, select: { tokenBalance: true } });
-      const balanceAfter = (user?.tokenBalance ?? 0) + amount;
+      const updatedUser = await tx.user.update({
+        where: { id: userId },
+        data: { tokenBalance: { increment: amount } },
+        select: { tokenBalance: true },
+      });
+      const balanceAfter = updatedUser.tokenBalance;
       await tx.tokenTransaction.create({
         data: {
           userId,
@@ -84,7 +88,6 @@ export async function awardTokens(
           dedupKey,
         },
       });
-      await tx.user.update({ where: { id: userId }, data: { tokenBalance: balanceAfter } });
       return balanceAfter;
     });
     notifyWalletChanged(userId);
@@ -110,12 +113,15 @@ export async function spendTokens(
   if (amount <= 0) throw new Error("Spend amount must be positive");
 
   const balance = await prisma.$transaction(async (tx) => {
-    const user = await tx.user.findUnique({ where: { id: userId }, select: { tokenBalance: true } });
-    const current = user?.tokenBalance ?? 0;
-    if (current < amount) {
+    const dec = await tx.user.updateMany({
+      where: { id: userId, tokenBalance: { gte: amount } },
+      data: { tokenBalance: { decrement: amount } },
+    });
+    if (dec.count === 0) {
       throw new Error("Số dư token không đủ");
     }
-    const balanceAfter = current - amount;
+    const updated = await tx.user.findUnique({ where: { id: userId }, select: { tokenBalance: true } });
+    const balanceAfter = updated?.tokenBalance ?? 0;
     await tx.tokenTransaction.create({
       data: {
         userId,
@@ -128,7 +134,6 @@ export async function spendTokens(
         refId: opts.refId,
       },
     });
-    await tx.user.update({ where: { id: userId }, data: { tokenBalance: balanceAfter } });
     return balanceAfter;
   });
   notifyWalletChanged(userId);

@@ -809,6 +809,11 @@ async function runJudgeInBackground(params: {
       import("../services/skillMastery")
         .then(({ queueMasteryRecalculation }) => queueMasteryRecalculation(studentId))
         .catch((err) => console.error("Mastery recalc error:", err));
+      if (xpAwarded > 0) {
+        import("../services/projectStudio/islandProgress")
+          .then(({ grantIslandActivityBonus }) => grantIslandActivityBonus(studentId, "ac"))
+          .catch(() => {});
+      }
     }
   } catch (err) {
     console.error("[problemSubmissions] background judge failed:", err);

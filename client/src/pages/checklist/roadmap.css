@@ -32,6 +32,10 @@
   background: linear-gradient(145deg, #d5e8fc, #eff6ff 51%, #bbd8f3);
 }
 
+.dark [data-stage="foundation"] .roadmap-stage-art {
+  background: linear-gradient(145deg, #10243a, #152d47 55%, #0d1d30);
+}
+
 .roadmap-foundation-icon {
   position: absolute;
   inset: 50% auto auto 52%;
@@ -41,6 +45,11 @@
   color: #2572b2;
   stroke-width: 1.25;
   filter: drop-shadow(4px 5px 0 #4a8aba28);
+}
+
+.dark .roadmap-foundation-icon {
+  color: #60a5fa;
+  filter: drop-shadow(4px 5px 0 #00000040);
 }
 
 .roadmap-stage-kicker {
@@ -54,6 +63,10 @@
   appearance: none;
   border-radius: 4px;
   background: hsl(var(--muted));
+}
+
+.roadmap-meter-xs {
+  height: 3px;
 }
 
 .roadmap-meter::-webkit-progress-bar {

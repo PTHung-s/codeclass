@@ -43,10 +43,8 @@ router.get("/honour/pending", authenticate, async (req: Request, res: Response) 
 
     res.json({
       dayKey,
-      // Everything that survives getPendingCards() is either the viewer's own
-      // card — nothing to write — or one they have not praised today. The
-      // praise lookup lives there now, so there is nothing left to check here.
-      cards: cards.map((c: PendingCard) => ({ ...c, praiseRequired: !c.selfCard })),
+      // Non-blocking welcome parade: no forced compliment required.
+      cards: cards.map((c: PendingCard) => ({ ...c, praiseRequired: false })),
     });
   } catch (err) {
     console.error("honour pending error:", err);

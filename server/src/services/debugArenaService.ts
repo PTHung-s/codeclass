@@ -1769,26 +1769,47 @@ export async function finishArena(matchId: string) {
   }
 
   // Practice completion contributes to XP via the ledger (PRACTICE_XP_PER_MATCH)
-  // + streak day ONLY when the player actually submitted at least 1 answer.
+  // ONLY when the player answered at least 50% correctly AND stays within the daily cap (3/day VN).
+  const ARENA_PRACTICE_XP_DAILY_CAP = 3;
   if (isPractice && match) {
-    const submittedAnswers = await prisma.debugArenaAnswer.count({
-      where: {
-        matchId,
-        userId: match.createdById,
-        answeredAt: { not: null },
-        decision: { not: "" },
-      },
-    });
-    if (submittedAnswers > 0) {
-      import("../utils/xpLedger")
-        .then(({ awardXp, awardStreakDay, PRACTICE_XP_PER_MATCH }) =>
-          awardXp(match.createdById, PRACTICE_XP_PER_MATCH, {
-            reason: "arena_practice",
-            description: `Luyện tập: ${match.title || "Debug Arena"}`,
-            refType: "ArenaPractice",
-            refId: match.id,
-          }).then(() => awardStreakDay(match.createdById)),
-        )
+    const [submittedAnswers, correctAnswers] = await Promise.all([
+      prisma.debugArenaAnswer.count({
+        where: {
+          matchId,
+          userId: match.createdById,
+          answeredAt: { not: null },
+          decision: { not: "" },
+        },
+      }),
+      prisma.debugArenaAnswer.count({
+        where: {
+          matchId,
+          userId: match.createdById,
+          answeredAt: { not: null },
+          OR: [{ isCorrect: true }, { identified: true }, { score: { gt: 0 } }],
+        },
+      }),
+    ]);
+    if (submittedAnswers > 0 && correctAnswers >= Math.ceil(submittedAnswers / 2)) {
+      Promise.all([import("../utils/xpLedger"), import("../utils/vnTime")])
+        .then(async ([{ awardXp, awardStreakDay, PRACTICE_XP_PER_MATCH }, { vnStartOfDay }]) => {
+          const todayAwards = await prisma.xpTransaction.count({
+            where: {
+              userId: match.createdById,
+              reason: "arena_practice",
+              createdAt: { gte: vnStartOfDay() },
+            },
+          });
+          if (todayAwards < ARENA_PRACTICE_XP_DAILY_CAP) {
+            await awardXp(match.createdById, PRACTICE_XP_PER_MATCH, {
+              reason: "arena_practice",
+              description: `Luyện tập: ${match.title || "Debug Arena"}`,
+              refType: "ArenaPractice",
+              refId: match.id,
+            });
+          }
+          await awardStreakDay(match.createdById);
+        })
         .catch(() => {});
     }
   }

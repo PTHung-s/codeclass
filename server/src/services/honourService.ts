@@ -15,6 +15,7 @@ export interface Honouree {
   xp: number;
   avatarUrl: string;
   avatarName: string;
+  selectedMascot?: string | null;
 }
 
 let cache: { dayKey: string; at: number; list: Honouree[] } | null = null;
@@ -49,7 +50,7 @@ export async function getWeeklyTop3(): Promise<Honouree[]> {
   const xpMap = await sumXpInWindow(vnStartOfWeek());
   const users = await prisma.user.findMany({
     where: { role: "student", status: "active" },
-    select: { id: true, fullName: true, nickname: true, avatarUrl: true, selectedAvatar: true },
+    select: { id: true, fullName: true, nickname: true, avatarUrl: true, selectedAvatar: true, selectedMascot: true },
   });
   const scored = users
     .map((u) => ({ ...u, xp: xpMap.get(u.id) ?? 0 }))
@@ -69,6 +70,7 @@ export async function getWeeklyTop3(): Promise<Honouree[]> {
         // legacy avatarUrl only if the tier lookup somehow fails.
         avatarUrl: getAvatarUrl(tier.animalName) || row.avatarUrl || "",
         avatarName: tier.name,
+        selectedMascot: row.selectedMascot ?? null,
       };
     });
 
@@ -117,23 +119,18 @@ export async function getPendingCards(
 
   const dayKey = vnDayKey();
   const honoureeIds = top3.map((h) => h.userId);
-  const [praised, seen] = await Promise.all([
-    prisma.honourPraise.findMany({
-      where: { authorId: viewerId, weekKey: dayKey, honoureeId: { in: honoureeIds } },
-      select: { honoureeId: true },
-    }),
-    prisma.honourShowing.findMany({
-      where: { viewerId, weekKey: dayKey, honoureeId: { in: honoureeIds } },
-      select: { honoureeId: true },
-    }),
-  ]);
-  const praisedIds = new Set(praised.map((p) => p.honoureeId));
+  const seen = await prisma.honourShowing.findMany({
+    where: { viewerId, weekKey: dayKey, honoureeId: { in: honoureeIds } },
+    select: { honoureeId: true },
+  });
   const seenIds = new Set(seen.map((s) => s.honoureeId));
 
+  // Retire ALL cards (both self and classmates) once shown today via HonourShowing —
+  // never block a student behind a mandatory compliment modal.
   return top3
     .filter((h) => onlineUserIds.has(h.userId))
     .map((h) => ({ ...h, selfCard: h.userId === viewerId }))
-    .filter((c) => (c.selfCard ? !seenIds.has(c.userId) : !praisedIds.has(c.userId)));
+    .filter((c) => !seenIds.has(c.userId));
 }
 
 /**

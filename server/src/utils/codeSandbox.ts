@@ -32,6 +32,15 @@ export const MAX_CONCURRENT_SANDBOX = Math.max(
 export const SANDBOX_UNPRIVILEGED_UID = Number(process.env.SANDBOX_UID) || 60123;
 export const SANDBOX_UNPRIVILEGED_GID = Number(process.env.SANDBOX_GID) || 60123;
 
+export const MAX_SANDBOX_QUEUE = Math.max(8, Number(process.env.MAX_SANDBOX_QUEUE || 24));
+
+export class SandboxBusyError extends Error {
+  constructor(message = "Máy chấm đang quá tải, vui lòng thử lại sau vài giây.") {
+    super(message);
+    this.name = "SandboxBusyError";
+  }
+}
+
 let activeExecutions = 0;
 const slotWaiters: Array<() => void> = [];
 
@@ -43,6 +52,9 @@ export async function acquireSandboxSlot(): Promise<void> {
   if (activeExecutions < MAX_CONCURRENT_SANDBOX) {
     activeExecutions += 1;
     return;
+  }
+  if (slotWaiters.length >= MAX_SANDBOX_QUEUE) {
+    throw new SandboxBusyError();
   }
   await new Promise<void>((resolve) => slotWaiters.push(resolve));
   activeExecutions += 1;
@@ -461,6 +473,7 @@ export interface SandboxWrapOptions {
   maxProcs?: number;
   cpuLimitSeconds?: number;
   isNativeBinary?: boolean;
+  useBwrap?: boolean;
 }
 
 /**
@@ -505,7 +518,7 @@ export async function wrapCommandForSandbox(
   const maxFiles = opts.maxFiles ?? (opts.isNativeBinary ? 32 : 64);
   const maxProcs = opts.maxProcs ?? 16;
 
-  const willUseBwrap = cap.bwrapUsable && Boolean(opts.isNativeBinary);
+  const willUseBwrap = cap.bwrapUsable && (opts.useBwrap ?? Boolean(opts.isNativeBinary));
   const willUsePreload = !willUseBwrap && Boolean(opts.isNativeBinary) && cap.preloadUsable && Boolean(cap.preloadPath);
   const runningAsRoot = typeof process.getuid === "function" && process.getuid() === 0;
   const dropPrivileges = willUsePreload && runningAsRoot;
@@ -517,11 +530,10 @@ export async function wrapCommandForSandbox(
   let preloadPath: string | null = willUsePreload ? cap.preloadPath : null;
 
   if (cap.hasPrlimit) {
-    // Only apply kernel RLIMIT_NPROC when the child runs under an isolated UID
-    // (dedicated unprivileged UID or bwrap namespace). Applying --nproc to UID 0
-    // counts all root threads across the host/container user namespace and causes
-    // immediate posix_spawn EAGAIN errors in g++ / Python.
-    const enforceNproc = dropPrivileges || willUseBwrap || (!runningAsRoot && Boolean(opts.isNativeBinary));
+    // Only apply kernel RLIMIT_NPROC when the child runs under an isolated UID.
+    // bwrap without --unshare-user shares UID 0 with the host/container, so
+    // applying --nproc to UID 0 counts all root threads and causes EAGAIN.
+    const enforceNproc = dropPrivileges || (!runningAsRoot && Boolean(opts.isNativeBinary));
 
     // When combining `prlimit` with LD_PRELOAD guard, inject LD_PRELOAD via `env`
     // *inside* prlimit so `codeclass_guard.so` wraps only the student binary and
@@ -572,6 +584,7 @@ export async function wrapCommandForSandbox(
     bwrapArgs.push(
       "--proc", "/proc",
       "--dev", "/dev",
+      "--tmpfs", "/tmp",
       "--bind", opts.workDir, "/work",
       "--chdir", "/work",
       "--",
@@ -629,62 +642,73 @@ try:
 except Exception:
     pass
 
-BLOCKED_PREFIXES = (
-    "subprocess.",
-    "os.system",
-    "os.popen",
-    "os.spawn",
-    "os.exec",
-    "os.fork",
-    "os.kill",
-    "os.remove",
-    "os.unlink",
-    "os.rmdir",
-    "os.rename",
-    "os.mkdir",
-    "os.chmod",
-    "os.chown",
-    "shutil.",
-    "socket.",
-    "pty.",
-    "fcntl.",
-    "ctypes.dlopen",
-    "webbrowser.",
-)
+def _install_guard():
+    _blocked_prefixes = (
+        "subprocess.",
+        "os.system",
+        "os.popen",
+        "os.spawn",
+        "os.exec",
+        "os.fork",
+        "os.kill",
+        "os.remove",
+        "os.unlink",
+        "os.rmdir",
+        "os.rename",
+        "os.mkdir",
+        "os.chmod",
+        "os.chown",
+        "os.symlink",
+        "os.link",
+        "shutil.",
+        "socket.",
+        "pty.",
+        "fcntl.",
+        "ctypes.dlopen",
+        "webbrowser.",
+        "sys._getframe",
+        "sys._current_frames",
+    )
+    _sensitive_parts = ("/.env", "\\\\.env", "prisma", "dev.db", "/etc/shadow", "/etc/passwd")
+    _allowed_write = ALLOWED_WRITE
+    _realpath = os.path.realpath
 
-SENSITIVE_PARTS = ("/.env", "\\\\.env", "prisma", "dev.db", "/etc/shadow", "/etc/passwd")
-
-def _audit_guard(event, args):
-    if event.startswith(BLOCKED_PREFIXES):
-        raise PermissionError("SANDBOX_BLOCKED: Thao tac bi chan boi sandbox lop hoc")
-    if event == "import" and args:
-        mod = str(args[0])
-        if mod in ("subprocess", "socket", "shutil", "pty", "ctypes", "http", "urllib", "ftplib", "smtplib", "multiprocessing"):
+    def _audit_guard(event, args):
+        if event.startswith(_blocked_prefixes):
             raise PermissionError("SANDBOX_BLOCKED: Thao tac bi chan boi sandbox lop hoc")
-    if event == "open" and args:
-        raw_path = args[0]
-        if isinstance(raw_path, (str, bytes)):
-            try:
-                p_str = raw_path.decode("utf-8", "ignore") if isinstance(raw_path, bytes) else raw_path
-            except Exception:
-                p_str = ""
-            mode = str(args[1]) if len(args) > 1 and args[1] is not None else "r"
-            real = os.path.realpath(p_str)
-            low = real.lower().replace("\\\\", "/")
-            if any(s in low for s in SENSITIVE_PARTS):
+        if event == "import" and args:
+            mod = str(args[0])
+            if mod in ("subprocess", "socket", "shutil", "pty", "ctypes", "http", "urllib", "ftplib", "smtplib", "multiprocessing"):
                 raise PermissionError("SANDBOX_BLOCKED: Thao tac bi chan boi sandbox lop hoc")
-            if any(m in mode for m in ("w", "a", "x", "+")):
-                if real != ALLOWED_WRITE:
+        if event == "open" and args:
+            raw_path = args[0]
+            if isinstance(raw_path, (str, bytes)):
+                try:
+                    p_str = raw_path.decode("utf-8", "ignore") if isinstance(raw_path, bytes) else raw_path
+                except Exception:
+                    p_str = ""
+                mode = str(args[1]) if len(args) > 1 and args[1] is not None else "r"
+                real = _realpath(p_str)
+                low = real.lower().replace("\\\\", "/")
+                if any(s in low for s in _sensitive_parts):
                     raise PermissionError("SANDBOX_BLOCKED: Thao tac bi chan boi sandbox lop hoc")
+                if any(m in mode for m in ("w", "a", "x", "+")):
+                    if real != _allowed_write:
+                        raise PermissionError("SANDBOX_BLOCKED: Thao tac bi chan boi sandbox lop hoc")
+
+    sys.addaudithook(_audit_guard)
 
 with open(os.path.join(WORK_DIR, ${JSON.stringify(mainFilename)}), "r", encoding="utf-8") as _f:
     _src = _f.read()
 
-sys.addaudithook(_audit_guard)
+_install_guard()
+del _install_guard
 
 _ns = {"__name__": "__main__", "__file__": ${JSON.stringify(mainFilename)}, "__builtins__": __builtins__}
 try:
-    exec(compile(_src, ${JSON.stringify(mainFilename)}, "exec"), _ns)
+    _compiled = compile(_src, ${JSON.stringify(mainFilename)}, "exec")
+    del _src
+    exec(_compiled, _ns)
 except MemoryError:
     sys.stderr.write("Memory limit exceeded\\n")
     sys.exit(137)
@@ -807,7 +831,10 @@ export async function runSandboxedProcess(opts: {
       let fileOut = "";
       if (opts.outputFilePath && !timedOut && !outputExceeded) {
         try {
-          fileOut = await fsp.readFile(opts.outputFilePath, "utf-8");
+          const st = await fsp.lstat(opts.outputFilePath);
+          if (!st.isSymbolicLink() && st.isFile()) {
+            fileOut = await fsp.readFile(opts.outputFilePath, "utf-8");
+          }
         } catch {
           /* no output.txt */
         }

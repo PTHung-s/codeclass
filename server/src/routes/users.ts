@@ -1,5 +1,5 @@
 import { Router, Request, Response } from "express";
-import { authenticate } from "../middleware/auth";
+import { authenticate, invalidateUserStatusCache } from "../middleware/auth";
 import { requireRole } from "../middleware/rbac";
 import prisma from "../utils/prisma";
 import { param, paginate } from "../utils/routeHelpers";
@@ -86,6 +86,9 @@ router.patch("/:id", authenticate, requireRole("admin"), async (req: Request, re
       },
       select: { id: true, fullName: true, email: true, role: true, status: true },
     });
+    if (status !== undefined) {
+      invalidateUserStatusCache(id);
+    }
     res.json(user);
   } catch {
     res.status(500).json({ error: "Failed to update user" });

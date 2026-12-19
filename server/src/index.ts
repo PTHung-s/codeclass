@@ -65,6 +65,8 @@ import publicParentRoutes from "./routes/publicParent";
 import robotArenaRoutes from "./routes/robotArena";
 import whiteboardRoutes from "./routes/whiteboards";
 import mascotAiRoutes from "./routes/mascotAi";
+import achievementsRoutes from "./routes/achievements";
+import projectsRoutes from "./routes/projects";
 import { initWebSocketServer } from "./services/gameWebSocket";
 import { runStorageCleanup } from "./services/storageCleanup";
 import { countRequest } from "./utils/metrics";
@@ -122,6 +124,10 @@ app.use("/api/run", codeRunLimiter);
 app.use("/api/adaptive", codeRunLimiter);
 app.use("/api/arenas/:id/questions/:questionId/run", codeRunLimiter);
 app.use("/api/exams/:id/attempt/run-sample", codeRunLimiter);
+app.use("/api/projects/:projectId/stages/:stageId/run", codeRunLimiter);
+app.use("/api/projects/:projectId/island/deploy", codeRunLimiter);
+app.use("/api/projects/:projectId/daily-challenge/run", codeRunLimiter);
+app.use("/api/projects/:projectId/island/machines", codeRunLimiter);
 app.use("/api/tracking", trackingLimiter);
 
 // Count every API request for the admin monitor's requests/sec metric.
@@ -193,6 +199,8 @@ app.use("/api/meetings", meetingRoutes);
 app.use("/api/public/parent", publicParentRoutes);
 app.use("/api/robot-arena", robotArenaRoutes);
 app.use("/api/whiteboards", whiteboardRoutes);
+app.use("/api/achievements", achievementsRoutes);
+app.use("/api/projects", projectsRoutes);
 app.use(
   "/api/mascot-ai",
   rateLimit({

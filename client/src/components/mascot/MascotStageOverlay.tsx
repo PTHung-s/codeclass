@@ -40,6 +40,7 @@ import {
   runFeedSnack,
   runFrameMove,
   runSocialMeetup,
+  runTopArrivalParade,
   runWalkToAndEatSnack,
   runWebMove,
   type AiMascotDecision,
@@ -531,8 +532,10 @@ export function MascotStageOverlay({ hidden = false }: { hidden?: boolean }) {
     const u = userRef.current;
     const mySkin = mascotIdRef.current;
     const peers = getPeers().filter((p) => p.id !== u?.id && Boolean(normalizeMascotId(p.skin)));
-    if (peers.length) {
-      const picked = pickRandom(peers)!;
+    const distinctPeers = peers.filter((p) => normalizeMascotId(p.skin) !== mySkin);
+    const pool = distinctPeers.length ? distinctPeers : peers;
+    if (pool.length) {
+      const picked = pickRandom(pool)!;
       return { skin: picked.skin, name: picked.name };
     }
     const owned = parseUnlockedMascots(u?.unlockedMascots).filter((id) => id !== mySkin);
@@ -1826,6 +1829,32 @@ export function MascotStageOverlay({ hidden = false }: { hidden?: boolean }) {
       return;
     }
 
+    if (ev.type === "top_arrival") {
+      if (focusRef.current || hiddenRef.current) return;
+      const h = ev.honouree;
+      const shortName = h.fullName.trim().split(/\s+/).slice(-2).join(" ");
+      napSourceRef.current = null;
+      stopZzz();
+      if (canGoOutside(true)) {
+        const wasInside = presenceRef.current === "inside";
+        firstTickRef.current = false;
+        void runExclusive(async (ctx) => {
+          updateLifePhase("outside-play");
+          await runTopArrivalParade(ctx, h, { returnInsideAfter: wasInside });
+          if (wasInside && ctx.isAlive()) {
+            updateLifePhase("inside-awake");
+          }
+        });
+      } else {
+        if (lifePhaseRef.current === "inside-nap") updateLifePhase("inside-awake");
+        const msg = h.selfCard
+          ? `Whoa! Cậu đang ở Top #${h.rank} tuần này luôn đó! Đỉnh quá! 👑✨`
+          : `Oa! Top #${h.rank} ${shortName} vừa vào lớp kìa! Cố lên để tụi mình cũng lên Top nhé! 💪✨`;
+        showCalmReaction(h.selfCard ? "excited" : "love", msg, 5200, h.selfCard ? "ring" : "hearts");
+      }
+      return;
+    }
+
     if (ev.type === "visit_peer") {
       const peerSkin = normalizeMascotId(ev.skin);
       if (!peerSkin || !canGoOutside(true)) return;
@@ -2890,6 +2919,7 @@ export function MascotStageOverlay({ hidden = false }: { hidden?: boolean }) {
   return (
     <div
       className={`pointer-events-none fixed inset-0 overflow-hidden ${placingDef ? "z-[68]" : "z-[45]"}`}
+      style={hidden ? { display: "none" } : undefined}
       data-mascot-stage="true"
     >
       <div ref={actorLayerRef} className="pointer-events-none absolute inset-0" aria-hidden="true" />

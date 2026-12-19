@@ -411,6 +411,12 @@ router.patch("/:id", authenticate, requireRole(...STAFF), async (req: Request, r
     if (typeof b.durationMinutes === "number") data.durationMinutes = b.durationMinutes;
     if (typeof b.scale === "number") data.scale = b.scale;
     if (b.antiCheatMode === "nghiem" || b.antiCheatMode === "ghi_log") data.antiCheatMode = b.antiCheatMode;
+    if (b.promotionTier === null || b.promotionTier === "") {
+      data.promotionTier = null;
+    } else if (Number.isInteger(Number(b.promotionTier))) {
+      const pt = Number(b.promotionTier);
+      if (pt >= 5 && pt <= 8) data.promotionTier = pt;
+    }
     if (typeof b.showResults === "boolean") data.showResults = b.showResults;
     if (typeof b.showRanking === "boolean") data.showRanking = b.showRanking;
     if (typeof b.showReview === "boolean") data.showReview = b.showReview;

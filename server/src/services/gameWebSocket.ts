@@ -6,6 +6,7 @@ import { wsAuthenticate } from "../middleware/wsAuth";
 import { JwtPayload } from "../utils/jwt";
 import { setActiveWsCount } from "../utils/metrics";
 import { broadcastCentrifugo, publishCentrifugo, realtimeChannel } from "./centrifugo";
+import { getWeeklyTop3 } from "./honourService";
 import { chatReact, chatSend, getChatHistory, initChat } from "./chatService";
 import {
   handleWhiteboardMessage,
@@ -298,6 +299,27 @@ interface PresenceInfo {
 }
 const presence = new Map<string, PresenceInfo>();
 const PRESENCE_TTL_MS = 90_000;
+const TOP_ARRIVAL_COOLDOWN_MS = 3 * 60_000;
+const lastTopArrivalAnnouncedAt = new Map<string, number>();
+
+async function maybeAnnounceTopArrival(userId: string) {
+  try {
+    const now = Date.now();
+    const last = lastTopArrivalAnnouncedAt.get(userId) ?? 0;
+    if (now - last < TOP_ARRIVAL_COOLDOWN_MS) return;
+    const top3 = await getWeeklyTop3();
+    const honouree = top3.find((h) => h.userId === userId);
+    if (!honouree) return;
+    lastTopArrivalAnnouncedAt.set(userId, now);
+    const message: WSMessage = { type: "top_honouree_arrived", payload: honouree };
+    void publishCentrifugo(realtimeChannel.global, message);
+    for (const client of clients.values()) {
+      sendClient(client, message);
+    }
+  } catch (err) {
+    console.warn("[honour] top arrival announce failed:", err instanceof Error ? err.message : err);
+  }
+}
 let presenceDirty = false;
 let presenceFlushTimer: ReturnType<typeof setInterval> | null = null;
 
@@ -1319,6 +1341,8 @@ async function handleMessage(user: JwtPayload, ws: WebSocket, raw: string) {
       const hidden = !!msg.payload?.hidden;
       const idle = !!msg.payload?.idle;
       const prev = presence.get(user.userId);
+      const now = Date.now();
+      const wasOffline = !prev || prev.lastActiveAt < now - PRESENCE_TTL_MS;
       presence.set(user.userId, {
         userId: user.userId,
         fullName: profile.realName,
@@ -1332,7 +1356,7 @@ async function handleMessage(user: JwtPayload, ws: WebSocket, raw: string) {
         status: computeStatus(hidden, idle),
         activityType: String(msg.payload?.activityType || "browsing"),
         activityLabel: String(msg.payload?.activityLabel || "Đang duyệt web"),
-        lastActiveAt: Date.now(),
+        lastActiveAt: now,
         code: prev?.code ?? null,
         codeLanguage: prev?.codeLanguage ?? null,
         codeLabel: prev?.codeLabel ?? null,
@@ -1341,7 +1365,10 @@ async function handleMessage(user: JwtPayload, ws: WebSocket, raw: string) {
       ensurePresenceFlush();
       markPresenceDirty();
 
-      if (profile.role === "student") reportStudentPresence?.(user.userId);
+      if (profile.role === "student") {
+        reportStudentPresence?.(user.userId);
+        if (wasOffline) void maybeAnnounceTopArrival(user.userId);
+      }
       // Auto-enroll late online students when a recording session is active
       if (profile.role === "student" && isRecording()) {
         if (!isParticipant(user.userId) && isAutoEnrollEnabled()) {

@@ -8,6 +8,7 @@ import {
   buildSafeEnv,
   releaseSandboxSlot,
   runSandboxedProcess,
+  SandboxBusyError,
   sandboxQueuePosition,
   wrapCommandForSandbox,
   writePythonSandboxBootstrap,
@@ -193,7 +194,20 @@ export async function runPythonCode(
     };
   }
 
-  await acquireSandboxSlot();
+  try {
+    await acquireSandboxSlot();
+  } catch (err) {
+    const msg = err instanceof SandboxBusyError ? err.message : "Máy chấm tạm thời bận, vui lòng thử lại.";
+    return {
+      status: "runtime_error",
+      stdout: "",
+      stderr: msg,
+      output: msg,
+      exitCode: null,
+      durationMs: 0,
+      timedOut: false,
+    };
+  }
   const workDir = path.join(os.tmpdir(), `codeclass-py-${randomUUID()}`);
   const inputPath = path.join(workDir, "input.txt");
   const outputPath = path.join(workDir, "output.txt");
@@ -211,7 +225,7 @@ export async function runPythonCode(
     const wrapped = await wrapCommandForSandbox(
       python.command,
       [...python.args, "-I", "-u", runnerPath],
-      { workDir, timeLimitMs, memoryLimitMb },
+      { workDir, timeLimitMs, memoryLimitMb, useBwrap: true },
     );
 
     const exec = await runSandboxedProcess({
@@ -305,7 +319,22 @@ export async function judgePythonCode(
   }
 
   // Batch Reuse: 1 workDir + 1 main.py + 1 _runner.py across all test cases in the submission.
-  await acquireSandboxSlot();
+  try {
+    await acquireSandboxSlot();
+  } catch (err) {
+    const msg = err instanceof SandboxBusyError ? err.message : "Máy chấm tạm thời bận, vui lòng thử lại.";
+    const results: PythonTestResult[] = testCases.map((tc, i) => ({
+      testNum: i + 1,
+      passed: false,
+      hidden: Boolean(tc.hidden),
+      status: "runtime_error",
+      stdout: "",
+      stderr: msg,
+      durationMs: 0,
+      subtask: tc.subtask,
+    }));
+    return { passedCount: 0, totalTests: testCases.length, score: 0, results, status: "partial" };
+  }
   const workDir = path.join(os.tmpdir(), `codeclass-pyj-${randomUUID()}`);
   const inputPath = path.join(workDir, "input.txt");
   const outputPath = path.join(workDir, "output.txt");
@@ -321,7 +350,7 @@ export async function judgePythonCode(
     const wrapped = await wrapCommandForSandbox(
       python.command,
       [...python.args, "-I", "-u", runnerPath],
-      { workDir, timeLimitMs, memoryLimitMb },
+      { workDir, timeLimitMs, memoryLimitMb, useBwrap: true },
     );
     const safeEnv = buildSafeEnv(workDir);
 

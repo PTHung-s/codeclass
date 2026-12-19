@@ -1,29 +1,153 @@
 import prisma from "./prisma";
 import { vnStartOfDay } from "./vnTime";
 import { notifyNotificationChanged } from "../services/notificationEvents";
+import { getCpPackTitleTierMap } from "../services/cpRoadmapService";
+import { computeLongestStreakFromDates } from "./xp";
 
-// Badge definitions (seeded on first use)
-const BADGE_DEFS = [
-  { name: "First Blood", description: "Nộp bài đầu tiên", icon: "⚡", category: "milestone" },
-  { name: "7-Day Streak", description: "Duy trì streak 7 ngày liên tiếp", icon: "🔥", category: "streak" },
-  { name: "Top 10", description: "Lọt top 10 bảng xếp hạng", icon: "🏆", category: "achievement" },
-  { name: "Scholar", description: "Hoàn thành 10 bài học", icon: "📚", category: "milestone" },
-  { name: "Perfect Score", description: "AC 5 bài liên tiếp", icon: "💯", category: "skill" },
-  { name: "Sharpshooter", description: "AC bài Khó đầu tiên", icon: "🎯", category: "skill" },
-  { name: "Grandmaster", description: "Đạt level Grandmaster", icon: "⚡", category: "achievement" },
-  { name: "Speed Demon", description: "Giải 10 bài trong 1 ngày", icon: "🚀", category: "milestone" },
-  { name: "30-Day Veteran", description: "Streak 30 ngày", icon: "👑", category: "streak" },
-  { name: "Problem Solver", description: "Giải 50 bài tập", icon: "🧩", category: "milestone" },
+export type BadgeTier = "bronze" | "silver" | "gold" | "diamond";
+export type BadgeCategory = "solving" | "roadmap" | "streak" | "community";
+
+export interface BadgeDef {
+  id: string;
+  /** Stored DB `name` (kept stable for legacy IDs). */
+  name: string;
+  /** Vietnamese display title shown in the achievements cabinet. */
+  label: string;
+  description: string;
+  icon: string;
+  category: BadgeCategory;
+  tier: BadgeTier;
+  target: number;
+  unit: string;
+}
+
+/**
+ * 24-badge catalog.
+ * The first 10 preserve exact legacy IDs so all previously awarded `UserBadge`
+ * rows remain valid.
+ */
+export const BADGE_CATALOG: readonly BadgeDef[] = [
+  // ── Giải bài & Độ khó ──
+  { id: "first-blood", name: "First Blood", label: "Khai bút AC", description: "Giải đúng (AC) bài tập đầu tiên", icon: "⚡", category: "solving", tier: "bronze", target: 1, unit: "bài AC" },
+  { id: "solver-10", name: "Solver 10", label: "Mười bài đầu tay", description: "Giải đúng 10 bài tập khác nhau", icon: "🌱", category: "solving", tier: "bronze", target: 10, unit: "bài AC" },
+  { id: "solver-25", name: "Solver 25", label: "Quen tay thuật toán", description: "Giải đúng 25 bài tập khác nhau", icon: "🌿", category: "solving", tier: "silver", target: 25, unit: "bài AC" },
+  { id: "problem-solver", name: "Problem Solver", label: "Người giải đố", description: "Giải đúng 50 bài tập khác nhau", icon: "🧩", category: "solving", tier: "silver", target: 50, unit: "bài AC" },
+  { id: "solver-100", name: "Solver 100", label: "Trăm trận trăm thắng", description: "Giải đúng 100 bài tập khác nhau", icon: "🔥", category: "solving", tier: "gold", target: 100, unit: "bài AC" },
+  { id: "solver-200", name: "Solver 200", label: "Kho báu thuật toán", description: "Giải đúng 200 bài tập khác nhau", icon: "💎", category: "solving", tier: "diamond", target: 200, unit: "bài AC" },
+  { id: "perfect-score", name: "Perfect Score", label: "Chuẩn xác", description: "AC 5 lần nộp chấm tự động liên tiếp", icon: "💯", category: "solving", tier: "silver", target: 5, unit: "AC liên tiếp" },
+  { id: "speed-demon", name: "Speed Demon", label: "Bứt tốc trong ngày", description: "Giải đúng 10 bài khác nhau trong 1 ngày", icon: "🚀", category: "solving", tier: "gold", target: 10, unit: "bài/ngày" },
+  { id: "sharpshooter", name: "Sharpshooter", label: "Xạ thủ bài Khó", description: "Giải đúng bài Khó đầu tiên", icon: "🎯", category: "solving", tier: "silver", target: 1, unit: "bài Khó" },
+  { id: "hard-5", name: "Hard Hunter 5", label: "Thợ săn bài Khó", description: "Giải đúng 5 bài Khó khác nhau", icon: "🏹", category: "solving", tier: "gold", target: 5, unit: "bài Khó" },
+  { id: "hard-15", name: "Hard Master 15", label: "Chinh phục đỉnh Khó", description: "Giải đúng 15 bài Khó khác nhau", icon: "⚔️", category: "solving", tier: "diamond", target: 15, unit: "bài Khó" },
+
+  // ── Chinh phục Lộ trình CP ──
+  { id: "roadmap-t1", name: "Roadmap Tier 1", label: "Bước vào Đấu trường", description: "Giải đúng 15 bài CP Tầng 1–4", icon: "🛡️", category: "roadmap", tier: "bronze", target: 15, unit: "bài T1+" },
+  { id: "roadmap-t2", name: "Roadmap Tier 2", label: "Chạm lõi Thuật toán", description: "Giải đúng 20 bài CP Tầng 2–4", icon: "🧭", category: "roadmap", tier: "silver", target: 20, unit: "bài T2+" },
+  { id: "roadmap-t3", name: "Roadmap Tier 3", label: "Bậc thầy DP & Đồ thị", description: "Giải đúng 15 bài CP Tầng 3–4", icon: "🗺️", category: "roadmap", tier: "gold", target: 15, unit: "bài T3+" },
+  { id: "roadmap-t4", name: "Roadmap Tier 4", label: "Thực chiến HSG QG", description: "Giải đúng 15 bài CP Tầng 4", icon: "👑", category: "roadmap", tier: "diamond", target: 15, unit: "bài T4" },
+
+  // ── Bền bỉ & Học tập ──
+  { id: "7-day-streak", name: "7-Day Streak", label: "Kiên trì 7 ngày", description: "Duy trì chuỗi học 7 ngày liên tiếp", icon: "🔥", category: "streak", tier: "bronze", target: 7, unit: "ngày" },
+  { id: "streak-14", name: "14-Day Streak", label: "Nhịp học 2 tuần", description: "Duy trì chuỗi học 14 ngày liên tiếp", icon: "🌟", category: "streak", tier: "silver", target: 14, unit: "ngày" },
+  { id: "30-day-veteran", name: "30-Day Veteran", label: "Chiến binh 30 ngày", description: "Duy trì chuỗi học 30 ngày liên tiếp", icon: "🏅", category: "streak", tier: "gold", target: 30, unit: "ngày" },
+  { id: "streak-60", name: "60-Day Legend", label: "Bền bỉ 60 ngày", description: "Duy trì chuỗi học 60 ngày liên tiếp", icon: "💠", category: "streak", tier: "diamond", target: 60, unit: "ngày" },
+  { id: "scholar", name: "Scholar", label: "Học giả", description: "Hoàn thành 10 bài học", icon: "📚", category: "streak", tier: "bronze", target: 10, unit: "bài học" },
+
+  // ── Thi đấu & Cạnh tranh ──
+  { id: "exam-veteran", name: "Exam Veteran", label: "Dạn dày Phòng thi", description: "Hoàn thành 3 phòng thi đã chấm điểm", icon: "📝", category: "community", tier: "silver", target: 3, unit: "phòng thi" },
+  { id: "duel-top3", name: "Code Duel Top 3", label: "Đấu sĩ Code Duel", description: "Vào Top 3 một trận Code Duel", icon: "⚔️", category: "community", tier: "gold", target: 1, unit: "lần" },
+  { id: "top-10", name: "Top 10", label: "Top 10 chăm chỉ", description: "Lọt Top 10 bảng xếp hạng XP", icon: "🏆", category: "community", tier: "silver", target: 1, unit: "lần" },
+  { id: "grandmaster", name: "Grandmaster", label: "Cấp độ 31+", description: "Đạt cấp độ chăm chỉ 31 (XP)", icon: "⚡", category: "community", tier: "diamond", target: 31, unit: "level" },
 ];
 
-/** Seed badge definitions if not already present */
-async function ensureBadges() {
-  for (const def of BADGE_DEFS) {
+export const BADGE_BY_ID = new Map<string, BadgeDef>(BADGE_CATALOG.map((b) => [b.id, b]));
+
+export interface BadgeProgressSnapshot {
+  acTotal: number;
+  hardAc: number;
+  bestAcStreak: number;
+  bestDayAc: number;
+  tier1PlusAc: number;
+  tier2PlusAc: number;
+  tier3PlusAc: number;
+  tier4Ac: number;
+  longestStreak: number;
+  lessonCount: number;
+  gradedExams: number;
+  duelTop3: number;
+  inTop10: number;
+  xpLevel: number;
+}
+
+function normalizeTitle(title: string): string {
+  return title.normalize("NFC").trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+function isPassedSubmission(sub: { passed: boolean; note: string | null }): boolean {
+  if (sub.passed) return true;
+  if (sub.note && sub.note.includes("Auto-judge")) {
+    const match = sub.note.match(/Auto-judge\s*\((\d+)\/(\d+)\)/);
+    if (match && Number(match[2]) > 0 && Number(match[1]) === Number(match[2])) return true;
+  }
+  return false;
+}
+
+export function badgeProgressValue(def: BadgeDef, snap: BadgeProgressSnapshot): number {
+  switch (def.id) {
+    case "first-blood":
+    case "solver-10":
+    case "solver-25":
+    case "problem-solver":
+    case "solver-100":
+    case "solver-200":
+      return snap.acTotal;
+    case "perfect-score":
+      return snap.bestAcStreak;
+    case "speed-demon":
+      return snap.bestDayAc;
+    case "sharpshooter":
+    case "hard-5":
+    case "hard-15":
+      return snap.hardAc;
+    case "roadmap-t1":
+      return snap.tier1PlusAc;
+    case "roadmap-t2":
+      return snap.tier2PlusAc;
+    case "roadmap-t3":
+      return snap.tier3PlusAc;
+    case "roadmap-t4":
+      return snap.tier4Ac;
+    case "7-day-streak":
+    case "streak-14":
+    case "30-day-veteran":
+    case "streak-60":
+      return snap.longestStreak;
+    case "scholar":
+      return snap.lessonCount;
+    case "exam-veteran":
+      return snap.gradedExams;
+    case "duel-top3":
+      return snap.duelTop3;
+    case "top-10":
+      return snap.inTop10;
+    case "grandmaster":
+      return snap.xpLevel;
+    default:
+      return 0;
+  }
+}
+
+let badgesEnsured = false;
+
+/** Seed badge definitions once per process. */
+export async function ensureBadges() {
+  if (badgesEnsured) return;
+  for (const def of BADGE_CATALOG) {
     await prisma.badge.upsert({
-      where: { id: def.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") },
-      update: {},
+      where: { id: def.id },
+      update: { description: def.description, icon: def.icon, category: def.category },
       create: {
-        id: def.name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+        id: def.id,
         name: def.name,
         description: def.description,
         icon: def.icon,
@@ -31,137 +155,134 @@ async function ensureBadges() {
       },
     });
   }
+  badgesEnsured = true;
 }
 
-/** Award a badge if user doesn't already have it */
-async function awardBadge(userId: string, badgeName: string) {
-  const badgeId = badgeName.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+/** Award a badge by exact catalog ID if the user doesn't already have it. */
+async function awardBadge(userId: string, def: BadgeDef): Promise<boolean> {
   const existing = await prisma.userBadge.findUnique({
-    where: { userId_badgeId: { userId, badgeId } },
+    where: { userId_badgeId: { userId, badgeId: def.id } },
+    select: { id: true },
   });
   if (existing) return false;
 
-  await prisma.userBadge.create({
-    data: { userId, badgeId },
-  });
-
-  // Create notification
-  const badge = await prisma.badge.findUnique({ where: { id: badgeId } });
-  if (badge) {
-    await prisma.notification.create({
-      data: {
-        userId,
-        title: "🏆 Huy hiệu mới!",
-        message: `Bạn vừa nhận huy hiệu "${badge.name}" — ${badge.description}`,
-        type: "achievement",
-        relatedEntityType: "badge",
-        relatedEntityId: badgeId,
-      },
-    });
-    notifyNotificationChanged(userId);
+  try {
+    await prisma.userBadge.create({ data: { userId, badgeId: def.id } });
+  } catch (err: any) {
+    if (err?.code === "P2002") return false;
+    throw err;
   }
+
+  await prisma.notification.create({
+    data: {
+      userId,
+      title: "🏆 Huy hiệu mới!",
+      message: `Bạn vừa nhận huy hiệu "${def.label}" — ${def.description}`,
+      type: "achievement",
+      relatedEntityType: "badge",
+      relatedEntityId: def.id,
+    },
+  });
+  notifyNotificationChanged(userId);
   return true;
 }
 
-/** Check and award all applicable badges for a user */
-export async function checkBadges(userId: string) {
-  await ensureBadges();
+/** Compute lightweight progress snapshot for a single user (no code/statement blobs). */
+export async function computeBadgeProgress(userId: string): Promise<BadgeProgressSnapshot> {
+  const [submissions, lessonCount, gradedExams, duelTop3, userRow, higherXpCount] = await Promise.all([
+    prisma.problemSubmission.findMany({
+      where: { studentId: userId },
+      select: { problemId: true, passed: true, note: true, createdAt: true },
+      orderBy: { createdAt: "asc" },
+    }),
+    prisma.lessonProgress.count({ where: { userId } }),
+    prisma.examAttempt.count({ where: { studentId: userId, gradeStatus: "graded" } }),
+    prisma.codeDuelPlayer.count({ where: { userId, finalRank: { gte: 1, lte: 3 } } }),
+    prisma.user.findUnique({ where: { id: userId }, select: { xp: true } }),
+    prisma.user.findUnique({ where: { id: userId }, select: { xp: true, role: true } }).then(async (u) => {
+      if (!u || u.role !== "student") return 999;
+      return prisma.user.count({ where: { role: "student", status: "active", xp: { gt: u.xp } } });
+    }),
+  ]);
 
-  // ── Problem Submissions ──
-  const submissions = await prisma.problemSubmission.findMany({
-    where: { studentId: userId },
-    orderBy: { createdAt: "asc" },
-  });
-  const distinctProblemIds = [...new Set(submissions.map((s) => s.problemId))];
-
-  // First Blood — first submission ever
-  if (submissions.length >= 1) {
-    await awardBadge(userId, "First Blood");
-  }
-
-  // Problem Solver — 50 distinct problems
-  if (distinctProblemIds.length >= 50) {
-    await awardBadge(userId, "Problem Solver");
-  }
-
-  // Perfect Score — AC 5 in a row
+  const acProblemIds = new Set<string>();
   let bestAcStreak = 0;
   let currentAcStreak = 0;
-  const orderedSubs = submissions.filter((s) => s.note);
-  for (const sub of orderedSubs) {
-    const match = sub.note?.match(/Auto-judge \((\d+)\/(\d+)\)/);
-    if (match && parseInt(match[1]) === parseInt(match[2])) {
-      currentAcStreak++;
-      if (currentAcStreak > bestAcStreak) bestAcStreak = currentAcStreak;
-    } else {
-      currentAcStreak = 0;
-    }
-  }
-  if (bestAcStreak >= 5) {
-    await awardBadge(userId, "Perfect Score");
-  }
+  const todayStart = vnStartOfDay();
+  const todayAcProblems = new Set<string>();
+  const acDates: Date[] = [];
 
-  // Sharpshooter — AC a Hard problem
-  const acProblems = new Set<string>();
   for (const sub of submissions) {
-    const match = sub.note?.match(/Auto-judge \((\d+)\/(\d+)\)/);
-    if (match && parseInt(match[1]) === parseInt(match[2])) {
-      acProblems.add(sub.problemId);
+    const passed = isPassedSubmission(sub);
+    if (passed) {
+      acProblemIds.add(sub.problemId);
+      acDates.push(sub.createdAt);
+      if (sub.createdAt >= todayStart) todayAcProblems.add(sub.problemId);
+    }
+    if (sub.note && sub.note.includes("Auto-judge")) {
+      if (passed) {
+        currentAcStreak += 1;
+        if (currentAcStreak > bestAcStreak) bestAcStreak = currentAcStreak;
+      } else {
+        currentAcStreak = 0;
+      }
     }
   }
-  const hardProblems = await prisma.problem.findMany({
-    where: { id: { in: [...acProblems] }, difficulty: "hard" },
-    select: { id: true },
-  });
-  if (hardProblems.length > 0) {
-    await awardBadge(userId, "Sharpshooter");
-  }
 
-  // Speed Demon — 10 problems in one day (VN day, not the host's UTC day:
-  // otherwise the window runs 17:00–17:00 VN and splits an evening session).
-  const today = vnStartOfDay();
-  const todaySubs = submissions.filter((s) => s.createdAt >= today);
-  if (todaySubs.length >= 10) {
-    await awardBadge(userId, "Speed Demon");
-  }
+  let hardAc = 0;
+  let tier1Ac = 0;
+  let tier2Ac = 0;
+  let tier3Ac = 0;
+  let tier4Ac = 0;
 
-  // ── Streak ──
-  const allSubDates = submissions.map((s) => s.createdAt);
-  if (allSubDates.length > 0) {
-    const df = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" });
-    const keys = [...new Set(allSubDates.map((d) => df.format(d)))].sort();
-    let streak = 1;
-    for (let i = keys.length - 1; i > 0; i--) {
-      const d1 = new Date(`${keys[i - 1]}T00:00:00+07:00`);
-      const d2 = new Date(`${keys[i]}T00:00:00+07:00`);
-      if (Math.round((d2.getTime() - d1.getTime()) / 86400000) === 1) streak++;
-      else break;
+  if (acProblemIds.size > 0) {
+    const problems = await prisma.problem.findMany({
+      where: { id: { in: [...acProblemIds] } },
+      select: { id: true, title: true, difficulty: true },
+    });
+    const tierMap = getCpPackTitleTierMap();
+    for (const p of problems) {
+      if (p.difficulty === "hard") hardAc += 1;
+      const meta = tierMap.get(normalizeTitle(p.title));
+      if (meta?.tierKey === "tier1") tier1Ac += 1;
+      else if (meta?.tierKey === "tier2") tier2Ac += 1;
+      else if (meta?.tierKey === "tier3") tier3Ac += 1;
+      else if (meta?.tierKey === "tier4") tier4Ac += 1;
     }
-    if (streak >= 7) await awardBadge(userId, "7-Day Streak");
-    if (streak >= 30) await awardBadge(userId, "30-Day Veteran");
   }
 
-  // ── Lessons ──
-  const lessonCount = await prisma.lessonProgress.count({ where: { userId } });
-  if (lessonCount >= 10) {
-    await awardBadge(userId, "Scholar");
-  }
+  // Also include submission dates for longest streak (matching prior behavior while using VN days).
+  const longestStreak = computeLongestStreakFromDates(
+    acDates.length > 0 ? acDates : submissions.map((s) => s.createdAt),
+  );
+  const xp = userRow?.xp ?? 0;
+  const xpLevel = Math.floor(Math.sqrt(Math.max(0, xp) / 10)) + 1;
 
-  // ── Leaderboard Rank ── (check Top 10) + Grandmaster
-  const users = await prisma.user.findMany({
-    where: { role: "student", status: "active" },
-    select: { id: true, xp: true },
-  });
-  const rankings: { id: string; xp: number }[] = users.map((u) => ({ id: u.id, xp: u.xp }));
-  rankings.sort((a, b) => b.xp - a.xp);
-  const rank = rankings.findIndex((r) => r.id === userId) + 1;
-  if (rank > 0 && rank <= 10) {
-    await awardBadge(userId, "Top 10");
-  }
+  return {
+    acTotal: acProblemIds.size,
+    hardAc,
+    bestAcStreak,
+    bestDayAc: todayAcProblems.size,
+    tier1PlusAc: tier1Ac + tier2Ac + tier3Ac + tier4Ac,
+    tier2PlusAc: tier2Ac + tier3Ac + tier4Ac,
+    tier3PlusAc: tier3Ac + tier4Ac,
+    tier4Ac,
+    longestStreak,
+    lessonCount,
+    gradedExams,
+    duelTop3,
+    inTop10: higherXpCount < 10 ? 1 : 0,
+    xpLevel,
+  };
+}
 
-  // ── Grandmaster ──
-  const level = Math.floor(Math.sqrt(Math.max(0, rankings.find((r) => r.id === userId)?.xp || 0) / 10)) + 1;
-  if (level >= 31) {
-    await awardBadge(userId, "Grandmaster");
+/** Check and award all applicable badges for a user. */
+export async function checkBadges(userId: string) {
+  await ensureBadges();
+  const snap = await computeBadgeProgress(userId);
+  for (const def of BADGE_CATALOG) {
+    if (badgeProgressValue(def, snap) >= def.target) {
+      await awardBadge(userId, def);
+    }
   }
 }

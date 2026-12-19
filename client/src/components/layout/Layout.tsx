@@ -203,11 +203,14 @@ export default function Layout() {
   const isWhiteboardRoom = Boolean(matchPath("/whiteboard/:id", location.pathname));
   const isVideoWatch = Boolean(matchPath("/materials/videos/:videoId", location.pathname)) && !matchPath("/materials/videos/manage", location.pathname);
   const isLesson = Boolean(matchPath("/lessons/:lessonId", location.pathname));
-  const compactNavigation = isRobotRoom || isVideoWatch || isLesson || isWhiteboardRoom;
+  const isAchievements = location.pathname === "/achievements" || location.pathname.startsWith("/achievements/");
+  const isProjectsHub = Boolean(matchPath("/projects", location.pathname));
+  const isProjectStudio = Boolean(matchPath("/projects/:projectId", location.pathname));
+  const compactNavigation = isRobotRoom || isVideoWatch || isLesson || isWhiteboardRoom || isProjectStudio;
   const arenaMatch = matchPath("/arena/:id", location.pathname) ?? matchPath("/quiz-arena/:id", location.pathname);
   const arenaId = arenaMatch?.params.id?.toLowerCase();
   const isArenaGame = !!arenaId && arenaId !== "new" && arenaId !== "history";
-  const isFullBleedPage = isRobotRoom || isArenaGame || isWhiteboardRoom || location.pathname.startsWith("/code-lab");
+  const isFullBleedPage = isRobotRoom || isArenaGame || isWhiteboardRoom || isProjectStudio || isProjectsHub || location.pathname.startsWith("/code-lab");
   useKeyboardShortcuts(); // Enable keyboard shortcuts
 
   const toggleMobileSidebar = useCallback(() => {
@@ -242,7 +245,7 @@ export default function Layout() {
   return (
     <MascotProvider>
       <RecordingIndicator active={isRecording} />
-      <div className={`flex overflow-hidden bg-background text-foreground transition-colors ${(isArenaGame || isLesson || isWhiteboardRoom) ? "h-dvh" : "h-screen"}`}>
+      <div className={`flex overflow-hidden bg-background text-foreground transition-colors ${(isArenaGame || isLesson || isWhiteboardRoom || isProjectStudio || isProjectsHub) ? "h-dvh" : "h-screen"}`}>
         {/* Mobile backdrop overlay */}
         {mobileSidebarOpen && (
           <div
@@ -270,7 +273,7 @@ export default function Layout() {
             className={
               isFullBleedPage
                 ? "min-h-0 flex-1 overflow-hidden bg-background p-0 transition-colors"
-                : isLesson ? "min-h-0 flex-1 overflow-auto bg-background"
+                : isLesson || isAchievements ? "min-h-0 flex-1 overflow-auto bg-background p-0"
                 : isVideoWatch ? "min-h-0 flex-1 overflow-auto bg-background px-3 py-2 transition-colors md:px-4 md:py-3"
                 : "min-h-0 flex-1 overflow-auto bg-background px-3.5 py-3 pb-16 transition-colors md:px-5 md:py-4 md:pb-16 lg:px-6 lg:py-4 lg:pb-16"
             }
@@ -278,13 +281,13 @@ export default function Layout() {
             <motion.div
               key={location.pathname}
               className={isFullBleedPage ? "h-full" : undefined}
-              initial={reduceMotion || isFullBleedPage ? { opacity: 0 } : { opacity: 0, y: 6 }}
+              initial={reduceMotion || isFullBleedPage || isAchievements ? { opacity: 0 } : { opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: reduceMotion ? 0.08 : 0.16, ease: [0.22, 1, 0.36, 1] }}
             >
               <RouteScrollManager
                 mainRef={mainRef}
-                disabled={isFullBleedPage || isLesson}
+                disabled={isFullBleedPage || isLesson || isAchievements}
                 userId={user?.id}
               />
               <ErrorBoundary key={location.pathname}>
@@ -305,7 +308,7 @@ export default function Layout() {
         {/* Thông báo một lần về sửa lỗi Khiên bảo vệ chuỗi */}
         <ShieldFixAnnouncement />
       </div>
-      <MascotStageOverlay hidden={isRobotRoom || isArenaGame || isWhiteboardRoom} />
+      <MascotStageOverlay hidden={isRobotRoom || isArenaGame || isWhiteboardRoom || isAchievements || isProjectStudio || isProjectsHub} />
     </MascotProvider>
   );
 }

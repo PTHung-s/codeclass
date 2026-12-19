@@ -64,6 +64,7 @@ export default defineConfig({
           if (n.includes("/@floating-ui/") || n.includes("/@base-ui/")) return "vendor-ui";
           if (n.includes("/framer-motion/")) return "vendor-motion";
           if (n.includes("/lucide-react/")) return "vendor-icons";
+          if (n.includes("/node_modules/three/")) return "vendor-three";
           if (n.includes("/@monaco-editor/") || n.includes("/monaco-editor/")) return "vendor-monaco";
           if (n.includes("/@excalidraw/mermaid-to-excalidraw/") || n.includes("/mermaid/")) return "vendor-mermaid";
           if (n.includes("/@excalidraw/")) return "vendor-excalidraw";

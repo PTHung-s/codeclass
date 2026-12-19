@@ -112,6 +112,7 @@ export default function ProfileDropdown({ open, onClose }: ProfileDropdownProps)
     isFocusRoute,
     presence,
     statusLabel,
+    awayLabel,
     aiEnabled,
     setAiEnabled,
     brainSnapshot,
@@ -338,6 +339,7 @@ export default function ProfileDropdown({ open, onClose }: ProfileDropdownProps)
   if (!open) return null;
 
   const activeMascot = normalizeMascotId(shop?.selectedMascot ?? user?.selectedMascot);
+  const hideHeaderMascot = mode === "off" || Boolean(awayLabel) || presence === "outside";
   const activeFrame = normalizeFrameId(shop?.selectedFrame ?? user?.selectedFrame);
   const activeRim = normalizeFrameRim(shop?.selectedFrameRim ?? user?.selectedFrameRim);
   const activeMood = normalizeFrameMood(shop?.selectedFrameMood ?? user?.selectedFrameMood);
@@ -370,12 +372,12 @@ export default function ProfileDropdown({ open, onClose }: ProfileDropdownProps)
               name={user?.fullName}
               fallbackSeed={user?.email}
               avatarUrl={avatarUrl}
-              mascotId={mode === "off" ? "" : activeMascot}
+              mascotId={hideHeaderMascot ? "" : activeMascot}
               frameId={activeFrame}
               frameRim={activeRim}
               frameMood={activeMood}
               size={hasEquippedCosmetic ? 50 : 44}
-              animated={mode !== "off"}
+              animated={mode !== "off" && !hideHeaderMascot}
             />
           </div>
           <div className="min-w-0">

@@ -5,6 +5,7 @@ import { requireRole } from "../middleware/rbac";
 import prisma from "../utils/prisma";
 import { isStaff, param } from "../utils/routeHelpers";
 import { learningVideoCard, visibleLearningVideos, youtubeIdFromLink } from "../services/learningVideos";
+import { getCourseVideoCatalog, normalizeViSearch } from "../services/courseVideoCatalog";
 
 const router = Router();
 const staff = requireRole("admin", "teacher", "teaching_assistant");
@@ -28,6 +29,10 @@ const progressSchema = z.object({
   seconds: z.number().int().min(0).max(604800),
   completed: z.boolean().optional(),
 });
+const catalogProgressSchema = z.object({
+  seconds: z.number().int().min(0).max(604800),
+  completed: z.boolean().optional(),
+});
 
 function handle(fn: (req: Request, res: Response) => Promise<unknown>): RequestHandler {
   return (req, res) => {
@@ -47,7 +52,17 @@ router.use(authenticate);
 router.get("/", handle(async (req, res) => {
   const { userId, role } = req.user!;
   const where = visibleLearningVideos(userId, role);
-  const [videos, collections] = await Promise.all([
+  const sessionWhere = isStaff(role)
+    ? { status: "published", NOT: { videoUrl: null }, videoUrl: { not: "" } }
+    : {
+        status: "published",
+        NOT: { videoUrl: null },
+        videoUrl: { not: "" },
+        course: { members: { some: { userId, status: "active" } } },
+        progress: { some: { userId, status: { not: "locked" } } },
+      };
+
+  const [dbVideos, dbCollections, sessionLessons, catalogProgressRows, dbCourses] = await Promise.all([
     prisma.learningVideo.findMany({ where, orderBy: [{ updatedAt: "desc" }, { id: "asc" }], select: {
       ...learningVideoCard,
       progress: { where: { userId }, select: { youtubeId: true, seconds: true, completed: true, updatedAt: true } },
@@ -55,10 +70,127 @@ router.get("/", handle(async (req, res) => {
     prisma.learningVideoCollection.findMany({ where: { items: { some: { video: where } } }, orderBy: { title: "asc" }, select: {
       id: true, title: true, topic: true, items: { ...collectionItems, where: { video: where } },
     } }),
+    prisma.sessionLesson.findMany({
+      where: sessionWhere,
+      orderBy: [{ courseId: "asc" }, { orderIndex: "asc" }],
+      select: {
+        id: true,
+        courseId: true,
+        orderIndex: true,
+        title: true,
+        videoUrl: true,
+        videoDuration: true,
+        course: { select: { id: true, title: true } },
+      },
+    }),
+    prisma.catalogVideoProgress.findMany({
+      where: { userId },
+      select: { videoKey: true, seconds: true, completed: true, updatedAt: true },
+    }),
+    prisma.course.findMany({
+      select: { id: true, title: true },
+    }),
   ]);
-  res.json({ videos: videos.map(({ progress, ...video }) => ({
-    ...video, progress: progress[0]?.youtubeId === video.youtubeId ? progress[0] : null,
-  })), collections: collections.map(({ items, ...collection }) => ({ ...collection, videoIds: items.map(({ videoId }) => videoId) })) });
+
+  const catalogProgressMap = new Map(
+    catalogProgressRows.map((row) => [
+      row.videoKey,
+      { seconds: row.seconds, completed: row.completed, updatedAt: row.updatedAt.toISOString() },
+    ]),
+  );
+
+  const normalizedCourses = dbCourses.map((c) => ({ id: c.id, norm: normalizeViSearch(c.title) }));
+  const findCourseLink = (colTitle: string, courseSlug: string): string => {
+    const normCol = normalizeViSearch(colTitle);
+    const normSlug = courseSlug.replace(/-/g, " ").trim();
+    const match =
+      normalizedCourses.find((c) => c.norm === normCol) ??
+      normalizedCourses.find((c) => c.norm.includes(normCol) || normCol.includes(c.norm)) ??
+      (normSlug ? normalizedCourses.find((c) => c.norm.includes(normSlug)) : undefined);
+    return match ? `/courses/${match.id}/curriculum` : "/courses";
+  };
+
+  const libraryVideos = dbVideos.map(({ progress, ...video }) => ({
+    ...video,
+    source: "library" as const,
+    videoUrl: null,
+    chapter: null,
+    objectives: [] as string[],
+    durationSeconds: null,
+    courseSlug: null,
+    courseLevel: null,
+    lessonOrder: null,
+    sessionLink: null,
+    progress: progress[0]?.youtubeId === video.youtubeId ? progress[0] : null,
+  }));
+
+  const libraryCollections = dbCollections.map(({ items, ...collection }) => ({
+    ...collection,
+    source: "library" as const,
+    videoIds: items.map(({ videoId }) => videoId),
+  }));
+
+  const sessionVideos = sessionLessons.map((lesson) => {
+    const url = lesson.videoUrl!.trim();
+    return {
+      id: `session--${lesson.id}`,
+      source: "session" as const,
+      youtubeId: youtubeIdFromLink(url),
+      videoUrl: url,
+      title: lesson.title,
+      topic: lesson.course.title,
+      chapter: `Buổi ${String(lesson.orderIndex).padStart(2, "0")}`,
+      description: "",
+      objectives: [] as string[],
+      durationSeconds: lesson.videoDuration && lesson.videoDuration > 0 ? Math.round(lesson.videoDuration) : null,
+      courseSlug: null,
+      courseLevel: null,
+      lessonOrder: lesson.orderIndex,
+      sessionLink: `/course/${lesson.courseId}/lesson/${lesson.id}`,
+      courseLink: null,
+      progress: catalogProgressMap.get(`session--${lesson.id}`) ?? null,
+    };
+  });
+
+  const sessionColMap = new Map<string, { id: string; source: "session"; title: string; topic: string; videoIds: string[]; totalDurationSeconds: number }>();
+  for (let i = 0; i < sessionLessons.length; i += 1) {
+    const lesson = sessionLessons[i];
+    const video = sessionVideos[i];
+    const colId = `session-col--${lesson.courseId}`;
+    let entry = sessionColMap.get(colId);
+    if (!entry) {
+      entry = {
+        id: colId,
+        source: "session",
+        title: lesson.course.title,
+        topic: lesson.course.title,
+        videoIds: [],
+        totalDurationSeconds: 0,
+      };
+      sessionColMap.set(colId, entry);
+    }
+    entry.videoIds.push(video.id);
+    if (video.durationSeconds) entry.totalDurationSeconds += video.durationSeconds;
+  }
+  const sessionCollections = [...sessionColMap.values()];
+
+  const courseCatalog = getCourseVideoCatalog();
+  const courseLinkBySlug = new Map<string, string>();
+  const courseCollections = courseCatalog.collections.map((col) => {
+    const courseLink = findCourseLink(col.title, col.courseSlug);
+    courseLinkBySlug.set(col.courseSlug, courseLink);
+    return { ...col, courseLink };
+  });
+  const courseVideos = courseCatalog.videos.map((video) => ({
+    ...video,
+    courseLink: courseLinkBySlug.get(video.courseSlug) ?? "/courses",
+    progress: catalogProgressMap.get(video.id) ?? null,
+  }));
+
+  res.json({
+    videos: [...libraryVideos, ...sessionVideos, ...courseVideos],
+    collections: [...libraryCollections, ...sessionCollections, ...courseCollections],
+  });
 }));
 
 router.get("/manage", staff, handle(async (req, res) => {
@@ -151,10 +283,49 @@ router.post("/collections", staff, saveCollection);
 router.put("/collections/:id", staff, saveCollection);
 
 router.put("/:id/progress", handle(async (req, res) => {
-  const parsed = progressSchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ error: "Tiến độ không hợp lệ." });
   const { userId, role } = req.user!;
   const videoId = param(req, "id");
+
+  if (videoId.startsWith("course--") || videoId.startsWith("session--")) {
+    const parsedCatalog = catalogProgressSchema.safeParse(req.body);
+    if (!parsedCatalog.success) return res.status(400).json({ error: "Tiến độ không hợp lệ." });
+    const { seconds, completed } = parsedCatalog.data;
+
+    if (videoId.startsWith("course--")) {
+      const exists = getCourseVideoCatalog().videos.some((v) => v.id === videoId);
+      if (!exists) return res.status(404).json({ error: "Video không còn khả dụng." });
+    } else {
+      const lessonId = videoId.slice("session--".length);
+      const sessionWhere = isStaff(role)
+        ? { id: lessonId, status: "published", NOT: { videoUrl: null }, videoUrl: { not: "" } }
+        : {
+            id: lessonId,
+            status: "published",
+            NOT: { videoUrl: null },
+            videoUrl: { not: "" },
+            course: { members: { some: { userId, status: "active" } } },
+            progress: { some: { userId, status: { not: "locked" } } },
+          };
+      const lesson = await prisma.sessionLesson.findFirst({ where: sessionWhere, select: { id: true } });
+      if (!lesson) return res.status(404).json({ error: "Video không còn khả dụng." });
+    }
+
+    const where = { videoKey_userId: { videoKey: videoId, userId } };
+    await prisma.$transaction(async (tx) => {
+      const existing = await tx.catalogVideoProgress.findUnique({ where, select: { completed: true } });
+      const done = Boolean(completed || existing?.completed);
+      await tx.catalogVideoProgress.upsert({
+        where,
+        create: { videoKey: videoId, userId, seconds, completed: done },
+        update: { seconds, completed: done },
+      });
+    });
+    res.sendStatus(204);
+    return;
+  }
+
+  const parsed = progressSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Tiến độ không hợp lệ." });
   const { seconds, completed, youtubeId } = parsed.data;
   const video = await prisma.learningVideo.findFirst({ where: {
     ...visibleLearningVideos(userId, role), id: videoId, youtubeId,

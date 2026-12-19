@@ -2,6 +2,8 @@ import { Router, Request, Response } from "express";
 import { authenticate } from "../middleware/auth";
 import prisma from "../utils/prisma";
 import { query } from "../utils/routeHelpers";
+import { searchCourseCatalogVideos } from "../services/courseVideoCatalog";
+import { visibleLearningVideos } from "../services/learningVideos";
 
 const router = Router();
 
@@ -17,6 +19,7 @@ router.get("/", authenticate, async (req: Request, res: Response) => {
         exams: [],
         materials: [],
         assignments: [],
+        videos: [],
       });
       return;
     }
@@ -33,7 +36,7 @@ router.get("/", authenticate, async (req: Request, res: Response) => {
       status: role === "student" ? "published" : { not: "archived" },
     };
 
-    const [courses, lessons, sessionLessons, problems, exams, materials, assignments] = await Promise.all([
+    const [courses, lessons, sessionLessons, problems, exams, materials, assignments, dbVideos] = await Promise.all([
       prisma.course.findMany({
         where: {
           OR: [{ title: { contains: search } }, { description: { contains: search } }],
@@ -123,9 +126,58 @@ router.get("/", authenticate, async (req: Request, res: Response) => {
             take: limit,
             orderBy: { createdAt: "desc" },
           }),
+      prisma.learningVideo.findMany({
+        where: {
+          ...visibleLearningVideos(userId, role),
+          OR: [{ title: { contains: search } }, { topic: { contains: search } }],
+        },
+        select: {
+          id: true,
+          title: true,
+          topic: true,
+          items: { select: { collectionId: true }, take: 1 },
+        },
+        take: limit,
+        orderBy: { updatedAt: "desc" },
+      }),
     ]);
 
-    res.json({ courses, lessons, sessionLessons, problems, exams, materials, assignments });
+    const seenVideoIds = new Set<string>();
+    const videos: Array<{
+      id: string;
+      title: string;
+      topic: string;
+      chapter: string | null;
+      durationSeconds: number | null;
+      collectionId: string | null;
+    }> = [];
+
+    for (const v of dbVideos) {
+      if (seenVideoIds.has(v.id)) continue;
+      seenVideoIds.add(v.id);
+      videos.push({
+        id: v.id,
+        title: v.title,
+        topic: v.topic,
+        chapter: null,
+        durationSeconds: null,
+        collectionId: v.items[0]?.collectionId ?? null,
+      });
+    }
+    for (const v of searchCourseCatalogVideos(search, limit)) {
+      if (seenVideoIds.has(v.id)) continue;
+      seenVideoIds.add(v.id);
+      videos.push({
+        id: v.id,
+        title: v.title,
+        topic: v.topic,
+        chapter: v.chapter || null,
+        durationSeconds: v.durationSeconds,
+        collectionId: v.collectionId,
+      });
+    }
+
+    res.json({ courses, lessons, sessionLessons, problems, exams, materials, assignments, videos: videos.slice(0, limit) });
   } catch {
     res.status(500).json({ error: "Search failed" });
   }

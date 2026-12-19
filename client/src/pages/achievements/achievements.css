@@ -1,0 +1,871 @@
+/* Modular Layered 2D Magical Beanstalk — Day / Night / Warm tones, GPU-only motions & storybook UI */
+
+/* Full-bleed edge-to-edge world shell (0 whitespace on wide screens, locked scroll via overflow: clip) */
+.bean-world-shell {
+  overflow: clip;
+  contain: layout style paint;
+  container-type: inline-size;
+  container-name: bean-world;
+  background: #f4cda4;
+}
+
+.dark .bean-world-shell {
+  background: #181f47;
+}
+
+.bean-world-cap,
+.bean-world-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+  transition: opacity 450ms ease, filter 450ms ease;
+}
+
+.bean-world-cap-day {
+  background: #f4cda4;
+  opacity: 1;
+}
+
+.bean-world-cap-night {
+  background: #181f47;
+  opacity: 0;
+}
+
+/* Exact vertical edge color stops sampled from sky-day.webp & sky-night.webp (0%..100%) */
+.bean-world-day {
+  opacity: 1;
+  background: linear-gradient(
+    to bottom,
+    #f4cda4 0%,
+    #f2d1a7 8%,
+    #aec7cf 16%,
+    #72bce7 26%,
+    #92d0e6 38%,
+    #b1dee3 52%,
+    #e7ebc9 66%,
+    #f4f1cc 75%,
+    #a3bca3 78%,
+    #a6bca1 82%,
+    #90a75b 86%,
+    #7d9753 90%,
+    #6d873f 95%,
+    #7b8f49 100%
+  );
+}
+
+.bean-world-night {
+  opacity: 0;
+  background: linear-gradient(
+    to bottom,
+    #181f47 0%,
+    #151d41 8%,
+    #1d2e5e 16%,
+    #1a3164 26%,
+    #1c3c6d 38%,
+    #31668f 52%,
+    #5c85a3 66%,
+    #7fa2b0 75%,
+    #30516b 78%,
+    #34546d 82%,
+    #2b524d 86%,
+    #1e4245 90%,
+    #1c3d39 95%,
+    #2c4c47 100%
+  );
+}
+
+.dark .bean-world-day,
+.dark .bean-world-cap-day {
+  opacity: 0;
+}
+
+.dark .bean-world-night,
+.dark .bean-world-cap-night {
+  opacity: 1;
+}
+
+:root[data-theme="warm"] .bean-world-day,
+:root[data-theme="warm"] .bean-world-cap-day {
+  opacity: 1;
+  filter: sepia(0.14) saturate(0.95) brightness(0.97);
+}
+
+:root[data-theme="warm"] .bean-world-night,
+:root[data-theme="warm"] .bean-world-cap-night {
+  opacity: 0;
+}
+
+.bean-art-stage {
+  background: #1c2a1d;
+  --bean-ink: #1e2d18;
+  overflow: clip;
+  contain: layout style paint;
+}
+
+/* On desktop inside .bean-world-shell, let clouds & feathered sky flow seamlessly into outer wings */
+.bean-art-stage-desktop {
+  background: transparent;
+  overflow: visible;
+  contain: none;
+}
+
+@container bean-world (min-width: 990px) {
+  .bean-art-stage-desktop .bean-art-layer {
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 13%, #000 87%, transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0%, #000 13%, #000 87%, transparent 100%);
+  }
+}
+
+.bean-art-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+  pointer-events: none;
+  transition: opacity 450ms ease, filter 450ms ease;
+}
+
+.bean-art-day {
+  opacity: 1;
+  filter: none;
+}
+
+.bean-art-night {
+  opacity: 0;
+}
+
+.dark .bean-art-day {
+  opacity: 0;
+}
+
+.dark .bean-art-night {
+  opacity: 1;
+}
+
+:root[data-theme="warm"] .bean-art-day {
+  opacity: 1;
+  filter: sepia(0.14) saturate(0.95) brightness(0.97);
+}
+
+:root[data-theme="warm"] .bean-art-night {
+  opacity: 0;
+}
+
+/* Soft vertical seam masks for overlapping vine segments */
+.bean-mask-fade-ends {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 9%, #000 91%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 9%, #000 91%, transparent 100%);
+}
+
+.bean-mask-fade-top {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 12%, #000 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 12%, #000 100%);
+}
+
+/* Day / Night / Warm per-sprite atmospheric tone adaptation */
+.bean-tone-foliage,
+.bean-tone-cloud,
+.bean-tone-wood,
+.bean-tone-stone,
+.bean-tone-parchment,
+.bean-tone-glow {
+  transition: filter 450ms ease;
+}
+
+.dark .bean-tone-foliage,
+.bean-force-night .bean-tone-foliage {
+  filter: brightness(0.68) contrast(1.06) saturate(0.88) hue-rotate(12deg);
+}
+
+.dark .bean-tone-cloud,
+.bean-force-night .bean-tone-cloud {
+  filter: brightness(0.62) contrast(1.05) saturate(0.75) hue-rotate(195deg);
+}
+
+.dark .bean-tone-wood,
+.bean-force-night .bean-tone-wood {
+  filter: brightness(0.82) contrast(1.05) saturate(0.92) hue-rotate(-4deg);
+}
+
+.dark .bean-tone-stone,
+.bean-force-night .bean-tone-stone {
+  filter: brightness(0.8) contrast(1.05) saturate(0.92) drop-shadow(0 0 8px rgba(191, 219, 254, 0.25));
+}
+
+.dark .bean-tone-parchment,
+.bean-force-night .bean-tone-parchment {
+  filter: brightness(0.86) contrast(1.05) sepia(0.08) saturate(0.92);
+}
+
+.dark .bean-tone-glow,
+.bean-force-night .bean-tone-glow {
+  filter: brightness(1.08) saturate(1.15);
+}
+
+.bean-force-day .bean-tone-foliage,
+.bean-force-day .bean-tone-cloud,
+.bean-force-day .bean-tone-wood,
+.bean-force-day .bean-tone-stone,
+.bean-force-day .bean-tone-parchment,
+.bean-force-day .bean-tone-glow {
+  filter: none;
+}
+
+:root[data-theme="warm"] .bean-tone-foliage,
+:root[data-theme="warm"] .bean-tone-cloud,
+:root[data-theme="warm"] .bean-tone-wood,
+:root[data-theme="warm"] .bean-tone-stone,
+:root[data-theme="warm"] .bean-tone-parchment {
+  filter: sepia(0.1) saturate(0.96) brightness(0.98);
+}
+
+.bean-sprite-glow {
+  filter: drop-shadow(0 0 6px var(--sprite-glow, rgba(251, 191, 36, 0.45)));
+}
+
+.dark .bean-sprite-glow,
+.bean-force-night .bean-sprite-glow {
+  filter: drop-shadow(0 0 11px var(--sprite-glow, rgba(251, 191, 36, 0.72)))
+    drop-shadow(0 0 22px var(--sprite-glow, rgba(251, 191, 36, 0.35)));
+}
+
+/* Lantern dual-state crossfade (default: off in Day, lit in Night; data-lit overrides on click) */
+.bean-lantern-lit {
+  opacity: 0;
+  transition: opacity 280ms ease;
+}
+
+.bean-lantern-off {
+  opacity: 1;
+  transition: opacity 280ms ease;
+}
+
+.dark .bean-lantern-btn[data-lit="auto"] .bean-lantern-lit,
+.bean-lantern-btn[data-lit="on"] .bean-lantern-lit {
+  opacity: 1;
+}
+
+.dark .bean-lantern-btn[data-lit="auto"] .bean-lantern-off,
+.bean-lantern-btn[data-lit="on"] .bean-lantern-off {
+  opacity: 0;
+}
+
+.bean-lantern-btn[data-lit="off"] .bean-lantern-lit {
+  opacity: 0;
+}
+
+.bean-lantern-btn[data-lit="off"] .bean-lantern-off {
+  opacity: 1;
+}
+
+.bean-lantern-halo {
+  background: radial-gradient(circle, rgba(253, 224, 71, 0.55) 0%, rgba(251, 191, 36, 0.16) 45%, transparent 72%);
+  opacity: 0;
+  transition: opacity 320ms ease;
+}
+
+.dark .bean-lantern-btn[data-lit="auto"] .bean-lantern-halo,
+.bean-lantern-btn[data-lit="on"] .bean-lantern-halo {
+  opacity: 1;
+}
+
+/* GPU-only ambient sprite animations (transform / opacity only) */
+@keyframes bean-sway {
+  0%, 100% {
+    transform: rotate(-1.4deg);
+  }
+  50% {
+    transform: rotate(1.6deg);
+  }
+}
+
+@keyframes bean-leaf-sway-right {
+  0%, 100% {
+    transform: rotate(-0.8deg);
+  }
+  50% {
+    transform: rotate(1.1deg);
+  }
+}
+
+@keyframes bean-leaf-sway-left {
+  0%, 100% {
+    transform: rotate(0.8deg);
+  }
+  50% {
+    transform: rotate(-1.1deg);
+  }
+}
+
+@keyframes bean-leaf-bounce {
+  0% {
+    transform: scale(1) rotate(0deg);
+  }
+  28% {
+    transform: scale(1.03, 0.94) rotate(2.6deg);
+  }
+  58% {
+    transform: scale(0.99, 1.03) rotate(-1.4deg);
+  }
+  82% {
+    transform: scale(1.01, 0.99) rotate(0.6deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes bean-swing {
+  0%, 100% {
+    transform: rotate(-3.2deg);
+  }
+  50% {
+    transform: rotate(3.2deg);
+  }
+}
+
+@keyframes bean-float {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+@keyframes bean-pulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.96;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+
+@keyframes bean-drift {
+  0%, 100% {
+    transform: translate3d(-10px, 0, 0);
+  }
+  50% {
+    transform: translate3d(10px, -2px, 0);
+  }
+}
+
+@keyframes bean-drift-slow {
+  0%, 100% {
+    transform: translate3d(-14px, 0, 0);
+  }
+  50% {
+    transform: translate3d(14px, -3px, 0);
+  }
+}
+
+@keyframes bean-flutter {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(-3deg) scale(1);
+  }
+  25% {
+    transform: translate3d(6px, -8px, 0) rotate(5deg) scale(0.94, 1.04);
+  }
+  50% {
+    transform: translate3d(2px, -14px, 0) rotate(-4deg) scale(1.04, 0.95);
+  }
+  75% {
+    transform: translate3d(-6px, -6px, 0) rotate(4deg) scale(0.96, 1.03);
+  }
+}
+
+@keyframes bean-sparkle-pop {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) translate3d(0, 0, 0) scale(0.5);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translate3d(var(--sx, 0px), var(--sy, -28px), 0) scale(1.15);
+  }
+}
+
+.bean-motion-sway {
+  transform-origin: 50% 90%;
+  animation: bean-sway 5.6s ease-in-out infinite;
+}
+
+.bean-motion-swing {
+  transform-origin: 50% 4%;
+  animation: bean-swing 4.8s ease-in-out infinite;
+}
+
+.bean-motion-float {
+  animation: bean-float 6.2s ease-in-out infinite;
+}
+
+.bean-motion-pulse {
+  animation: bean-pulse 3.2s ease-in-out infinite;
+}
+
+.bean-motion-drift {
+  animation: bean-drift 15s ease-in-out infinite;
+}
+
+.bean-motion-drift-slow {
+  animation: bean-drift-slow 24s ease-in-out infinite;
+}
+
+.bean-motion-flutter {
+  animation: bean-flutter 5.4s ease-in-out infinite;
+}
+
+.bean-leaf-sway-right {
+  animation: bean-leaf-sway-right 6.4s ease-in-out infinite;
+}
+
+.bean-leaf-sway-left {
+  animation: bean-leaf-sway-left 6.8s ease-in-out infinite;
+}
+
+.bean-leaf-bouncing {
+  animation: bean-leaf-bounce 520ms cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
+.bean-sparkle-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  pointer-events: none;
+  animation: bean-sparkle-pop 650ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Transparency checkerboard for staff Sprite Gallery preview */
+.bean-checker-bg {
+  background-color: #182236;
+  background-image:
+    linear-gradient(45deg, #25334d 25%, transparent 25%),
+    linear-gradient(-45deg, #25334d 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #25334d 75%),
+    linear-gradient(-45deg, transparent 75%, #25334d 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+}
+
+/* Hand-painted hanging storybook tier plaque (replaces flat SaaS pills) */
+.bean-hanging-plaque {
+  transform-origin: 50% 6%;
+  filter: drop-shadow(0 5px 8px rgba(18, 22, 12, 0.38));
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), filter 200ms ease;
+}
+
+.dark .bean-hanging-plaque {
+  filter: drop-shadow(0 7px 14px rgba(0, 0, 0, 0.62));
+}
+
+.bean-hanging-plaque:hover,
+.bean-hanging-plaque:focus-visible {
+  transform: translateY(-2px) scale(1.035);
+  filter: drop-shadow(0 0 8px rgba(253, 224, 71, 0.55)) drop-shadow(0 8px 14px rgba(15, 20, 10, 0.45));
+}
+
+.bean-hanging-plaque[data-current="true"] {
+  filter: drop-shadow(0 0 8px rgba(253, 224, 71, 0.78))
+    drop-shadow(0 0 14px color-mix(in srgb, var(--tier-accent) 45%, transparent))
+    drop-shadow(0 6px 10px rgba(15, 20, 10, 0.48));
+}
+
+.bean-hanging-plaque[data-highlighted="true"] {
+  filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.9)) drop-shadow(0 6px 12px rgba(15, 23, 42, 0.55));
+}
+
+.bean-wood-title {
+  color: #fef3c7;
+  text-shadow: 0 1.5px 0 rgba(28, 12, 2, 0.95), 0 2px 4px rgba(0, 0, 0, 0.45);
+}
+
+.bean-wood-sub {
+  color: #fde68a;
+  text-shadow: 0 1px 0 rgba(28, 12, 2, 0.9);
+  opacity: 0.94;
+}
+
+.bean-gold-title {
+  color: #2b1708;
+  text-shadow: 0 1px 0 rgba(255, 250, 232, 0.75);
+}
+
+.bean-gold-sub {
+  color: #5b3719;
+  text-shadow: 0 1px 0 rgba(255, 250, 232, 0.6);
+}
+
+.bean-medal-digit {
+  color: #fffbeb;
+  text-shadow: 0 1.5px 0 rgba(24, 12, 2, 0.88), 0 0 4px rgba(0, 0, 0, 0.35);
+}
+
+.bean-medal-digit-gold {
+  color: #3a1f07;
+  text-shadow: 0 1px 0 rgba(255, 249, 219, 0.85);
+}
+
+/* Sprout-capped circular avatar for students without an equipped gacha mascot */
+.bean-sprout-ring {
+  border: 2.2px solid #1e2d18;
+  box-shadow: inset 0 0 0 1.5px rgba(254, 243, 199, 0.7), 0 3px 0 rgba(15, 25, 12, 0.4);
+  transition: filter 450ms ease;
+}
+
+.dark .bean-sprout-ring {
+  border-color: #101b12;
+  box-shadow: inset 0 0 0 1.5px rgba(253, 230, 138, 0.48), 0 3px 7px rgba(0, 0, 0, 0.62);
+  filter: brightness(0.8) saturate(0.68) contrast(1.04);
+}
+
+/* Grounding ellipse shadow under mascots standing on painted leaves */
+.bean-leaf-shadow {
+  background: radial-gradient(ellipse at center, rgba(10, 28, 12, 0.45) 0%, rgba(10, 28, 12, 0) 72%);
+}
+
+/* Name pill tucked beneath a mascot's feet */
+.bean-name-pill {
+  background: rgba(255, 252, 245, 0.92);
+  border: 1px solid rgba(30, 45, 24, 0.35);
+  color: #1f2937;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22);
+}
+
+.dark .bean-name-pill {
+  background: rgba(15, 23, 42, 0.88);
+  border-color: rgba(255, 255, 255, 0.25);
+  color: #f8fafc;
+}
+
+/* Viewer pulsing halo — GPU-only radial pseudo-element (avoids per-frame filter: drop-shadow repaint!) */
+@keyframes bean-viewer-halo-pulse {
+  0%, 100% {
+    opacity: 0.55;
+    transform: translate(-50%, -50%) scale(0.92);
+  }
+  50% {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(1.14);
+  }
+}
+
+.bean-viewer-glow {
+  position: relative;
+  isolation: isolate;
+}
+
+.bean-viewer-glow::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: 66px;
+  height: 66px;
+  border-radius: 9999px;
+  pointer-events: none;
+  z-index: -1;
+  background: radial-gradient(
+    circle,
+    rgba(253, 224, 71, 0.58) 0%,
+    color-mix(in srgb, var(--tier-accent, #22c55e) 36%, transparent) 46%,
+    transparent 74%
+  );
+  animation: bean-viewer-halo-pulse 2.4s ease-in-out infinite;
+}
+
+/* ── Isolated Beanstalk Mascot Sandbox animations (compositor-only transform/opacity) ── */
+@keyframes bean-mochi-hop {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1, 1);
+  }
+  18% {
+    transform: translate3d(0, 2px, 0) scale(1.12, 0.86);
+  }
+  48% {
+    transform: translate3d(0, -18px, 0) scale(0.92, 1.1);
+  }
+  78% {
+    transform: translate3d(0, 1px, 0) scale(1.06, 0.93);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1, 1);
+  }
+}
+
+@keyframes bean-mochi-walk {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(-3deg);
+  }
+  50% {
+    transform: translate3d(0, -4px, 0) rotate(3deg);
+  }
+}
+
+@keyframes bean-mochi-wiggle {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-7deg);
+  }
+  75% {
+    transform: rotate(7deg);
+  }
+}
+
+@keyframes bean-bubble-pop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 6px) scale(0.84);
+  }
+  14%, 84% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -4px) scale(0.92);
+  }
+}
+
+@keyframes bean-emote-rise {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 4px) scale(0.6);
+  }
+  22% {
+    opacity: 1;
+    transform: translate(-50%, -10px) scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -28px) scale(0.9);
+  }
+}
+
+@keyframes bean-gate-rattle {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  20% {
+    transform: translate3d(-2px, 0, 0) rotate(-1.6deg);
+  }
+  45% {
+    transform: translate3d(2px, 0, 0) rotate(1.6deg);
+  }
+  70% {
+    transform: translate3d(-1px, 0, 0) rotate(-0.9deg);
+  }
+}
+
+@keyframes bean-cheer-flight {
+  0% {
+    opacity: 0;
+    transform: translate3d(var(--cf-x), var(--cf-y), 0);
+  }
+  15%, 90% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 1;
+    transform: translate3d(var(--cm-x), var(--cm-y), 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--ct-x), var(--ct-y), 0);
+  }
+}
+
+.bean-mochi-stroll {
+  transition-property: transform;
+  transition-timing-function: ease-in-out;
+}
+
+.bean-mochi-hop {
+  transform-origin: 50% 100%;
+  animation: bean-mochi-hop 560ms cubic-bezier(0.22, 1, 0.36, 1) 1;
+}
+
+.bean-mochi-walk {
+  transform-origin: 50% 100%;
+  animation: bean-mochi-walk 320ms ease-in-out infinite;
+}
+
+.bean-mochi-wiggle {
+  transform-origin: 50% 100%;
+  animation: bean-mochi-wiggle 440ms ease-in-out 2;
+}
+
+.bean-sandbox-bubble {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 5px);
+  max-width: 132px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  z-index: 30;
+  border-radius: 9999px;
+  border: 1.5px solid #2b180a;
+  background: rgba(255, 250, 235, 0.96);
+  color: #2b180a;
+  padding: 2px 7px;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.25);
+  animation: bean-bubble-pop 3s ease forwards;
+}
+
+.dark .bean-sandbox-bubble {
+  border-color: rgba(253, 230, 138, 0.65);
+  background: rgba(30, 24, 18, 0.95);
+  color: #fef3c7;
+}
+
+.bean-sandbox-emote {
+  position: absolute;
+  left: 50%;
+  top: -6px;
+  pointer-events: none;
+  z-index: 28;
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+  animation: bean-emote-rise 1.25s ease-out forwards;
+}
+
+.bean-gate-rattle {
+  animation: bean-gate-rattle 420ms ease-in-out 1;
+}
+
+.bean-cheer-star {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 26;
+  animation: bean-cheer-flight 720ms cubic-bezier(0.25, 0.8, 0.25, 1) forwards;
+}
+
+.bean-excursion-actor {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 22;
+  transition-property: transform;
+  transition-timing-function: ease-in-out;
+}
+
+/* Zero-CPU pause when the beanstalk is scrolled off-screen or browser tab is hidden */
+.bean-world-shell[data-paused="true"],
+.bean-world-shell[data-paused="true"] *,
+.bean-art-stage[data-paused="true"],
+.bean-art-stage[data-paused="true"] * {
+  animation-play-state: paused !important;
+}
+
+/* Eco / low-power mode for weak laptops: pause ambient background loops & drop expensive glow filters */
+.bean-world-shell[data-perf="eco"] .bean-motion-drift,
+.bean-world-shell[data-perf="eco"] .bean-motion-drift-slow,
+.bean-art-stage[data-perf="eco"] .bean-motion-sway,
+.bean-art-stage[data-perf="eco"] .bean-motion-swing,
+.bean-art-stage[data-perf="eco"] .bean-motion-float,
+.bean-art-stage[data-perf="eco"] .bean-motion-pulse,
+.bean-art-stage[data-perf="eco"] .bean-motion-drift,
+.bean-art-stage[data-perf="eco"] .bean-motion-drift-slow,
+.bean-art-stage[data-perf="eco"] .bean-motion-flutter,
+.bean-art-stage[data-perf="eco"] .bean-leaf-sway-right,
+.bean-art-stage[data-perf="eco"] .bean-leaf-sway-left,
+.bean-art-stage[data-perf="eco"] .bean-viewer-glow::before {
+  animation: none !important;
+}
+
+.bean-art-stage[data-perf="eco"] .bean-mote {
+  display: none;
+}
+
+.bean-art-stage[data-perf="eco"] .bean-sprite-glow,
+.bean-art-stage[data-perf="eco"] .bean-hanging-plaque {
+  filter: none;
+}
+
+.bean-art-stage[data-perf="eco"] .bean-cheer-star {
+  animation-duration: 280ms;
+}
+
+/* Living atmosphere motes (golden pollen in Day, glowing fireflies in Night) */
+@keyframes bean-mote-drift {
+  0%, 100% {
+    opacity: 0.2;
+    transform: translate3d(0, 0, 0) scale(0.8);
+  }
+  50% {
+    opacity: 0.92;
+    transform: translate3d(8px, -16px, 0) scale(1.25);
+  }
+}
+
+.bean-mote {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  background: radial-gradient(circle, #fef9c3 0%, #fde047 45%, transparent 72%);
+  animation: bean-mote-drift 4.8s ease-in-out infinite;
+}
+
+.dark .bean-mote {
+  background: radial-gradient(circle, #fef9c3 0%, #a3e635 45%, transparent 72%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bean-viewer-glow::before,
+  .bean-mote,
+  .bean-motion-sway,
+  .bean-motion-swing,
+  .bean-motion-float,
+  .bean-motion-pulse,
+  .bean-motion-drift,
+  .bean-motion-drift-slow,
+  .bean-motion-flutter,
+  .bean-leaf-sway-right,
+  .bean-leaf-sway-left,
+  .bean-leaf-bouncing,
+  .bean-sparkle-dot,
+  .bean-mochi-hop,
+  .bean-mochi-walk,
+  .bean-mochi-wiggle,
+  .bean-gate-rattle,
+  .bean-cheer-star {
+    animation: none;
+  }
+  .bean-art-layer,
+  .bean-world-bg,
+  .bean-world-cap,
+  .bean-tone-foliage,
+  .bean-tone-cloud,
+  .bean-tone-wood,
+  .bean-tone-stone,
+  .bean-tone-parchment,
+  .bean-tone-glow,
+  .bean-hanging-plaque,
+  .bean-sprout-ring,
+  .bean-lantern-lit,
+  .bean-lantern-off,
+  .bean-lantern-halo {
+    transition: none;
+  }
+}

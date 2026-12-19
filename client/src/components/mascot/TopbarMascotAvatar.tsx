@@ -19,7 +19,7 @@ export function TopbarMascotAvatar({
   expanded = false,
 }: TopbarMascotAvatarProps) {
   const { user } = useAuthContext();
-  const { mode, isSleeping, framePose, setAnchorEl, trigger } = useMascot();
+  const { mode, isSleeping, framePose, awayLabel, setAnchorEl, trigger } = useMascot();
   const btnRef = useRef<HTMLButtonElement | null>(null);
   const prevUnreadRef = useRef<number | null>(null);
   const poseActiveRef = useRef(false);
@@ -32,25 +32,27 @@ export function TopbarMascotAvatar({
   const hasMascot = Boolean(mascotId);
   const hasFrame = Boolean(frameId);
   const mascotActive = hasMascot && mode !== "off";
+  const isAwayInScene = hasMascot && Boolean(awayLabel);
+  const showMascotInFrame = mascotActive && !isAwayInScene;
   const hasCustomRim = Boolean(frameId && AVATAR_FRAME_MAP[frameId]?.customRim);
 
   useEffect(() => {
-    setAnchorEl(mascotActive ? btnRef.current : null);
+    setAnchorEl(showMascotInFrame ? btnRef.current : null);
     return () => setAnchorEl(null);
-  }, [mascotActive, setAnchorEl]);
+  }, [showMascotInFrame, setAnchorEl]);
 
   // Glance left toward the notification bell when unread count rises
   useEffect(() => {
-    if (mascotActive && prevUnreadRef.current !== null && unreadCount > prevUnreadRef.current) {
+    if (showMascotInFrame && prevUnreadRef.current !== null && unreadCount > prevUnreadRef.current) {
       trigger({ type: "bell", count: unreadCount });
     }
     prevUnreadRef.current = unreadCount;
-  }, [mascotActive, unreadCount, trigger]);
+  }, [showMascotInFrame, unreadCount, trigger]);
 
   // Gentle blinking via direct CSS class toggle on button ref (0 React re-renders)
   useEffect(() => {
     const el = btnRef.current;
-    if (!mascotActive || isSleeping) {
+    if (!showMascotInFrame || isSleeping) {
       el?.classList.remove("mochi-blink-host");
       return;
     }
@@ -72,7 +74,7 @@ export function TopbarMascotAvatar({
       if (openTimer !== null) window.clearTimeout(openTimer);
       btnRef.current?.classList.remove("mochi-blink-host");
     };
-  }, [mascotActive, isSleeping]);
+  }, [showMascotInFrame, isSleeping]);
 
   // Clear blinking immediately when a high-energy pose starts
   useEffect(() => {
@@ -84,7 +86,7 @@ export function TopbarMascotAvatar({
   // Subtle gaze tracking via direct CSS variables on button ref (0 React re-renders)
   useEffect(() => {
     const el = btnRef.current;
-    if (!mascotActive || mode !== "active" || isSleeping || framePose?.lockLook || framePose?.occupied === false) {
+    if (!showMascotInFrame || mode !== "active" || isSleeping || framePose?.lockLook || framePose?.occupied === false) {
       el?.style.removeProperty("--gaze-x");
       el?.style.removeProperty("--gaze-y");
       return;
@@ -124,22 +126,24 @@ export function TopbarMascotAvatar({
       btnRef.current?.style.removeProperty("--gaze-x");
       btnRef.current?.style.removeProperty("--gaze-y");
     };
-  }, [mascotActive, mode, isSleeping, framePose?.lockLook, framePose?.occupied]);
+  }, [showMascotInFrame, mode, isSleeping, framePose?.lockLook, framePose?.occupied]);
 
   const displayName = user?.nickname || user?.fullName || "U";
   const avatarUrl = user?.avatarUrl || getAnimalAvatarUrl(user?.fullName || user?.email || "");
   const avatarBg = getAvatarBgColor(user?.fullName || "");
 
-  // Default (no mascot and no frame equipped) OR mascot turned off without a frame -> original plain circular avatar
-  if (!mascotActive && !hasFrame) {
+  // Default (no mascot and no frame equipped) OR mascot turned off/away without a frame -> original plain circular avatar
+  if (!showMascotInFrame && !hasFrame) {
     return (
       <button
         ref={btnRef}
         type="button"
+        data-topbar-mascot-avatar
+        data-mascot-away={isAwayInScene ? "true" : "false"}
         onClick={onClick}
         aria-label="Hồ sơ và tài khoản"
         aria-expanded={expanded}
-        title={displayName}
+        title={isAwayInScene ? `${displayName} · Bé Mochi ${awayLabel!.toLowerCase()}` : displayName}
         className="relative inline-flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-bold text-white ring-1 ring-border transition-opacity hover:opacity-85"
         style={{ backgroundColor: avatarBg }}
       >
@@ -156,7 +160,7 @@ export function TopbarMascotAvatar({
     );
   }
 
-  const isOccupied = mascotActive && (framePose ? framePose.occupied : true);
+  const isOccupied = showMascotInFrame && (framePose ? framePose.occupied : true);
   const expr: MochiExpr = framePose
     ? framePose.expr
     : isSleeping
@@ -169,12 +173,14 @@ export function TopbarMascotAvatar({
     <button
       ref={btnRef}
       type="button"
+      data-topbar-mascot-avatar
+      data-mascot-away={isAwayInScene ? "true" : "false"}
       onClick={onClick}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       aria-label="Hồ sơ và tài khoản"
       aria-expanded={expanded}
-      title={`${displayName} · Bấm để mở hồ sơ & tủ đồ`}
+      title={`${displayName} · ${isAwayInScene ? `Bé Mochi ${awayLabel!.toLowerCase()} · ` : ""}Bấm để mở hồ sơ & tủ đồ`}
       className="relative inline-flex shrink-0 items-center justify-center overflow-visible rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
       style={{
         width: size,
@@ -184,12 +190,12 @@ export function TopbarMascotAvatar({
     >
       <AvatarHomeFrame
         frameId={frameId}
-        mascotId={mascotActive ? mascotId : ""}
+        mascotId={showMascotInFrame ? mascotId : ""}
         rim={user?.selectedFrameRim}
         mood={user?.selectedFrameMood}
         size={size}
-        animated={mascotActive || hasFrame}
-        showMascot={mascotActive}
+        animated={showMascotInFrame || hasFrame}
+        showMascot={showMascotInFrame}
         occupied={isOccupied}
         emptyBackdrop="avatar"
         expr={expr}

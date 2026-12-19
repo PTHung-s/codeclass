@@ -12,6 +12,16 @@ export interface ChecklistGroup {
   items: ChecklistItem[];
 }
 
+export const DIFFICULTY_ORDER: Record<string, number> = {
+  easy: 1,
+  medium: 2,
+  hard: 3,
+};
+
+export function difficultyRank(difficulty: string | null | undefined): number {
+  return DIFFICULTY_ORDER[(difficulty || "").toLowerCase()] ?? 2;
+}
+
 export function computeStars(completed: number, total: number): number {
   if (total === 0) return 0;
   const raw = Math.round((completed / total) * 10) / 2;
@@ -19,10 +29,51 @@ export function computeStars(completed: number, total: number): number {
 }
 
 export function matchesChecklistItem(tags: string[], item: ChecklistItem): boolean {
-  const normalizedTags = tags.map((t) => t.trim().toLowerCase()).filter(Boolean);
+  const normalizedTags = tags.map((t) => t.normalize("NFC").trim().toLowerCase()).filter(Boolean);
   const aliases = (item.tagAliases && item.tagAliases.length > 0 ? item.tagAliases : [item.tagFilter])
-    .map((a) => a.trim().toLowerCase());
+    .map((a) => a.normalize("NFC").trim().toLowerCase());
   return normalizedTags.some((t) => aliases.includes(t));
+}
+
+/**
+ * Specific topics match before generic ones so problems tagged both "Cơ bản" and "Rẽ nhánh"
+ * land in If-Else instead of piling into Nhập/Xuất, while display order stays pedagogical.
+ */
+export const FOUNDATION_MATCH_ORDER: readonly string[] = [
+  "dict-set",
+  "if-else",
+  "while-loop",
+  "for-loop",
+  "function",
+  "string",
+  "list",
+  "variables",
+  "print",
+];
+
+export function assignFoundationProblems<T extends { id: string; tags: string[] }>(
+  problems: T[],
+  foundationItems: ChecklistItem[],
+): Map<string, T[]> {
+  const byId = new Map(foundationItems.map((it) => [it.id, it]));
+  const buckets = new Map<string, T[]>(foundationItems.map((it) => [it.id, []]));
+  const seen = new Set<string>();
+  const orderedIds = [
+    ...FOUNDATION_MATCH_ORDER.filter((id) => byId.has(id)),
+    ...foundationItems.map((it) => it.id).filter((id) => !FOUNDATION_MATCH_ORDER.includes(id)),
+  ];
+  for (const id of orderedIds) {
+    const item = byId.get(id)!;
+    const bucket = buckets.get(id)!;
+    for (const p of problems) {
+      if (seen.has(p.id)) continue;
+      if (matchesChecklistItem(p.tags, item)) {
+        seen.add(p.id);
+        bucket.push(p);
+      }
+    }
+  }
+  return buckets;
 }
 
 export const CHECKLISTS: ChecklistGroup[] = [
@@ -36,9 +87,9 @@ export const CHECKLISTS: ChecklistGroup[] = [
       { id: "for-loop", label: "Vòng lặp For", tagFilter: "For", tagAliases: ["for", "for-loop", "vòng lặp", "vòng lặp lồng nhau", "vẽ hình"], difficulty: 1 },
       { id: "while-loop", label: "Vòng lặp While", tagFilter: "While", tagAliases: ["while", "vòng lặp while", "chữ số", "số đối xứng"], difficulty: 2 },
       { id: "function", label: "Hàm (def, return)", tagFilter: "Hàm", tagAliases: ["hàm", "function", "kiểm tra", "số đặc biệt", "ước số"], difficulty: 2 },
-      { id: "list", label: "List & Mảng", tagFilter: "Mảng", tagAliases: ["mảng", "list", "duyệt mảng", "mảng 2 chiều", "mảng đánh dấu"], difficulty: 1 },
+      { id: "list", label: "List & Mảng", tagFilter: "Mảng", tagAliases: ["mảng", "list", "duyệt mảng", "mảng 2 chiều", "mảng đánh dấu", "dãy số"], difficulty: 1 },
       { id: "dict-set", label: "Dictionary & Set", tagFilter: "Dict", tagAliases: ["dict", "dictionary", "map", "set", "map-set", "hash map", "tập hợp", "tần suất", "khử trùng lặp"], difficulty: 2 },
-      { id: "string", label: "String & Xử lý chuỗi", tagFilter: "Xâu", tagAliases: ["xâu", "string", "xử lý xâu", "chuẩn hóa", "đếm từ"], difficulty: 2 },
+      { id: "string", label: "String & Xử lý chuỗi", tagFilter: "Xâu", tagAliases: ["xâu", "xâu ký tự", "string", "xử lý xâu", "chuẩn hóa", "đếm từ"], difficulty: 2 },
     ],
   },
   {

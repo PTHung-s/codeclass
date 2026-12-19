@@ -51,6 +51,9 @@ interface ProblemOriginState {
   fromPackPath?: string;
   fromPaperTitle?: string;
   fromPaperPath?: string;
+  fromRoadmap?: boolean;
+  fromRoadmapStage?: string;
+  fromRoadmapTopic?: string;
 }
 
 const routeLabels: Record<string, string> = {
@@ -77,6 +80,7 @@ const routeLabels: Record<string, string> = {
   grades: "Sổ điểm",
   curriculum: "Nội dung khóa học",
   leaderboard: "Bảng xếp hạng",
+  achievements: "Thành tích",
   overview: "Tổng quan",
   reviews: "Nhận xét",
   review: "Xem lại",
@@ -89,6 +93,8 @@ const routeLabels: Record<string, string> = {
   "quiz-arena": "Quiz Arena",
   arena: "Đấu trường",
   "code-lab": "Code Lab",
+  projects: "Xưởng dự án",
+  "sunlit-harvest": "Thung Lũng Mùa Màng",
   "bug-reports": "Báo lỗi",
   help: "Trợ giúp",
   course: "Khóa học",
@@ -361,6 +367,19 @@ export default function Topbar({
           path: problemOrigin.fromPaperPath,
           rememberUrl: false,
         });
+      }
+      crumbs.push({ label: resolvedNames.get(segments[1]) || "Bài tập" });
+      return crumbs;
+    }
+
+    // 6b. /problems/:problemId opened from Roadmap (/checklist)
+    if (segments[0] === "problems" && segments[1] && segments[1] !== "new" && !segments[2] && problemOrigin?.fromRoadmap) {
+      const crumbs: BreadcrumbItem[] = [{ label: "Lộ trình", path: "/checklist" }];
+      if (problemOrigin.fromRoadmapStage) {
+        crumbs.push({ label: problemOrigin.fromRoadmapStage });
+      }
+      if (problemOrigin.fromRoadmapTopic) {
+        crumbs.push({ label: problemOrigin.fromRoadmapTopic });
       }
       crumbs.push({ label: resolvedNames.get(segments[1]) || "Bài tập" });
       return crumbs;
@@ -730,8 +749,9 @@ function timeAgo(ts: number, now: number) {
 }
 
 function TopbarPresenceButton() {
+  const { user } = useAuthContext();
   const students = usePresence();
-  const { registerPeers } = useMascot();
+  const { registerPeers, awayLabel, presence } = useMascot();
   const [open, setOpen] = useState(false);
   const [now, setNow] = useState(Date.now());
   const ref = useRef<HTMLDivElement>(null);
@@ -806,7 +826,14 @@ function TopbarPresenceButton() {
             {students.length === 0 ? (
               <p className="py-6 text-center text-xs text-muted-foreground">Chưa có học sinh online</p>
             ) : (
-              students.map((s) => <PresenceRow key={s.userId} student={s} now={now} />)
+              students.map((s) => (
+                <PresenceRow
+                  key={s.userId}
+                  student={s}
+                  now={now}
+                  hideMascot={s.userId === user?.id && (Boolean(awayLabel) || presence === "outside")}
+                />
+              ))
             )}
           </div>
         </div>
@@ -815,7 +842,7 @@ function TopbarPresenceButton() {
   );
 }
 
-function PresenceRow({ student, now }: { student: PresenceStudent; now: number }) {
+function PresenceRow({ student, now, hideMascot = false }: { student: PresenceStudent; now: number; hideMascot?: boolean }) {
   const ActivityIcon = ACTIVITY_ICON[student.activityType] || Activity;
   const dotCls = STATUS_DOT[student.status] || STATUS_DOT.offline;
 
@@ -825,7 +852,7 @@ function PresenceRow({ student, now }: { student: PresenceStudent; now: number }
         <UserAvatar
           name={student.fullName}
           avatarUrl={student.avatarUrl}
-          mascotId={student.selectedMascot}
+          mascotId={hideMascot ? "" : student.selectedMascot}
           frameId={student.selectedFrame}
           frameRim={student.selectedFrameRim}
           frameMood={student.selectedFrameMood}

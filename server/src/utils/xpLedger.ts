@@ -63,7 +63,8 @@ async function getStreakActivity(userId: string): Promise<{
   return { dates, lightKeys, minActiveSeconds, lookbackDays };
 }
 
-/** Parse the persisted VN dates that an admin or a spent freeze has bridged. */
+/** Daily cap for linear streak XP so multi-month streaks cannot eclipse actual problem solving. */
+export const STREAK_XP_DAILY_CAP = 30;
 function parseBridgedDays(raw: string | null | undefined): string[] {
   return parseDayKeyJson(raw);
 }
@@ -402,7 +403,7 @@ export async function awardStreakDay(userId: string, at: Date = new Date()): Pro
     return { streak, bridgedDays };
   }, { timeout: 15000 });
 
-  const amount = rates.streakXp * result.streak;
+  const amount = Math.min(rates.streakXp * result.streak, STREAK_XP_DAILY_CAP);
 
   return awardXp(userId, amount, {
     reason: "streak_day",
@@ -416,17 +417,16 @@ export async function awardStreakDay(userId: string, at: Date = new Date()): Pro
 export { PRACTICE_XP_PER_MATCH, CONTEST_FINISH_XP, ADAPTIVE_PASS_XP };
 
 /**
- * XP for passing an adaptive chapter test — once per passed attempt + streak day.
- * Called from the four adaptive completion paths (next-complete, force-complete,
- * state-complete, apply) so behaviour is identical everywhere.
+ * XP for passing an adaptive module test — once per (user, moduleId) + streak day.
+ * Called from all adaptive completion paths with `session.moduleId`.
  */
-export async function awardAdaptivePassXp(userId: string, passed: boolean, attemptId: string | null): Promise<void> {
-  if (!passed || !attemptId) return;
+export async function awardAdaptivePassXp(userId: string, passed: boolean, moduleId: string | null): Promise<void> {
+  if (!passed || !moduleId) return;
   await awardXp(userId, ADAPTIVE_PASS_XP, {
     reason: "adaptive_passed",
     description: "Vượt bài kiểm tra chương",
     refType: "Adaptive",
-    refId: attemptId,
+    refId: moduleId,
   });
   await awardStreakDay(userId);
 }

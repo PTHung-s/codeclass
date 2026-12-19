@@ -37,6 +37,16 @@ export type MascotCommand =
   | "reset-brain"
   | WebMoveId;
 
+export interface TopArrivalPayload {
+  userId: string;
+  fullName: string;
+  rank: number;
+  xp: number;
+  avatarUrl?: string;
+  selectedMascot?: string | null;
+  selfCard?: boolean;
+}
+
 export type MascotEvent =
   | { type: "ac"; text?: string }
   | { type: "wa"; text?: string }
@@ -65,6 +75,7 @@ export type MascotEvent =
   | { type: "snack_pantry_sync"; snacks: SnackInventory; affection: number }
   | { type: "drop_snack"; snackId: SnackId; clientX: number; clientY: number }
   | { type: "visit_peer"; skin: string; name?: string; scene?: SocialSceneId; greeting?: string }
+  | { type: "top_arrival"; honouree: TopArrivalPayload }
   | { type: "command"; cmd: MascotCommand; scene?: SocialSceneId };
 
 export interface MascotPeer {
@@ -94,6 +105,11 @@ interface MascotContextValue {
   /** Short human-readable Vietnamese activity label (e.g. "Đang đi dạo", "Đang ngủ"). */
   statusLabel: string;
   setStatusLabel: (next: string) => void;
+  /** Non-null when the user's primary mascot is currently rendered inside a dedicated page scene
+   *  (e.g. Free Island garden, Projects Hub, or Achievements beanstalk). */
+  awayLabel: string | null;
+  /** Claim or release the user's primary mascot for a dedicated page scene (call in useLayoutEffect). */
+  setAwayScene: (source: string, label: string | null) => void;
   /** Whether the user allows Mochi to occasionally use AI to peek at code/page content. */
   aiEnabled: boolean;
   setAiEnabled: (next: boolean) => void;
@@ -141,6 +157,10 @@ function readInitialMode(): MascotMode {
 
 function checkFocusRoute(pathname: string): boolean {
   if (pathname === "/adaptive-test" || pathname.startsWith("/adaptive-test/")) return true;
+  // `/achievements` renders its own isolated beanstalk mascot sandbox; keep the global floating
+  // companion parked inside the avatar frame to avoid duplicate mascots and save CPU on weak PCs.
+  if (pathname === "/achievements" || pathname.startsWith("/achievements/")) return true;
+  if (pathname === "/projects" || pathname.startsWith("/projects/")) return true;
   return Boolean(
     matchPath("/exams/:id/take", pathname) ||
       matchPath("/lessons/:id/quiz", pathname) ||
@@ -170,6 +190,7 @@ export function MascotProvider({ children }: { children: ReactNode }) {
   const [framePose, setFramePose] = useState<FramePose | null>(null);
   const [presence, setPresence] = useState<MascotPresence>("inside");
   const [statusLabel, setStatusLabel] = useState("Đang ở trong nhà");
+  const [awayScenes, setAwayScenes] = useState<Record<string, string>>({});
   const [brainSnapshot, setBrainSnapshot] = useState<MascotBrainSnapshot | null>(null);
   const [snacks, setSnacks] = useState<SnackInventory>({ cookie: 0, matcha: 0, coffee: 0 });
   const [affection, setAffection] = useState<number>(0);
@@ -305,6 +326,21 @@ export function MascotProvider({ children }: { children: ReactNode }) {
     };
   }, [trigger]);
 
+  const setAwayScene = useCallback((source: string, label: string | null) => {
+    setAwayScenes((prev) => {
+      if (!label) {
+        if (!(source in prev)) return prev;
+        const next = { ...prev };
+        delete next[source];
+        return next;
+      }
+      if (prev[source] === label) return prev;
+      return { ...prev, [source]: label };
+    });
+  }, []);
+
+  const awayLabel = useMemo(() => Object.values(awayScenes)[0] ?? null, [awayScenes]);
+
   const value = useMemo<MascotContextValue>(
     () => ({
       mode,
@@ -316,8 +352,10 @@ export function MascotProvider({ children }: { children: ReactNode }) {
       setFramePose,
       presence,
       setPresence,
-      statusLabel,
+      statusLabel: awayLabel ?? statusLabel,
       setStatusLabel,
+      awayLabel,
+      setAwayScene,
       aiEnabled,
       setAiEnabled,
       brainSnapshot,
@@ -337,7 +375,7 @@ export function MascotProvider({ children }: { children: ReactNode }) {
       subscribeEvents,
       trigger,
     }),
-    [mode, setMode, aiEnabled, setAiEnabled, brainSnapshot, snacks, affection, energyPct, placingSnack, isFocusRoute, isSleeping, resetIdleTimer, framePose, presence, statusLabel, setAnchorEl, registerPeers, getPeers, subscribeEvents, trigger],
+    [mode, setMode, aiEnabled, setAiEnabled, brainSnapshot, snacks, affection, energyPct, placingSnack, isFocusRoute, isSleeping, resetIdleTimer, framePose, presence, statusLabel, awayLabel, setAwayScene, setAnchorEl, registerPeers, getPeers, subscribeEvents, trigger],
   );
 
   return <MascotContext.Provider value={value}>{children}</MascotContext.Provider>;
@@ -360,6 +398,8 @@ export function useMascot(): MascotContextValue {
       setPresence: () => {},
       statusLabel: "Đang ở trong nhà",
       setStatusLabel: () => {},
+      awayLabel: null,
+      setAwayScene: () => {},
       aiEnabled: true,
       setAiEnabled: () => {},
       brainSnapshot: null,

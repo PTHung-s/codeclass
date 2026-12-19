@@ -306,7 +306,7 @@ async function finalizeGradedAttemptEffects(attemptId: string) {
     const attempt = await prisma.examAttempt.findUnique({
       where: { id: attemptId },
       include: {
-        exam: { select: { id: true, title: true } },
+        exam: { select: { id: true, title: true, promotionTier: true } },
         student: { select: { id: true, role: true } },
         answers: { include: { question: true } },
       },
@@ -384,6 +384,23 @@ async function finalizeGradedAttemptEffects(attemptId: string) {
     }
 
     checkBadges(studentId).catch(() => {});
+
+    // 2b. Auto-verify promotion rank tier when exam is tagged with promotionTier (5..8) and ratio >= 60%
+    try {
+      const targetTier = attempt.exam.promotionTier;
+      const ratio = maxScore > 0 ? totalScore / maxScore : 0;
+      if (targetTier && targetTier >= 5 && targetTier <= 8 && ratio >= 0.6) {
+        const { promoteStudentVerifiedTier } = await import("./achievementsService");
+        await promoteStudentVerifiedTier({
+          studentId,
+          targetTier,
+          note: `Vượt kỳ thi: ${attempt.exam.title} (${Math.round(ratio * 100)}%)`,
+          allowDowngrade: false,
+        });
+      }
+    } catch (err) {
+      console.error("[examGrading] promotion verify failed:", err);
+    }
 
     // 3. Deduped notification
     try {

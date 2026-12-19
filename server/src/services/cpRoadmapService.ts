@@ -92,7 +92,7 @@ const TIER_DEFS: Array<{
 ];
 
 function normalizeKey(title: string): string {
-  return title.trim().toLowerCase().replace(/\s+/g, " ");
+  return title.normalize("NFC").trim().toLowerCase().replace(/\s+/g, " ");
 }
 
 function tierForPackFile(filename: string) {
@@ -119,6 +119,36 @@ interface ParsedPackMeta {
 }
 
 let cachedPackIndex: ParsedPackMeta[] | null = null;
+let cachedPackTitleSet: Set<string> | null = null;
+let cachedTitleTierMap: Map<string, { tierKey: "tier1" | "tier2" | "tier3" | "tier4"; packId: string }> | null = null;
+
+export function getCpPackTitleSet(): Set<string> {
+  if (cachedPackTitleSet) return cachedPackTitleSet;
+  const set = new Set<string>();
+  for (const pack of loadPackMetadataIndex()) {
+    for (const p of pack.problems) {
+      set.add(normalizeKey(p.title));
+    }
+  }
+  cachedPackTitleSet = set;
+  return set;
+}
+
+export function getCpPackTitleTierMap(): Map<string, { tierKey: "tier1" | "tier2" | "tier3" | "tier4"; packId: string }> {
+  if (cachedTitleTierMap) return cachedTitleTierMap;
+  const map = new Map<string, { tierKey: "tier1" | "tier2" | "tier3" | "tier4"; packId: string }>();
+  for (const pack of loadPackMetadataIndex()) {
+    const tierDef = tierForPackFile(pack.filename);
+    for (const p of pack.problems) {
+      const key = normalizeKey(p.title);
+      if (!map.has(key)) {
+        map.set(key, { tierKey: tierDef.tierKey, packId: pack.packId });
+      }
+    }
+  }
+  cachedTitleTierMap = map;
+  return map;
+}
 
 function packSortRank(filename: string): [number, number, string] {
   for (let ti = 0; ti < TIER_DEFS.length; ti++) {
@@ -176,21 +206,29 @@ export function loadPackMetadataIndex(): ParsedPackMeta[] {
 export async function buildCpRoadmap(userId: string, role: string): Promise<CpRoadmapPayload> {
   const packsMeta = loadPackMetadataIndex();
 
+  const trackStudent = role === "student" && Boolean(userId);
   const [dbProblems, userSubs, skillStates] = await Promise.all([
     prisma.problem.findMany({
       where: role === "student" ? { status: "published" } : { status: { not: "archived" } },
-      select: { id: true, title: true, skillId: true },
+      select: { id: true, title: true, status: true, skillId: true },
     }),
-    prisma.problemSubmission.findMany({
-      where: { studentId: userId },
-      select: { problemId: true, passed: true },
-    }),
-    role === "student" ? getSkillStates(userId).catch(() => []) : Promise.resolve([]),
+    trackStudent
+      ? prisma.problemSubmission.findMany({
+          where: { studentId: userId },
+          select: { problemId: true, passed: true },
+        })
+      : Promise.resolve([]),
+    trackStudent ? getSkillStates(userId).catch(() => []) : Promise.resolve([]),
   ]);
 
-  const dbByTitle = new Map<string, { id: string; skillId: string | null }>();
+  const dbByTitle = new Map<string, { id: string; status: string; skillId: string | null }>();
   for (const p of dbProblems) {
-    dbByTitle.set(normalizeKey(p.title), { id: p.id, skillId: p.skillId });
+    const key = normalizeKey(p.title);
+    const existing = dbByTitle.get(key);
+    // Prefer published problems over draft duplicates when matching by title
+    if (!existing || (existing.status !== "published" && p.status === "published")) {
+      dbByTitle.set(key, { id: p.id, status: p.status, skillId: p.skillId });
+    }
   }
 
   const solvedSet = new Set<string>();
@@ -340,14 +378,21 @@ export async function getProblemNeighbors(
   const where = role === "student" ? { status: "published" } : { status: { not: "archived" } };
   const dbProblems = await prisma.problem.findMany({
     where,
-    select: { id: true, title: true, difficulty: true, createdAt: true },
+    select: { id: true, title: true, difficulty: true, status: true, createdAt: true },
     orderBy: { createdAt: "desc" },
   });
 
   const current = dbProblems.find((p) => p.id === problemId);
   if (!current) return null;
 
-  const dbByTitle = new Map(dbProblems.map((p) => [normalizeKey(p.title), p]));
+  const dbByTitle = new Map<string, (typeof dbProblems)[number]>();
+  for (const p of dbProblems) {
+    const key = normalizeKey(p.title);
+    const existing = dbByTitle.get(key);
+    if (!existing || (existing.status !== "published" && p.status === "published")) {
+      dbByTitle.set(key, p);
+    }
+  }
   const packsMeta = loadPackMetadataIndex();
 
   for (const meta of packsMeta) {

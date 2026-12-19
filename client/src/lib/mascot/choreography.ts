@@ -35,7 +35,7 @@ import {
   type SocialSceneId,
   type WebMoveId,
 } from "./actorEngine";
-import type { MochiExpr } from "./catalog";
+import { normalizeMascotId, type MochiExpr } from "./catalog";
 import type { SnackId } from "./extras";
 import {
   discoverSurfaces,
@@ -3436,4 +3436,259 @@ export function attachActorInteractions(
     window.removeEventListener("pointercancel", finishPointer);
     hitbox.removeEventListener("contextmenu", onContextMenu);
   };
+}
+
+const RANK_META: Record<number, { medal: string; border: string; bg: string; color: string; fallbackSkin: string }> = {
+  1: { medal: "👑", border: "#f59e0b", bg: "linear-gradient(135deg,#fef3c7,#fbbf24)", color: "#451a03", fallbackSkin: "wizard" },
+  2: { medal: "🥈", border: "#94a3b8", bg: "linear-gradient(135deg,#f8fafc,#cbd5e1)", color: "#0f172a", fallbackSkin: "knight" },
+  3: { medal: "🥉", border: "#d97706", bg: "linear-gradient(135deg,#ffedd5,#fdba74)", color: "#431407", fallbackSkin: "astro" },
+};
+
+function sanitizeAvatarUrl(raw: string | undefined): string {
+  if (!raw) return "";
+  try {
+    const u = new URL(raw, window.location.origin);
+    if (u.protocol === "https:" || u.protocol === "http:") return u.href;
+  } catch {
+    /* ignore */
+  }
+  return "";
+}
+
+/**
+ * Non-blocking Top 1–3 classroom arrival parade:
+ * - Classmate Top 1–3 jogs onto the bottom floor with a crown badge & avatar chip.
+ * - The viewer's mascot runs out to welcome & admire them, then encourages the viewer
+ *   to keep coding to reach the top too.
+ * - For the honouree themselves, their mascot celebrates their rank warmly.
+ */
+export async function runTopArrivalParade(
+  ctx: DirectorCtx,
+  honouree: {
+    fullName: string;
+    rank: number;
+    xp: number;
+    avatarUrl?: string;
+    selectedMascot?: string | null;
+    selfCard?: boolean;
+  },
+  opts?: { returnInsideAfter?: boolean },
+): Promise<boolean> {
+  const { primary, actorLayer, fxLayer, isAlive } = ctx;
+  const vw = window.innerWidth || 1024;
+  const vh = window.innerHeight || 720;
+  const scale = getOutScale();
+  const rank = Math.max(1, Math.min(3, Math.trunc(honouree.rank || 1)));
+  const meta = RANK_META[rank] ?? RANK_META[1];
+  const shortName = honouree.fullName.trim().split(/\s+/).slice(-2).join(" ") || "Bạn";
+  const floor = Math.max(180, vh - 62);
+  const cx = Math.max(140, Math.min(vw - 140, vw * 0.5));
+  const halfRoom = Math.max(46, Math.min(82, (vw - 200) * 0.25));
+
+  const glideOutTo = async (targetX: number, targetY: number): Promise<boolean> => {
+    const ar = getAnchorRect(ctx.getAnchorEl());
+    primary.x = ar ? ar.cx : vw - 60;
+    primary.y = ar ? ar.bottom + 8 : 64;
+    primary.scale = scale;
+    primary.rot = 0;
+    primary.setVisible(true);
+    ctx.setPresence("outside");
+    ctx.setFramePose({ occupied: false, expr: "idle", showSillShadow: false, showPaws: false });
+    primary.sync();
+    return await umbrellaGlide(primary, targetX, targetY, { brisk: true, fx: fxLayer, isAlive });
+  };
+
+  const glideBackInside = async (): Promise<void> => {
+    const ar = getAnchorRect(ctx.getAnchorEl());
+    if (ar) {
+      await umbrellaGlide(primary, ar.cx, ar.bottom + 8, { brisk: true, isAlive });
+    }
+    if (isAlive()) {
+      primary.setVisible(false);
+      ctx.setPresence("inside");
+      ctx.setFramePose({ occupied: true, expr: "happy", showSillShadow: false, showPaws: false });
+    }
+  };
+
+  // Self-celebration when the logged-in student is in Top 3!
+  if (honouree.selfCard) {
+    if (!primary.visible || ctx.getPresence() === "sill") {
+      const outOk = await glideOutTo(cx, floor);
+      if (!outOk || !isAlive()) return false;
+    }
+    primary.rot = 0;
+    primary.setGround(true);
+    primary.setExpr("excited");
+    primary.say(`Whoa!! Cậu đang ở Top #${rank} tuần này luôn đó!! Đỉnh quá đi!! ${meta.medal}✨`, 3800);
+    spawnRing(fxLayer, primary.x, primary.y - 44 * primary.scale, meta.border);
+    spawnSparkles(fxLayer, primary.x, primary.y - 48 * primary.scale, 12);
+    spawnHearts(fxLayer, primary.x, primary.y - 52 * primary.scale, 5);
+    await squashActor(primary, 0.24);
+    if (!(await waitMs(3500, isAlive))) return false;
+    if (opts?.returnInsideAfter && isAlive()) {
+      await glideBackInside();
+    } else if (isAlive()) {
+      primary.setExpr("idle");
+    }
+    return true;
+  }
+
+  // Classmate Top 1–3 arrival parade!
+  const enterFromLeft = true;
+  const spawnX = -48;
+  const exitX = vw + 56;
+  const vipSkin = normalizeMascotId(honouree.selectedMascot) ?? meta.fallbackSkin;
+  const vipX = cx - Math.min(58 * scale, halfRoom);
+  const hostX = cx + Math.min(58 * scale, halfRoom);
+
+  const visitor = new MochiActor(actorLayer, {
+    skin: vipSkin,
+    scale: Math.max(0.76, scale * 1.06),
+    x: spawnX,
+    y: floor,
+    draggable: false,
+    ground: true,
+    nametag: `${meta.medal} Top #${rank} · ${shortName}`,
+  });
+  visitor.el.dataset.topArrivalVisitor = String(rank);
+  visitor.el.style.pointerEvents = "none";
+
+  // Upgrade the nametag pill with rank metallic styling + tiny round avatar thumbnail.
+  if (visitor.nametagEl) {
+    visitor.nametagEl.style.background = meta.bg;
+    visitor.nametagEl.style.color = meta.color;
+    visitor.nametagEl.style.border = `1.5px solid ${meta.border}`;
+    visitor.nametagEl.style.boxShadow = `0 4px 12px rgba(0,0,0,0.22)`;
+    visitor.nametagEl.style.fontWeight = "800";
+    visitor.nametagEl.style.display = "inline-flex";
+    visitor.nametagEl.style.alignItems = "center";
+    visitor.nametagEl.style.gap = "5px";
+    visitor.nametagEl.style.padding = "2px 8px";
+    visitor.nametagEl.style.whiteSpace = "nowrap";
+    visitor.nametagEl.style.maxWidth = "none";
+    visitor.nametagEl.style.overflow = "visible";
+    const safeAvatar = sanitizeAvatarUrl(honouree.avatarUrl);
+    if (safeAvatar) {
+      const img = document.createElement("img");
+      img.src = safeAvatar;
+      img.alt = "";
+      img.style.width = "16px";
+      img.style.height = "16px";
+      img.style.borderRadius = "9999px";
+      img.style.objectFit = "cover";
+      img.style.border = "1px solid rgba(255,255,255,0.85)";
+      img.onerror = () => img.remove();
+      visitor.nametagEl.prepend(img);
+    }
+  }
+  ctx.setVisitor(visitor);
+
+  const jogTo = async (actor: MochiActor, targetX: number, targetY: number, durationMs: number, withTrail: boolean) => {
+    const startX = actor.x;
+    const startY = actor.y;
+    actor.dir = targetX >= startX ? 1 : -1;
+    actor.setGait("walk");
+    let lastTrailAt = 0;
+    const started = performance.now();
+    await new Promise<void>((resolve) => {
+      const step = (now: number) => {
+        if (!isAlive() || !actor.el.isConnected) {
+          resolve();
+          return;
+        }
+        const t = Math.min(1, (now - started) / durationMs);
+        const eased = easeOut(t);
+        actor.x = startX + (targetX - startX) * eased;
+        actor.y = startY + (targetY - startY) * eased - Math.abs(Math.sin(t * Math.PI * 4)) * 10;
+        actor.sync();
+        if (withTrail && now - lastTrailAt > 140) {
+          lastTrailAt = now;
+          spawnDust(fxLayer, actor.x, targetY);
+          spawnSparkles(fxLayer, actor.x, targetY - 26 * actor.scale, 2);
+        }
+        if (t < 1) requestAnimationFrame(step);
+        else resolve();
+      };
+      requestAnimationFrame(step);
+    });
+    actor.y = targetY;
+    actor.setGait(null);
+    actor.sync();
+  };
+
+  try {
+    // 1. Simultaneously bring primary mascot out/over and jog the Top student in with sparkle trail
+    visitor.setExpr("excited");
+    const bringHost = async () => {
+      if (!primary.visible || ctx.getPresence() === "sill") {
+        await glideOutTo(hostX, floor);
+      } else {
+        await jogTo(primary, hostX, floor, 850, false);
+      }
+      primary.setGround(true);
+      primary.rot = 0;
+      primary.dir = -1;
+      primary.y = floor;
+      primary.sync();
+    };
+
+    await Promise.all([
+      bringHost(),
+      jogTo(visitor, vipX, floor, 1350, true),
+    ]);
+    if (!isAlive()) return false;
+
+    // 2. Welcome & admire the Top student
+    visitor.dir = enterFromLeft ? 1 : -1;
+    visitor.setExpr("wave");
+    primary.dir = -1;
+    primary.setExpr("love");
+    spawnRing(fxLayer, visitor.x, floor - 44 * visitor.scale, meta.border);
+    spawnSparkles(fxLayer, cx, floor - 50 * scale, 10);
+    spawnHearts(fxLayer, primary.x, floor - 48 * primary.scale, 4);
+
+    const admireLines = [
+      `Oa!! Top #${rank} ${shortName} vừa vào lớp kìa!! Ngưỡng mộ quá đi~ ✨🤩`,
+      `Woa!! Cao thủ Top #${rank} ${shortName} tới rồi!! Xịn ghê~ ${meta.medal}`,
+      `Chào mừng Top #${rank} ${shortName}!! Tỏa sáng quá đi mất~ ✨`,
+    ];
+    const vipWaveLines = [
+      "Chào cả lớp nha! Cùng code vui nhé~ 👋",
+      "Hế lô mọi người! Cố gắng lên nha~ ✨",
+      "Chào cậu! Hôm nay chiến bài mới thôi! 🚀",
+    ];
+    primary.say(pickRandom(admireLines) ?? admireLines[0], 1750, { offsetX: 24 });
+    await squashActor(primary, 0.16);
+    if (!(await waitMs(1700, isAlive))) return false;
+    visitor.say(pickRandom(vipWaveLines) ?? vipWaveLines[0], 1450, { offsetX: -24 });
+    if (!(await waitMs(1550, isAlive))) return false;
+
+    // 3. Encourage the viewer warmly to reach the top too!
+    primary.setExpr("excited");
+    primary.dir = 1;
+    primary.setLook(0, 0);
+    const cheerLines = [
+      `Cố lên cậu ơi!! Chăm luyện chút nữa là tụi mình cũng lên Top #${rank} như ${shortName} luôn đó! 💪🔥`,
+      `Đừng nản nha! Tụi mình cày thêm vài bài là sắp bắt kịp Top #${rank} rồi~ ✨`,
+      `Nhìn ${shortName} đỉnh ghê chưa! Cậu cố lên để lần sau cả lớp chào đón cậu nha! 🏆`,
+    ];
+    primary.say(pickRandom(cheerLines) ?? cheerLines[0], 2500, { offsetX: 16 });
+    spawnSparkles(fxLayer, primary.x, floor - 46 * primary.scale, 8);
+    await squashActor(primary, 0.22);
+    if (!(await waitMs(2550, isAlive))) return false;
+
+    // 4. VIP waves goodbye and jogs off-screen cleanly
+    visitor.setExpr("wave");
+    await jogTo(visitor, exitX, floor, 900, true);
+    return true;
+  } finally {
+    visitor.destroy();
+    ctx.setVisitor(null);
+    if (opts?.returnInsideAfter && isAlive()) {
+      await glideBackInside();
+    } else if (isAlive()) {
+      primary.setExpr("idle");
+      primary.setLook(null, null);
+    }
+  }
 }

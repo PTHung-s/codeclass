@@ -118,6 +118,9 @@ const ExamMonitor = lazyRetry(() => import("./pages/exams/ExamMonitor"));
 const ExamGrading = lazyRetry(() => import("./pages/exams/ExamGrading"));
 const ExamRanking = lazyRetry(() => import("./pages/exams/ExamRanking"));
 const ExamResult = lazyRetry(() => import("./pages/exams/ExamResult"));
+const AchievementsPage = lazyRetry(() => import("./pages/achievements/AchievementsPage"));
+const ProjectsHubPage = lazyRetry(() => import("./pages/projects/ProjectsHubPage"));
+const ProjectStudioPage = lazyRetry(() => import("./pages/projects/ProjectStudioPage"));
 
 function ProtectedRoute({ children, roles }: { children: JSX.Element; roles?: string[] }) {
   const auth = useAuth();
@@ -247,6 +250,8 @@ export default function App() {
           } />
           <Route path="my-assignments" element={<MyAssignments />} />
           <Route path="code-lab" element={<CodeLab />} />
+          <Route path="projects" element={<ProjectsHubPage />} />
+          <Route path="projects/:projectId" element={<ProjectStudioPage />} />
           <Route path="exams" element={<ExamList />} />
           <Route path="exams/new" element={
             <ProtectedRoute roles={["teacher", "admin", "teaching_assistant"]}>
@@ -324,6 +329,7 @@ export default function App() {
             </ProtectedRoute>
           } />
           <Route path="leaderboard" element={<Leaderboard />} />
+          <Route path="achievements" element={<AchievementsPage />} />
           <Route path="tokens" element={<Tokens />} />
           <Route path="quests" element={<Quests />} />
           <Route path="gamification-settings" element={

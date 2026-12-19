@@ -11,6 +11,7 @@ model User {
   learningVideos LearningVideo[]
   learningVideoCollections LearningVideoCollection[]
   learningVideoProgress LearningVideoProgress[]
+  catalogVideoProgress CatalogVideoProgress[]
   id                                            String                @id @default(uuid())
   learningReportFeedback                        StudentReportFeedback[] @relation("ReportStudent")
   learningReportEdits                           StudentReportFeedback[] @relation("ReportEditor")
@@ -60,6 +61,16 @@ model User {
   unlockedStickers                             String                @default("[]") @map("unlocked_stickers")
   gachaPity                                    Int                   @default(0) @map("gacha_pity")
   gemBalance                                   Int                   @default(0) @map("gem_balance")
+  /// Highest mastery rank tier (5..8) verified via promotion exam or teacher approval.
+  verifiedRankTier                             Int                   @default(0) @map("verified_rank_tier")
+  /// Optional note for the latest verified rank promotion.
+  verifiedRankNote                             String                @default("") @map("verified_rank_note")
+  /// Timestamp of the latest verified rank promotion.
+  verifiedRankAt                               DateTime?             @map("verified_rank_at")
+  /// ID of pinned rank title ("" = current tier).
+  pinnedTitle                                  String                @default("") @map("pinned_title")
+  /// JSON array of up to 3 pinned unlocked badge IDs.
+  pinnedBadges                                 String                @default("[]") @map("pinned_badges")
   parentPortalToken                            String?               @unique @map("parent_portal_token")
   adaptiveTests                                 AdaptiveTestAttempt[]
   aiLogs                                        AILog[]
@@ -103,6 +114,17 @@ model User {
   problemSubmissions                            ProblemSubmission[]
   problems                                      Problem[]
   questProgress                                 QuestProgress[]
+  projectProgresses                             ProjectProgress[]
+  projectIslands                                ProjectIsland[]
+  projectDailyQuests                            ProjectDailyQuest[]
+  projectBestiaryEntries                        ProjectBestiaryEntry[]
+  projectNpcRelations                           ProjectNpcRelation[]
+  projectMarketListingsSold                     ProjectMarketListing[]  @relation("ProjectMarketSeller")
+  projectMarketListingsBought                   ProjectMarketListing[]  @relation("ProjectMarketBuyer")
+  projectTradeOffersSent                        ProjectTradeOffer[]     @relation("ProjectTradeSender")
+  projectTradeOffersTargeted                    ProjectTradeOffer[]     @relation("ProjectTradeTarget")
+  projectDailyChallengeEntries                  ProjectDailyChallengeEntry[]
+  projectEventContributions                     ProjectEventContribution[]
   recordingsStarted                             RecordingSession[]    @relation("RecordingStarter")
   recordingParticipations                       RecordingParticipant[]
   honourShowings                                HonourShowing[]       @relation("HonourViewer")
@@ -2380,6 +2402,19 @@ model LearningVideoProgress {
   @@index([userId, updatedAt])
 }
 
+model CatalogVideoProgress {
+  videoKey  String   @map("video_key")
+  userId    String   @map("user_id")
+  seconds   Int      @default(0)
+  completed Boolean  @default(false)
+  updatedAt DateTime @updatedAt @map("updated_at")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([videoKey, userId])
+  @@index([userId, updatedAt])
+  @@map("catalog_video_progress")
+}
+
 model SessionCodeFile {
   id         String   @id @default(uuid())
   lessonId   String   @map("lesson_id")
@@ -2595,6 +2630,8 @@ model Exam {
   durationMinutes Int            @default(60) @map("duration_minutes")
   scale           Int            @default(100) @map("thang_diem")
   antiCheatMode   String         @default("nghiem") @map("che_do_chat") // nghiem | ghi_log
+  /// Optional target mastery rank tier (5..8): scoring >= 60% graded automatically verifies this tier.
+  promotionTier   Int?           @map("promotion_tier")
   showResults     Boolean        @default(false) @map("cho_xem_ket_qua")
   /// GV công bố bảng xếp hạng cho HS xem
   showRanking     Boolean        @default(false) @map("cho_xep_hang")
@@ -2986,6 +3023,241 @@ model WhiteboardEvent {
   @@unique([boardId, seq])
   @@index([boardId, createdAt])
   @@map("whiteboard_events")
+}
+
+model ProjectProgress {
+  id             String    @id @default(uuid())
+  userId         String    @map("user_id")
+  projectId      String    @map("project_id")
+  stageId        String    @map("stage_id")
+  language       String    @default("python")
+  code           String    @default("")
+  passed         Boolean   @default(false)
+  stars          Int       @default(0)
+  bestScore      Int       @default(0) @map("best_score")
+  bestSteps      Int       @default(0) @map("best_steps")
+  bestCode       String?   @map("best_code")
+  bestLanguage   String?   @map("best_language")
+  bestReplayJson String?   @map("best_replay_json")
+  attempts       Int       @default(0)
+  completedAt    DateTime? @map("completed_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, projectId, stageId])
+  @@index([projectId, stageId, passed, bestScore])
+  @@index([userId, projectId])
+  @@map("project_progress")
+}
+
+model ProjectIsland {
+  id                 String    @id @default(uuid())
+  userId             String    @map("user_id")
+  projectId          String    @map("project_id")
+  islandName         String    @default("Đảo Mùa Màng") @map("island_name")
+  specialtyType      Int       @default(1) @map("specialty_type")
+  coins              Int       @default(0)
+  totalCoinsEarned   Int       @default(0) @map("total_coins_earned")
+  plotLevel          Int       @default(1) @map("plot_level")
+  energyLevel        Int       @default(1) @map("energy_level")
+  botSpeedLevel      Int       @default(1) @map("bot_speed_level")
+  seedLevel          Int       @default(1) @map("seed_level")
+  unlockedDecorJson  String    @default("[]") @map("unlocked_decor_json")
+  inventoryJson      String    @default("{}") @map("inventory_json")
+  farmStateJson      String?   @map("farm_state_json")
+  modulesJson        String?   @map("modules_json")
+  friendWaterToday   Int       @default(0) @map("friend_water_today")
+  friendWaterDayKey  String    @default("") @map("friend_water_day_key")
+  deployedLanguage   String    @default("python") @map("deployed_language")
+  deployedCode       String    @default("") @map("deployed_code")
+  deployedScore      Int       @default(0) @map("deployed_score")
+  deployedSteps      Int       @default(0) @map("deployed_steps")
+  deployedReplayJson String?   @map("deployed_replay_json")
+  deployedSeed       Int       @default(1) @map("deployed_seed")
+  nextSeed           Int       @default(1) @map("next_seed")
+  deployedAt         DateTime? @map("deployed_at")
+  lastHandHarvestAt  DateTime? @map("last_hand_harvest_at")
+  handHarvestToday   Int       @default(0) @map("hand_harvest_today")
+  handHarvestDayKey  String    @default("") @map("hand_harvest_day_key")
+  lastShiftClaimAt   DateTime? @map("last_shift_claim_at")
+  ascensionLevel     Int       @default(1) @map("ascension_level")
+  streakDays         Int       @default(0) @map("streak_days")
+  bestStreakDays     Int       @default(0) @map("best_streak_days")
+  streakShields      Int       @default(0) @map("streak_shields")
+  lastStreakDay      String    @default("") @map("last_streak_day")
+  fertilizer         Int       @default(0)
+  boostCells         Int       @default(0) @map("boost_cells")
+  acBonusToday       Int       @default(0) @map("ac_bonus_today")
+  acBonusDayKey      String    @default("") @map("ac_bonus_day_key")
+  attBonusDayKey     String    @default("") @map("att_bonus_day_key")
+  lastOfflineClaimAt DateTime? @map("last_offline_claim_at")
+  workerMascotsJson     String    @default("[]") @map("worker_mascots_json")
+  unlockedRelicsJson    String    @default("[]") @map("unlocked_relics_json")
+  storyIntroSeen        Boolean   @default(false) @map("story_intro_seen")
+  scriptsJson           String?   @map("scripts_json")
+  claimedMilestonesJson String    @default("[]") @map("claimed_milestones_json")
+  totalMachineUpgrades  Int       @default(0) @map("total_machine_upgrades")
+  totalDailySprints     Int       @default(0) @map("total_daily_sprints")
+  totalFriendWaters     Int       @default(0) @map("total_friend_waters")
+  totalMillCrafts       Int       @default(0) @map("total_mill_crafts")
+  merchantOrdersJson    String    @default("{}") @map("merchant_orders_json")
+  visitorLogJson        String    @default("[]") @map("visitor_log_json")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, projectId])
+  @@index([projectId, deployedScore])
+  @@map("project_islands")
+}
+
+model ProjectDailyQuest {
+  id           String    @id @default(uuid())
+  userId       String    @map("user_id")
+  projectId    String    @map("project_id")
+  dayKey       String    @map("day_key")
+  slot         Int
+  questType    String    @map("quest_type")
+  title        String
+  desc         String
+  target       Int       @default(1)
+  progress     Int       @default(0)
+  metaJson     String    @default("{}") @map("meta_json")
+  rewardCoins  Int       @default(0) @map("reward_coins")
+  rewardTokens Int       @default(0) @map("reward_tokens")
+  rewardNpcId  String?   @map("reward_npc_id")
+  rewardNpcPts Int       @default(0) @map("reward_npc_pts")
+  claimed      Boolean   @default(false)
+  claimedAt    DateTime? @map("claimed_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, projectId, dayKey, slot])
+  @@index([userId, projectId, dayKey])
+  @@map("project_daily_quests")
+}
+
+model ProjectBestiaryEntry {
+  id           String   @id @default(uuid())
+  userId       String   @map("user_id")
+  projectId    String   @map("project_id")
+  speciesId    Int      @map("species_id")
+  mutation     String   @default("normal")
+  count        Int      @default(1)
+  bestValue    Int      @default(0) @map("best_value")
+  firstFoundAt DateTime @default(now()) @map("first_found_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, projectId, speciesId, mutation])
+  @@index([userId, projectId])
+  @@map("project_bestiary_entries")
+}
+
+model ProjectNpcRelation {
+  id                String   @id @default(uuid())
+  userId            String   @map("user_id")
+  projectId         String   @map("project_id")
+  npcId             String   @map("npc_id")
+  points            Int      @default(0)
+  hearts            Int      @default(0)
+  lastTalkDay       String   @default("") @map("last_talk_day")
+  lastGiftDay       String   @default("") @map("last_gift_day")
+  claimedHeartsJson String   @default("[]") @map("claimed_hearts_json")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, projectId, npcId])
+  @@index([userId, projectId])
+  @@map("project_npc_relations")
+}
+
+model ProjectMarketListing {
+  id        String    @id @default(uuid())
+  projectId String    @map("project_id")
+  sellerId  String    @map("seller_id")
+  speciesId Int       @map("species_id")
+  qty       Int
+  unitPrice Int       @map("unit_price")
+  status    String    @default("open")
+  buyerId   String?   @map("buyer_id")
+  createdAt DateTime  @default(now()) @map("created_at")
+  closedAt  DateTime? @map("closed_at")
+
+  seller User  @relation("ProjectMarketSeller", fields: [sellerId], references: [id], onDelete: Cascade)
+  buyer  User? @relation("ProjectMarketBuyer", fields: [buyerId], references: [id], onDelete: SetNull)
+
+  @@index([projectId, status, speciesId])
+  @@index([sellerId, status])
+  @@map("project_market_listings")
+}
+
+model ProjectTradeOffer {
+  id             String    @id @default(uuid())
+  projectId      String    @map("project_id")
+  senderId       String    @map("sender_id")
+  targetUserId   String?   @map("target_user_id")
+  offerSpeciesId Int       @map("offer_species_id")
+  offerQty       Int       @map("offer_qty")
+  wantSpeciesId  Int       @map("want_species_id")
+  wantQty        Int       @map("want_qty")
+  status         String    @default("open")
+  acceptedById   String?   @map("accepted_by_id")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  closedAt       DateTime? @map("closed_at")
+
+  sender     User  @relation("ProjectTradeSender", fields: [senderId], references: [id], onDelete: Cascade)
+  targetUser User? @relation("ProjectTradeTarget", fields: [targetUserId], references: [id], onDelete: SetNull)
+
+  @@index([projectId, status, targetUserId])
+  @@index([senderId, status])
+  @@map("project_trade_offers")
+}
+
+model ProjectDailyChallengeEntry {
+  id            String   @id @default(uuid())
+  projectId     String   @map("project_id")
+  dayKey        String   @map("day_key")
+  userId        String   @map("user_id")
+  language      String   @default("python")
+  code          String   @default("")
+  score         Int      @default(0)
+  steps         Int      @default(0)
+  stars         Int      @default(0)
+  replayJson    String?  @map("replay_json")
+  rewardClaimed Boolean  @default(false) @map("reward_claimed")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, dayKey, userId])
+  @@index([projectId, dayKey, score])
+  @@map("project_daily_challenge_entries")
+}
+
+model ProjectEventContribution {
+  id               String   @id @default(uuid())
+  projectId        String   @map("project_id")
+  eventKey         String   @map("event_key")
+  userId           String   @map("user_id")
+  points           Int      @default(0)
+  donatedCrops     Int      @default(0) @map("donated_crops")
+  claimedTiersJson String   @default("[]") @map("claimed_tiers_json")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, eventKey, userId])
+  @@index([projectId, eventKey, points])
+  @@map("project_event_contributions")
 }
 
 

@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "../../lib/api";
 import { Button } from "../../components/ui/button";
+import { CompactSelect } from "../../components/ui/compact-select";
 import ExamMarkdown from "../../components/ui/ExamMarkdown";
 import {
   CheckCircle2, Clock, Eye, FlaskConical, Radar, Save, Send, Trophy, XCircle,
@@ -29,6 +30,7 @@ export default function ExamEdit() {
   const [title, setTitle] = useState<string | null>(null);
   const [duration, setDuration] = useState<number | null>(null);
   const [antiCheat, setAntiCheat] = useState<string | null>(null);
+  const [promotionTier, setPromotionTier] = useState<string | null>(null);
   const [showResults, setShowResults] = useState<boolean | null>(null);
   const [showRanking, setShowRanking] = useState<boolean | null>(null);
   const [showReview, setShowReview] = useState<boolean | null>(null);
@@ -37,6 +39,7 @@ export default function ExamEdit() {
   const displayTitle = title ?? exam?.title ?? "";
   const displayDuration = duration ?? exam?.durationMinutes ?? 60;
   const displayAnti = antiCheat ?? exam?.antiCheatMode ?? "nghiem";
+  const displayPromotion = promotionTier ?? (exam?.promotionTier ? String(exam.promotionTier) : "");
   const displayShow = showResults ?? exam?.showResults ?? false;
   const displayRanking = showRanking ?? exam?.showRanking ?? false;
   const displayReview = showReview ?? exam?.showReview ?? false;
@@ -47,6 +50,7 @@ export default function ExamEdit() {
         title: displayTitle,
         durationMinutes: displayDuration,
         antiCheatMode: displayAnti,
+        promotionTier: displayPromotion ? Number(displayPromotion) : null,
         showResults: displayShow,
         showRanking: displayRanking,
         showReview: displayReview,
@@ -168,6 +172,22 @@ export default function ExamEdit() {
             />
             Cho HS xem lại bài làm (đúng/sai + giải thích)
           </label>
+        </div>
+        <div className="flex flex-wrap items-center gap-2.5 pt-1 text-xs text-muted-foreground">
+          <span>Kỳ thi thăng hạng (đạt ≥ 60% tự xác thực bậc):</span>
+          <CompactSelect
+            ariaLabel="Chọn bậc thăng hạng cho kỳ thi"
+            value={displayPromotion}
+            onChange={(v) => setPromotionTier(v)}
+            active={Boolean(displayPromotion)}
+            options={[
+              { value: "", label: "Không gắn (thi thường)" },
+              { value: "5", label: "Bậc 5 · HSG Quận / Huyện" },
+              { value: "6", label: "Bậc 6 · HSG Tỉnh / TP" },
+              { value: "7", label: "Bậc 7 · Đội tuyển QG" },
+              { value: "8", label: "Bậc 8 · HSG Quốc gia" },
+            ]}
+          />
         </div>
         <div className="flex flex-wrap gap-2 pt-2">
           <Button size="sm" onClick={() => saveMut.mutate()} disabled={saveMut.isPending}>

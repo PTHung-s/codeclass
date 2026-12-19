@@ -398,7 +398,7 @@ export function hourToSlot(hour: number): number {
 export function classifyRoute(pathname: string): RouteKind {
   const p = (pathname || "/").toLowerCase();
   if (p.startsWith("/code-lab") || p.startsWith("/problems/")) return "coding";
-  if (p.startsWith("/leaderboard") || p.startsWith("/chat") || p.startsWith("/friends") || p.startsWith("/meeting")) {
+  if (p.startsWith("/leaderboard") || p.startsWith("/achievements") || p.startsWith("/chat") || p.startsWith("/friends") || p.startsWith("/meeting")) {
     return "social";
   }
   if (p === "/" || p.startsWith("/dashboard")) return "dashboard";
@@ -407,6 +407,7 @@ export function classifyRoute(pathname: string): RouteKind {
     p.startsWith("/courses") ||
     p.startsWith("/materials") ||
     p.startsWith("/videos") ||
+    p.startsWith("/checklist") ||
     p.startsWith("/roadmap")
   ) {
     return "reading";

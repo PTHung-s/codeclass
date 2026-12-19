@@ -78,7 +78,7 @@ export default function VideoManager() {
 }
 
 function VideoForm({ existing, data, lessonId, onClose, onSaved }: { existing: ManagedVideo | null; data: ManageData; lessonId: string; onClose: () => void; onSaved: () => void }) {
-  const [link, setLink] = useState(existing ? youtubeWatchUrl(existing.youtubeId) : "");
+  const [link, setLink] = useState(existing?.youtubeId ? youtubeWatchUrl(existing.youtubeId) : "");
   const [title, setTitle] = useState(existing?.title ?? "");
   const [topic, setTopic] = useState(existing?.topic ?? "");
   const [description, setDescription] = useState(existing?.description ?? "");

@@ -33,6 +33,7 @@ import {
   Search,
   Send,
   Settings2,
+  TreeDeciduous,
   Target,
   Trophy,
   Users,
@@ -611,6 +612,13 @@ export default function Leaderboard() {
             Vị trí của tôi (#{myEntry.rank})
           </Button>
         )}
+        <Link
+          to="/achievements"
+          className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-8 gap-1.5 rounded-md px-2.5 text-xs")}
+        >
+          <TreeDeciduous className="h-3.5 w-3.5" />
+          Cây thành tích
+        </Link>
         <Link
           to="/tokens"
           className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-8 gap-1.5 rounded-md px-2.5 text-xs")}

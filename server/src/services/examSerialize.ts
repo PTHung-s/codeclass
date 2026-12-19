@@ -103,6 +103,7 @@ export function serializeExamListItem(exam: ExamFull, role?: string) {
     closeAt: exam.closeAt,
     courseId: exam.courseId,
     antiCheatMode: exam.antiCheatMode,
+    promotionTier: exam.promotionTier ?? null,
     showResults: exam.showResults,
     showRanking: exam.showRanking,
     showReview: exam.showReview,

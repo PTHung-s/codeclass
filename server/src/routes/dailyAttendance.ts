@@ -1430,6 +1430,9 @@ router.post("/check-in", authenticate, requireRole("student"), async (req: Reque
       { date: vnDateKey(checkIn.date), studentId, status: checkIn.status, source: "check_in" },
       studentId,
     );
+    import("../services/projectStudio/islandProgress")
+      .then(({ grantIslandActivityBonus }) => grantIslandActivityBonus(studentId, "attendance"))
+      .catch(() => {});
     res.json({ ok: true, checkInAt: checkIn.checkInAt, status: checkIn.status });
   } catch (err) {
     if (isUniqueViolation(err)) {
