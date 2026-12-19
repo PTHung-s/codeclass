@@ -12,6 +12,13 @@ import {
   type DetectedMisconception,
 } from "./codeStyleAnalyzer";
 import { callLlmJson, canCallLlmSafely } from "./llmJson";
+import {
+  scanStudentAuthorshipHistory,
+  type AuthorshipReason,
+  type AuthorshipComparison,
+  type ForensicLlmReport,
+  type StudentBaselineFingerprint,
+} from "./codeAuthorship";
 
 const VALID_SKILL_IDS = new Set(SKILL_SEEDS.map((s) => s.skillId));
 const SKILL_TOPIC_MAP = new Map(SKILL_SEEDS.map((s) => [s.skillId, s.topicName]));
@@ -70,6 +77,9 @@ export interface StudentProfileDTO {
   riskLevel: RiskLevel;
   riskScore: number;
   riskReasons: string[];
+  authenticityScore: number;
+  flaggedSubmissionCount: number;
+  trueCapabilitySummary: string | null;
   analysisSource: "ai" | "heuristic";
   lastAnalyzedAt: string | null;
 }
@@ -86,7 +96,16 @@ function safeParseJson<T>(raw: string | null | undefined, fallback: T): T {
 function determineArchetype(
   style: CodeStyleAnalysis,
   knowledge: KnowledgeSummary,
+  flaggedSubmissionCount = 0,
+  authenticityScore = 100,
 ): { archetype: string; summary: string; nextFocus: string } {
+  if (flaggedSubmissionCount >= 2 || authenticityScore < 65) {
+    return {
+      archetype: "Cần kiểm chứng thực lực tự code",
+      summary: `Phát hiện ${flaggedSubmissionCount} bài nộp có dấu hiệu nghi vấn AI hoặc copy code (độ tin cậy ${authenticityScore}%). Cần trao đổi vấn đáp trước khi kết luận năng lực.`,
+      nextFocus: "Dùng bộ câu hỏi vấn đáp trong mục Kiểm tra tính xác thực code để xác nhận các bài bị đánh dấu.",
+    };
+  }
   if (knowledge.daysSinceActive !== null && knowledge.daysSinceActive >= 7) {
     return {
       archetype: "Cần kéo lại nhịp học",
@@ -155,7 +174,7 @@ function determineArchetype(
     nextFocus:
       knowledge.weakestSkills[0]
         ? `Củng cố "${knowledge.weakestSkills[0].name}" và hoàn thành đều lộ trình ngày.`
-        : "Duy trì nhịp học mỗi ngày và thực hành đều ở Code Lab / Xưởng dự án.",
+        : "Duy trì nhịp học mỗi ngày với video, bài học, quiz và bài tập code.",
   };
 }
 
@@ -164,6 +183,8 @@ function computeRisk(
   style: CodeStyleAnalysis,
   streak: number,
   activeWeaknessCount: number,
+  flaggedSubmissionCount = 0,
+  authenticityScore = 100,
 ): { riskScore: number; riskLevel: RiskLevel; riskReasons: string[] } {
   let score = 0;
   const reasons: string[] = [];
@@ -211,6 +232,11 @@ function computeRisk(
     reasons.push(`${activeWeaknessCount} thẻ điểm yếu đang mở`);
   }
 
+  if (flaggedSubmissionCount >= 1) {
+    score += Math.min(35, 18 + (flaggedSubmissionCount - 1) * 8);
+    reasons.push(`${flaggedSubmissionCount} bài nộp nghi vấn AI/copy cần kiểm tra`);
+  }
+
   if (streak === 0 && knowledge.daysSinceActive !== null && knowledge.daysSinceActive >= 2) {
     score += 6;
   }
@@ -220,9 +246,9 @@ function computeRisk(
   let riskLevel: RiskLevel = "on_track";
   if (knowledge.daysSinceActive !== null && knowledge.daysSinceActive >= 7) {
     riskLevel = "inactive";
-  } else if (score >= 48) {
+  } else if (score >= 48 || flaggedSubmissionCount >= 2 || authenticityScore < 65) {
     riskLevel = "at_risk";
-  } else if (score >= 22) {
+  } else if (score >= 22 || flaggedSubmissionCount >= 1) {
     riskLevel = "watch";
   }
 
@@ -550,9 +576,29 @@ export async function analyzeStudentProfile(
 
   await syncDetectedWeaknessTags(studentId, mergedMisconceptions);
 
+  const authorshipResult = await scanStudentAuthorshipHistory(studentId, 25).catch(() => ({
+    authenticityScore: existingProfile?.authenticityScore ?? 100,
+    flaggedSubmissionCount: existingProfile?.flaggedSubmissionCount ?? 0,
+    baseline: null as StudentBaselineFingerprint | null,
+    trueCapabilitySummary: existingProfile?.trueCapabilitySummary ?? null,
+    audits: [],
+  }));
+
   const activeTagCount = existingTags.filter((t) => t.status === "active").length;
-  const { riskScore, riskLevel, riskReasons } = computeRisk(knowledge, codeStyle, streak, activeTagCount);
-  const heuristicPersona = determineArchetype(codeStyle, knowledge);
+  const { riskScore, riskLevel, riskReasons } = computeRisk(
+    knowledge,
+    codeStyle,
+    streak,
+    activeTagCount,
+    authorshipResult.flaggedSubmissionCount,
+    authorshipResult.authenticityScore,
+  );
+  const heuristicPersona = determineArchetype(
+    codeStyle,
+    knowledge,
+    authorshipResult.flaggedSubmissionCount,
+    authorshipResult.authenticityScore,
+  );
 
   let archetype = heuristicPersona.archetype;
   let aiPersonaSummary = heuristicPersona.summary;
@@ -693,6 +739,10 @@ export async function analyzeStudentProfile(
       riskLevel,
       riskScore,
       riskReasonsJson: JSON.stringify(riskReasons),
+      authenticityScore: authorshipResult.authenticityScore,
+      flaggedSubmissionCount: authorshipResult.flaggedSubmissionCount,
+      ...(authorshipResult.baseline ? { baselineFingerprintJson: JSON.stringify(authorshipResult.baseline) } : {}),
+      trueCapabilitySummary: authorshipResult.trueCapabilitySummary,
       analysisSource,
       lastAnalyzedAt: now,
     },
@@ -709,6 +759,10 @@ export async function analyzeStudentProfile(
       riskLevel,
       riskScore,
       riskReasonsJson: JSON.stringify(riskReasons),
+      authenticityScore: authorshipResult.authenticityScore,
+      flaggedSubmissionCount: authorshipResult.flaggedSubmissionCount,
+      baselineFingerprintJson: authorshipResult.baseline ? JSON.stringify(authorshipResult.baseline) : "{}",
+      trueCapabilitySummary: authorshipResult.trueCapabilitySummary,
       analysisSource,
       lastAnalyzedAt: now,
     },
@@ -738,6 +792,9 @@ function mapProfileRow(row: {
   riskLevel: string;
   riskScore: number;
   riskReasonsJson: string;
+  authenticityScore: number;
+  flaggedSubmissionCount: number;
+  trueCapabilitySummary: string | null;
   analysisSource: string;
   lastAnalyzedAt: Date | null;
 }): StudentProfileDTO {
@@ -756,6 +813,9 @@ function mapProfileRow(row: {
     riskLevel: (row.riskLevel || "on_track") as RiskLevel,
     riskScore: row.riskScore || 0,
     riskReasons: safeParseJson<string[]>(row.riskReasonsJson, []),
+    authenticityScore: row.authenticityScore ?? 100,
+    flaggedSubmissionCount: row.flaggedSubmissionCount ?? 0,
+    trueCapabilitySummary: row.trueCapabilitySummary ?? null,
     analysisSource: (row.analysisSource === "ai" ? "ai" : "heuristic"),
     lastAnalyzedAt: row.lastAnalyzedAt ? row.lastAnalyzedAt.toISOString() : null,
   };
@@ -775,16 +835,34 @@ export async function ensureFreshStudentProfile(studentId: string) {
   return existing;
 }
 
+const TEACHER_ONLY_TEXT_RE =
+  /kiểm chứng|nghi vấn|copy code|dùng ai|độ tin cậy|vấn đáp|gian lận|chép bài|suspected_ai|suspected_copy/i;
+
 export async function getStudentSafeAiInsight(studentId: string) {
   const row = await ensureFreshStudentProfile(studentId);
   if (!row) return null;
   const codeStyle = safeParseJson<Partial<CodeStyleAnalysis>>(row.codeStyleJson, {});
   const misconceptions = safeParseJson<DetectedMisconception[]>(row.misconceptionsJson, []);
+  const hasTeacherFlag = (row.flaggedSubmissionCount ?? 0) > 0 || (row.authenticityScore ?? 100) < 65;
+
+  const safeArchetype =
+    !hasTeacherFlag && row.archetype && !TEACHER_ONLY_TEXT_RE.test(row.archetype)
+      ? row.archetype
+      : "Đang rèn phong cách lập trình";
+  const safePersonaSummary =
+    !hasTeacherFlag && row.aiPersonaSummary && !TEACHER_ONLY_TEXT_RE.test(row.aiPersonaSummary)
+      ? row.aiPersonaSummary
+      : "Hệ thống đang theo dõi tiến độ và thói quen viết code của bạn qua từng bài tập để gợi ý lộ trình sát nhất.";
+  const safeNextFocus =
+    !hasTeacherFlag && row.aiNextFocus && !TEACHER_ONLY_TEXT_RE.test(row.aiNextFocus)
+      ? row.aiNextFocus
+      : "Hoàn thành đều các video, bài học, quiz và bài tập code trong lộ trình mỗi ngày.";
+
   return {
-    archetype: row.archetype || "Đang xây nhịp học",
+    archetype: safeArchetype,
     preferredLanguage: (row.preferredLanguage || "cpp") as "cpp" | "python" | "mixed",
-    aiPersonaSummary: row.aiPersonaSummary || "",
-    aiNextFocus: row.aiNextFocus || "",
+    aiPersonaSummary: safePersonaSummary,
+    aiNextFocus: safeNextFocus,
     dailyMinutesBudget: row.dailyMinutesBudget,
     targetTrack: row.targetTrack,
     styleHeadline: codeStyle.styleHeadline || "",
@@ -808,7 +886,7 @@ export async function getStudentDossier(studentId: string) {
   const fourteenDaysAgo = vnDayKey(new Date(Date.now() - 13 * 24 * 60 * 60 * 1000));
   const weekFrom = vnStartOfDay(new Date(Date.now() - 6 * 24 * 60 * 60 * 1000));
 
-  const [student, weaknessTags, planHistory, coachingNotes, recentMetrics, skills] = await Promise.all([
+  const [student, weaknessTags, planHistory, coachingNotes, recentMetrics, skills, authorshipAudits] = await Promise.all([
     prisma.user.findUnique({
       where: { id: studentId },
       select: {
@@ -840,6 +918,11 @@ export async function getStudentDossier(studentId: string) {
     }),
     collectStudentReportMetrics(studentId, new Date(), weekFrom).catch(() => null),
     prisma.skill.findMany({ select: { skillId: true, name: true, topicName: true }, orderBy: [{ topicName: "asc" }, { orderIndex: "asc" }] }),
+    prisma.codeAuthorshipAudit.findMany({
+      where: { studentId },
+      orderBy: [{ submittedAt: "desc" }],
+      take: 25,
+    }),
   ]);
 
   if (!student) return null;
@@ -849,6 +932,40 @@ export async function getStudentDossier(studentId: string) {
   const codeExamples = safeParseJson<CodeExampleExcerpt[]>(row.codeExamplesJson, []);
   const misconceptions = safeParseJson<DetectedMisconception[]>(row.misconceptionsJson, []);
   const knowledgeSummary = safeParseJson<KnowledgeSummary | null>(row.knowledgeSummaryJson, null);
+  const baseline = safeParseJson<StudentBaselineFingerprint | null>(row.baselineFingerprintJson, null);
+
+  const mappedAudits = authorshipAudits.map((a) => ({
+    id: a.id,
+    sourceType: a.sourceType,
+    sourceId: a.sourceId,
+    problemId: a.problemId,
+    problemTitle: a.problemTitle,
+    language: a.language,
+    verdict: a.verdict,
+    suspicionScore: a.suspicionScore,
+    styleDriftScore: a.styleDriftScore,
+    aiSignalScore: a.aiSignalScore,
+    telemetryScore: a.telemetryScore,
+    peerSimilarity: a.peerSimilarity,
+    matchedStudentId: a.matchedStudentId,
+    matchedStudentName: a.matchedStudentName,
+    reasons: safeParseJson<AuthorshipReason[]>(a.reasonsJson, []),
+    metrics: safeParseJson<AuthorshipComparison | null>(a.metricsJson, null),
+    codeSnapshot: a.codeSnapshot,
+    forensic: safeParseJson<ForensicLlmReport | null>(a.aiForensicJson, null),
+    teacherStatus: a.teacherStatus,
+    teacherNote: a.teacherNote,
+    reviewedAt: a.reviewedAt ? a.reviewedAt.toISOString() : null,
+    submittedAt: a.submittedAt.toISOString(),
+  }));
+
+  const flaggedCount = mappedAudits.filter(
+    (a) =>
+      a.teacherStatus === "confirmed_cheating" ||
+      ((a.verdict === "suspected_ai" || a.verdict === "suspected_copy") &&
+        a.teacherStatus !== "confirmed_authentic" &&
+        a.teacherStatus !== "dismissed"),
+  ).length;
 
   return {
     student: {
@@ -866,6 +983,13 @@ export async function getStudentDossier(studentId: string) {
     coachingNotes,
     recentMetrics,
     availableSkills: skills,
+    authorship: {
+      authenticityScore: row.authenticityScore ?? 100,
+      flaggedCount: row.flaggedSubmissionCount ?? flaggedCount,
+      baseline: baseline && baseline.overall ? baseline : null,
+      trueCapabilitySummary: row.trueCapabilitySummary ?? null,
+      audits: mappedAudits,
+    },
   };
 }
 
@@ -874,7 +998,7 @@ export interface SupervisionFilters {
   classGroupId?: string;
   riskLevel?: string;
   search?: string;
-  sortBy?: "risk" | "mastery_asc" | "mastery_desc" | "plan" | "name" | "inactive";
+  sortBy?: "risk" | "mastery_asc" | "mastery_desc" | "plan" | "name" | "inactive" | "authenticity_asc";
 }
 
 export async function getTeacherSupervisionOverview(filters: SupervisionFilters = {}) {
@@ -959,11 +1083,23 @@ export async function getTeacherSupervisionOverview(filters: SupervisionFilters 
     }
   }
 
-  const [freshProfiles, streaksMap] = await Promise.all([
+  const [freshProfiles, streaksMap, flaggedAuditRows] = await Promise.all([
     prisma.studentLearningProfile.findMany({
       where: { userId: { in: activeStudents.map((s) => s.id) } },
     }),
     getStreakByUser().catch(() => new Map<string, number>()),
+    prisma.codeAuthorshipAudit.findMany({
+      where: {
+        studentId: { in: activeStudents.map((s) => s.id) },
+        verdict: { in: ["suspected_ai", "suspected_copy"] },
+        teacherStatus: "pending",
+      },
+      include: {
+        student: { select: { id: true, fullName: true, nickname: true, avatarUrl: true } },
+      },
+      orderBy: [{ suspicionScore: "desc" }, { submittedAt: "desc" }],
+      take: 10,
+    }),
   ]);
   const profileMap = new Map(freshProfiles.map((p) => [p.userId, p]));
 
@@ -982,6 +1118,8 @@ export async function getTeacherSupervisionOverview(filters: SupervisionFilters 
   let masterySum = 0;
   let masteryCount = 0;
   let totalActiveMisconceptions = 0;
+  let flaggedSubmissionsTotal = 0;
+  let studentsWithFlagsCount = 0;
 
   const roster = activeStudents.map((s) => {
     const profRow = profileMap.get(s.id);
@@ -991,6 +1129,13 @@ export async function getTeacherSupervisionOverview(filters: SupervisionFilters 
     const riskReasons = safeParseJson<string[]>(profRow?.riskReasonsJson, []);
     const riskLevel = (profRow?.riskLevel || "on_track") as RiskLevel;
     const riskScore = profRow?.riskScore || 0;
+    const authenticityScore = profRow?.authenticityScore ?? 100;
+    const flaggedSubmissionCount = profRow?.flaggedSubmissionCount ?? 0;
+
+    if (flaggedSubmissionCount > 0) {
+      flaggedSubmissionsTotal += flaggedSubmissionCount;
+      studentsWithFlagsCount += 1;
+    }
 
     if (riskLevel === "on_track") onTrackCount += 1;
     else if (riskLevel === "watch") watchCount += 1;
@@ -1054,6 +1199,9 @@ export async function getTeacherSupervisionOverview(filters: SupervisionFilters 
       riskLevel,
       riskScore,
       riskReasons,
+      authenticityScore,
+      flaggedSubmissionCount,
+      trueCapabilitySummary: profRow?.trueCapabilitySummary ?? null,
       archetype: profRow?.archetype || "Người mới khởi hành",
       preferredLanguage: (profRow?.preferredLanguage || "cpp") as "cpp" | "python" | "mixed",
       styleHeadline: style.styleHeadline || "Chưa có mẫu code",
@@ -1115,6 +1263,8 @@ export async function getTeacherSupervisionOverview(filters: SupervisionFilters 
   if (filters.riskLevel && filters.riskLevel !== "all") {
     if (filters.riskLevel === "attention") {
       filtered = filtered.filter((s) => s.riskLevel !== "on_track");
+    } else if (filters.riskLevel === "flagged") {
+      filtered = filtered.filter((s) => s.flaggedSubmissionCount > 0 || s.authenticityScore < 75);
     } else {
       filtered = filtered.filter((s) => s.riskLevel === filters.riskLevel);
     }
@@ -1140,6 +1290,7 @@ export async function getTeacherSupervisionOverview(filters: SupervisionFilters 
       return ra - rb;
     }
     if (sortBy === "inactive") return (b.daysSinceActive ?? -1) - (a.daysSinceActive ?? -1);
+    if (sortBy === "authenticity_asc") return a.authenticityScore - b.authenticityScore || b.flaggedSubmissionCount - a.flaggedSubmissionCount;
     if (sortBy === "name") return a.fullName.localeCompare(b.fullName, "vi");
     return b.riskScore - a.riskScore || a.overallMastery - b.overallMastery;
   });
@@ -1160,10 +1311,26 @@ export async function getTeacherSupervisionOverview(filters: SupervisionFilters 
       todayItemsTotal,
       avgMastery: masteryCount > 0 ? Math.round(masterySum / masteryCount) : 0,
       totalActiveMisconceptions,
+      flaggedSubmissionsTotal,
+      studentsWithFlagsCount,
     },
     actionItems: { examsNeedsReview, openBugReports, pendingRedemptions, pendingHackTests },
     topSkillBottlenecks,
     topMisconceptions,
+    recentFlaggedAudits: flaggedAuditRows.map((a) => ({
+      id: a.id,
+      studentId: a.studentId,
+      studentName: a.student.nickname || a.student.fullName,
+      avatarUrl: a.student.avatarUrl,
+      problemTitle: a.problemTitle,
+      language: a.language,
+      verdict: a.verdict,
+      suspicionScore: a.suspicionScore,
+      peerSimilarity: a.peerSimilarity,
+      matchedStudentName: a.matchedStudentName,
+      reasons: safeParseJson<AuthorshipReason[]>(a.reasonsJson, []).slice(0, 2),
+      submittedAt: a.submittedAt.toISOString(),
+    })),
     urgentStudents,
     students: filtered,
     courses,

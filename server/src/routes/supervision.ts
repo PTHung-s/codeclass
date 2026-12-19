@@ -20,6 +20,11 @@ import {
   setDailyPlanTeacherNote,
   updateTeacherDailyStudyItem,
 } from "../services/dailyStudyPlan";
+import {
+  reviewAuthorshipAudit,
+  runDeepForensicAnalysis,
+  scanStudentAuthorshipHistory,
+} from "../services/codeAuthorship";
 
 const router = Router();
 const VALID_SKILL_IDS = new Set(SKILL_SEEDS.map((s) => s.skillId));
@@ -105,7 +110,7 @@ async function notifyStudent(studentId: string, title: string, message: string, 
 router.get("/overview", async (req: Request, res: Response) => {
   try {
     const sortByRaw = typeof req.query.sortBy === "string" ? req.query.sortBy : "risk";
-    const allowedSort = ["risk", "mastery_asc", "mastery_desc", "plan", "name", "inactive"];
+    const allowedSort = ["risk", "mastery_asc", "mastery_desc", "plan", "name", "inactive", "authenticity_asc"];
     const sortBy = (allowedSort.includes(sortByRaw) ? sortByRaw : "risk") as any;
 
     const data = await getTeacherSupervisionOverview({
@@ -467,6 +472,72 @@ router.delete("/students/:studentId/notes/:noteId", async (req: Request, res: Re
   } catch (err) {
     console.error("[supervision] delete coaching note error:", err);
     res.status(500).json({ error: "Không xóa được ghi chú." });
+  }
+});
+
+// ── POST /api/supervision/students/:studentId/authorship/scan ──
+router.post("/students/:studentId/authorship/scan", async (req: Request, res: Response) => {
+  try {
+    const studentId = param(req, "studentId");
+    const student = await assertStudentExists(studentId);
+    if (!student) {
+      res.status(404).json({ error: "Không tìm thấy học sinh." });
+      return;
+    }
+    await scanStudentAuthorshipHistory(studentId, 30);
+    await analyzeStudentProfile(studentId, { forceLlm: false, trigger: "authorship_scan" });
+    const dossier = await getStudentDossier(studentId);
+    res.json(dossier);
+  } catch (err) {
+    console.error("[supervision] authorship scan error:", err);
+    res.status(500).json({ error: "Không thể quét độ tin cậy bài nộp." });
+  }
+});
+
+// ── POST /api/supervision/authorship/:auditId/forensic ──
+router.post("/authorship/:auditId/forensic", async (req: Request, res: Response) => {
+  try {
+    const auditId = param(req, "auditId");
+    const result = await runDeepForensicAnalysis(auditId);
+    if (!result) {
+      res.status(404).json({ error: "Không tìm thấy bản kiểm tra bài nộp." });
+      return;
+    }
+    res.json(result);
+  } catch (err) {
+    console.error("[supervision] authorship forensic error:", err);
+    res.status(500).json({ error: "Không thể phân tích chuyên sâu bài nộp." });
+  }
+});
+
+// ── PATCH /api/supervision/authorship/:auditId/review ──
+router.patch("/authorship/:auditId/review", async (req: Request, res: Response) => {
+  try {
+    const auditId = param(req, "auditId");
+    const parsed = z
+      .object({
+        decision: z.enum(["confirmed_cheating", "confirmed_authentic", "dismissed"]),
+        teacherNote: z.string().max(400).optional(),
+      })
+      .safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: "Quyết định kiểm tra không hợp lệ." });
+      return;
+    }
+    const result = await reviewAuthorshipAudit(
+      auditId,
+      req.user!.userId,
+      parsed.data.decision,
+      parsed.data.teacherNote,
+    );
+    if (!result) {
+      res.status(404).json({ error: "Không tìm thấy bản kiểm tra bài nộp." });
+      return;
+    }
+    res.json(result);
+  } catch (err) {
+    console.error("[supervision] authorship review error:", err);
+    res.status(500).json({ error: "Không lưu được quyết định kiểm tra." });
   }
 });
 

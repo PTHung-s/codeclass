@@ -61,6 +61,10 @@ type PracticeTrackingState = {
   activeMs: number;
   typedChars: number;
   lastCode: string;
+  pasteCount: number;
+  pastedChars: number;
+  largestBurstChars: number;
+  editCount: number;
 };
 
 const STUDENT_TABS = [
@@ -264,6 +268,10 @@ function PracticeProblem({ storageKey }: { storageKey: string }) {
     activeMs: 0,
     typedChars: 0,
     lastCode: "",
+    pasteCount: 0,
+    pastedChars: 0,
+    largestBurstChars: 0,
+    editCount: 0,
   });
 
   useEffect(() => {
@@ -315,6 +323,10 @@ function PracticeProblem({ storageKey }: { storageKey: string }) {
       activeMs: 0,
       typedChars: 0,
       lastCode: initialCode,
+      pasteCount: 0,
+      pastedChars: 0,
+      largestBurstChars: 0,
+      editCount: 0,
     };
   }, []);
 
@@ -333,7 +345,14 @@ function PracticeProblem({ storageKey }: { storageKey: string }) {
       state.activeMs += Math.min(now - state.lastActivityAt, 30_000);
     }
     state.lastActivityAt = now;
-    state.typedChars += Math.max(0, value.length - state.lastCode.length);
+    const delta = value.length - state.lastCode.length;
+    state.typedChars += Math.max(0, delta);
+    state.editCount += 1;
+    if (delta >= 40) {
+      state.pasteCount += 1;
+      state.pastedChars += delta;
+      state.largestBurstChars = Math.max(state.largestBurstChars, delta);
+    }
     state.lastCode = value;
     setCode(value);
     const current = draftRef.current;
@@ -352,7 +371,7 @@ function PracticeProblem({ storageKey }: { storageKey: string }) {
         ? Math.round(state.typedChars / (activeTimeSeconds / 60))
         : null;
 
-    return { typingSpeed, activeTimeSeconds, totalTimeSeconds };
+    return { typingSpeed, activeTimeSeconds, totalTimeSeconds, pasteCount: state.pasteCount, pastedChars: state.pastedChars, largestBurstChars: state.largestBurstChars, editCount: state.editCount };
   }, []);
 
   const { data: problem, isLoading, isError: problemError, refetch: refetchProblem } = useQuery({
@@ -483,6 +502,10 @@ function PracticeProblem({ storageKey }: { storageKey: string }) {
       typingSpeed: number | null;
       activeTimeSeconds: number;
       totalTimeSeconds: number;
+      pasteCount?: number;
+      pastedChars?: number;
+      largestBurstChars?: number;
+      editCount?: number;
     }) => api.post(`/problems/${problemId}/submissions`, payload).then((r) => r.data),
     onSuccess: (data, submitted) => {
       qc.invalidateQueries({ queryKey: ["problemSubmissions", problemId, user?.id] });

@@ -34,11 +34,21 @@ async function run() {
   try {
     const day = vietnamDateKey();
 
-    // Cold-start plan must NOT be empty!
+    // Cold-start plan must NOT be empty and must NOT assign project studio stages!
     const initial = await generateDailyStudyPlanForStudent(user.id, { day, useAi: false });
     assert.ok(initial, "Initial plan should exist");
     assert.ok(initial.items.length >= 2, `Cold-start plan should have >=2 items, got ${initial.items.length}`);
     assert.notEqual(initial.status, "empty");
+    assert.equal(
+      initial.items.some((i) => i.category === "project"),
+      false,
+      "Auto-generated daily study plans must NOT include Project Studio items",
+    );
+    assert.equal(
+      initial.items.some((i) => i.category === "style_drill"),
+      false,
+      "Auto-generated daily study plans must NOT spam style_drill items",
+    );
 
     // Pin a teacher video item and regenerate — pinned item MUST survive
     const afterAdd = await addTeacherDailyStudyItem(user.id, user.id, {

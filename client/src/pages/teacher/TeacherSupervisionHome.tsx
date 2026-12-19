@@ -18,6 +18,7 @@ import {
   RefreshCw,
   Search,
   Send,
+  ShieldAlert,
   Sparkles,
   Trash2,
   Users,
@@ -59,6 +60,7 @@ import DailyPlanEditorModal from "./DailyPlanEditorModal";
 
 const RISK_FILTERS: Array<{ id: string; label: string }> = [
   { id: "all", label: "Tất cả" },
+  { id: "flagged", label: "Nghi vấn AI/Copy" },
   { id: "at_risk", label: "Nguy cơ cao" },
   { id: "watch", label: "Cần chú ý" },
   { id: "inactive", label: "Ngừng học" },
@@ -177,7 +179,7 @@ function QuickPlanDrawer({
                   <Badge variant="outline" className={RISK_META[student.riskLevel].badgeClass}>
                     {RISK_META[student.riskLevel].label}
                   </Badge>
-                  <Badge variant="secondary" className="font-mono text-[11px]">
+                  <Badge variant="secondary" className="tabular-nums text-[11px]">
                     Làm chủ {student.overallMastery}%
                   </Badge>
                   <Link
@@ -381,7 +383,7 @@ export default function TeacherSupervisionHome() {
   };
 
   return (
-    <div className="space-y-5 pb-8">
+    <div className="space-y-5 pb-20">
       <TopbarMeta>
         <span className="truncate text-xs text-muted-foreground">
           Trung tâm giám sát & lộ trình AI {data?.day ? `· ${data.day}` : ""}
@@ -442,7 +444,20 @@ export default function TeacherSupervisionHome() {
                 {summary.atRiskCount + summary.watchCount + summary.inactiveCount}
               </p>
               <p className="mt-1 truncate text-xs text-muted-foreground">
-                {summary.atRiskCount} nguy cơ · {summary.inactiveCount} nghỉ học
+                {summary.flaggedSubmissionsTotal > 0 ? (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setRiskFilter("flagged");
+                    }}
+                    className="font-semibold text-rose-600 hover:underline dark:text-rose-400"
+                  >
+                    {summary.flaggedSubmissionsTotal} bài nghi vấn AI/copy
+                  </button>
+                ) : (
+                  `${summary.atRiskCount} nguy cơ · ${summary.inactiveCount} nghỉ học`
+                )}
               </p>
             </CardContent>
           </Card>
@@ -502,6 +517,59 @@ export default function TeacherSupervisionHome() {
           </Card>
         </div>
       ) : null}
+
+      {/* AI / Copy Integrity Alerts Banner */}
+      {data && data.recentFlaggedAudits && data.recentFlaggedAudits.length > 0 && (
+        <Card className="border-rose-500/35 bg-rose-500/[0.04]">
+          <CardHeader className="flex flex-row items-center justify-between pb-2.5">
+            <CardTitle className="flex items-center gap-2 text-base text-rose-700 dark:text-rose-300">
+              <ShieldAlert className="size-4" />
+              Cảnh báo nghi vấn AI / Copy code ({data.recentFlaggedAudits.length})
+            </CardTitle>
+            <Button size="xs" variant="outline" onClick={() => setRiskFilter("flagged")}>
+              Lọc học sinh nghi vấn
+            </Button>
+          </CardHeader>
+          <CardContent className={cn("grid gap-2.5", data.recentFlaggedAudits.length === 1 ? "grid-cols-1" : "md:grid-cols-2")}>
+            {data.recentFlaggedAudits.slice(0, 4).map((a) => (
+              <div
+                key={a.id}
+                className="flex flex-col justify-between gap-2 rounded-xl border border-rose-500/25 bg-card p-3 sm:flex-row sm:items-center"
+              >
+                <div className="min-w-0 space-y-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="truncate text-sm font-semibold">{a.studentName}</span>
+                    <Badge
+                      className={cn(
+                        "text-[10px]",
+                        a.verdict === "suspected_copy"
+                          ? "bg-rose-600 text-white hover:bg-rose-600"
+                          : "bg-red-500/15 text-red-700 hover:bg-red-500/20 dark:text-red-300",
+                      )}
+                    >
+                      {a.verdict === "suspected_copy" ? "Nghi copy bạn" : "Nghi dùng AI"} · {a.suspicionScore}/100
+                    </Badge>
+                  </div>
+                  <p className="truncate text-xs font-medium text-foreground/90">
+                    {a.problemTitle} ({a.language.toUpperCase()})
+                  </p>
+                  {a.reasons[0] && (
+                    <p className="truncate text-[11px] text-muted-foreground">
+                      {a.reasons[0].label}
+                    </p>
+                  )}
+                </div>
+                <Link
+                  to={`/students/${a.studentId}#authorship`}
+                  className={cn(buttonVariants({ variant: "outline", size: "xs" }), "shrink-0")}
+                >
+                  Kiểm tra
+                </Link>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
 
       {/* Intelligence Row: Urgent Queue + Class Bottlenecks */}
       {data && (
@@ -610,7 +678,7 @@ export default function TeacherSupervisionHome() {
                     {data.topMisconceptions.map((m) => (
                       <Badge key={m.code} variant="outline" className="gap-1.5 py-1 text-xs font-normal">
                         <span className="font-medium">{m.label}</span>
-                        <span className="rounded bg-muted px-1 py-0 text-[10px] font-semibold tabular-nums">
+                        <span className="rounded bg-muted px-1.5 py-0.5 text-[10.5px] font-semibold leading-normal tabular-nums">
                           {m.affectedCount} HS
                         </span>
                         <span className="hidden text-[10px] text-muted-foreground sm:inline">
@@ -706,6 +774,7 @@ export default function TeacherSupervisionHome() {
                 className="h-8 rounded-md border bg-background px-2 text-xs"
               >
                 <option value="risk">Ưu tiên: Nguy cơ cao</option>
+                <option value="authenticity_asc">Tin cậy tự code: Thấp → Cao</option>
                 <option value="mastery_asc">Làm chủ: Thấp → Cao</option>
                 <option value="mastery_desc">Làm chủ: Cao → Thấp</option>
                 <option value="plan">Lộ trình: Chưa xong</option>
@@ -772,10 +841,22 @@ export default function TeacherSupervisionHome() {
                           </div>
                         </td>
                         <td className="px-2.5 py-2.5 whitespace-nowrap">
-                          <Badge variant="outline" className={cn("whitespace-nowrap text-[11px]", rm.badgeClass)}>
-                            <span className={cn("mr-1.5 inline-block size-1.5 rounded-full", rm.dotClass)} />
-                            {rm.label}
-                          </Badge>
+                          <div className="flex flex-col items-start gap-1">
+                            <Badge variant="outline" className={cn("whitespace-nowrap text-[11px]", rm.badgeClass)}>
+                              <span className={cn("mr-1.5 inline-block size-1.5 rounded-full", rm.dotClass)} />
+                              {rm.label}
+                            </Badge>
+                            {st.flaggedSubmissionCount > 0 ? (
+                              <Badge className="bg-rose-500/15 text-[10px] text-rose-700 hover:bg-rose-500/20 dark:text-rose-300">
+                                <ShieldAlert className="mr-1 size-2.5" />
+                                Nghi vấn ×{st.flaggedSubmissionCount}
+                              </Badge>
+                            ) : st.authenticityScore < 85 ? (
+                              <span className="text-[10px] font-medium text-amber-600 dark:text-amber-400">
+                                Tin cậy {st.authenticityScore}%
+                              </span>
+                            ) : null}
+                          </div>
                         </td>
                         <td className="max-w-[165px] px-2.5 py-2.5">
                           <p className="truncate text-xs font-medium">{st.archetype}</p>
@@ -814,8 +895,8 @@ export default function TeacherSupervisionHome() {
                           {st.topWeaknesses.length > 0 ? (
                             <div className="flex flex-wrap gap-1">
                               {st.topWeaknesses.slice(0, 2).map((w) => (
-                                <Badge key={w.tag} variant="secondary" className="max-w-[135px] truncate text-[10px]">
-                                  {w.tag}
+                                <Badge key={w.tag} variant="secondary" className="max-w-[145px] text-[11px]">
+                                  <span className="truncate">{w.tag}</span>
                                 </Badge>
                               ))}
                             </div>

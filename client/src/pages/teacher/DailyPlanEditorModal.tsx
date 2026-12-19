@@ -3,7 +3,6 @@ import { useQuery } from "@tanstack/react-query";
 import {
   BookOpen,
   Code2,
-  Gamepad2,
   HelpCircle,
   Loader2,
   Pin,
@@ -37,7 +36,6 @@ const TABS = [
   { id: "video", label: "Video bài giảng", icon: Video },
   { id: "lesson", label: "Bài học", icon: BookOpen },
   { id: "quiz", label: "Quiz", icon: HelpCircle },
-  { id: "project", label: "Xưởng dự án", icon: Gamepad2 },
   { id: "custom", label: "Tự tạo", icon: Sparkles },
 ] as const;
 
@@ -144,7 +142,7 @@ export default function DailyPlanEditorModal({
         <DialogHeader>
           <DialogTitle>Giao nhiệm vụ hôm nay cho {studentName}</DialogTitle>
           <DialogDescription>
-            Chọn từ bài tập, 138 video bài giảng, bài học, quiz, màn Xưởng dự án hoặc tự tạo nhiệm vụ riêng.
+            Chọn từ bài tập code, video bài giảng, bài học, quiz hoặc tự tạo nhiệm vụ riêng.
           </DialogDescription>
         </DialogHeader>
 

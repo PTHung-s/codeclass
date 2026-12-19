@@ -21,6 +21,7 @@ const testFiles = [
   "src/utils/__tests__/mascotGacha.test.ts",
   "src/utils/__tests__/upgradeFixes.test.ts",
   "src/services/__tests__/codeStyleAnalyzer.test.ts",
+  "src/services/__tests__/codeAuthorship.test.ts",
   "src/services/__tests__/dailyStudyPlan.test.ts",
 ];
 

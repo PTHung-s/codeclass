@@ -183,6 +183,7 @@ model User {
   learningProfile                               StudentLearningProfile?
   coachingNotesReceived                         StudentCoachingNote[]   @relation("CoachingNoteStudent")
   coachingNotesAuthored                         StudentCoachingNote[]   @relation("CoachingNoteAuthor")
+  authorshipAudits                              CodeAuthorshipAudit[]   @relation("StudentAuthorshipAudits")
 
   @@map("users")
 }
@@ -983,6 +984,10 @@ model ProblemSubmission {
   typingSpeed       Int?     @map("typing_speed")
   activeTimeSeconds Int?     @map("active_time_seconds")
   totalTimeSeconds  Int?     @map("total_time_seconds")
+  pasteCount        Int?     @map("paste_count")
+  pastedChars       Int?     @map("pasted_chars")
+  largestBurstChars Int?     @map("largest_burst_chars")
+  editCount         Int?     @map("edit_count")
   status            String   @default("done")
   totalTests        Int      @default(0) @map("total_tests")
   judgedTests       Int      @default(0) @map("judged_tests")
@@ -1971,8 +1976,12 @@ model StudentLearningProfile {
   aiNextFocus          String?
   riskLevel            String    @default("on_track") // on_track | watch | at_risk | inactive
   riskScore            Int       @default(0)
-  riskReasonsJson      String    @default("[]")
-  analysisSource       String    @default("heuristic") // ai | heuristic
+  riskReasonsJson         String    @default("[]")
+  authenticityScore       Int       @default(100)
+  flaggedSubmissionCount  Int       @default(0)
+  baselineFingerprintJson String    @default("{}")
+  trueCapabilitySummary   String?
+  analysisSource          String    @default("heuristic") // ai | heuristic
   lastAnalyzedAt       DateTime?
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt
@@ -1981,6 +1990,43 @@ model StudentLearningProfile {
 
   @@index([riskLevel, riskScore])
   @@map("student_learning_profiles")
+}
+
+model CodeAuthorshipAudit {
+  id                 String    @id @default(uuid())
+  studentId          String    @map("student_id")
+  sourceType         String    @default("problem") @map("source_type") // problem | contest | exam
+  sourceId           String    @map("source_id")
+  problemId          String?   @map("problem_id")
+  problemTitle       String    @map("problem_title")
+  language           String    @default("cpp")
+  verdict            String    @default("authentic") // authentic | watch | suspected_ai | suspected_copy
+  suspicionScore     Int       @default(0) @map("suspicion_score")
+  styleDriftScore    Int       @default(0) @map("style_drift_score")
+  aiSignalScore      Int       @default(0) @map("ai_signal_score")
+  telemetryScore     Int       @default(0) @map("telemetry_score")
+  peerSimilarity     Float?    @map("peer_similarity")
+  matchedStudentId   String?   @map("matched_student_id")
+  matchedStudentName String?   @map("matched_student_name")
+  reasonsJson        String    @default("[]") @map("reasons_json")
+  metricsJson        String    @default("{}") @map("metrics_json")
+  codeSnapshot       String?   @map("code_snapshot")
+  aiForensicJson     String?   @map("ai_forensic_json")
+  teacherStatus      String    @default("pending") @map("teacher_status") // pending | confirmed_cheating | confirmed_authentic | dismissed
+  teacherNote        String?   @map("teacher_note")
+  reviewedById       String?   @map("reviewed_by_id")
+  reviewedAt         DateTime? @map("reviewed_at")
+  submittedAt        DateTime  @default(now()) @map("submitted_at")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  student User @relation("StudentAuthorshipAudits", fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([sourceType, sourceId])
+  @@index([studentId, submittedAt])
+  @@index([verdict, teacherStatus])
+  @@index([studentId, teacherStatus, suspicionScore])
+  @@map("code_authorship_audits")
 }
 
 model StudentCoachingNote {

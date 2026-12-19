@@ -818,6 +818,11 @@ async function runJudgeInBackground(params: {
           .catch(() => {});
       }
     }
+    if (isStudent && code && code.trim().length >= 20) {
+      import("../services/codeAuthorship")
+        .then(({ evaluateSubmissionAuthorship }) => evaluateSubmissionAuthorship(submissionId))
+        .catch(() => {});
+    }
   } catch (err) {
     console.error("[problemSubmissions] background judge failed:", err);
     await prisma.problemSubmission
@@ -846,9 +851,15 @@ router.post("/problems/:problemId/submissions", authenticate, async (req: Reques
     const code = typeof req.body.code === "string" ? req.body.code.trim() : "";
     const answer = typeof req.body.answer === "string" ? req.body.answer.trim() : "";
     const note = typeof req.body.note === "string" ? req.body.note.trim() : "";
-    const typingSpeed = typeof req.body.typingSpeed === "number" ? Math.round(req.body.typingSpeed) : null;
-    const activeTimeSeconds = typeof req.body.activeTimeSeconds === "number" ? Math.round(req.body.activeTimeSeconds) : null;
-    const totalTimeSeconds = typeof req.body.totalTimeSeconds === "number" ? Math.round(req.body.totalTimeSeconds) : null;
+    const clampOptionalInt = (v: unknown, max: number) =>
+      typeof v === "number" && Number.isFinite(v) && v >= 0 ? Math.min(max, Math.round(v)) : null;
+    const typingSpeed = clampOptionalInt(req.body.typingSpeed, 500_000);
+    const activeTimeSeconds = clampOptionalInt(req.body.activeTimeSeconds, 86_400);
+    const totalTimeSeconds = clampOptionalInt(req.body.totalTimeSeconds, 86_400 * 7);
+    const pasteCount = clampOptionalInt(req.body.pasteCount, 5_000);
+    const pastedChars = clampOptionalInt(req.body.pastedChars, 500_000);
+    const largestBurstChars = clampOptionalInt(req.body.largestBurstChars, 500_000);
+    const editCount = clampOptionalInt(req.body.editCount, 100_000);
 
     if (!code && !answer) {
       res.status(400).json({ error: "Code hoặc đáp án là bắt buộc" });
@@ -872,6 +883,10 @@ router.post("/problems/:problemId/submissions", authenticate, async (req: Reques
         typingSpeed,
         activeTimeSeconds,
         totalTimeSeconds,
+        pasteCount,
+        pastedChars,
+        largestBurstChars,
+        editCount,
         status: needsJudge ? "pending" : "done",
         totalTests: needsJudge ? testCases.length : 0,
         passed: false, // sẽ được chấm nền cập nhật; bài không có test không tự động tính là solved
@@ -912,6 +927,11 @@ router.post("/problems/:problemId/submissions", authenticate, async (req: Reques
       import("../services/skillMastery")
         .then(({ queueMasteryRecalculation }) => queueMasteryRecalculation(userId))
         .catch(() => {});
+      if (code && code.trim().length >= 20) {
+        import("../services/codeAuthorship")
+          .then(({ evaluateSubmissionAuthorship }) => evaluateSubmissionAuthorship(submission.id))
+          .catch(() => {});
+      }
     }
   } catch {
     res.status(500).json({ error: "Failed to submit" });

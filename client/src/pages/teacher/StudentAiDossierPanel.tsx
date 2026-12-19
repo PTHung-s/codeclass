@@ -17,6 +17,7 @@ import {
   Pin,
   Plus,
   Save,
+  ScanSearch,
   Send,
   Sparkles,
   Target,
@@ -42,6 +43,7 @@ import {
   MISCONCEPTION_CATEGORY_LABELS,
   RISK_META,
   saveStudentPlanNote,
+  scanStudentAuthorship,
   TONE_LABELS,
   TRACK_LABELS,
   triggerStudentAnalyze,
@@ -53,6 +55,7 @@ import {
 import type { DailyStudyPlan } from "../../lib/api";
 import { cn } from "../../lib/utils";
 import DailyPlanEditorModal from "./DailyPlanEditorModal";
+import StudentAuthorshipPanel from "./StudentAuthorshipPanel";
 
 const DEBUG_HABIT_LABELS: Record<string, string> = {
   careful_tester: "Kiểm thử kỹ",
@@ -123,6 +126,7 @@ export default function StudentAiDossierPanel({
   const [planNoteDraft, setPlanNoteDraft] = useState("");
   const [savingPlanNote, setSavingPlanNote] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
+  const [scanningAuthorship, setScanningAuthorship] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [editorOpen, setEditorOpen] = useState(false);
   const [showExamples, setShowExamples] = useState(false);
@@ -163,12 +167,25 @@ export default function StudentAiDossierPanel({
     setAnalyzing(true);
     try {
       await triggerStudentAnalyze(studentId, true);
-      toast.success({ title: "Đã phân tích sâu hồ sơ & style code của học sinh." });
+      toast.success({ title: "Đã phân tích sâu hồ sơ & độ tin cậy tự code của học sinh." });
       await invalidate();
     } catch {
       toast.error({ title: "Không thể phân tích hồ sơ học sinh." });
     } finally {
       setAnalyzing(false);
+    }
+  };
+
+  const handleScanAuthorship = async () => {
+    setScanningAuthorship(true);
+    try {
+      await scanStudentAuthorship(studentId);
+      toast.success({ title: "Đã quét lại toàn bộ bài nộp & cập nhật vân tay tự code." });
+      await invalidate();
+    } catch {
+      toast.error({ title: "Không thể quét độ tin cậy bài nộp." });
+    } finally {
+      setScanningAuthorship(false);
     }
   };
 
@@ -316,7 +333,7 @@ export default function StudentAiDossierPanel({
   const activePlanPct = activePlanItems.length > 0 ? Math.round((activePlanDone / activePlanItems.length) * 100) : 0;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 pb-20">
       {/* AI Diagnosis Hero Card */}
       <Card className="border-primary/20 bg-gradient-to-br from-primary/[0.04] via-card to-card">
         <CardContent className="p-5">
@@ -374,29 +391,47 @@ export default function StudentAiDossierPanel({
 
           {ks && (
             <div className="mt-4 grid grid-cols-2 gap-2.5 border-t pt-4 sm:grid-cols-4 lg:grid-cols-6">
-              <div className="rounded-lg bg-background/70 px-3 py-2">
+              <div className="flex flex-col justify-between rounded-lg bg-background/70 px-3 py-2">
                 <p className="text-[11px] text-muted-foreground">Làm chủ TB</p>
                 <p className="text-lg font-bold tabular-nums">{ks.overallMastery}%</p>
               </div>
-              <div className="rounded-lg bg-background/70 px-3 py-2">
+              <div className="flex flex-col justify-between rounded-lg bg-background/70 px-3 py-2">
                 <p className="text-[11px] text-muted-foreground">Kỹ năng yếu</p>
                 <p className="text-lg font-bold tabular-nums text-red-600 dark:text-red-400">{ks.weakCount}</p>
               </div>
-              <div className="rounded-lg bg-background/70 px-3 py-2">
+              <div className="flex flex-col justify-between rounded-lg bg-background/70 px-3 py-2">
                 <p className="text-[11px] text-muted-foreground">Sắp quên</p>
                 <p className="text-lg font-bold tabular-nums text-amber-600 dark:text-amber-400">{ks.dueForReviewCount}</p>
               </div>
-              <div className="rounded-lg bg-background/70 px-3 py-2">
+              <div className="flex flex-col justify-between rounded-lg bg-background/70 px-3 py-2">
                 <p className="text-[11px] text-muted-foreground">Tuân thủ LP 14n</p>
                 <p className="text-lg font-bold tabular-nums">{ks.planAdherence14d.ratePct}%</p>
               </div>
-              <div className="rounded-lg bg-background/70 px-3 py-2">
+              <div className="flex flex-col justify-between rounded-lg bg-background/70 px-3 py-2">
                 <p className="text-[11px] text-muted-foreground">Video đã xem</p>
                 <p className="text-lg font-bold tabular-nums">{ks.videosCompleted}</p>
               </div>
-              <div className="rounded-lg bg-background/70 px-3 py-2">
-                <p className="text-[11px] text-muted-foreground">Màn dự án pass</p>
-                <p className="text-lg font-bold tabular-nums">{ks.projectStagesPassed}</p>
+              <div className="flex flex-col justify-between rounded-lg bg-background/70 px-3 py-2">
+                <p className="text-[11px] text-muted-foreground">Tin cậy tự code</p>
+                <div className="flex flex-wrap items-baseline gap-1.5">
+                  <p
+                    className={cn(
+                      "text-lg font-bold tabular-nums",
+                      profile.authenticityScore >= 85
+                        ? "text-emerald-600 dark:text-emerald-400"
+                        : profile.authenticityScore >= 65
+                          ? "text-amber-600 dark:text-amber-400"
+                          : "text-red-600 dark:text-red-400",
+                    )}
+                  >
+                    {profile.authenticityScore}%
+                  </p>
+                  {profile.flaggedSubmissionCount > 0 && (
+                    <span className="rounded-full bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-semibold leading-normal text-rose-600 dark:text-rose-400">
+                      {profile.flaggedSubmissionCount} nghi vấn
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
           )}
@@ -407,18 +442,32 @@ export default function StudentAiDossierPanel({
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         {/* Code Style Fingerprint */}
         <Card className="lg:col-span-6">
-          <CardHeader className="flex flex-row items-center justify-between pb-3">
+          <CardHeader className="flex flex-row items-center justify-between gap-2 pb-3">
             <CardTitle className="flex items-center gap-2 text-base">
               <Code2 className="size-4 text-primary" />
-              Hồ sơ Style Code & Thói quen Debug
+              Vân tay Style Code & Thực lực gốc
             </CardTitle>
-            {style && (
-              <Badge variant="secondary" className="font-mono text-[11px]">
-                {style.sampleCount} mẫu code
-              </Badge>
-            )}
+            <div className="flex items-center gap-1.5">
+              <Button size="xs" variant="outline" onClick={() => void handleScanAuthorship()} disabled={scanningAuthorship}>
+                {scanningAuthorship ? <Loader2 className="mr-1 size-3 animate-spin" /> : <ScanSearch className="mr-1 size-3" />}
+                Quét
+              </Button>
+              {style && (
+                <Badge variant="secondary" className="tabular-nums text-xs">
+                  {style.sampleCount} mẫu code
+                </Badge>
+              )}
+            </div>
           </CardHeader>
           <CardContent className="space-y-4">
+            {dossier.authorship?.trueCapabilitySummary && (
+              <div className="rounded-lg border border-primary/20 bg-primary/[0.04] px-3 py-2.5 text-xs leading-relaxed text-foreground/90">
+                <p className="font-semibold text-primary">Ước lượng thực lực gốc</p>
+                <p className="mt-0.5">
+                  {dossier.authorship.trueCapabilitySummary.replace(/^Thực lực tự code ước lượng:\s*/i, "")}
+                </p>
+              </div>
+            )}
             {!style || style.sampleCount === 0 ? (
               <p className="rounded-lg border border-dashed py-8 text-center text-sm text-muted-foreground">
                 Chưa có mẫu code nào để phân tích phong cách viết code.
@@ -559,6 +608,30 @@ export default function StudentAiDossierPanel({
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
+            {/* Skill Health Summary Tiles */}
+            {ks && (
+              <div className="grid grid-cols-3 gap-2 text-center text-xs">
+                <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/[0.06] px-2 py-2">
+                  <p className="text-[11px] text-emerald-700 dark:text-emerald-300">Vững ≥75%</p>
+                  <p className="mt-0.5 text-base font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
+                    {ks.strongCount}
+                  </p>
+                </div>
+                <div className="rounded-lg border border-amber-500/20 bg-amber-500/[0.06] px-2 py-2">
+                  <p className="text-[11px] text-amber-700 dark:text-amber-300">Đang rèn</p>
+                  <p className="mt-0.5 text-base font-bold tabular-nums text-amber-700 dark:text-amber-300">
+                    {ks.developingCount}
+                  </p>
+                </div>
+                <div className="rounded-lg border border-red-500/20 bg-red-500/[0.06] px-2 py-2">
+                  <p className="text-[11px] text-red-700 dark:text-red-300">Cần bù &lt;50%</p>
+                  <p className="mt-0.5 text-base font-bold tabular-nums text-red-700 dark:text-red-300">
+                    {ks.weakCount}
+                  </p>
+                </div>
+              </div>
+            )}
+
             {/* Detected Misconceptions */}
             {dossier.misconceptions.length === 0 ? (
               <p className="rounded-lg border border-dashed py-5 text-center text-xs text-muted-foreground">
@@ -623,6 +696,14 @@ export default function StudentAiDossierPanel({
           </CardContent>
         </Card>
       </div>
+
+      {/* Teacher-only Code Authorship & AI/Copy Verification Panel */}
+      <StudentAuthorshipPanel
+        authorship={dossier.authorship}
+        scanning={scanningAuthorship}
+        onScan={() => void handleScanAuthorship()}
+        onChanged={() => void invalidate()}
+      />
 
       {/* Weakness Tag Editor Slot (reuses existing WeaknessTagSection cleanly) */}
       {weaknessTagSlot}

@@ -78,6 +78,120 @@ export interface CodeStyleDTO {
   styleHeadline: string;
 }
 
+export type AuthorshipVerdict = "authentic" | "watch" | "suspected_ai" | "suspected_copy";
+export type AuthorshipTeacherStatus = "pending" | "confirmed_cheating" | "confirmed_authentic" | "dismissed";
+
+export interface AuthorshipReasonDTO {
+  code: string;
+  category: "ai_signal" | "style_drift" | "telemetry" | "peer_copy" | "context";
+  label: string;
+  detail: string;
+  weight: number;
+}
+
+export interface AuthorshipComparisonDTO {
+  baselineSampleCount: number;
+  baselineConfidence: "none" | "low" | "medium" | "high";
+  baselineAvgIdLen: number;
+  submissionAvgIdLen: number;
+  baselineCommentPct: number;
+  submissionCommentPct: number;
+  baselineAvgLines: number;
+  submissionLines: number;
+  baselineHelperOrClass: string;
+  submissionHelperOrClass: string;
+  baselineAvgTypingSpeed: number | null;
+  submissionTypingSpeed: number | null;
+  pastedChars: number | null;
+  activeTimeSeconds: number | null;
+  pasteCount: number | null;
+  editCount: number | null;
+}
+
+export interface ForensicReportDTO {
+  source: "ai" | "heuristic";
+  verdictSummary: string;
+  confidenceLabel: string;
+  keyDifferences: string[];
+  oralCheckQuestions: string[];
+  generatedAt: string;
+}
+
+export interface CodeAuthorshipAuditDTO {
+  id: string;
+  sourceType: string;
+  sourceId: string;
+  problemId: string | null;
+  problemTitle: string;
+  language: string;
+  verdict: AuthorshipVerdict;
+  suspicionScore: number;
+  styleDriftScore: number;
+  aiSignalScore: number;
+  telemetryScore: number;
+  peerSimilarity: number | null;
+  matchedStudentId: string | null;
+  matchedStudentName: string | null;
+  reasons: AuthorshipReasonDTO[];
+  metrics: AuthorshipComparisonDTO | null;
+  codeSnapshot: string | null;
+  forensic: ForensicReportDTO | null;
+  teacherStatus: AuthorshipTeacherStatus;
+  teacherNote: string | null;
+  reviewedAt: string | null;
+  submittedAt: string;
+}
+
+export interface StudentBaselineStatsDTO {
+  sampleCount: number;
+  confidence: "none" | "low" | "medium" | "high";
+  avgIdentifierLen: number;
+  singleLetterRatio: number;
+  commentLineRatio: number;
+  helperFuncRate: number;
+  classRate: number;
+  avgLines: number;
+  fastIoRate: number;
+  usingNsRate: number;
+  mainGuardRate: number;
+  sysStdinBufferRate: number;
+  advancedDsRate: number;
+  operatorSpacingRatio: number;
+  indentationConsistency: number;
+  avgTypingSpeed: number | null;
+  maxVerifiedDifficulty: "easy" | "medium" | "hard" | "unknown";
+}
+
+export interface StudentAuthorshipSectionDTO {
+  authenticityScore: number;
+  flaggedCount: number;
+  baseline: {
+    overall: StudentBaselineStatsDTO;
+    cpp: StudentBaselineStatsDTO;
+    python: StudentBaselineStatsDTO;
+    excludedSampleCount: number;
+    typicalTraits: string[];
+    updatedAt: string;
+  } | null;
+  trueCapabilitySummary: string | null;
+  audits: CodeAuthorshipAuditDTO[];
+}
+
+export interface RecentFlaggedAuditDTO {
+  id: string;
+  studentId: string;
+  studentName: string;
+  avatarUrl: string | null;
+  problemTitle: string;
+  language: string;
+  verdict: AuthorshipVerdict;
+  suspicionScore: number;
+  peerSimilarity: number | null;
+  matchedStudentName: string | null;
+  reasons: AuthorshipReasonDTO[];
+  submittedAt: string;
+}
+
 export interface SupervisionStudentRow {
   id: string;
   fullName: string;
@@ -91,6 +205,9 @@ export interface SupervisionStudentRow {
   riskLevel: RiskLevel;
   riskScore: number;
   riskReasons: string[];
+  authenticityScore: number;
+  flaggedSubmissionCount: number;
+  trueCapabilitySummary: string | null;
   archetype: string;
   preferredLanguage: "cpp" | "python" | "mixed";
   styleHeadline: string;
@@ -137,6 +254,8 @@ export interface SupervisionOverviewResponse {
     todayItemsTotal: number;
     avgMastery: number;
     totalActiveMisconceptions: number;
+    flaggedSubmissionsTotal: number;
+    studentsWithFlagsCount: number;
   };
   actionItems: {
     examsNeedsReview: number;
@@ -157,6 +276,7 @@ export interface SupervisionOverviewResponse {
     category: string;
     affectedCount: number;
   }>;
+  recentFlaggedAudits: RecentFlaggedAuditDTO[];
   urgentStudents: SupervisionStudentRow[];
   students: SupervisionStudentRow[];
   courses: Array<{ id: string; title: string; status: string; kind: string }>;
@@ -191,6 +311,9 @@ export interface StudentDossierResponse {
     riskLevel: RiskLevel;
     riskScore: number;
     riskReasons: string[];
+    authenticityScore: number;
+    flaggedSubmissionCount: number;
+    trueCapabilitySummary: string | null;
     analysisSource: "ai" | "heuristic";
     lastAnalyzedAt: string | null;
   };
@@ -241,6 +364,7 @@ export interface StudentDossierResponse {
     author: { id: string; fullName: string; nickname: string | null; role: string };
   }>;
   availableSkills: Array<{ skillId: string; name: string; topicName: string }>;
+  authorship?: StudentAuthorshipSectionDTO;
 }
 
 export interface CatalogMissionItem {
@@ -459,5 +583,30 @@ export async function deleteStudentCoachingNote(studentId: string, noteId: strin
 
 export async function fetchMyAiProfile() {
   const { data } = await api.get<StudentSelfAiProfile | null>("/skills/my-ai-profile");
+  return data;
+}
+
+export async function scanStudentAuthorship(studentId: string) {
+  const { data } = await api.post<StudentDossierResponse>(`/supervision/students/${studentId}/authorship/scan`);
+  return data;
+}
+
+export async function runAuthorshipForensic(auditId: string) {
+  const { data } = await api.post<{ audit: CodeAuthorshipAuditDTO; forensic: ForensicReportDTO }>(
+    `/supervision/authorship/${auditId}/forensic`,
+  );
+  return data;
+}
+
+export async function reviewAuthorshipAudit(
+  auditId: string,
+  payload: { decision: "confirmed_cheating" | "confirmed_authentic" | "dismissed"; teacherNote?: string },
+) {
+  const { data } = await api.patch<{
+    audit: CodeAuthorshipAuditDTO;
+    authenticityScore: number;
+    flaggedSubmissionCount: number;
+    trueCapabilitySummary: string;
+  }>(`/supervision/authorship/${auditId}/review`, payload);
   return data;
 }

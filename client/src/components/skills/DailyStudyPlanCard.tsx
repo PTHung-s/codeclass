@@ -166,13 +166,13 @@ export function DailyStudyPlanCard({ compact = false }: { compact?: boolean }) {
             </div>
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10.5px] font-semibold text-primary">
+                <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold leading-normal text-primary">
                   {sourceBadge}
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[10.5px] font-medium text-muted-foreground">
+                <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-medium leading-normal text-muted-foreground">
                   <Clock3 className="size-3" /> ~{plan.estimatedMinutes} phút
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-[10.5px] font-semibold text-amber-700 dark:text-amber-300">
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-semibold leading-normal text-amber-700 dark:text-amber-300">
                   <Coins className="size-3" /> +25 XP · +5 Token
                 </span>
               </div>
@@ -329,17 +329,17 @@ export function DailyStudyPlanCard({ compact = false }: { compact?: boolean }) {
                             {item.estimatedMinutes}p
                           </span>
                           {diff && (
-                            <Badge variant="outline" className={cn("px-1.5 py-0 text-[10px]", diff.cls)}>
+                            <Badge variant="outline" className={cn("px-2 py-0.5 text-[11px] leading-normal", diff.cls)}>
                               {diff.label}
                             </Badge>
                           )}
                           {item.pinnedByTeacher && (
-                            <Badge className="bg-primary/15 px-1.5 py-0 text-[10px] text-primary hover:bg-primary/20">
+                            <Badge className="bg-primary/15 px-2 py-0.5 text-[11px] leading-normal text-primary hover:bg-primary/20">
                               <Pin className="mr-0.5 size-2.5" /> Giáo viên giao
                             </Badge>
                           )}
                           {item.verifiedByActivity && (
-                            <Badge className="bg-emerald-500/15 px-1.5 py-0 text-[10px] text-emerald-700 dark:text-emerald-300">
+                            <Badge className="bg-emerald-500/15 px-2 py-0.5 text-[11px] leading-normal text-emerald-700 dark:text-emerald-300">
                               <CheckCircle2 className="mr-0.5 size-2.5" /> Đã xác thực
                             </Badge>
                           )}

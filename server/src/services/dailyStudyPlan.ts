@@ -4,7 +4,6 @@ import { awardStreakDay, awardXp } from "../utils/xpLedger";
 import { awardTokens } from "../utils/tokens";
 import { SKILL_SEEDS, getSkillDependents } from "../utils/skillGraph";
 import { getCourseVideoCatalog, normalizeViSearch, searchCourseCatalogVideos } from "./courseVideoCatalog";
-import { PROJECT_CATALOG } from "./projectStudio/catalog";
 import { getSkillStates } from "./skillMastery";
 import { ensureFreshStudentProfile } from "./studentIntelligence";
 import { callLlmJson, canCallLlmSafely } from "./llmJson";
@@ -88,20 +87,86 @@ export async function getStudentDailyPlanHistory(userId: string, days = 14) {
   });
 }
 
+const VI_STOPWORDS = new Set([
+  "va", "voi", "cua", "cac", "mot", "trong", "cho", "khi", "gia", "tri",
+  "dinh", "nghia", "bai", "co", "ban", "lam", "quen", "la", "gi", "tu",
+  "theo", "tren", "duoi", "nay", "nhu", "den", "tu", "hay", "hoac", "khong",
+  "co", "duoc", "cach", "lap", "trinh", "chuong", "dau", "tien",
+]);
+
+const SKILL_VIDEO_HINTS: Record<string, string[]> = {
+  "py.intro": ["nhap xuat", "bien", "cau truc chuong trinh"],
+  "py.var_basic": ["bien", "kieu du lieu", "nhap xuat"],
+  "py.var_types": ["kieu du lieu", "so nguyen", "so thuc"],
+  "py.io": ["nhap xuat", "cin", "cout", "io"],
+  "py.operators": ["toan tu", "bieu thuc", "uu tien"],
+  "py.branching": ["if", "else", "re nhanh", "switch"],
+  "py.for_range": ["vong lap for", "for", "break"],
+  "py.loop_while": ["while", "do-while", "vong lap"],
+  "py.loop_nested": ["for long nhau", "vong lap long nhau", "mang 2 chieu"],
+  "py.num_calc": ["vong lap", "uoc", "boi", "so hoc"],
+  "py.func": ["ham", "tham so", "tra ve", "function"],
+  "cpp.vars": ["bien", "nhap xuat", "cau truc"],
+  "cpp.types": ["kieu du lieu", "so nguyen", "so thuc", "long long"],
+  "cpp.io": ["nhap xuat", "cin", "cout", "fast io"],
+  "cpp.ops": ["toan tu", "bieu thuc"],
+  "cpp.branch": ["if", "else", "re nhanh", "switch"],
+  "cpp.loop_for": ["vong lap for", "for", "break"],
+  "cpp.loop_while": ["while", "do-while"],
+  "cpp.loop_nested": ["for long nhau", "mang 2 chieu"],
+  "cpp.func": ["ham", "tham so", "function"],
+  "cpp.array_1d": ["mang 1 chieu", "mang", "array"],
+  "cpp.string": ["chuoi", "string", "xau"],
+};
+
+function classifySkillLevel(skillId: string): "basic" | "intermediate" | "advanced" {
+  if (
+    skillId.startsWith("py.") ||
+    /^cpp\.(intro|vars|types|io|ops|branch|loop|func|array|string)/.test(skillId)
+  ) {
+    return "basic";
+  }
+  if (/^(algo\.(sort|binary|prefix|two_pointer|greedy|backtrack|adhoc|math|prime|gcd))/.test(skillId)) {
+    return "intermediate";
+  }
+  return "advanced";
+}
+
+function deterministicHash(seed: string): number {
+  let h = 0;
+  for (let i = 0; i < seed.length; i += 1) {
+    h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+  }
+  return h;
+}
+
+const CPP_ONLY_MISCONCEPTIONS = new Set([
+  "missing_fast_io",
+  "endl_in_loop",
+  "int_overflow_risk",
+  "uninitialized_local_var",
+]);
+const PY_ONLY_MISCONCEPTIONS = new Set(["python_slow_input"]);
+
 function matchStyleTip(
   category: CandidateMission["category"],
   misconceptions: DetectedMisconception[],
-  preferredLanguage: string,
+  targetLanguage: string,
   fallback: string,
+  rotationSeed = "",
 ): string {
-  if (category === "practice" || category === "style_drill" || category === "project") {
-    const top = misconceptions.find((m) =>
-      ["int_overflow_risk", "missing_fast_io", "endl_in_loop", "uninitialized_local_var", "off_by_one_boundary", "rushed_submissions", "monolithic_unreadable_code", "python_slow_input"].includes(
-        m.code,
-      ),
-    );
-    if (top) return top.coachingFix;
-    if (preferredLanguage === "cpp") {
+  if (category === "practice" || category === "style_drill") {
+    const lang = targetLanguage === "python" ? "python" : "cpp";
+    const eligible = misconceptions.filter((m) => {
+      if (lang === "python" && CPP_ONLY_MISCONCEPTIONS.has(m.code)) return false;
+      if (lang === "cpp" && PY_ONLY_MISCONCEPTIONS.has(m.code)) return false;
+      return true;
+    });
+    if (eligible.length > 0) {
+      const idx = rotationSeed ? deterministicHash(rotationSeed) % eligible.length : 0;
+      return eligible[idx].coachingFix;
+    }
+    if (lang === "cpp") {
       return "Kiểm tra kiểu long long cho biến tổng/tích và chạy tay 1 test biên nhỏ trước khi nộp.";
     }
     return "Đặt tên biến rõ nghĩa, kiểm tra kỹ biên vòng lặp và chạy thử input nhỏ trước khi nộp.";
@@ -145,18 +210,18 @@ function buildHeuristicMeta(
   if (weakestName) {
     return {
       focusTitle: `Củng cố: ${weakestName}`,
-      coachMessage: `Lộ trình ${selected.length} bước xoay quanh "${weakestName}" (${preferredLanguage === "python" ? "Python" : "C++"}), kết hợp lý thuyết ngắn → thực hành ngay.`,
+      coachMessage: `Lộ trình xoay quanh "${weakestName}" (${preferredLanguage === "python" ? "Python" : "C++"}), kết hợp lý thuyết ngắn → thực hành ngay.`,
     };
   }
   if (selected.some((s) => s.category === "warmup")) {
     return {
       focusTitle: "Khởi động hành trình lập trình",
-      coachMessage: `Bắt đầu nhẹ nhàng với ${selected.length} nhiệm vụ ngắn giúp bạn làm quen nhanh và nhận thưởng XP + Token đầu tiên!`,
+      coachMessage: "Bắt đầu nhẹ nhàng với các nhiệm vụ ngắn giúp bạn làm quen nhanh và nhận thưởng XP + Token đầu tiên!",
     };
   }
   return {
     focusTitle: "Lộ trình rèn luyện hôm nay",
-    coachMessage: `Hoàn thành ${selected.length} nhiệm vụ hôm nay để mở rộng kỹ năng và nhận thưởng +${XP_PLAN_COMPLETE_BONUS} XP, +${TOKENS_PLAN_COMPLETE_BONUS} Token!`,
+    coachMessage: `Hoàn thành các nhiệm vụ hôm nay để mở rộng kỹ năng và nhận thưởng +${XP_PLAN_COMPLETE_BONUS} XP, +${TOKENS_PLAN_COMPLETE_BONUS} Token!`,
   };
 }
 
@@ -172,16 +237,20 @@ function selectWithinBudget(
   const usedProblemIds = new Set<string>();
   const usedVideoKeys = new Set<string>();
   const usedLessonIds = new Set<string>();
+  const usedQuizIds = new Set<string>();
   let totalMin = 0;
 
-  // Prefer variety across video/lesson/practice/project/quiz while honoring priority
+  // Prefer variety across video/lesson/practice/quiz while honoring priority (never project studio)
   for (const c of sorted) {
     if (picked.length >= maxNewItems) break;
+    if (c.category === "project") continue;
     if (c.problemId && usedProblemIds.has(c.problemId)) continue;
     if (c.videoKey && usedVideoKeys.has(c.videoKey)) continue;
     if (c.lessonId && usedLessonIds.has(c.lessonId)) continue;
+    if (c.quizId && usedQuizIds.has(c.quizId)) continue;
     const catCount = usedCategories.get(c.category) || 0;
-    if (catCount >= 2) continue;
+    const catLimit = c.category === "practice" ? 2 : 1;
+    if (catCount >= catLimit) continue;
     if (picked.length >= 2 && totalMin + c.estimatedMinutes > budgetMinutes + 10) continue;
 
     picked.push(c);
@@ -189,6 +258,7 @@ function selectWithinBudget(
     if (c.problemId) usedProblemIds.add(c.problemId);
     if (c.videoKey) usedVideoKeys.add(c.videoKey);
     if (c.lessonId) usedLessonIds.add(c.lessonId);
+    if (c.quizId) usedQuizIds.add(c.quizId);
     totalMin += c.estimatedMinutes;
   }
 
@@ -196,23 +266,27 @@ function selectWithinBudget(
   if (picked.length < Math.min(3, maxNewItems)) {
     for (const c of sorted) {
       if (picked.length >= Math.min(3, maxNewItems)) break;
+      if (c.category === "project") continue;
       if (picked.some((p) => p.key === c.key)) continue;
       if (c.problemId && usedProblemIds.has(c.problemId)) continue;
       if (c.videoKey && usedVideoKeys.has(c.videoKey)) continue;
+      if (c.lessonId && usedLessonIds.has(c.lessonId)) continue;
+      if (c.quizId && usedQuizIds.has(c.quizId)) continue;
       picked.push(c);
       if (c.problemId) usedProblemIds.add(c.problemId);
       if (c.videoKey) usedVideoKeys.add(c.videoKey);
+      if (c.lessonId) usedLessonIds.add(c.lessonId);
+      if (c.quizId) usedQuizIds.add(c.quizId);
     }
   }
 
-  // Pedagogical ordering: warmup/video/lesson -> practice/style_drill/project -> quiz/review
+  // Pedagogical ordering: warmup/video/lesson -> practice/style_drill -> quiz/review
   const orderWeight: Record<string, number> = {
     warmup: 1,
     video: 2,
     lesson: 2,
     practice: 3,
     style_drill: 4,
-    project: 4,
     quiz: 5,
     review: 5,
     custom: 3,
@@ -247,13 +321,21 @@ export async function generateDailyStudyPlanForStudent(
   const misconceptions = safeParseJson<DetectedMisconception[]>(profileRow?.misconceptionsJson, []);
   const teacherDirective = profileRow?.teacherDirective || null;
 
+  const fiveDaysAgoKey = vnDayKey(new Date(new Date(`${dateKey}T12:00:00+07:00`).getTime() - 5 * 24 * 60 * 60 * 1000));
+  const threeDaysAgoKey = vnDayKey(new Date(new Date(`${dateKey}T12:00:00+07:00`).getTime() - 3 * 24 * 60 * 60 * 1000));
+  const yesterdayKey = vnDayKey(new Date(new Date(`${dateKey}T12:00:00+07:00`).getTime() - 1 * 24 * 60 * 60 * 1000));
+  const tenDaysAgoDate = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000);
+  const fiveDaysAgoDate = new Date(Date.now() - 5 * 24 * 60 * 60 * 1000);
+
   const [
     skillStates,
     solvedSubs,
     watchedCatalogVideos,
     watchedYtVideos,
     completedLessons,
-    completedProjects,
+    recentQuizAttempts,
+    enrolledCourses,
+    recentPlanItems,
     pendingAssignments,
     publishedProblems,
     availableQuizzes,
@@ -277,9 +359,26 @@ export async function generateDailyStudyPlanForStudent(
       where: { userId },
       select: { lessonId: true },
     }),
-    prisma.projectProgress.findMany({
-      where: { userId, passed: true },
-      select: { projectId: true, stageId: true },
+    prisma.quizAttempt.findMany({
+      where: { userId, passed: true, createdAt: { gte: tenDaysAgoDate } },
+      select: { quizId: true, createdAt: true },
+      orderBy: { createdAt: "desc" },
+    }),
+    prisma.courseMember.findMany({
+      where: { userId, status: "active" },
+      select: { courseId: true },
+    }),
+    prisma.dailyStudyItem.findMany({
+      where: { userId, day: { gte: fiveDaysAgoKey, lt: dateKey } },
+      select: {
+        day: true,
+        status: true,
+        problemId: true,
+        videoKey: true,
+        lessonId: true,
+        quizId: true,
+        skillId: true,
+      },
     }),
     prisma.assignmentStudent.findMany({
       where: {
@@ -312,7 +411,6 @@ export async function generateDailyStudyPlanForStudent(
         skillTagStatus: true,
         tags: { select: { tag: true } },
       },
-      take: 220,
     }),
     prisma.quiz.findMany({
       include: {
@@ -323,7 +421,6 @@ export async function generateDailyStudyPlanForStudent(
           take: 5,
         },
       },
-      take: 40,
     }),
     prisma.lesson.findMany({
       where: { status: "published" },
@@ -334,9 +431,9 @@ export async function generateDailyStudyPlanForStudent(
         courseId: true,
         orderIndex: true,
         estimatedDuration: true,
+        module: { select: { orderIndex: true, title: true } },
+        course: { select: { id: true, title: true, status: true } },
       },
-      orderBy: [{ courseId: "asc" }, { orderIndex: "asc" }],
-      take: 50,
     }),
   ]);
 
@@ -353,7 +450,50 @@ export async function generateDailyStudyPlanForStudent(
   const watchedVideoKeys = new Set(watchedCatalogVideos.map((v) => v.videoKey));
   const watchedYtIds = new Set(watchedYtVideos.map((v) => v.videoId));
   const completedLessonIds = new Set(completedLessons.map((l) => l.lessonId));
-  const passedStageKeys = new Set(completedProjects.map((p) => `${p.projectId}:${p.stageId}`));
+  const enrolledCourseIds = new Set(enrolledCourses.map((c) => c.courseId));
+
+  // Cross-day anti-repeat sets (past 5 days)
+  const skippedProblemIds = new Set<string>();
+  const skippedVideoKeys = new Set<string>();
+  const skippedLessonIds = new Set<string>();
+  const skippedQuizIds = new Set<string>();
+  const recentProblemIds = new Set<string>();
+  const recentVideoKeys = new Set<string>();
+  const recentLessonIds = new Set<string>();
+  const recentQuizIds = new Set<string>();
+  const yesterdaySkillIds = new Set<string>();
+
+  for (const prev of recentPlanItems) {
+    if (prev.status === "skipped") {
+      if (prev.problemId) skippedProblemIds.add(prev.problemId);
+      if (prev.videoKey) skippedVideoKeys.add(prev.videoKey);
+      if (prev.lessonId) skippedLessonIds.add(prev.lessonId);
+      if (prev.quizId) skippedQuizIds.add(prev.quizId);
+    }
+    if (prev.day >= threeDaysAgoKey) {
+      if (prev.problemId) recentProblemIds.add(prev.problemId);
+      if (prev.videoKey) recentVideoKeys.add(prev.videoKey);
+      if (prev.lessonId) recentLessonIds.add(prev.lessonId);
+      if (prev.quizId) recentQuizIds.add(prev.quizId);
+    }
+    if (prev.day === yesterdayKey && prev.skillId) {
+      yesterdaySkillIds.add(prev.skillId);
+    }
+  }
+
+  // Recently passed quizzes (exclude within 10d, or within 5d even if dueForReview)
+  const latestQuizPassMs = new Map<string, number>();
+  for (const att of recentQuizAttempts) {
+    const prevMs = latestQuizPassMs.get(att.quizId) || 0;
+    if (att.createdAt.getTime() > prevMs) latestQuizPassMs.set(att.quizId, att.createdAt.getTime());
+  }
+  const canAssignQuiz = (quizId: string, dueForReview?: boolean): boolean => {
+    if (skippedQuizIds.has(quizId) || preservedQuizIds.has(quizId)) return false;
+    const lastMs = latestQuizPassMs.get(quizId);
+    if (!lastMs) return true;
+    if (dueForReview) return lastMs < fiveDaysAgoDate.getTime();
+    return false;
+  };
 
   // Rank target skills (focusSkillIds from teacher > weak/due skills)
   const evidenced = skillStates.filter((s) => s.hasEvidence);
@@ -380,7 +520,8 @@ export async function generateDailyStudyPlanForStudent(
         wrongBoost +
         0.2 * (1 - (s.retentionRate ?? 1)) +
         (s.trend === "down" ? 0.1 : 0) +
-        blocking * 0.08;
+        blocking * 0.08 -
+        (yesterdaySkillIds.has(s.skillId) ? 0.12 : 0);
       return { state: s, score };
     })
     .sort((a, b) => b.score - a.score);
@@ -425,19 +566,24 @@ export async function generateDailyStudyPlanForStudent(
     });
   }
 
-  // 2) Skill-matched Problems (difficulty-aware!)
-  for (const ranked of rankedSkills.slice(0, 4)) {
+  // 2) Skill-matched Problems (difficulty-aware, full catalog, cross-day anti-repeat)
+  const effectiveLang = preferredLanguage === "mixed" ? "cpp" : preferredLanguage;
+  for (const ranked of rankedSkills.slice(0, 5)) {
     const st = ranked.state;
     const diffs = allowedDifficulties(st.hasEvidence ? st.mastery : null, targetTrack);
     const matchingProblems = publishedProblems
-      .filter((p) => !solvedProblemIds.has(p.id) && p.skillId === st.skillId)
+      .filter((p) => !solvedProblemIds.has(p.id) && !skippedProblemIds.has(p.id) && p.skillId === st.skillId)
       .sort((a, b) => {
+        const ra = recentProblemIds.has(a.id) ? 1 : 0;
+        const rb = recentProblemIds.has(b.id) ? 1 : 0;
+        if (ra !== rb) return ra - rb;
         const ai = diffs.indexOf(a.difficulty);
         const bi = diffs.indexOf(b.difficulty);
         return (ai === -1 ? 9 : ai) - (bi === -1 ? 9 : bi);
       });
     const prob = matchingProblems[0];
     if (prob) {
+      const recentPenalty = recentProblemIds.has(prob.id) ? 0.45 : 0;
       pushCandidate({
         key: `prob:${prob.id}`,
         category: "practice",
@@ -447,90 +593,75 @@ export async function generateDailyStudyPlanForStudent(
         coachingTip: matchStyleTip(
           "practice",
           misconceptions,
-          preferredLanguage,
+          effectiveLang,
           "Phác thảo thuật toán ra nháp trước khi gõ code để giảm lỗi biên.",
+          `${dateKey}:${prob.id}`,
         ),
         evidence: st.dueForReview ? "Đến hạn ôn theo đường cong quên" : `Mức làm chủ hiện tại ${Math.round(st.mastery * 100)}%`,
         actionUrl: `/problems/${prob.id}`,
         problemId: prob.id,
         skillId: st.skillId,
-        targetLanguage: preferredLanguage === "mixed" ? "cpp" : preferredLanguage,
+        targetLanguage: effectiveLang,
         difficulty: prob.difficulty,
         estimatedMinutes: Math.max(8, Math.min(20, prob.estimatedTime || 12)),
-        priority: ranked.score + 0.35,
+        priority: ranked.score + 0.4 - recentPenalty,
         masterySnapshot: st.mastery,
       });
     }
   }
 
-  // 3) Style Drill (when student has a clear coding style/code misconception)
-  const topStyleMistake = misconceptions.find((m) =>
-    ["int_overflow_risk", "missing_fast_io", "endl_in_loop", "uninitialized_local_var", "off_by_one_boundary", "rushed_submissions", "monolithic_unreadable_code"].includes(
-      m.code,
-    ),
-  );
-  if (topStyleMistake) {
-    const easyUnsolved = publishedProblems
-      .filter(
-        (p) =>
-          !solvedProblemIds.has(p.id) &&
-          !usedKeys.has(`prob:${p.id}`) &&
-          (p.difficulty === "easy" || p.difficulty === "medium"),
-      )
-      .sort((a, b) => (a.difficulty === "easy" ? 0 : 1) - (b.difficulty === "easy" ? 0 : 1))[0];
-    if (easyUnsolved) {
-      pushCandidate({
-        key: `style:${easyUnsolved.id}`,
-        category: "style_drill",
-        type: "practice",
-        title: `Luyện chuẩn code: ${easyUnsolved.title}`,
-        reason: `Bài ngắn để sửa thói quen "${topStyleMistake.label}".`,
-        coachingTip: topStyleMistake.coachingFix,
-        evidence: topStyleMistake.evidenceSummary,
-        actionUrl: `/problems/${easyUnsolved.id}`,
-        problemId: easyUnsolved.id,
-        skillId: topStyleMistake.skillId && VALID_SKILL_IDS.has(topStyleMistake.skillId) ? topStyleMistake.skillId : null,
-        targetLanguage: preferredLanguage === "mixed" ? "cpp" : preferredLanguage,
-        difficulty: easyUnsolved.difficulty,
-        estimatedMinutes: 10,
-        priority: 0.92,
-      });
-    }
-  }
-
-  // 4) Real R2 Course Videos matching weakest skill / misconception / track!
+  // 3) Real R2 Course Videos matching weakest skill & level (stopword-filtered, anti-repeat)
   const catalog = getCourseVideoCatalog();
+  const topSkill = rankedSkills[0]?.state || null;
+  const topSkillLevel = topSkill ? classifySkillLevel(topSkill.skillId) : "basic";
   const targetCourseSlug =
-    targetTrack === "python_basic" || preferredLanguage === "python"
-      ? "cpp-co-ban" // R2 catalog currently hosts C++/CP courses; search across all cleanly
-      : targetTrack === "hsg_national"
-        ? "thuat-toan-nang-cao"
-        : targetTrack === "hsg_city"
-          ? "cau-truc-du-lieu-va-do-thi"
-          : targetTrack === "cp_foundation"
-            ? "lap-trinh-thi-dau-nhap-mon"
-            : "cpp-co-ban";
+    targetTrack === "hsg_national"
+      ? "thuat-toan-nang-cao"
+      : targetTrack === "hsg_city"
+        ? "cau-truc-du-lieu-va-do-thi"
+        : targetTrack === "cp_foundation"
+          ? "lap-trinh-thi-dau-nhap-mon"
+          : topSkillLevel === "advanced"
+            ? "cau-truc-du-lieu-va-do-thi"
+            : topSkillLevel === "intermediate"
+              ? "lap-trinh-thi-dau-nhap-mon"
+              : "cpp-co-ban";
 
   const skillTopicMap = new Map(SKILL_SEEDS.map((s) => [s.skillId, s.topicName]));
-  const videoQueryTokens: string[] = [];
+  const videoPhrases: string[] = [];
   for (const r of rankedSkills.slice(0, 2)) {
+    const hints = SKILL_VIDEO_HINTS[r.state.skillId];
+    if (hints) videoPhrases.push(...hints);
     const topicName = skillTopicMap.get(r.state.skillId) || "";
-    videoQueryTokens.push(...normalizeViSearch(`${r.state.name} ${topicName}`).split(/\s+/));
+    const toks = normalizeViSearch(`${r.state.name} ${topicName}`)
+      .split(/[^a-z0-9]+/)
+      .filter((t) => t.length >= 2 && !VI_STOPWORDS.has(t));
+    videoPhrases.push(...toks);
   }
-  if (topStyleMistake) {
-    videoQueryTokens.push(...normalizeViSearch(topStyleMistake.label).split(/\s+/));
-  }
-  const uniqueTokens = [...new Set(videoQueryTokens.filter((t) => t.length >= 2))];
+  const uniqueTokens = [...new Set(videoPhrases)];
+  const topStyleMistake = misconceptions.find((m) =>
+    effectiveLang === "python" ? !CPP_ONLY_MISCONCEPTIONS.has(m.code) : !PY_ONLY_MISCONCEPTIONS.has(m.code),
+  );
 
-  const unwatchedVideos = catalog.videos.filter((v) => !watchedVideoKeys.has(v.id) && !preservedVideoKeys.has(v.id));
+  const unwatchedVideos = catalog.videos.filter(
+    (v) => !watchedVideoKeys.has(v.id) && !preservedVideoKeys.has(v.id) && !skippedVideoKeys.has(v.id),
+  );
   if (unwatchedVideos.length > 0) {
     const scoredVideos = unwatchedVideos
       .map((v) => {
         const hay = normalizeViSearch(`${v.title} ${v.chapter} ${v.description} ${v.topic}`);
         const matchScore = skillMatchesVideoKeywords(uniqueTokens, hay);
-        const courseBoost = v.courseSlug === targetCourseSlug ? 0.5 : 0;
-        const earlyBoost = v.lessonOrder <= 5 ? 0.2 : 0;
-        return { v, score: matchScore * 0.4 + courseBoost + earlyBoost };
+        const courseBoost = v.courseSlug === targetCourseSlug ? 0.65 : 0;
+        const earlyBoost = v.lessonOrder <= 8 ? 0.2 : 0;
+        const levelPenalty =
+          topSkillLevel === "basic" &&
+          (v.courseSlug === "thuat-toan-nang-cao" ||
+            v.courseSlug === "cau-truc-du-lieu-va-do-thi" ||
+            /quay lui|segment tree|fenwick|quy hoach dong|dijkstra|bfs|dfs|do thi/.test(hay))
+            ? -2.2
+            : 0;
+        const recentPenalty = recentVideoKeys.has(v.id) ? -0.9 : 0;
+        return { v, score: matchScore * 0.45 + courseBoost + earlyBoost + levelPenalty + recentPenalty };
       })
       .sort((a, b) => b.score - a.score);
 
@@ -542,16 +673,15 @@ export async function generateDailyStudyPlanForStudent(
         category: evidenced.length === 0 ? "warmup" : "video",
         type: "lesson",
         title: `Xem video: ${bestVideo.title}`,
-        reason:
-          rankedSkills[0]
-            ? `Video trực quan giúp hiểu sâu trước khi làm bài về ${rankedSkills[0].state.name}.`
-            : `Bài giảng nền tảng mở đầu trong khóa ${bestVideo.topic}.`,
+        reason: topSkill
+          ? `Video trực quan phù hợp cấp độ để củng cố "${topSkill.name}".`
+          : `Bài giảng nền tảng mở đầu trong khóa ${bestVideo.topic}.`,
         coachingTip: "Xem tập trung, tạm dừng ở đoạn minh họa code và tự gõ lại ví dụ.",
         actionUrl: `/materials/videos/${bestVideo.id}${bestVideo.collectionId ? `?bo=${bestVideo.collectionId}` : ""}`,
         videoKey: bestVideo.id,
-        skillId: rankedSkills[0]?.state.skillId || null,
+        skillId: topSkill?.skillId || null,
         estimatedMinutes: estMin,
-        priority: evidenced.length === 0 ? 1.0 : 0.85,
+        priority: evidenced.length === 0 ? 1.0 : 0.88,
       });
     }
   }
@@ -578,10 +708,16 @@ export async function generateDailyStudyPlanForStudent(
     }
   }
 
-  // 5) Quiz / Spaced review
-  for (const ranked of rankedSkills.slice(0, 3)) {
+  // 4) Quiz / Spaced review (full quiz bank, skips recently passed quizzes)
+  let pickedQuiz = false;
+  for (const ranked of rankedSkills.slice(0, 5)) {
     const st = ranked.state;
-    const quiz = availableQuizzes.find((q) => q.questions.some((qq) => qq.skillId === st.skillId));
+    const quiz = availableQuizzes.find(
+      (q) =>
+        q.questions.some((qq) => qq.skillId === st.skillId) &&
+        canAssignQuiz(q.id, Boolean(st.dueForReview)) &&
+        !recentQuizIds.has(q.id),
+    );
     if (quiz) {
       pushCandidate({
         key: `quiz:${quiz.id}`,
@@ -599,60 +735,111 @@ export async function generateDailyStudyPlanForStudent(
         courseId: quiz.lesson?.courseId || null,
         skillId: st.skillId,
         estimatedMinutes: 5,
-        priority: st.dueForReview ? 0.9 : 0.76,
+        priority: st.dueForReview ? 0.94 : 0.84,
         masterySnapshot: st.mastery,
       });
+      pickedQuiz = true;
       break;
     }
   }
 
-  // 6) Next uncompleted Course Lesson (if courses exist in DB)
-  const nextLesson = nextLessons.find((l) => !completedLessonIds.has(l.id) && !preservedLessonIds.has(l.id));
+  // Fallback general quiz from enrolled/active course lessons if no skill-tagged quiz matched
+  if (!pickedQuiz) {
+    const fallbackQuiz = availableQuizzes.find(
+      (q) =>
+        canAssignQuiz(q.id, false) &&
+        !recentQuizIds.has(q.id) &&
+        (q.lesson?.courseId ? enrolledCourseIds.has(q.lesson.courseId) || enrolledCourseIds.size === 0 : true),
+    );
+    if (fallbackQuiz) {
+      pushCandidate({
+        key: `quiz:${fallbackQuiz.id}`,
+        category: "quiz",
+        type: "quiz",
+        title: fallbackQuiz.title,
+        reason: "Kiểm tra nhanh lý thuyết để củng cố trí nhớ dài hạn.",
+        coachingTip: "Tự suy nghĩ đáp án trước khi chọn, chú ý các bẫy về biên và kiểu dữ liệu.",
+        actionUrl: `/quizzes/${fallbackQuiz.id}`,
+        quizId: fallbackQuiz.id,
+        lessonId: fallbackQuiz.lesson?.id || null,
+        moduleId: fallbackQuiz.lesson?.moduleId || null,
+        courseId: fallbackQuiz.lesson?.courseId || null,
+        estimatedMinutes: 5,
+        priority: 0.78,
+      });
+    }
+  }
+
+  // 5) Sequential Course Lesson (enrolled first -> active course -> module.orderIndex -> lesson.orderIndex)
+  const coursePrefRank = (course: { id: string; title: string; status: string } | null | undefined) => {
+    if (!course) return 99;
+    const normTitle = normalizeViSearch(course.title);
+    if (preferredLanguage === "python" && normTitle.includes("python")) return 0;
+    if (targetTrack === "hsg_national" && normTitle.includes("nang cao")) return 0;
+    if (targetTrack === "hsg_city" && (normTitle.includes("cau truc") || normTitle.includes("do thi"))) return 0;
+    if (targetTrack === "cp_foundation" && normTitle.includes("thi dau")) return 0;
+    if (normTitle.includes("c++ co ban") || normTitle.includes("cpp")) return 1;
+    if (normTitle.includes("tu duy thuat toan")) return 2;
+    return 3;
+  };
+
+  const sequentialLessons = nextLessons
+    .filter((l) => !completedLessonIds.has(l.id) && !preservedLessonIds.has(l.id) && !skippedLessonIds.has(l.id))
+    .sort((a, b) => {
+      const enA = enrolledCourseIds.has(a.courseId) ? 0 : 1;
+      const enB = enrolledCourseIds.has(b.courseId) ? 0 : 1;
+      if (enA !== enB) return enA - enB;
+
+      const actA = a.course?.status === "active" ? 0 : 1;
+      const actB = b.course?.status === "active" ? 0 : 1;
+      if (actA !== actB) return actA - actB;
+
+      const prefA = coursePrefRank(a.course);
+      const prefB = coursePrefRank(b.course);
+      if (prefA !== prefB) return prefA - prefB;
+
+      if (a.courseId !== b.courseId) return a.courseId.localeCompare(b.courseId);
+
+      const modA = a.module?.orderIndex ?? 999;
+      const modB = b.module?.orderIndex ?? 999;
+      if (modA !== modB) return modA - modB;
+
+      return (a.orderIndex ?? 999) - (b.orderIndex ?? 999);
+    });
+
+  const nextLesson = sequentialLessons.find((l) => !recentLessonIds.has(l.id)) || sequentialLessons[0];
   if (nextLesson) {
+    const modLabel = nextLesson.module?.title ? ` (${nextLesson.module.title})` : "";
     pushCandidate({
       key: `lesson:${nextLesson.id}`,
       category: "lesson",
       type: "lesson",
       title: `Học bài: ${nextLesson.title}`,
-      reason: "Tiếp tục bài học kế tiếp theo tiến độ khóa học.",
-      coachingTip: "Chạy thử toàn bộ ví dụ tương tác trong bài trước khi qua bài sau.",
+      reason: `Học tuần tự theo khóa ${nextLesson.course?.title || ""}${modLabel}.`,
+      coachingTip: "Chạy thử toàn bộ ví dụ trong bài trước khi qua bài tiếp theo.",
       actionUrl: `/lessons/${nextLesson.id}`,
       lessonId: nextLesson.id,
       moduleId: nextLesson.moduleId,
       courseId: nextLesson.courseId,
       estimatedMinutes: Math.max(6, Math.min(15, nextLesson.estimatedDuration || 10)),
-      priority: evidenced.length === 0 ? 0.94 : 0.7,
+      priority: evidenced.length === 0 ? 0.94 : 0.8,
     });
   }
 
-  // 7) Project Studio interactive stage (gamified coding!)
-  const project = PROJECT_CATALOG[0];
-  if (project) {
-    const nextStage = project.stages.find((st) => !passedStageKeys.has(`${project.id}:${st.id}`));
-    if (nextStage) {
-      pushCandidate({
-        key: `project:${project.id}:${nextStage.id}`,
-        category: "project",
-        type: "practice",
-        title: `Xưởng dự án · Màn ${nextStage.index}: ${nextStage.title}`,
-        reason: `Luyện trực quan ${nextStage.concepts.slice(0, 3).join(", ")} qua màn chơi ${project.title}.`,
-        coachingTip: `Viết code rõ ràng để bot Mochi chạy đúng màn ${nextStage.index} và rinh thưởng!`,
-        actionUrl: `/projects/${project.id}?stage=${nextStage.index}`,
-        projectId: project.id,
-        projectStageId: nextStage.id,
-        targetLanguage: preferredLanguage === "mixed" ? "cpp" : preferredLanguage,
-        difficulty: nextStage.difficultyTier === "basic" ? "easy" : "medium",
-        estimatedMinutes: 10,
-        priority: evidenced.length === 0 ? 0.88 : 0.68,
-      });
-    }
-  }
-
-  // 8) Cold-start / Fallback easy warmup problems so plan is NEVER empty!
-  if (candidates.length < 3) {
+  // 6) Cold-start / Fallback easy-to-medium practice problems so plan is NEVER empty!
+  if (candidates.length < 4) {
     const easyProbs = publishedProblems
-      .filter((p) => !solvedProblemIds.has(p.id) && !usedKeys.has(`prob:${p.id}`) && !preservedProblemIds.has(p.id))
+      .filter(
+        (p) =>
+          !solvedProblemIds.has(p.id) &&
+          !skippedProblemIds.has(p.id) &&
+          !usedKeys.has(`prob:${p.id}`) &&
+          !preservedProblemIds.has(p.id),
+      )
       .sort((a, b) => {
+        const ra = recentProblemIds.has(a.id) ? 1 : 0;
+        const rb = recentProblemIds.has(b.id) ? 1 : 0;
+        if (ra !== rb) return ra - rb;
         const ord: Record<string, number> = { easy: 0, medium: 1, hard: 2 };
         return (ord[a.difficulty] ?? 2) - (ord[b.difficulty] ?? 2);
       })
@@ -664,15 +851,24 @@ export async function generateDailyStudyPlanForStudent(
         category: i === 0 && evidenced.length === 0 ? "warmup" : "practice",
         type: "practice",
         title: p.title,
-        reason: evidenced.length === 0 ? "Bài khởi động dễ giúp AI bắt đầu hiểu tốc độ và style code của bạn." : "Bài thực hành bổ trợ giữ vững phong độ hôm nay.",
-        coachingTip: "Đọc kỹ ví dụ input/output rồi mới bắt đầu viết code.",
+        reason:
+          evidenced.length === 0
+            ? "Bài khởi động dễ giúp AI làm quen tốc độ và phong cách tự code của bạn."
+            : "Bài thực hành bổ trợ giữ vững phong độ hôm nay.",
+        coachingTip: matchStyleTip(
+          "practice",
+          misconceptions,
+          effectiveLang,
+          "Đọc kỹ ví dụ input/output rồi mới bắt đầu viết code.",
+          `${dateKey}:${p.id}`,
+        ),
         actionUrl: `/problems/${p.id}`,
         problemId: p.id,
         skillId: p.skillId && VALID_SKILL_IDS.has(p.skillId) ? p.skillId : null,
-        targetLanguage: preferredLanguage === "mixed" ? "cpp" : preferredLanguage,
+        targetLanguage: effectiveLang,
         difficulty: p.difficulty,
         estimatedMinutes: Math.max(6, Math.min(15, p.estimatedTime || 10)),
-        priority: 0.65 - i * 0.05,
+        priority: 0.72 - i * 0.05,
       });
     }
   }
@@ -1204,7 +1400,6 @@ export async function setDailyPlanTeacherNote(studentId: string, teacherId: stri
 
 export async function searchAssignableCatalog(query: string, type = "all") {
   const q = query.trim();
-  const normQ = normalizeViSearch(q);
 
   const results: Array<{
     key: string;
@@ -1304,24 +1499,8 @@ export async function searchAssignableCatalog(query: string, type = "all") {
     }
   }
 
-  if (type === "all" || type === "project") {
-    for (const proj of PROJECT_CATALOG) {
-      for (const st of proj.stages) {
-        const hay = normalizeViSearch(`${proj.title} ${st.title} ${st.concepts.join(" ")}`);
-        if (normQ && !hay.includes(normQ)) continue;
-        results.push({
-          key: `project:${proj.id}:${st.id}`,
-          category: "project",
-          title: `${proj.title} · Màn ${st.index}: ${st.title}`,
-          subtitle: `Xưởng dự án · ${st.concepts.slice(0, 3).join(", ")}`,
-          actionUrl: `/projects/${proj.id}?stage=${st.index}`,
-          estimatedMinutes: 10,
-          difficulty: st.difficultyTier === "basic" ? "easy" : "medium",
-          projectId: proj.id,
-          projectStageId: st.id,
-        });
-      }
-    }
+  if (type === "project") {
+    // Kept empty by design — daily plans focus on problems, quizzes, videos, and lessons.
   }
 
   return results;

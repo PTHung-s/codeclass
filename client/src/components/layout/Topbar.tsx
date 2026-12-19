@@ -165,6 +165,10 @@ function entityTitle(data: any, fallback: string): string {
   const value =
     data?.title ||
     data?.name ||
+    data?.user?.nickname ||
+    data?.user?.fullName ||
+    data?.student?.nickname ||
+    data?.student?.fullName ||
     data?.fullName ||
     data?.exam?.title ||
     data?.lesson?.title ||
