@@ -695,9 +695,9 @@ function BrowseVideos({ data }: { data: VideoLibraryData }) {
 
   return (
     <div className="space-y-5 pb-6">
-      <h1 className="sr-only">Thư viện video</h1>
       {/* YouTube-style Sticky Top Search + Chips Bar */}
-      <div className="sticky top-0 z-20 -mx-1 space-y-3 bg-background/95 px-1 pb-2.5 pt-1 backdrop-blur-md">
+      <div className="sticky -top-3 z-20 -mx-2 -mt-3 flex flex-col gap-3 bg-background/95 px-2 pb-3 pt-3 backdrop-blur-md md:-top-4 md:-mx-2 md:-mt-4 md:pt-4">
+        <h1 className="sr-only">Thư viện video</h1>
         <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
           {/* YouTube Pill Search */}
           <label className="relative flex w-full flex-1 items-center overflow-hidden rounded-full border border-border bg-muted/35 shadow-sm transition-colors focus-within:border-primary focus-within:bg-background sm:max-w-2xl">
