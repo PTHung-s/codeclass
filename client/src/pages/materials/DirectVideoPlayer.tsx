@@ -6,6 +6,7 @@ import {
   Pause,
   PictureInPicture2,
   Play,
+  RectangleHorizontal,
   RotateCcw,
   RotateCw,
   Volume2,
@@ -18,18 +19,28 @@ const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
 export default function DirectVideoPlayer({
   src,
   title,
+  poster,
   resumeAt = 0,
   onPosition,
+  onEnded,
+  theaterMode = false,
+  onToggleTheater,
 }: {
   src: string;
   title: string;
+  poster?: string;
   resumeAt?: number;
   onPosition?: (seconds: number, completed: boolean, leaving: boolean) => void;
+  onEnded?: () => void;
+  theaterMode?: boolean;
+  onToggleTheater?: () => void;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const onPosRef = useRef(onPosition);
   onPosRef.current = onPosition;
+  const onEndedRef = useRef(onEnded);
+  onEndedRef.current = onEnded;
   const lastSavedRef = useRef(0);
   const completedSentRef = useRef(false);
   const appliedResumeRef = useRef(false);
@@ -134,6 +145,9 @@ export default function DirectVideoPlayer({
       } else if (key === "f") {
         e.preventDefault();
         void toggleFullscreen();
+      } else if (key === "t" && onToggleTheater) {
+        e.preventDefault();
+        onToggleTheater();
       }
     };
     window.addEventListener("keydown", onKey);
@@ -158,6 +172,7 @@ export default function DirectVideoPlayer({
         ref={videoRef}
         src={src}
         title={title}
+        poster={poster}
         playsInline
         preload="metadata"
         className="size-full bg-black object-contain"
@@ -193,6 +208,7 @@ export default function DirectVideoPlayer({
         onEnded={() => {
           setPlaying(false);
           reportProgress(true, false);
+          onEndedRef.current?.();
         }}
         onError={() => {
           setReady(true);
@@ -216,7 +232,7 @@ export default function DirectVideoPlayer({
           aria-label={`Phát ${title}`}
           className="absolute inset-0 grid place-items-center bg-black/25 transition hover:bg-black/35"
         >
-          <span className="grid size-16 place-items-center rounded-full bg-primary text-primary-foreground shadow-xl transition-transform duration-150 group-hover:scale-105">
+          <span className="grid size-16 place-items-center rounded-full bg-red-600/95 text-white shadow-xl transition-transform duration-150 group-hover:scale-105 group-hover:bg-red-600">
             <Play className="ml-1 size-7 fill-current" />
           </span>
         </button>
@@ -256,7 +272,7 @@ export default function DirectVideoPlayer({
             if (videoRef.current) videoRef.current.currentTime = next;
             setCurrentTime(next);
           }}
-          className="mb-2 h-1.5 w-full cursor-pointer accent-primary"
+          className="mb-2 h-1.5 w-full cursor-pointer accent-red-600"
         />
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1 sm:gap-1.5">
@@ -314,7 +330,7 @@ export default function DirectVideoPlayer({
                   videoRef.current.muted = next === 0;
                 }
               }}
-              className="hidden w-16 cursor-pointer accent-primary sm:block"
+              className="hidden w-16 cursor-pointer accent-red-600 sm:block"
             />
             <select
               aria-label="Tốc độ phát"
@@ -340,6 +356,17 @@ export default function DirectVideoPlayer({
             >
               <PictureInPicture2 className="size-4" />
             </button>
+            {onToggleTheater && (
+              <button
+                type="button"
+                onClick={onToggleTheater}
+                aria-label={theaterMode ? "Chế độ mặc định (t)" : "Chế độ rạp chiếu (t)"}
+                title={theaterMode ? "Chế độ mặc định (t)" : "Chế độ rạp chiếu (t)"}
+                className="hidden rounded-md p-1.5 hover:bg-white/15 xl:inline-flex"
+              >
+                <RectangleHorizontal className={`size-4 ${theaterMode ? "text-red-400" : ""}`} />
+              </button>
+            )}
             <button
               type="button"
               onClick={() => void toggleFullscreen()}
