@@ -420,6 +420,11 @@ router.post("/lesson/:lessonId/quiz", authenticate, async (req: Request, res: Re
         }
         checkBadges(req.user!.userId).catch(() => {});
         queueMasteryRecalculation(req.user!.userId);
+        import("../services/dailyStudyPlan")
+          .then(({ autoCompleteDailyStudyItems }) =>
+            autoCompleteDailyStudyItems(req.user!.userId, { sessionLessonId: lessonId }),
+          )
+          .catch(() => {});
       } catch (err) {
         console.error("[sessionCourse] reward award failed:", err);
       }

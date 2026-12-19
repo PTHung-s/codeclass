@@ -278,15 +278,17 @@ export async function runDailyWeaknessAnalysis() {
 
   for (const userId of activeUserIds) {
     try {
-      const analysis = await analyzeWeaknesses(userId);
-      if (analysis.newTags.length > 0 || analysis.improvedTags.length > 0) {
-        await applyWeaknessAnalysis(userId, analysis);
-      }
+      const { analyzeStudentProfile } = await import("./studentIntelligence");
+      const beforeActive = await prisma.studentWeaknessTag.count({ where: { userId, status: "active" } });
+      await analyzeStudentProfile(userId, { forceLlm: true, trigger: "nightly_batch" });
+      const afterActive = await prisma.studentWeaknessTag.count({ where: { userId, status: "active" } });
+      const newCount = Math.max(0, afterActive - beforeActive);
+      const improvedCount = Math.max(0, beforeActive - afterActive);
       results.push({
         userId,
-        newTags: analysis.newTags.length,
-        improvedTags: analysis.improvedTags.length,
-        activityCount: analysis.activityCount,
+        newTags: newCount,
+        improvedTags: improvedCount,
+        activityCount: 1,
       });
     } catch (err) {
       console.error(`Weakness analysis failed for user ${userId}:`, err);

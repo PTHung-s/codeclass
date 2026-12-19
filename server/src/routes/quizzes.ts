@@ -383,6 +383,9 @@ router.post("/quizzes/:id/attempt", authenticate, async (req: Request, res: Resp
       import("../services/assignmentService")
         .then(({ checkAndAwardAssignmentRewards }) => checkAndAwardAssignmentRewards(userId, { quizId }))
         .catch(() => {});
+      import("../services/dailyStudyPlan")
+        .then(({ autoCompleteDailyStudyItems }) => autoCompleteDailyStudyItems(userId, { quizId }))
+        .catch(() => {});
     }
     // Recalculate skill mastery after every quiz submission (fire-and-forget)
     if (role === "student") {

@@ -18,8 +18,12 @@ import { SKILL_SEEDS, TOPICS } from "../utils/skillGraph";
 import {
   completeDailyStudyItem,
   createTodayDailyStudyPlan,
+  generateDailyStudyPlanForStudent,
+  getStudentDailyPlanHistory,
   getTodayDailyStudyPlan,
+  skipDailyStudyItem,
 } from "../services/dailyStudyPlan";
+import { getStudentSafeAiInsight } from "../services/studentIntelligence";
 import { calibrateAllSkills, getAllCalibrations } from "../services/bktCalibrator";
 
 const router = Router();
@@ -51,11 +55,57 @@ router.get("/", async (_req: Request, res: Response) => {
   res.json(groups);
 });
 
-// ── Daily review plan — only uses completed lessons + approved skill evidence ──
+// ── Daily review plan — personalized AI roadmap with teacher notes & history ──
+async function buildStudentPlanEnvelope(userId: string, plan: any) {
+  const [history7d, teacherNotes] = await Promise.all([
+    getStudentDailyPlanHistory(userId, 7).catch(() => []),
+    prisma.studentCoachingNote.findMany({
+      where: { studentId: userId, visibleToStudent: true },
+      include: { author: { select: { fullName: true, nickname: true, role: true } } },
+      orderBy: { createdAt: "desc" },
+      take: 3,
+    }).catch(() => []),
+  ]);
+  if (!plan) return null;
+  return {
+    ...plan,
+    history7d: history7d.map((p: any) => ({
+      day: p.day,
+      status: p.status,
+      completedCount: p.items.filter((i: any) => i.status === "completed").length,
+      totalCount: p.items.filter((i: any) => i.status !== "skipped").length,
+    })),
+    teacherNotes,
+  };
+}
+
+router.get("/my-ai-profile", async (req: Request, res: Response) => {
+  try {
+    res.set("Cache-Control", "private, no-store");
+    const insight = await getStudentSafeAiInsight(req.user!.userId);
+    res.json(insight);
+  } catch (err) {
+    console.error("my-ai-profile error:", err);
+    res.status(500).json({ error: "Không tải được hồ sơ học tập." });
+  }
+});
+
+router.get("/daily-plan/history", async (req: Request, res: Response) => {
+  try {
+    const days = Math.max(1, Math.min(30, Number(req.query.days) || 14));
+    const history = await getStudentDailyPlanHistory(req.user!.userId, days);
+    res.json({ history });
+  } catch (err) {
+    console.error("daily-plan history error:", err);
+    res.status(500).json({ error: "Không tải được lịch sử lộ trình." });
+  }
+});
+
 router.get("/daily-plan/today", async (req: Request, res: Response) => {
   try {
+    res.set("Cache-Control", "private, no-store");
     const plan = await getTodayDailyStudyPlan(req.user!.userId);
-    res.json(plan);
+    res.json(await buildStudentPlanEnvelope(req.user!.userId, plan));
   } catch (err) {
     console.error("get daily study plan error:", err);
     res.status(500).json({ error: "Không thể tải kế hoạch ôn tập hôm nay." });
@@ -64,8 +114,12 @@ router.get("/daily-plan/today", async (req: Request, res: Response) => {
 
 router.post("/daily-plan/today", async (req: Request, res: Response) => {
   try {
-    const plan = await createTodayDailyStudyPlan(req.user!.userId);
-    res.status(201).json(plan);
+    res.set("Cache-Control", "private, no-store");
+    const refresh = Boolean(req.body?.refresh);
+    const plan = refresh
+      ? await generateDailyStudyPlanForStudent(req.user!.userId, { forceRegenerate: true, useAi: true })
+      : await createTodayDailyStudyPlan(req.user!.userId);
+    res.status(refresh ? 200 : 201).json(await buildStudentPlanEnvelope(req.user!.userId, plan));
   } catch (err) {
     console.error("create daily study plan error:", err);
     res.status(500).json({ error: "Không thể tạo kế hoạch ôn tập hôm nay." });
@@ -75,12 +129,24 @@ router.post("/daily-plan/today", async (req: Request, res: Response) => {
 router.post("/daily-plan/items/:id/complete", async (req: Request, res: Response) => {
   try {
     const plan = await completeDailyStudyItem(req.user!.userId, param(req, "id"));
-    res.json(plan);
+    res.json(await buildStudentPlanEnvelope(req.user!.userId, plan));
   } catch (err: any) {
     if (err?.message !== "Không tìm thấy mục ôn tập.") {
       console.error("complete daily study item error:", err);
     }
     res.status(404).json({ error: err.message || "Không thể hoàn thành mục ôn tập." });
+  }
+});
+
+router.post("/daily-plan/items/:id/skip", async (req: Request, res: Response) => {
+  try {
+    const plan = await skipDailyStudyItem(req.user!.userId, param(req, "id"));
+    res.json(await buildStudentPlanEnvelope(req.user!.userId, plan));
+  } catch (err: any) {
+    if (err?.message !== "Không tìm thấy mục ôn tập.") {
+      console.error("skip daily study item error:", err);
+    }
+    res.status(404).json({ error: err.message || "Không thể bỏ qua mục ôn tập." });
   }
 });
 

@@ -41,6 +41,8 @@ import streakRoutes from "./routes/streak";
 import questRoutes from "./routes/quests";
 import weaknessTagRoutes from "./routes/weaknessTags";
 import skillsRoutes from "./routes/skills";
+import supervisionRoutes from "./routes/supervision";
+import { vnDayKey } from "./utils/vnTime";
 import skillTagRoutes from "./routes/skillTags";
 import quizBankRoutes from "./routes/quizBank";
 import adminSettingsRoutes from "./routes/adminSettings";
@@ -201,6 +203,7 @@ app.use("/api/robot-arena", robotArenaRoutes);
 app.use("/api/whiteboards", whiteboardRoutes);
 app.use("/api/achievements", achievementsRoutes);
 app.use("/api/projects", projectsRoutes);
+app.use("/api/supervision", supervisionRoutes);
 app.use(
   "/api/mascot-ai",
   rateLimit({
@@ -316,9 +319,8 @@ function scheduleWeaknessAnalysis() {
     const vnHour = new Date(now.toLocaleString("en-US", { timeZone: "Asia/Ho_Chi_Minh" })).getHours();
     // Run at 22:00 (10 PM) Vietnam
     if (vnHour === 22) {
-      const lastRunKey = `weakness_analysis_${new Date(now.toLocaleString("en-US", { timeZone: "Asia/Ho_Chi_Minh" })).toDateString()}`;
-      const todayKey = new Date().toDateString();
-      // Simple in-memory guard: only run once per day
+      const todayKey = vnDayKey(now);
+      // Simple in-memory guard: only run once per VN day
       if ((scheduleWeaknessAnalysis as any)._lastRun !== todayKey) {
         (scheduleWeaknessAnalysis as any)._lastRun = todayKey;
         console.log("[WeaknessAnalysis] Starting daily analysis at", new Date().toISOString());

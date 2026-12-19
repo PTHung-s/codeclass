@@ -311,15 +311,27 @@ router.put("/:id/progress", handle(async (req, res) => {
     }
 
     const where = { videoKey_userId: { videoKey: videoId, userId } };
+    let markedDone = false;
     await prisma.$transaction(async (tx) => {
       const existing = await tx.catalogVideoProgress.findUnique({ where, select: { completed: true } });
       const done = Boolean(completed || existing?.completed);
+      markedDone = done;
       await tx.catalogVideoProgress.upsert({
         where,
         create: { videoKey: videoId, userId, seconds, completed: done },
         update: { seconds, completed: done },
       });
     });
+    if (markedDone && role === "student") {
+      import("../services/dailyStudyPlan")
+        .then(({ autoCompleteDailyStudyItems }) =>
+          autoCompleteDailyStudyItems(userId, {
+            videoKey: videoId,
+            ...(videoId.startsWith("session--") ? { sessionLessonId: videoId.slice("session--".length) } : {}),
+          }),
+        )
+        .catch(() => {});
+    }
     res.sendStatus(204);
     return;
   }
@@ -332,12 +344,19 @@ router.put("/:id/progress", handle(async (req, res) => {
   }, select: { id: true } });
   if (!video) return res.status(404).json({ error: "Video không còn khả dụng." });
   const where = { videoId_userId: { videoId, userId } };
+  let ytDone = false;
   await prisma.$transaction(async (tx) => {
     const existing = await tx.learningVideoProgress.findUnique({ where, select: { youtubeId: true, completed: true } });
     const done = Boolean(completed || (existing?.youtubeId === youtubeId && existing.completed));
+    ytDone = done;
     await tx.learningVideoProgress.upsert({ where, create: { videoId, userId, youtubeId, seconds, completed: done },
       update: { youtubeId, seconds, completed: done } });
   });
+  if (ytDone && role === "student") {
+    import("../services/dailyStudyPlan")
+      .then(({ autoCompleteDailyStudyItems }) => autoCompleteDailyStudyItems(userId, { videoKey: videoId }))
+      .catch(() => {});
+  }
   res.sendStatus(204);
 }));
 

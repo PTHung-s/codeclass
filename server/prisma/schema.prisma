@@ -178,8 +178,11 @@ model User {
   hostedMeetingRooms                            MeetingRoom[]          @relation("MeetingHost")
   meetingAttendances                            MeetingAttendance[]
   meetingQuizSubmissions                        MeetingQuizSubmission[]
-  whiteboards                                   Whiteboard[]           @relation("WhiteboardOwner")
-  whiteboardSnapshots                           WhiteboardSnapshot[]   @relation("WhiteboardSnapshotCreator")
+  whiteboards                                   Whiteboard[]            @relation("WhiteboardOwner")
+  whiteboardSnapshots                           WhiteboardSnapshot[]    @relation("WhiteboardSnapshotCreator")
+  learningProfile                               StudentLearningProfile?
+  coachingNotesReceived                         StudentCoachingNote[]   @relation("CoachingNoteStudent")
+  coachingNotesAuthored                         StudentCoachingNote[]   @relation("CoachingNoteAuthor")
 
   @@map("users")
 }
@@ -1929,20 +1932,72 @@ model SkillBktCalibration {
 }
 
 model StudentWeaknessTag {
-  id         String   @id @default(uuid())
-  userId     String
-  tag        String
-  severity   Int      @default(1) // 1..5, escalates when re-observed
-  status     String   @default("active") // active | resolved
-  source     String   @default("ai") // ai | manual
-  firstSeenAt DateTime @default(now())
-  lastSeenAt DateTime @updatedAt
+  id              String   @id @default(uuid())
+  userId          String
+  tag             String
+  severity        Int      @default(1) // 1..5, escalates when re-observed
+  status          String   @default("active") // active | improved | resolved
+  source          String   @default("ai") // ai | manual
+  skillId         String?
+  category        String   @default("concept") // syntax | logic | edge_case | complexity | style | concept
+  evidenceSummary String?
+  remediationHint String?
+  firstSeenAt     DateTime @default(now())
+  lastSeenAt      DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, tag])
   @@index([userId, status])
   @@map("student_weakness_tags")
+}
+
+model StudentLearningProfile {
+  id                   String    @id @default(uuid())
+  userId               String    @unique
+  targetTrack          String    @default("auto") // auto | cpp_basic | python_basic | cp_foundation | hsg_city | hsg_national | review
+  dailyMinutesBudget   Int       @default(35)
+  focusSkillIdsJson    String    @default("[]")
+  coachingTone         String    @default("encouraging") // encouraging | direct | socratic | challenge
+  teacherDirective     String?
+  autoDailyPlanEnabled Boolean   @default(true)
+  archetype            String?
+  preferredLanguage    String    @default("cpp") // cpp | python | mixed
+  codeStyleJson        String    @default("{}")
+  codeExamplesJson     String    @default("[]")
+  misconceptionsJson   String    @default("[]")
+  knowledgeSummaryJson String    @default("{}")
+  aiPersonaSummary     String?
+  aiNextFocus          String?
+  riskLevel            String    @default("on_track") // on_track | watch | at_risk | inactive
+  riskScore            Int       @default(0)
+  riskReasonsJson      String    @default("[]")
+  analysisSource       String    @default("heuristic") // ai | heuristic
+  lastAnalyzedAt       DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([riskLevel, riskScore])
+  @@map("student_learning_profiles")
+}
+
+model StudentCoachingNote {
+  id               String   @id @default(uuid())
+  studentId        String
+  authorId         String
+  type             String   @default("encouragement") // encouragement | intervention | plan_override | observation
+  message          String
+  visibleToStudent Boolean  @default(true)
+  planDay          String?
+  createdAt        DateTime @default(now())
+
+  student User @relation("CoachingNoteStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  author  User @relation("CoachingNoteAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([studentId, createdAt])
+  @@map("student_coaching_notes")
 }
 
 model StudentRosterExclusion {
@@ -1958,14 +2013,23 @@ model StudentRosterExclusion {
 }
 
 model DailyStudyPlan {
-  id                String          @id @default(uuid())
-  userId            String
-  day               String // YYYY-MM-DD
-  status            String          @default("pending") // pending | in_progress | completed | empty
-  estimatedMinutes  Int             @default(0)
-  completedAt       DateTime?
-  createdAt         DateTime        @default(now())
-  items             DailyStudyItem[]
+  id               String           @id @default(uuid())
+  userId           String
+  day              String // YYYY-MM-DD
+  status           String           @default("pending") // pending | in_progress | completed | empty
+  estimatedMinutes Int              @default(0)
+  generatedBy      String           @default("heuristic") // ai | heuristic | teacher | hybrid
+  focusTitle       String?
+  coachMessage     String?
+  teacherNote      String?
+  teacherNoteBy    String?
+  teacherNoteAt    DateTime?
+  targetMinutes    Int              @default(35)
+  xpRewarded       Boolean          @default(false)
+  completedAt      DateTime?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @default(now()) @updatedAt
+  items            DailyStudyItem[]
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -2044,10 +2108,24 @@ model DailyStudyItem {
   masterySnapshot Float? // last observed mastery at the time of plan creation
   /// Minutes this single item is expected to take. The plan's own
   /// estimatedMinutes is the sum of its items'.
-  estimatedMinutes Int      @default(5)
-  status          String    @default("active") // active | completed | pending | skipped
-  completedAt     DateTime?
-  createdAt       DateTime  @default(now())
+  estimatedMinutes   Int       @default(5)
+  category           String    @default("practice") // warmup | video | lesson | practice | style_drill | quiz | project | review | custom
+  videoKey           String?
+  projectId          String?
+  projectStageId     String?
+  sessionLessonId    String?
+  targetLanguage     String?
+  difficulty         String?
+  coachingTip        String?
+  source             String    @default("ai") // ai | heuristic | teacher
+  pinnedByTeacher    Boolean   @default(false)
+  assignedById       String?
+  verificationMode   String    @default("auto_or_manual") // auto | manual | auto_or_manual
+  verifiedByActivity Boolean   @default(false)
+  xpAwarded          Int       @default(0)
+  status             String    @default("active") // active | completed | pending | skipped
+  completedAt        DateTime?
+  createdAt          DateTime  @default(now())
 
   user  User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   skill Skill?          @relation(fields: [skillId], references: [skillId])

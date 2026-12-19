@@ -423,6 +423,13 @@ router.post("/:projectId/stages/:stageId/run", authenticate, async (req: Request
     }
 
     res.json({ ...result, reward: rewardAwarded });
+    if (mode === "submit" && result.passed && req.user!.role === "student") {
+      import("../services/dailyStudyPlan")
+        .then(({ autoCompleteDailyStudyItems }) =>
+          autoCompleteDailyStudyItems(userId, { projectId: project.id, projectStageId: stage.id }),
+        )
+        .catch(() => {});
+    }
   } catch (err) {
     console.error("[projects] run error:", err);
     res.status(500).json({ error: "Không chạy được mã nguồn dự án." });

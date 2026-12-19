@@ -44,6 +44,8 @@ import { Card, CardContent } from "../../components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "../../components/ui/dialog";
 import { cn, getAnimalAvatarUrl, getAvatarBgColor } from "../../lib/utils";
 import { DailyStudyPlanCard } from "../../components/skills/DailyStudyPlanCard";
+import { RecommendationBanner } from "../../components/skills/RecommendationBanner";
+import TeacherSupervisionHome from "../teacher/TeacherSupervisionHome";
 import { StudentName } from "../../components/ui/StudentName";
 import { DashboardQuizCard } from "./DashboardQuizCard";
 import { UserAvatar } from "../../components/mascot/UserAvatar";
@@ -51,7 +53,7 @@ import { UserAvatar } from "../../components/mascot/UserAvatar";
 export default function Dashboard() {
   const { user } = useAuthContext();
   const isStaff = user?.role === "teacher" || user?.role === "teaching_assistant" || user?.role === "admin";
-  if (isStaff) return <TeacherDashboard />;
+  if (isStaff) return <TeacherSupervisionHome />;
   return <StudentDashboard />;
 }
 
@@ -190,10 +192,11 @@ function StudentDashboard() {
               </Link>
             </div>
           </div>
-
-          <DailyStudyPlanCard compact />
         </CardContent>
       </Card>
+
+      {/* Hero Personalized Daily Study Roadmap */}
+      <DailyStudyPlanCard />
 
       {/* 2-Column Main Grid */}
       <div className="grid gap-4 lg:grid-cols-12">
@@ -437,267 +440,6 @@ interface LeaderboardEntry {
   level: number;
 }
 
-function TeacherDashboard() {
-  const [studentQuery, setStudentQuery] = usePersistedState("dashboard:studentQuery", "");
-  const [showAllStudents, setShowAllStudents] = usePersistedState("dashboard:showAllStudents", false);
-  const dashQ = useQuery({
-    queryKey: ["dashboard-staff"],
-    queryFn: () => api.get("/dashboard").then((r) => r.data),
-  });
-  const { data: courses = [] } = useQuery<any[]>({
-    queryKey: ["courses"],
-    queryFn: () => api.get("/courses").then((r) => (Array.isArray(r.data) ? r.data : r.data?.courses ?? [])),
-  });
-  const studentsQ = useQuery<
-    Array<{ id: string; fullName: string; nickname?: string | null; email: string; avatarUrl: string | null; status?: string }>
-  >({
-    queryKey: ["students", "all"],
-    queryFn: () => api.get("/students").then((r) => r.data),
-  });
-  const students = studentsQ.data || [];
-
-  const filteredStudents = useMemo(() => {
-    const q = studentQuery.trim().toLowerCase();
-    if (!q) return students;
-    return students.filter(
-      (s) =>
-        s.fullName.toLowerCase().includes(q) ||
-        (s.nickname && s.nickname.toLowerCase().includes(q)) ||
-        s.email.toLowerCase().includes(q),
-    );
-  }, [studentQuery, students]);
-
-  const visibleStudents = studentQuery.trim() || showAllStudents
-    ? filteredStudents
-    : filteredStudents.slice(0, 18);
-
-  const activeCourseCount = courses.filter((c: any) => c.status === "active").length;
-  const actionItems = dashQ.data?.actionItems as
-    | { examsNeedsReview: number; openBugReports: number; pendingRedemptions: number; pendingHackTests: number }
-    | undefined;
-  const hasActionItems = Boolean(
-    actionItems &&
-      (actionItems.examsNeedsReview > 0 ||
-        actionItems.openBugReports > 0 ||
-        actionItems.pendingRedemptions > 0 ||
-        actionItems.pendingHackTests > 0),
-  );
-
-  return (
-    <div className="mx-auto max-w-6xl space-y-4">
-      <TopbarActions className="justify-end">
-        <Link
-          to="/code-lab"
-          className="inline-flex h-8 items-center gap-1.5 rounded-[7px] border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
-        >
-          <Terminal className="size-3.5 text-primary" /> Code Lab
-        </Link>
-        <Link
-          to="/courses"
-          className="inline-flex h-8 items-center gap-1.5 rounded-[7px] border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
-        >
-          <BookOpen className="size-3.5 text-muted-foreground" /> Khóa học
-        </Link>
-        <Link
-          to="/exams"
-          className="inline-flex h-8 items-center gap-1.5 rounded-[7px] border border-border bg-card px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
-        >
-          <ClipboardList className="size-3.5 text-muted-foreground" /> Phòng thi
-        </Link>
-        <Link
-          to="/attendance"
-          className="inline-flex h-8 items-center gap-1.5 rounded-[7px] bg-primary px-3 text-xs font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
-        >
-          <CalendarCheck className="size-3.5" /> Điểm danh
-        </Link>
-      </TopbarActions>
-
-      {/* Compact KPI Row */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Card>
-          <CardContent className="flex items-center justify-between p-3.5">
-            <div>
-              <p className="text-[11px] font-medium text-muted-foreground">Tổng khóa học</p>
-              <p className="mt-0.5 text-xl font-bold tabular-nums">{courses.length}</p>
-            </div>
-            <div className="grid size-8 place-items-center rounded-lg bg-primary/10 text-primary">
-              <BookOpen className="size-4" />
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="flex items-center justify-between p-3.5">
-            <div>
-              <p className="text-[11px] font-medium text-muted-foreground">Đang hoạt động</p>
-              <p className="mt-0.5 text-xl font-bold tabular-nums">{activeCourseCount}</p>
-            </div>
-            <div className="grid size-8 place-items-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-              <TrendingUp className="size-4" />
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="flex items-center justify-between p-3.5">
-            <div>
-              <p className="text-[11px] font-medium text-muted-foreground">Tổng học viên</p>
-              <p className="mt-0.5 text-xl font-bold tabular-nums">{students.length}</p>
-            </div>
-            <div className="grid size-8 place-items-center rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400">
-              <Users className="size-4" />
-            </div>
-          </CardContent>
-        </Card>
-        <Link to="/monitor" className="block">
-          <Card className="h-full transition-colors hover:border-primary/40">
-            <CardContent className="flex items-center justify-between p-3.5">
-              <div>
-                <p className="text-[11px] font-medium text-muted-foreground">Giám sát lớp</p>
-                <p className="mt-0.5 inline-flex items-center gap-1 text-xs font-semibold text-primary">
-                  Mở màn hình <ArrowRight className="size-3" />
-                </p>
-              </div>
-              <div className="grid size-8 place-items-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
-                <Radar className="size-4" />
-              </div>
-            </CardContent>
-          </Card>
-        </Link>
-      </div>
-
-      {/* Pending Action Items Strip */}
-      {hasActionItems && actionItems && (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card px-3.5 py-2.5">
-          <span className="mr-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-            Cần xử lý
-          </span>
-          {actionItems.examsNeedsReview > 0 && (
-            <Link
-              to="/exams"
-              className="inline-flex h-7 items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 text-xs font-medium text-amber-700 transition-colors hover:bg-amber-500/20 dark:text-amber-300"
-            >
-              <ClipboardCheck className="size-3.5" />
-              <span>{actionItems.examsNeedsReview} bài thi chờ chấm</span>
-            </Link>
-          )}
-          {actionItems.openBugReports > 0 && (
-            <Link
-              to="/bug-reports"
-              className="inline-flex h-7 items-center gap-1.5 rounded-full border border-rose-500/30 bg-rose-500/10 px-2.5 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-500/20 dark:text-rose-300"
-            >
-              <Bug className="size-3.5" />
-              <span>{actionItems.openBugReports} báo lỗi đang mở</span>
-            </Link>
-          )}
-          {actionItems.pendingRedemptions > 0 && (
-            <Link
-              to="/tokens"
-              className="inline-flex h-7 items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-2.5 text-xs font-medium text-primary transition-colors hover:bg-primary/20"
-            >
-              <Gift className="size-3.5" />
-              <span>{actionItems.pendingRedemptions} đổi thưởng chờ duyệt</span>
-            </Link>
-          )}
-          {actionItems.pendingHackTests > 0 && (
-            <Link
-              to="/problems"
-              className="inline-flex h-7 items-center gap-1.5 rounded-full border border-sky-500/30 bg-sky-500/10 px-2.5 text-xs font-medium text-sky-700 transition-colors hover:bg-sky-500/20 dark:text-sky-300"
-            >
-              <Code className="size-3.5" />
-              <span>{actionItems.pendingHackTests} hacktest chờ duyệt</span>
-            </Link>
-          )}
-        </div>
-      )}
-
-      {/* Student Directory */}
-      <Card>
-        <CardContent className="p-4">
-          <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2">
-              <h2 className="text-sm font-semibold">Danh sách học viên</h2>
-              <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold tabular-nums text-muted-foreground">
-                {filteredStudents.length}
-              </span>
-            </div>
-
-            <div className="relative w-full sm:w-64">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-              <input
-                data-slot="dashboard-search"
-                value={studentQuery}
-                onChange={(e) => setStudentQuery(e.target.value)}
-                placeholder="Tìm theo tên hoặc email..."
-                className="h-8 w-full rounded-[7px] border border-border bg-background pl-8 pr-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary/60 focus:outline-none"
-              />
-            </div>
-          </div>
-
-          {studentsQ.isLoading ? (
-            <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
-              {[0, 1, 2, 3, 4, 5].map((i) => (
-                <div key={i} className="skeleton-shimmer h-14 rounded-lg border border-border bg-muted/40" />
-              ))}
-            </div>
-          ) : studentsQ.isError ? (
-            <ErrorState title="Không thể tải danh sách học sinh" />
-          ) : filteredStudents.length === 0 ? (
-            <p className="py-8 text-center text-xs text-muted-foreground">
-              {studentQuery ? "Không tìm thấy học viên khớp từ khóa." : "Chưa có học viên nào."}
-            </p>
-          ) : (
-            <>
-            <div className="min-w-0 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
-              {visibleStudents.map((student) => (
-                <Link
-                  key={student.id}
-                  to={`/students/${student.id}`}
-                  className="flex min-w-0 w-full items-center gap-2.5 overflow-hidden rounded-lg border border-border bg-card px-3 py-2 transition-colors hover:border-primary/30 hover:bg-muted/50"
-                >
-                  <span
-                    className="relative grid size-8 shrink-0 place-items-center overflow-hidden rounded-full text-xs font-bold text-white"
-                    style={{ backgroundColor: getAvatarBgColor(student.fullName) }}
-                  >
-                    <img
-                      src={student.avatarUrl || getAnimalAvatarUrl(student.fullName)}
-                      alt=""
-                      className="relative z-10 size-full rounded-full object-cover"
-                      onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
-                    />
-                    <span className="absolute inset-0 z-0 flex items-center justify-center">
-                      {(student.fullName || "?").replace(/[^a-zA-Z0-9\u00C0-\u024F\u1E00-\u1EFF]/g, "").charAt(0).toUpperCase() || "?"}
-                    </span>
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <StudentName fullName={student.fullName} nickname={student.nickname} primaryClassName="text-xs font-semibold" inline />
-                    <span className="block truncate text-[11px] text-muted-foreground">{student.email}</span>
-                  </span>
-                  <ArrowRight className="size-3.5 shrink-0 text-muted-foreground/70" />
-                </Link>
-              ))}
-            </div>
-            {!studentQuery.trim() && filteredStudents.length > 18 && (
-              <div className="mt-3 flex justify-center">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setShowAllStudents((v) => !v)}
-                  className="h-8 text-xs"
-                >
-                  {showAllStudents
-                    ? "Thu gọn danh sách"
-                    : `Xem tất cả (${filteredStudents.length} học viên)`}
-                </Button>
-              </div>
-            )}
-            </>
-          )}
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
-
 // ── Skill Profile Section (Student Dashboard) ──
 
 function SkillProfileSection({ userId }: { userId: string }) {
@@ -797,13 +539,8 @@ function SkillProfileSection({ userId }: { userId: string }) {
         </div>
 
         {recs.length > 0 && (
-          <div className="space-y-1.5 border-t border-border pt-2.5">
-            {recs.slice(0, 2).map((rec) => (
-              <div key={rec.id} className="rounded-lg bg-muted/50 px-3 py-2 text-xs">
-                <p className="font-semibold">{rec.title}</p>
-                <p className="mt-0.5 text-[11px] text-muted-foreground">{rec.reason}</p>
-              </div>
-            ))}
+          <div className="border-t border-border pt-3">
+            <RecommendationBanner recommendations={recs.slice(0, 2)} />
           </div>
         )}
       </CardContent>

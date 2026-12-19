@@ -390,6 +390,9 @@ router.post("/lessons/:id/progress", authenticate, async (req: Request, res: Res
       import("../services/assignmentService")
         .then(({ checkAndAwardAssignmentRewards }) => checkAndAwardAssignmentRewards(userId, { lessonId }))
         .catch(() => {});
+      import("../services/dailyStudyPlan")
+        .then(({ autoCompleteDailyStudyItems }) => autoCompleteDailyStudyItems(userId, { lessonId }))
+        .catch(() => {});
     }
   } catch {
     res.status(500).json({ error: "Failed to save progress" });

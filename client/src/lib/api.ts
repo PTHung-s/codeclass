@@ -59,32 +59,72 @@ export interface Recommendation {
 
 export interface DailyStudyItem {
   id: string;
-  skillId: string;
+  skillId: string | null;
   lessonId: string | null;
+  moduleId?: string | null;
+  courseId?: string | null;
   quizId: string | null;
   problemId: string | null;
-  itemType: "lesson" | "quiz" | "problem";
+  videoKey?: string | null;
+  projectId?: string | null;
+  projectStageId?: string | null;
+  sessionLessonId?: string | null;
+  type?: string;
+  itemType: "lesson" | "quiz" | "problem" | "practice" | "review";
+  category?: "warmup" | "video" | "lesson" | "practice" | "style_drill" | "quiz" | "project" | "review" | "custom";
   title: string;
-  reason: string;
-  evidence: string;
-  actionUrl: string;
+  reason: string | null;
+  coachingTip?: string | null;
+  evidence: string | null;
+  actionUrl: string | null;
+  targetLanguage?: string | null;
+  difficulty?: string | null;
   position: number;
   priority: number;
-  masterySnapshot: number;
+  masterySnapshot: number | null;
   estimatedMinutes: number;
-  status: "pending" | "completed" | "skipped";
+  source?: "ai" | "heuristic" | "teacher";
+  pinnedByTeacher?: boolean;
+  verifiedByActivity?: boolean;
+  xpAwarded?: number;
+  status: "pending" | "active" | "completed" | "skipped";
   completedAt: string | null;
-  skill: { name: string; topicName: string };
+  skill?: { name: string; topicName: string } | null;
+}
+
+export interface DailyPlanHistoryPoint {
+  day: string;
+  status: string;
+  completedCount: number;
+  totalCount: number;
+}
+
+export interface StudentVisibleCoachingNote {
+  id: string;
+  type: string;
+  message: string;
+  planDay: string | null;
+  createdAt: string;
+  author: { fullName: string; nickname?: string | null; role: string };
 }
 
 export interface DailyStudyPlan {
   id: string;
-  dateKey: string;
+  day: string;
+  dateKey?: string;
   status: "pending" | "in_progress" | "completed" | "empty";
-  generatedBy: string;
+  generatedBy: "ai" | "heuristic" | "teacher" | "hybrid" | string;
+  focusTitle?: string | null;
+  coachMessage?: string | null;
+  teacherNote?: string | null;
+  teacherNoteAt?: string | null;
+  targetMinutes?: number;
+  xpRewarded?: boolean;
   estimatedMinutes: number;
   completedAt: string | null;
   items: DailyStudyItem[];
+  history7d?: DailyPlanHistoryPoint[];
+  teacherNotes?: StudentVisibleCoachingNote[];
 }
 
 export interface HeatmapStudent {

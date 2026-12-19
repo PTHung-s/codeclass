@@ -809,6 +809,9 @@ async function runJudgeInBackground(params: {
       import("../services/skillMastery")
         .then(({ queueMasteryRecalculation }) => queueMasteryRecalculation(studentId))
         .catch((err) => console.error("Mastery recalc error:", err));
+      import("../services/dailyStudyPlan")
+        .then(({ autoCompleteDailyStudyItems }) => autoCompleteDailyStudyItems(studentId, { problemId }))
+        .catch(() => {});
       if (xpAwarded > 0) {
         import("../services/projectStudio/islandProgress")
           .then(({ grantIslandActivityBonus }) => grantIslandActivityBonus(studentId, "ac"))

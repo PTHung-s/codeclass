@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import api from "../../lib/api";
 import { BookOpen, AlertTriangle, Code, Keyboard, Timer, TrendingUp, TrendingDown, Minus, CheckCircle2, XCircle, Zap, ChevronDown, CalendarCheck, Radar, Copy, KeyRound, ClipboardCheck, FileText, Target, ListChecks, Lock, Video, Share2, RefreshCw, Trash2, ExternalLink } from "lucide-react";
 import { SkeletonCard } from "../../components/ui/skeletons";
@@ -11,6 +11,8 @@ import { Input } from "../../components/ui/input";
 import { Card, CardContent } from "../../components/ui/card";
 import { Avatar } from "../../components/ui/avatar";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "../../components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../components/ui/tabs";
+import StudentAiDossierPanel from "../teacher/StudentAiDossierPanel";
 import { RadarChart, groupSkillsByTopic, topicsForLanguage, skillsForLanguage, type SkillLanguage } from "../../components/skills/RadarChart";
 import type { SkillState, TopicGroup } from "../../lib/api";
 import { useToast } from "../../hooks/useToast";
@@ -43,12 +45,23 @@ interface PracticeAnalytics {
 
 export default function StudentProfile() {
   const { studentId } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user } = useAuthContext();
   const toast = useToast();
   const confirm = useConfirmContext();
   const isStaff = user?.role === "teacher" || user?.role === "teaching_assistant" || user?.role === "admin";
   const isAdmin = user?.role === "admin";
+  const defaultTab = isStaff ? "dossier" : "learning";
+  const requestedTab = searchParams.get("tab") || defaultTab;
+  const activeTab = isStaff
+    ? (["dossier", "skills", "learning", "assessments", "reports"].includes(requestedTab) ? requestedTab : "dossier")
+    : "learning";
+  const setActiveTab = (next: string) => {
+    const p = new URLSearchParams(searchParams);
+    p.set("tab", next);
+    setSearchParams(p, { replace: true });
+  };
   const [temporaryPassword, setTemporaryPassword] = useState<string | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
   const [parentLinkOpen, setParentLinkOpen] = useState(false);
@@ -217,7 +230,7 @@ export default function StudentProfile() {
   const adaptivePassed = adaptiveAttempts.filter((a: any) => a.passed || a.partialPass).length;
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
+    <div className="max-w-6xl mx-auto space-y-5">
       {/* Header */}
       <div className="rounded-xl border border-border bg-card p-4 sm:p-6 dark:bg-card dark:border-border">
         <div className="flex flex-col items-start gap-4 sm:flex-row">
@@ -269,38 +282,93 @@ export default function StudentProfile() {
         </>
       )}
 
-      {isAdmin && (
-        <div className="rounded-xl border border-amber-500/25 bg-amber-500/10 p-5 dark:border-amber-900 dark:bg-amber-950/20">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <h2 className="flex items-center gap-2 font-semibold text-amber-950 dark:text-amber-100"><KeyRound className="h-4 w-4" />Khôi phục tài khoản</h2>
-              <p className="mt-1 max-w-2xl text-sm text-amber-900 dark:text-amber-200">Không thể xem mật khẩu hiện tại vì hệ thống chỉ lưu hash. Tạo mật khẩu tạm mới để gửi cho học sinh; học sinh sẽ được yêu cầu đổi mật khẩu sau khi đăng nhập.</p>
-            </div>
-            <Button
-              variant="secondary"
-              disabled={resetPassword.isPending}
-              onClick={async () => {
-                const ok = await confirm({
-                  title: "Tạo mật khẩu tạm",
-                  message: `Tạo mật khẩu tạm mới cho ${student?.fullName || "học sinh này"}? Mật khẩu cũ sẽ không còn dùng được.`,
-                  confirmLabel: "Tạo mật khẩu",
-                  variant: "danger",
-                });
-                if (ok) resetPassword.mutate();
-              }}
-            >
-              {resetPassword.isPending ? "Đang tạo..." : "Tạo mật khẩu tạm"}
-            </Button>
-          </div>
-          {temporaryPassword && (
-            <div className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-amber-500/30 bg-card px-4 py-3 dark:border-amber-800 dark:bg-background">
-              <div className="min-w-0 flex-1"><p className="text-xs text-amber-800 dark:text-amber-300">Mật khẩu tạm — chỉ hiển thị trong phiên này</p><code className="mt-1 block break-all text-lg font-bold tracking-wide text-foreground dark:text-foreground">{temporaryPassword}</code></div>
-              <Button variant="outline" size="sm" onClick={() => navigator.clipboard?.writeText(temporaryPassword).then(() => toast.success({ title: "Đã sao chép mật khẩu tạm" })).catch(() => toast.error({ title: "Không thể sao chép" }))}><Copy className="mr-1.5 h-3.5 w-3.5" />Sao chép</Button>
-            </div>
-          )}
+      {isStaff && (
+        <div className="overflow-x-auto pb-1">
+          <Tabs value={activeTab} onValueChange={(v) => setActiveTab(String(v))}>
+            <TabsList className="w-max">
+              <TabsTrigger value="dossier">AI & Lộ trình ngày</TabsTrigger>
+              <TabsTrigger value="skills">Bản đồ kỹ năng</TabsTrigger>
+              <TabsTrigger value="learning">Học tập & Thực hành</TabsTrigger>
+              <TabsTrigger value="assessments">Kiểm tra & Đánh giá</TabsTrigger>
+              <TabsTrigger value="reports">Chuyên cần & Báo cáo</TabsTrigger>
+            </TabsList>
+          </Tabs>
         </div>
       )}
 
+      {isStaff && studentId && activeTab === "dossier" && (
+        <StudentAiDossierPanel
+          studentId={studentId}
+          studentName={student?.nickname || student?.fullName}
+          weaknessTagSlot={<WeaknessTagSection studentId={studentId} fullName={student?.fullName} />}
+        />
+      )}
+
+      {isStaff && activeTab === "skills" && (
+        <StudentSkillAssessment
+          skills={skillsQ.data || []}
+          topics={skillTopicsQ.data || []}
+          loading={skillsQ.isLoading || skillTopicsQ.isLoading}
+        />
+      )}
+
+      {isStaff && activeTab === "reports" && (
+        <div className="space-y-6">
+          {isAdmin && (
+            <div className="rounded-xl border border-amber-500/25 bg-amber-500/10 p-5 dark:border-amber-900 dark:bg-amber-950/20">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                  <h2 className="flex items-center gap-2 font-semibold text-amber-950 dark:text-amber-100"><KeyRound className="h-4 w-4" />Khôi phục tài khoản</h2>
+                  <p className="mt-1 max-w-2xl text-sm text-amber-900 dark:text-amber-200">Không thể xem mật khẩu hiện tại vì hệ thống chỉ lưu hash. Tạo mật khẩu tạm mới để gửi cho học sinh; học sinh sẽ được yêu cầu đổi mật khẩu sau khi đăng nhập.</p>
+                </div>
+                <Button
+                  variant="secondary"
+                  disabled={resetPassword.isPending}
+                  onClick={async () => {
+                    const ok = await confirm({
+                      title: "Tạo mật khẩu tạm",
+                      message: `Tạo mật khẩu tạm mới cho ${student?.fullName || "học sinh này"}? Mật khẩu cũ sẽ không còn dùng được.`,
+                      confirmLabel: "Tạo mật khẩu",
+                      variant: "danger",
+                    });
+                    if (ok) resetPassword.mutate();
+                  }}
+                >
+                  {resetPassword.isPending ? "Đang tạo..." : "Tạo mật khẩu tạm"}
+                </Button>
+              </div>
+              {temporaryPassword && (
+                <div className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-amber-500/30 bg-card px-4 py-3 dark:border-amber-800 dark:bg-background">
+                  <div className="min-w-0 flex-1"><p className="text-xs text-amber-800 dark:text-amber-300">Mật khẩu tạm — chỉ hiển thị trong phiên này</p><code className="mt-1 block break-all text-lg font-bold tracking-wide text-foreground dark:text-foreground">{temporaryPassword}</code></div>
+                  <Button variant="outline" size="sm" onClick={() => navigator.clipboard?.writeText(temporaryPassword).then(() => toast.success({ title: "Đã sao chép mật khẩu tạm" })).catch(() => toast.error({ title: "Không thể sao chép" }))}><Copy className="mr-1.5 h-3.5 w-3.5" />Sao chép</Button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {attStats && (
+            <div className="rounded-xl border border-border bg-card p-5 flex items-center gap-4">
+              <CalendarCheck className="h-9 w-9 text-emerald-500 shrink-0" />
+              <div>
+                <p className="text-xs text-muted-foreground">Chuyên cần</p>
+                <p className="text-2xl font-bold tabular-nums text-foreground">
+                  {attStats.rate !== null ? `${attStats.rate}%` : "—"}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {attStats.held} buổi · {attStats.present} có mặt
+                  {attStats.late > 0 ? ` · ${attStats.late} trễ` : ""}
+                  {attStats.excused > 0 ? ` · ${attStats.excused} có phép` : ""}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {studentId && <StreakHistoryManagePanel userId={studentId} days={84} />}
+        </div>
+      )}
+
+      {(!isStaff || activeTab === "learning") && (
+      <div className="space-y-6">
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <StatBadge icon={<BookOpen />} label="Khóa học" value={enrolledCourses?.length ?? 0} color="blue" />
@@ -308,25 +376,13 @@ export default function StudentProfile() {
         <StatBadge icon={<Keyboard />} label="Tốc độ gõ TB" value={pa.avgTypingSpeed ? `${pa.avgTypingSpeed} CPM` : "N/A"} color="teal" />
         <StatBadge icon={<Timer />} label="Tổng giờ code" value={formatSeconds(pa.totalActiveTimeSeconds)} color="green" />
         <StatBadge icon={<TrendingUp />} label="TB mỗi bài" value={pa.avgTimePerProblem ? formatSeconds(pa.avgTimePerProblem) : "N/A"} color="amber" />
-        {isStaff && isStaff && (
+        {isStaff && (
           <StatBadge icon={<Timer />} label="Giờ học trên web" value={`${trackData.totalActiveHours}h`} color="green" />
         )}
-        {isStaff && isStaff && (
+        {isStaff && (
           <StatBadge icon={<AlertTriangle />} label="Lần out tab" value={trackData.totalTabOuts} color="orange" />
         )}
       </div>
-
-      {isStaff && studentId && (
-        <StreakHistoryManagePanel userId={studentId} days={84} />
-      )}
-
-      {isStaff && (
-        <StudentSkillAssessment
-          skills={skillsQ.data || []}
-          topics={skillTopicsQ.data || []}
-          loading={skillsQ.isLoading || skillTopicsQ.isLoading}
-        />
-      )}
 
       {/* Time tracking card (teacher view) */}
       {isStaff && (
@@ -498,8 +554,7 @@ export default function StudentProfile() {
         </div>
       )}
 
-      {/* ── Weakness Tags (teacher view) ── */}
-      {isStaff && studentId && <WeaknessTagSection studentId={studentId} fullName={data?.fullName} />}
+      {/* ── Weakness Tags moved into AI & Lộ trình ngày tab ── */}
 
       {/* ── Course Progress + Badges + Chapters (teacher view) ── */}
       {isStaff && (
@@ -763,8 +818,11 @@ export default function StudentProfile() {
         </div>
       )}
 
+      </div>
+      )}
+
       {/* ── Teacher-only: Quiz & Adaptive Test History ── */}
-      {isStaff && (
+      {isStaff && activeTab === "assessments" && (
         <>
           {/* Summary row */}
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
