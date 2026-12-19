@@ -26,7 +26,6 @@ import { useAuthContext } from "../../contexts/AuthContext";
 import { TopbarActions } from "../../contexts/TopbarSlotContext";
 import { usePersistedState } from "../../hooks/usePersistedState";
 import { isStaff } from "../../lib/roles";
-import { getCourseCoverUrl } from "../../lib/courseCovers";
 import api from "../../lib/api";
 import { cn } from "../../lib/utils";
 import { buttonVariants, Button } from "../../components/ui/button";
@@ -45,7 +44,7 @@ import {
   useVideoLibrary,
   videoHref,
   videoLibraryFor,
-  youtubeThumbnail,
+  videoThumbnailUrl,
 } from "./learningVideos";
 
 const QUICK_TOPICS = ["Vòng lặp", "Mảng", "DFS", "Quy hoạch động", "Segment Tree"];
@@ -65,7 +64,6 @@ interface ChannelMeta {
   abbr: string;
   avatarBg: string;
   gradient: string;
-  coverUrl: string | null;
 }
 
 const CHANNEL_MAP: Record<string, ChannelMeta> = {
@@ -73,49 +71,41 @@ const CHANNEL_MAP: Record<string, ChannelMeta> = {
     abbr: "C++",
     avatarBg: "bg-gradient-to-br from-indigo-600 to-sky-500 text-white",
     gradient: "from-indigo-700 via-blue-700 to-sky-600",
-    coverUrl: "/course-covers/cpp-foundations.webp",
   },
   "python-co-ban": {
     abbr: "PY",
     avatarBg: "bg-gradient-to-br from-sky-500 to-cyan-600 text-white",
     gradient: "from-sky-700 via-cyan-700 to-teal-600",
-    coverUrl: "/course-covers/python-foundations.webp",
   },
   "tu-duy-thuat-toan-co-ban": {
     abbr: "ALG",
     avatarBg: "bg-gradient-to-br from-cyan-600 to-teal-500 text-white",
     gradient: "from-cyan-800 via-teal-700 to-emerald-600",
-    coverUrl: "/course-covers/algorithm-thinking.webp",
   },
   "lap-trinh-thi-dau-nhap-mon": {
     abbr: "CP",
     avatarBg: "bg-gradient-to-br from-amber-500 to-orange-600 text-white",
     gradient: "from-amber-700 via-orange-600 to-rose-600",
-    coverUrl: "/course-covers/competitive-intro.webp",
   },
   "cau-truc-du-lieu-va-do-thi": {
     abbr: "DSA",
     avatarBg: "bg-gradient-to-br from-emerald-600 to-teal-600 text-white",
     gradient: "from-emerald-800 via-teal-700 to-cyan-700",
-    coverUrl: "/course-covers/dsa-graphs.webp",
   },
   "thuat-toan-nang-cao": {
     abbr: "ADV",
     avatarBg: "bg-gradient-to-br from-violet-600 to-fuchsia-600 text-white",
     gradient: "from-violet-800 via-purple-700 to-fuchsia-700",
-    coverUrl: "/course-covers/advanced-algorithms.webp",
   },
   session: {
     abbr: "Lớp",
     avatarBg: "bg-gradient-to-br from-rose-600 to-pink-600 text-white",
     gradient: "from-rose-800 via-pink-700 to-slate-800",
-    coverUrl: "/course-covers/competitive-class.webp",
   },
   library: {
     abbr: "YT",
     avatarBg: "bg-gradient-to-br from-red-600 to-rose-600 text-white",
     gradient: "from-zinc-800 via-slate-800 to-zinc-900",
-    coverUrl: null,
   },
 };
 
@@ -124,10 +114,7 @@ function getChannelMeta(input: { courseSlug?: string | null; source?: string; to
     return CHANNEL_MAP[input.courseSlug];
   }
   if (input.source === "session") {
-    return {
-      ...CHANNEL_MAP.session,
-      coverUrl: getCourseCoverUrl({ title: input.topic, kind: "session" }) ?? CHANNEL_MAP.session.coverUrl,
-    };
+    return CHANNEL_MAP.session;
   }
   if (input.source === "library") {
     return CHANNEL_MAP.library;
@@ -136,7 +123,6 @@ function getChannelMeta(input: { courseSlug?: string | null; source?: string; to
     ...CHANNEL_MAP.library,
     abbr: "CC",
     avatarBg: "bg-gradient-to-br from-primary to-sky-600 text-primary-foreground",
-    coverUrl: getCourseCoverUrl({ title: input.topic }) ?? null,
   };
 }
 
@@ -196,80 +182,52 @@ function VideoThumbnail({
   const watchPct = getWatchPct(video);
   const hasDuration = Boolean(video.durationSeconds && video.durationSeconds > 0);
   const lessonLabel = getLessonBadge(video);
+  const thumbUrl = videoThumbnailUrl(video);
+  const [imgError, setImgError] = useState(false);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [thumbUrl]);
 
   return (
     <div
       className={cn(
-        "relative aspect-video shrink-0 overflow-hidden bg-slate-900",
+        "relative aspect-video shrink-0 overflow-hidden bg-[#0b1220] ring-1 ring-black/10 dark:ring-white/10",
         compact ? "rounded-lg" : "rounded-xl",
         className,
       )}
     >
-      {video.youtubeId ? (
-        <>
-          <div className="grid size-full place-items-center text-slate-500">
-            <Film className={compact ? "size-4" : "size-6"} />
-          </div>
-          <img
-            src={youtubeThumbnail(video.youtubeId)}
-            alt=""
-            loading="lazy"
-            className="absolute inset-0 size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-            onError={(e) => {
-              e.currentTarget.hidden = true;
-            }}
-          />
-        </>
+      {thumbUrl && !imgError ? (
+        <img
+          src={thumbUrl}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="absolute inset-0 size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+          onError={() => setImgError(true)}
+        />
       ) : (
-        <div className={cn("relative size-full bg-gradient-to-br", meta.gradient)}>
-          {meta.coverUrl && (
-            <img
-              src={meta.coverUrl}
-              alt=""
-              loading="lazy"
-              className="absolute inset-0 size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-              onError={(e) => {
-                e.currentTarget.hidden = true;
-              }}
-            />
-          )}
-          <div
-            aria-hidden="true"
-            className={cn(
-              "absolute inset-0",
-              compact
-                ? "bg-gradient-to-t from-black/75 via-black/30 to-black/20"
-                : "bg-gradient-to-t from-black/85 via-black/35 to-black/25",
-            )}
-          />
-          {!compact && (
-            <div className="absolute inset-x-3 bottom-7 z-10 pr-12">
-              {video.chapter && (
-                <p className="truncate text-[10.5px] font-semibold uppercase tracking-wider text-white/75">
-                  {video.chapter}
-                </p>
+        <div className="grid size-full place-items-center bg-gradient-to-br from-slate-900 via-slate-950 to-slate-900">
+          <div className="flex flex-col items-center gap-2 text-slate-400">
+            <span
+              className={cn(
+                "grid place-items-center rounded-full shadow-md ring-1 ring-white/15",
+                compact ? "size-7" : "size-11",
+                meta.avatarBg,
               )}
-              <p className="line-clamp-2 text-[13px] font-bold leading-tight text-white drop-shadow">
-                {video.title}
-              </p>
-            </div>
-          )}
+            >
+              <Film className={compact ? "size-3.5" : "size-5"} />
+            </span>
+          </div>
         </div>
       )}
 
-      {/* Top-left lesson number or completed pill */}
-      {!compact && (lessonLabel || completed) && (
-        <div className="absolute left-2 top-2 z-10 flex items-center gap-1">
-          {lessonLabel && (
-            <span className="rounded-md bg-black/70 px-1.5 py-0.5 font-mono text-[10.5px] font-bold leading-none text-white backdrop-blur-sm">
-              {lessonLabel}
-            </span>
-          )}
-          {completed && (
-            <span className="inline-flex items-center gap-0.5 rounded-md bg-emerald-600/95 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white shadow-sm">
-              <Check className="size-2.5" /> Đã xem
-            </span>
-          )}
+      {/* Top-right completed pill */}
+      {!compact && completed && (
+        <div className="absolute right-2 top-2 z-10">
+          <span className="inline-flex items-center gap-0.5 rounded-md bg-emerald-600/95 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white shadow-sm">
+            <Check className="size-2.5" /> Đã xem
+          </span>
         </div>
       )}
 
@@ -289,7 +247,7 @@ function VideoThumbnail({
       {!compact && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-10 grid place-items-center opacity-0 transition-opacity duration-200 group-hover:opacity-100"
+          className="pointer-events-none absolute inset-0 z-10 grid place-items-center bg-black/0 opacity-0 transition-all duration-200 group-hover:bg-black/15 group-hover:opacity-100"
         >
           <span className="grid size-11 place-items-center rounded-full bg-black/65 text-white shadow-lg ring-1 ring-white/25 backdrop-blur-sm">
             <Play className="ml-0.5 size-5 fill-white" />
@@ -437,6 +395,11 @@ function PlaylistStripCard({
   onSelect: () => void;
 }) {
   const first = rows[0];
+  const [thumbError, setThumbError] = useState(false);
+  const thumbUrl = first ? videoThumbnailUrl(first) : null;
+  useEffect(() => {
+    setThumbError(false);
+  }, [thumbUrl]);
   if (!first) return null;
   const done = rows.filter((v) => v.progress?.completed).length;
   const next = rows.find((v) => !v.progress?.completed) ?? first;
@@ -457,12 +420,14 @@ function PlaylistStripCard({
       <div aria-hidden="true" className="mx-1.5 h-1 rounded-t-md bg-muted-foreground/40" />
 
       <div className="relative flex flex-1 flex-col overflow-hidden rounded-xl border bg-card">
-        <Link to={videoHref(next.id, collection.id)} className="relative block aspect-[16/9] overflow-hidden bg-slate-900">
-          {meta.coverUrl ? (
+        <Link to={videoHref(next.id, collection.id)} className="relative block aspect-[16/9] overflow-hidden bg-[#0b1220]">
+          {thumbUrl && !thumbError ? (
             <img
-              src={meta.coverUrl}
+              src={thumbUrl}
               alt=""
               loading="lazy"
+              decoding="async"
+              onError={() => setThumbError(true)}
               className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
             />
           ) : (
@@ -1270,7 +1235,7 @@ function WatchVideo({
         <DirectVideoPlayer
           src={video.videoUrl}
           title={video.title}
-          poster={meta.coverUrl ?? undefined}
+          poster={videoThumbnailUrl(video) ?? undefined}
           resumeAt={video.progress?.completed ? 0 : video.progress?.seconds}
           onPosition={savePosition}
           onEnded={handleVideoEnded}

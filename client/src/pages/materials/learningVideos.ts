@@ -126,6 +126,13 @@ export function useVideoLibrary(enabled = true) {
 
 export const youtubeWatchUrl = (id: string) => `https://www.youtube.com/watch?v=${id}`;
 export const youtubeThumbnail = (id: string) => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
+export function videoThumbnailUrl(video: Pick<LearningVideo, "id" | "source" | "youtubeId">): string | null {
+  if (video.youtubeId) return youtubeThumbnail(video.youtubeId);
+  if (video.source === "course" || video.id.startsWith("course--")) {
+    return `/video-thumbs/${video.id}.webp`;
+  }
+  return null;
+}
 export const videoHref = (id: string, collection?: string) => `/materials/videos/${id}${collection ? `?bo=${collection}` : ""}`;
 
 export function formatVideoPosition(seconds: number) {
