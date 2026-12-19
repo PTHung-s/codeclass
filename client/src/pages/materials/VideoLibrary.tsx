@@ -693,28 +693,14 @@ function BrowseVideos({ data }: { data: VideoLibraryData }) {
     [data.videos, hasSearch, activeTopic, statusFilter],
   );
 
-  const stats = useMemo(() => {
-    const sumSec = data.videos.reduce((acc, v) => acc + (v.durationSeconds || 0), 0);
-    const doneCount = data.videos.filter((v) => v.progress?.completed).length;
-    return { totalHours: formatTotalHours(sumSec), doneCount };
-  }, [data.videos]);
-
   return (
     <div className="space-y-5 pb-6">
+      <h1 className="sr-only">Thư viện video</h1>
       {/* YouTube-style Sticky Top Search + Chips Bar */}
       <div className="sticky top-0 z-20 -mx-1 space-y-3 bg-background/95 px-1 pb-2.5 pt-1 backdrop-blur-md">
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <div className="min-w-0">
-            <h1 className="truncate text-lg font-bold leading-tight tracking-tight">Thư viện video</h1>
-            <p className="truncate text-xs text-muted-foreground">
-              {data.videos.length} video · {data.collections.length} khóa học
-              {stats.totalHours ? ` · ${stats.totalHours}` : ""}
-              {stats.doneCount > 0 ? ` · Đã xem ${stats.doneCount}` : ""}
-            </p>
-          </div>
-
-          {/* Centered YouTube Pill Search */}
-          <label className="relative flex w-full items-center overflow-hidden rounded-full border border-border bg-muted/35 shadow-sm transition-colors focus-within:border-primary focus-within:bg-background md:max-w-xl">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+          {/* YouTube Pill Search */}
+          <label className="relative flex w-full flex-1 items-center overflow-hidden rounded-full border border-border bg-muted/35 shadow-sm transition-colors focus-within:border-primary focus-within:bg-background sm:max-w-2xl">
             <span className="sr-only">Tìm video</span>
             <Search className="pointer-events-none ml-4 size-4 shrink-0 text-muted-foreground" />
             <input
