@@ -7,6 +7,7 @@ import { getCourseVideoCatalog, normalizeViSearch, searchCourseCatalogVideos } f
 import { getSkillStates } from "./skillMastery";
 import { ensureFreshStudentProfile } from "./studentIntelligence";
 import { callLlmJson, canCallLlmSafely } from "./llmJson";
+import { askJevDecisions, isDecisionAiAvailable, readChoiceAnswer } from "./jevDecisionClient";
 import type { DetectedMisconception } from "./codeStyleAnalyzer";
 
 const VALID_SKILL_IDS = new Set(SKILL_SEEDS.map((s) => s.skillId));
@@ -665,7 +666,43 @@ export async function generateDailyStudyPlanForStudent(
       })
       .sort((a, b) => b.score - a.score);
 
-    const bestVideo = scoredVideos[0]?.v;
+    const jevAvailableForPlan = options.useAi !== false && (await isDecisionAiAvailable());
+    let bestVideo = scoredVideos[0]?.v;
+    if (jevAvailableForPlan && scoredVideos.length >= 2) {
+      const topVideoSlice = scoredVideos.slice(0, 5);
+      const videoCriteria: Record<string, string> = {};
+      const videoKeyMap = new Map<string, (typeof topVideoSlice)[number]["v"]>();
+      topVideoSlice.forEach((entry, idx) => {
+        const key = `v_${idx}`;
+        videoKeyMap.set(key, entry.v);
+        videoCriteria[key] = `${entry.v.title} (${entry.v.topic}${entry.v.chapter ? ` · ${entry.v.chapter}` : ""})`.slice(0, 180);
+      });
+      const videoJev = await askJevDecisions({
+        mode: "daily_plan_video_choice",
+        userId,
+        state: {
+          targetTrack,
+          preferredLanguage: effectiveLang,
+          topSkillLevel,
+          weakSkills: rankedSkills.slice(0, 3).map((r) => `${r.state.name} (${Math.round(r.state.mastery * 100)}%)`),
+          teacherDirective: teacherDirective ? teacherDirective.slice(0, 200) : null,
+        },
+        questions: {
+          best_video: {
+            type: "choice",
+            instructions:
+              "Choose the single best lecture video matching this student's current level, weakest skills, and target track.",
+            criteria: videoCriteria,
+          },
+        },
+        timeoutMs: 6000,
+      }).catch(() => null);
+      const videoAns = readChoiceAnswer(videoJev, "best_video");
+      if (videoAns && (videoAns.probabilities[videoAns.choice] ?? videoAns.confidence) >= 0.55) {
+        const picked = videoKeyMap.get(videoAns.choice);
+        if (picked) bestVideo = picked;
+      }
+    }
     if (bestVideo) {
       const estMin = bestVideo.durationSeconds ? Math.max(4, Math.min(12, Math.round(bestVideo.durationSeconds / 60))) : 6;
       pushCandidate({
@@ -877,9 +914,83 @@ export async function generateDailyStudyPlanForStudent(
   const desiredTotal = budgetMinutes >= 50 ? 4 : 3;
   const maxNewItems = Math.max(preservedItems.length === 0 ? 3 : 1, Math.min(5 - preservedItems.length, desiredTotal - preservedItems.length + 1));
 
+  // Optional Jev 1.16 option selection: pick lead mission & pacing mode (strictly student-safe inputs)
+  let jevPacingMode: "remedial_gentle" | "steady_balanced" | "challenge_push" | null = null;
+  let jevSelectedOptions = false;
+  if (options.useAi !== false && candidates.length >= 3 && (await isDecisionAiAvailable())) {
+    const topCandidates = [...candidates].sort((a, b) => b.priority - a.priority).slice(0, 6);
+    const missionCriteria: Record<string, string> = {};
+    const missionMap = new Map<string, CandidateMission>();
+    topCandidates.forEach((c, idx) => {
+      const key = `c_${idx}`;
+      missionMap.set(key, c);
+      missionCriteria[key] = `[${c.category}] ${c.title} (${c.estimatedMinutes}m${c.difficulty ? ` · ${c.difficulty}` : ""})`.slice(0, 180);
+    });
+    const planJev = await askJevDecisions({
+      mode: "daily_plan_option_select",
+      userId,
+      state: {
+        budgetMinutes,
+        targetTrack,
+        preferredLanguage,
+        evidencedSkillCount: evidenced.length,
+        weakSkills: rankedSkills.slice(0, 3).map((r) => `${r.state.name} (${Math.round(r.state.mastery * 100)}%)`),
+        teacherDirective: teacherDirective ? teacherDirective.slice(0, 200) : null,
+      },
+      questions: {
+        top_mission: {
+          type: "choice",
+          instructions:
+            "Select the highest-impact mission to lead today's study plan for this student.",
+          criteria: missionCriteria,
+        },
+        pacing_mode: {
+          type: "choice",
+          instructions:
+            "Choose the best daily learning pacing mode for this student today.",
+          criteria: {
+            remedial_gentle: "Rebuild confidence with foundational review and short steps.",
+            steady_balanced: "Balanced mix of concept video, quiz, and targeted practice.",
+            challenge_push: "Student has strong momentum and is ready for harder exercises.",
+          },
+        },
+      },
+      timeoutMs: 6500,
+    }).catch(() => null);
+
+    const leadAns = readChoiceAnswer(planJev, "top_mission");
+    if (leadAns && (leadAns.probabilities[leadAns.choice] ?? leadAns.confidence) >= 0.45) {
+      const chosen = missionMap.get(leadAns.choice);
+      if (chosen) {
+        chosen.priority += 0.35;
+        jevSelectedOptions = true;
+      }
+    }
+    const paceAns = readChoiceAnswer(planJev, "pacing_mode");
+    if (
+      paceAns &&
+      (paceAns.choice === "remedial_gentle" ||
+        paceAns.choice === "steady_balanced" ||
+        paceAns.choice === "challenge_push")
+    ) {
+      jevPacingMode = paceAns.choice;
+      jevSelectedOptions = true;
+    }
+  }
+
   let selected = selectWithinBudget(candidates, budgetMinutes, Math.max(0, maxNewItems));
   let meta = buildHeuristicMeta(selected, rankedSkills[0]?.state.name || null, topStyleMistake || null, preferredLanguage);
-  let generatedBy: "ai" | "heuristic" | "hybrid" | "teacher" = preservedItems.some((i) => i.pinnedByTeacher) ? "hybrid" : "heuristic";
+  if (jevPacingMode === "remedial_gentle") {
+    meta.focusTitle = meta.focusTitle || "Củng cố nền tảng nhẹ nhàng";
+    meta.coachMessage = `Hôm nay đi chậm mà chắc: ưu tiên hiểu rõ gốc rễ từng bước để tự tin hơn. ${meta.coachMessage}`.slice(0, 320);
+  } else if (jevPacingMode === "challenge_push") {
+    meta.coachMessage = `Phong độ đang tốt — thử tự phân tích và tối ưu lời giải trước khi nộp hôm nay! ${meta.coachMessage}`.slice(0, 320);
+  }
+  let generatedBy: "ai" | "heuristic" | "hybrid" | "teacher" = preservedItems.some((i) => i.pinnedByTeacher)
+    ? "hybrid"
+    : jevSelectedOptions
+      ? "ai"
+      : "heuristic";
 
   // Hybrid LLM selection + personalized coaching narrative (strictly whitelist-validated!)
   if (options.useAi !== false && selected.length > 0 && candidates.length >= 2 && (await canCallLlmSafely())) {

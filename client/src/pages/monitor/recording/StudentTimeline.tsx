@@ -188,7 +188,7 @@ export default function StudentTimeline({
   if (!events.length) {
     return (
       <Card>
-        <CardContent className="py-12 text-center">
+        <CardContent className="px-4 py-12 text-center">
           <Clock className="mx-auto h-9 w-9 text-muted-foreground opacity-40" />
           <p className="mt-3 text-sm font-medium">Chưa ghi được sự kiện nào</p>
           <p className="mt-1 text-xs text-muted-foreground">

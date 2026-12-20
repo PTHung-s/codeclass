@@ -24,6 +24,7 @@ import {
 import StudentAvatar from "../../components/ui/StudentAvatar";
 import { MochiMascot } from "../../components/mascot/MochiMascot";
 import { useMascot } from "../../contexts/MascotContext";
+import { useSeasonalTheme } from "../../contexts/SeasonalThemeContext";
 import { normalizeMascotId, type MochiExpr } from "../../lib/mascot/catalog";
 import { Button, buttonVariants } from "../../components/ui/button";
 import { cn, getAnimalAvatarUrl, getAvatarBgColor } from "../../lib/utils";
@@ -153,6 +154,7 @@ function BeanstalkSceneBackdrop({
   gateRattling?: boolean;
   onCloudGateClick?: () => void;
 }) {
+  const { isWinter, showDecorations } = useSeasonalTheme();
   return (
     <>
       <img src={SKY_BACKDROPS.day} alt="" decoding="async" className="bean-art-layer bean-art-day" />
@@ -184,6 +186,85 @@ function BeanstalkSceneBackdrop({
 
       {renderPlacedList(CLOUD_GATE_BANK)}
       {renderPlacedList(DECOR_PROPS)}
+
+      {/* Festive Winter & Christmas Beanstalk Decorations (locked to stage coords, pointer-events-none) */}
+      {isWinter && showDecorations && (
+        <div className="pointer-events-none" aria-hidden="true">
+          {/* Base meadow Christmas vignette flanking the gnarled roots */}
+          <img
+            src="/winter/sprites/christmas-tree.webp"
+            alt=""
+            decoding="async"
+            className="pointer-events-none absolute select-none drop-shadow-[0_10px_18px_rgba(15,23,42,0.28)]"
+            style={{ left: "15%", top: "79.5%", width: "16%", zIndex: 9 }}
+          />
+          <img
+            src="/winter/sprites/gift-pile.webp"
+            alt=""
+            decoding="async"
+            className="pointer-events-none absolute select-none drop-shadow-[0_6px_12px_rgba(15,23,42,0.24)]"
+            style={{ left: "26.5%", top: "87.8%", width: "11%", zIndex: 10 }}
+          />
+          <img
+            src="/winter/sprites/snowman-mochi.webp"
+            alt=""
+            decoding="async"
+            className="pointer-events-none absolute select-none drop-shadow-[0_10px_18px_rgba(15,23,42,0.28)]"
+            style={{ left: "83.5%", top: "84.2%", width: "11.5%", zIndex: 11 }}
+          />
+          <img
+            src="/winter/sprites/cozy-cocoa-lantern.webp"
+            alt=""
+            decoding="async"
+            className="pointer-events-none absolute select-none drop-shadow-[0_6px_12px_rgba(15,23,42,0.25)]"
+            style={{ left: "77.5%", top: "87.8%", width: "9.2%", zIndex: 12 }}
+          />
+          {/* Holiday wreath framing the cloud gate arch */}
+          <img
+            src="/winter/sprites/wreath-holly.webp"
+            alt=""
+            decoding="async"
+            className="pointer-events-none absolute select-none drop-shadow-md"
+            style={{ left: "46.8%", top: "45.8%", width: "6.4%", zIndex: 10 }}
+          />
+          {/* Gently swaying painted baubles & twin golden bells tucked along the beanstalk */}
+          <img
+            src="/winter/sprites/bauble-red.webp"
+            alt=""
+            decoding="async"
+            className="winter-sway pointer-events-none absolute select-none drop-shadow-md"
+            style={{ left: "21%", top: "68.2%", width: "4.6%", zIndex: 11, animationDelay: "0s" }}
+          />
+          <img
+            src="/winter/sprites/bauble-gold.webp"
+            alt=""
+            decoding="async"
+            className="winter-sway pointer-events-none absolute select-none drop-shadow-md"
+            style={{ left: "78%", top: "59.8%", width: "4.6%", zIndex: 11, animationDelay: "-1.6s" }}
+          />
+          <img
+            src="/winter/sprites/bell-ribbon.webp"
+            alt=""
+            decoding="async"
+            className="winter-sway pointer-events-none absolute select-none drop-shadow-md"
+            style={{ left: "17.5%", top: "36.5%", width: "6.2%", zIndex: 11, animationDelay: "-2.8s" }}
+          />
+          <img
+            src="/winter/sprites/bauble-red.webp"
+            alt=""
+            decoding="async"
+            className="winter-sway pointer-events-none absolute select-none drop-shadow-md"
+            style={{ left: "77.5%", top: "24.8%", width: "4.3%", zIndex: 11, animationDelay: "-0.9s" }}
+          />
+          <img
+            src="/winter/sprites/holly-sprig.webp"
+            alt=""
+            decoding="async"
+            className="pointer-events-none absolute select-none drop-shadow-sm"
+            style={{ left: "41.8%", top: "17.5%", width: "5.8%", zIndex: 11 }}
+          />
+        </div>
+      )}
 
       {includeStaticLeaves &&
         Object.values(TIER_SLOTS).map((slot) => {

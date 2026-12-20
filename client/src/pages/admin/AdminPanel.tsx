@@ -8,10 +8,16 @@ import { Badge } from "../../components/ui/badge";
 import { PageHeader } from "../../components/ui/page-header";
 import { useConfirmContext } from "../../hooks/useConfirm";
 import { usePersistedState } from "../../hooks/usePersistedState";
+import {
+  useSeasonalTheme,
+  type SeasonalThemeConfig,
+  type SavedSeasonalPreset,
+} from "../../contexts/SeasonalThemeContext";
 import { cn } from "../../lib/utils";
 import {
   Settings, Sparkles, Database, Activity, Tag, Wand2, Terminal,
-  Save, RefreshCw, PlugZap, RotateCcw, Check, X, ListChecks, Server, Megaphone,
+  Save, RefreshCw, PlugZap, RotateCcw, Check, X, ListChecks, Server, Megaphone, Snowflake,
+  BookmarkPlus, Trash2, Play,
 } from "lucide-react";
 
 interface LlmConfigResponse {
@@ -32,6 +38,16 @@ interface MascotAiConfigResponse {
   source: "db" | "env" | "default";
 }
 
+interface DecisionAiConfigResponse {
+  enabled: boolean;
+  baseUrl: string;
+  model: string;
+  apiKeyMasked: string;
+  hasKey: boolean;
+  keySource: "decision_db" | "mascot_db" | "env" | "none";
+  source: "db" | "env" | "default";
+}
+
 interface TestResult {
   ok: boolean;
   provider?: string;
@@ -41,7 +57,7 @@ interface TestResult {
   error?: string;
 }
 
-type Tab = "ai" | "links" | "announcement";
+type Tab = "ai" | "seasonal" | "links" | "announcement";
 
 type AnnouncementMode = "never" | "once" | "daily" | "always";
 
@@ -56,6 +72,7 @@ interface AnnouncementConfig {
 
 export default function AdminPanelPage() {
   const confirm = useConfirmContext();
+  const { applyServerConfig } = useSeasonalTheme();
   const [tab, setTab] = usePersistedState<Tab>("admin-panel:tab", "ai");
   const [config, setConfig] = useState<LlmConfigResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -67,6 +84,11 @@ export default function AdminPanelPage() {
   // announcement config state
   const [ann, setAnn] = useState<AnnouncementConfig | null>(null);
   const [annSaving, setAnnSaving] = useState(false);
+
+  // seasonal theme config state
+  const [seasonal, setSeasonal] = useState<SeasonalThemeConfig | null>(null);
+  const [seasonalSaving, setSeasonalSaving] = useState(false);
+  const [newPresetName, setNewPresetName] = useState("");
 
   // Mascot AI (OpenRouter) config state
   const [mascotAi, setMascotAi] = useState<MascotAiConfigResponse | null>(null);
@@ -81,6 +103,17 @@ export default function AdminPanelPage() {
   const [mascotAiTestRes, setMascotAiTestRes] = useState<TestResult | null>(null);
   const [mascotAiMsg, setMascotAiMsg] = useState("");
 
+  // Decision AI (TypeSafe Jev 1.16 · OpenRouter) config state
+  const [decisionAi, setDecisionAi] = useState<DecisionAiConfigResponse | null>(null);
+  const [decisionAiEnabled, setDecisionAiEnabled] = useState(true);
+  const [decisionAiBaseUrl, setDecisionAiBaseUrl] = useState("https://openrouter.ai/api/v1/decisions");
+  const [decisionAiModel, setDecisionAiModel] = useState("typesafe/jev-1.16");
+  const [decisionAiKey, setDecisionAiKey] = useState("");
+  const [decisionAiSaving, setDecisionAiSaving] = useState(false);
+  const [decisionAiTesting, setDecisionAiTesting] = useState(false);
+  const [decisionAiTestRes, setDecisionAiTestRes] = useState<TestResult | null>(null);
+  const [decisionAiMsg, setDecisionAiMsg] = useState("");
+
   // form state (empty = giữ nguyên)
   const [primary, setPrimary] = useState<"vilao" | "deepseek">("vilao");
   const [vilaoBaseUrl, setVilaoBaseUrl] = useState("");
@@ -91,9 +124,10 @@ export default function AdminPanelPage() {
   const [deepseekBaseUrl, setDeepseekBaseUrl] = useState("");
 
   const load = useCallback(async () => {
-    const [c, mc] = await Promise.all([
+    const [c, mc, dc] = await Promise.all([
       api.get("/admin-settings").then((r) => r.data).catch(() => null),
       api.get("/admin-settings/mascot-ai").then((r) => r.data).catch(() => null),
+      api.get("/admin-settings/decision-ai").then((r) => r.data).catch(() => null),
     ]);
     setConfig(c);
     if (c) {
@@ -111,6 +145,12 @@ export default function AdminPanelPage() {
       setMascotAiModel(mc.model || "openai/gpt-oss-20b");
       setMascotAiLimit(String(mc.dailyLimit ?? 60));
     }
+    setDecisionAi(dc);
+    if (dc) {
+      setDecisionAiEnabled(Boolean(dc.enabled));
+      setDecisionAiBaseUrl(dc.baseUrl || "https://openrouter.ai/api/v1/decisions");
+      setDecisionAiModel(dc.model || "typesafe/jev-1.16");
+    }
     setLoading(false);
   }, []);
 
@@ -123,7 +163,95 @@ export default function AdminPanelPage() {
 
   useEffect(() => {
     if (tab === "announcement") loadAnn();
+    if (tab === "seasonal") {
+      api.get("/admin-settings/seasonal-theme").then((r) => setSeasonal(r.data)).catch(() => null);
+    }
   }, [tab, loadAnn]);
+
+  const persistSeasonal = async (payload: SeasonalThemeConfig, okText: string) => {
+    setSeasonalSaving(true);
+    setMsg("");
+    try {
+      const r = await api.put("/admin-settings/seasonal-theme", payload);
+      const next = r.data.config as SeasonalThemeConfig;
+      setSeasonal(next);
+      applyServerConfig(next);
+      setMsg(okText);
+    } catch (err: any) {
+      setMsg(err.response?.data?.error || "Không lưu được cấu hình lễ hội.");
+    } finally {
+      setSeasonalSaving(false);
+    }
+  };
+
+  const saveSeasonal = async () => {
+    if (!seasonal) return;
+    await persistSeasonal(seasonal, "Đã lưu giao diện lễ hội — áp dụng ngay lập tức!");
+  };
+
+  const applySavedPreset = async (preset: SavedSeasonalPreset) => {
+    if (!seasonal) return;
+    const next: SeasonalThemeConfig = {
+      ...preset.config,
+      savedPresets: seasonal.savedPresets,
+    };
+    await persistSeasonal(next, `Đã bật preset "${preset.name}" trên toàn hệ thống!`);
+  };
+
+  const saveAsPreset = async () => {
+    if (!seasonal) return;
+    const name = newPresetName.trim();
+    if (!name) return;
+    const slug = name
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/đ/g, "d")
+      .replace(/[^a-z0-9]+/g, "_")
+      .replace(/^_+|_+$/g, "")
+      .slice(0, 32);
+    const id = `${slug || "preset"}_${Date.now().toString(36).slice(-4)}`;
+    const newPreset: SavedSeasonalPreset = {
+      id,
+      name: name.slice(0, 80),
+      savedAt: new Date().toISOString(),
+      config: {
+        activeTheme: seasonal.activeTheme,
+        intensity: seasonal.intensity,
+        snowEnabled: seasonal.snowEnabled,
+        decorationsEnabled: seasonal.decorationsEnabled,
+        headerDecorEnabled: seasonal.headerDecorEnabled,
+        cornerDecorEnabled: seasonal.cornerDecorEnabled,
+        santaSleighEnabled: seasonal.santaSleighEnabled,
+        mochiSantaHat: seasonal.mochiSantaHat,
+        bannerGreeting: seasonal.bannerGreeting,
+      },
+    };
+    const next: SeasonalThemeConfig = {
+      ...seasonal,
+      savedPresets: [...seasonal.savedPresets, newPreset],
+    };
+    await persistSeasonal(next, `Đã lưu preset "${newPreset.name}" để bật lại bất kỳ lúc nào!`);
+    setNewPresetName("");
+  };
+
+  const deleteSavedPreset = async (presetId: string, presetName: string) => {
+    if (!seasonal) return;
+    const next: SeasonalThemeConfig = {
+      ...seasonal,
+      savedPresets: seasonal.savedPresets.filter((p) => p.id !== presetId),
+    };
+    await persistSeasonal(next, `Đã xóa preset "${presetName}".`);
+  };
+
+  const disableSeasonalNow = async () => {
+    if (!seasonal) return;
+    const next: SeasonalThemeConfig = {
+      ...seasonal,
+      activeTheme: "none",
+    };
+    await persistSeasonal(next, "Đã tắt theme lễ hội — preset Mùa đông vẫn được lưu để bật lại 1 chạm.");
+  };
 
   const handleSaveMascotAi = async () => {
     setMascotAiSaving(true);
@@ -158,6 +286,40 @@ export default function AdminPanelPage() {
       setMascotAiTestRes({ ok: false, error: err?.response?.data?.error || err?.message || "Lỗi kết nối" });
     } finally {
       setMascotAiTesting(false);
+    }
+  };
+
+  const handleSaveDecisionAi = async () => {
+    setDecisionAiSaving(true);
+    setDecisionAiMsg("");
+    try {
+      const body: Record<string, unknown> = {
+        enabled: decisionAiEnabled,
+        baseUrl: decisionAiBaseUrl.trim(),
+        model: decisionAiModel.trim(),
+      };
+      if (decisionAiKey.trim()) body.apiKey = decisionAiKey.trim();
+      const r = await api.put("/admin-settings/decision-ai", body);
+      setDecisionAi(r.data.config);
+      setDecisionAiKey("");
+      setDecisionAiMsg("Đã lưu cấu hình Decision AI (Jev 1.16).");
+    } catch (err: any) {
+      setDecisionAiMsg(err?.response?.data?.error || "Không lưu được cấu hình Decision AI.");
+    } finally {
+      setDecisionAiSaving(false);
+    }
+  };
+
+  const handleTestDecisionAi = async () => {
+    setDecisionAiTesting(true);
+    setDecisionAiTestRes(null);
+    try {
+      const r = await api.post("/admin-settings/test-decision-ai");
+      setDecisionAiTestRes(r.data);
+    } catch (err: any) {
+      setDecisionAiTestRes({ ok: false, error: err?.response?.data?.error || err?.message || "Lỗi kết nối" });
+    } finally {
+      setDecisionAiTesting(false);
     }
   };
 
@@ -243,7 +405,7 @@ export default function AdminPanelPage() {
       />
 
       <div className="flex w-fit max-w-full flex-wrap gap-1 rounded-lg bg-muted p-1">
-        {([["ai", "AI Model & Keys"], ["announcement", "Thông báo"], ["links", "Công cụ & liên kết"]] as const).map(([key, label]) => (
+        {([["ai", "AI Model & Keys"], ["seasonal", "Lễ hội & Theme"], ["announcement", "Thông báo"], ["links", "Công cụ & liên kết"]] as const).map(([key, label]) => (
           <button
             key={key}
             onClick={() => setTab(key)}
@@ -445,6 +607,358 @@ export default function AdminPanelPage() {
                   )}
                 </div>
               )}
+            </CardContent></Card>
+
+            {/* Decision AI (TypeSafe Jev 1.16 · OpenRouter) config */}
+            <Card><CardContent className="space-y-3 p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-bold">Decision AI (TypeSafe Jev 1.16 · OpenRouter)</h2>
+                  <p className="text-xs text-muted-foreground">
+                    Mô hình quyết định siêu rẻ ($0.021 / 1M token input, $0 output) qua endpoint <code>/api/v1/decisions</code>. Tự dùng để thẩm định nghi chép bài/AI, phân loại kỹ năng và chọn phương án lộ trình ngày.
+                  </p>
+                </div>
+                {decisionAi && sourceBadge(decisionAi.source, decisionAi.hasKey)}
+              </div>
+              {decisionAi?.keySource === "mascot_db" && (
+                <p className="rounded-md border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1.5 text-[11px] leading-normal text-emerald-700 dark:text-emerald-300">
+                  Đang dùng chung OpenRouter API Key của Mascot AI ({decisionAi.apiKeyMasked}). Có thể để trống ô key bên dưới.
+                </p>
+              )}
+              <div className="flex flex-wrap items-center gap-4 text-xs">
+                <label className="inline-flex cursor-pointer items-center gap-2 font-medium">
+                  <input
+                    type="checkbox"
+                    checked={decisionAiEnabled}
+                    onChange={(e) => setDecisionAiEnabled(e.target.checked)}
+                    className="size-3.5 rounded border-border"
+                  />
+                  Bật Decision AI (Jev 1.16)
+                </label>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="Decisions Endpoint URL" value={decisionAiBaseUrl} onChange={setDecisionAiBaseUrl} placeholder="https://openrouter.ai/api/v1/decisions" />
+                <Field label="Model" value={decisionAiModel} onChange={setDecisionAiModel} placeholder="typesafe/jev-1.16" />
+              </div>
+              <Field
+                label={`OpenRouter API Key riêng (tùy chọn) ${decisionAi?.keySource === "decision_db" && decisionAi.apiKeyMasked ? `(hiện tại: ${decisionAi.apiKeyMasked})` : "(để trống = dùng chung key Mascot AI / OPENROUTER_API_KEY)"}`}
+                value={decisionAiKey}
+                onChange={setDecisionAiKey}
+                placeholder="sk-or-v1-... (tùy chọn)"
+                type="password"
+              />
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <Button size="sm" onClick={handleSaveDecisionAi} disabled={decisionAiSaving} className="gap-1.5">
+                  {decisionAiSaving ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+                  Lưu Decision AI
+                </Button>
+                <Button size="sm" variant="outline" onClick={handleTestDecisionAi} disabled={decisionAiTesting} className="gap-1.5">
+                  {decisionAiTesting ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <PlugZap className="h-3.5 w-3.5" />}
+                  Test Jev 1.16
+                </Button>
+                {decisionAiMsg && <span className="text-xs text-muted-foreground">{decisionAiMsg}</span>}
+              </div>
+              {decisionAiTestRes && (
+                <div className={cn("rounded-lg border p-3 text-xs",
+                  decisionAiTestRes.ok ? "border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200"
+                    : "border-red-300 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-200")}>
+                  {decisionAiTestRes.ok ? (
+                    <>
+                      <p className="font-bold flex items-center gap-1"><Check className="size-3.5" /> Thành công ({decisionAiTestRes.latencyMs}ms · {decisionAiTestRes.model})</p>
+                      {decisionAiTestRes.preview && <p className="mt-0.5 opacity-90">{decisionAiTestRes.preview}</p>}
+                    </>
+                  ) : (
+                    <p className="font-bold flex items-center gap-1"><X className="size-3.5" /> {decisionAiTestRes.error}</p>
+                  )}
+                </div>
+              )}
+            </CardContent></Card>
+          </div>
+        )
+      )}
+
+      {tab === "seasonal" && (
+        !seasonal ? (
+          <div className="flex justify-center py-20"><div className="h-8 w-8 animate-spin rounded-full border-4 border-primary/20 border-t-primary" /></div>
+        ) : (
+          <div className="space-y-4">
+            {/* Saved Theme Presets Library */}
+            <Card><CardContent className="space-y-3.5 p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="size-4 text-amber-500" />
+                  <h2 className="font-bold">Thư viện Theme đã lưu</h2>
+                </div>
+                <span className="rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-medium leading-normal text-muted-foreground">
+                  {seasonal.savedPresets.length} preset · luôn khôi phục được
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Sau mùa lễ hội, admin có thể tắt theme về mặc định bất kỳ lúc nào — preset <strong>Mùa đông &amp; Giáng sinh 2026</strong> luôn được giữ lại để năm sau bật lại bằng 1 cú bấm.
+              </p>
+
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                {/* Default non-festive option */}
+                <div
+                  className={cn(
+                    "flex flex-col justify-between gap-2.5 rounded-xl border p-3.5 transition-colors",
+                    seasonal.activeTheme === "none"
+                      ? "border-primary bg-primary/10 ring-1 ring-primary/40"
+                      : "border-border bg-card",
+                  )}
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-sm font-semibold">Mặc định CodeClass</p>
+                      {seasonal.activeTheme === "none" && (
+                        <Badge className="bg-primary text-primary-foreground text-[10px]">Đang dùng</Badge>
+                      )}
+                    </div>
+                    <p className="mt-1 text-[11px] leading-normal text-muted-foreground">
+                      Tắt toàn bộ dây đèn, tuyết rơi, góc thông và mũ Noel; giữ giao diện học tập chuẩn.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      size="xs"
+                      variant={seasonal.activeTheme === "none" ? "secondary" : "outline"}
+                      disabled={seasonalSaving || seasonal.activeTheme === "none"}
+                      onClick={() => void disableSeasonalNow()}
+                      className="gap-1"
+                    >
+                      <RotateCcw className="size-3" />
+                      {seasonal.activeTheme === "none" ? "Đang hoạt động" : "Tắt lễ hội"}
+                    </Button>
+                  </div>
+                </div>
+
+                {/* Built-in + Custom saved presets */}
+                {seasonal.savedPresets.map((preset) => {
+                  const isActivePreset =
+                    seasonal.activeTheme === preset.config.activeTheme &&
+                    seasonal.intensity === preset.config.intensity &&
+                    seasonal.snowEnabled === preset.config.snowEnabled &&
+                    seasonal.headerDecorEnabled === preset.config.headerDecorEnabled &&
+                    seasonal.cornerDecorEnabled === preset.config.cornerDecorEnabled &&
+                    seasonal.santaSleighEnabled === preset.config.santaSleighEnabled &&
+                    seasonal.mochiSantaHat === preset.config.mochiSantaHat;
+                  return (
+                    <div
+                      key={preset.id}
+                      className={cn(
+                        "flex flex-col justify-between gap-2.5 rounded-xl border p-3.5 transition-colors",
+                        isActivePreset
+                          ? "border-emerald-600/50 bg-emerald-500/10 ring-1 ring-emerald-500/30"
+                          : "border-border bg-card",
+                      )}
+                    >
+                      <div>
+                        <div className="flex flex-wrap items-center justify-between gap-1.5">
+                          <p className="text-sm font-semibold">{preset.name}</p>
+                          <div className="flex items-center gap-1">
+                            {preset.builtIn && (
+                              <span className="rounded-full bg-sky-500/15 px-2 py-0.5 text-[10px] font-semibold leading-normal text-sky-700 dark:text-sky-300">
+                                Có sẵn
+                              </span>
+                            )}
+                            {isActivePreset && (
+                              <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-semibold leading-normal text-white">
+                                Đang bật
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <p className="mt-1 text-[11px] leading-normal text-muted-foreground">
+                          {preset.description ||
+                            `Chế độ ${preset.config.intensity === "full" ? "Tràn ngập" : "Ấm cúng"} · Lời chúc: "${preset.config.bannerGreeting}"`}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          size="xs"
+                          variant={isActivePreset ? "secondary" : "default"}
+                          disabled={seasonalSaving || isActivePreset}
+                          onClick={() => void applySavedPreset(preset)}
+                          className="gap-1"
+                        >
+                          <Play className="size-3" />
+                          {isActivePreset ? "Đang bật" : "Bật preset này"}
+                        </Button>
+                        {!preset.builtIn && (
+                          <Button
+                            size="xs"
+                            variant="ghost"
+                            disabled={seasonalSaving}
+                            onClick={() => void deleteSavedPreset(preset.id, preset.name)}
+                            className="gap-1 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                          >
+                            <Trash2 className="size-3" />
+                            Xóa
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Save current config as a new preset */}
+              <div className="flex flex-col gap-2 rounded-xl border border-dashed border-border bg-muted/25 p-3 sm:flex-row sm:items-center">
+                <input
+                  type="text"
+                  value={newPresetName}
+                  onChange={(e) => setNewPresetName(e.target.value)}
+                  placeholder="Tên preset mới (vd: Giáng sinh dịu nhẹ cho mùa thi)..."
+                  className="h-8 flex-1 rounded-lg border border-input bg-background px-3 text-xs outline-none focus:border-primary"
+                />
+                <Button
+                  size="xs"
+                  variant="outline"
+                  disabled={seasonalSaving || !newPresetName.trim()}
+                  onClick={() => void saveAsPreset()}
+                  className="gap-1.5"
+                >
+                  <BookmarkPlus className="size-3.5" />
+                  Lưu cấu hình hiện tại thành Preset
+                </Button>
+              </div>
+            </CardContent></Card>
+
+            {/* Detailed Live Controls */}
+            <Card><CardContent className="space-y-4 p-5">
+              <div className="flex items-center gap-2">
+                <Snowflake className="size-4 text-sky-500" />
+                <h2 className="font-bold">Tinh chỉnh giao diện Mùa đông &amp; Giáng sinh</h2>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Điều khiển chi tiết hiệu ứng trên toàn hệ thống (Header dây đèn &amp; băng tuyết, 4 góc thông, xe tuần lộc bay, Sidebar làng tuyết, thẻ card phủ sương, Login, Dashboard, Cây Đậu Thần và mũ Noel cho bé Mochi). Học sinh vẫn có nút tự tắt tuyết trên Topbar.
+              </p>
+
+              {/* Intensity selector */}
+              <div className="grid gap-2 sm:grid-cols-2">
+                {(
+                  [
+                    {
+                      id: "full",
+                      title: "Tràn ngập lễ hội (Full)",
+                      desc: "Đủ băng tuyết header, 4 góc thông + đồi tuyết, quả châu đung đưa, xe tuần lộc bay qua màn hình.",
+                    },
+                    {
+                      id: "cozy",
+                      title: "Ấm cúng nhẹ nhàng (Cozy)",
+                      desc: "Dây đèn lấp lánh dịu, vật phẩm nhỏ gọn 2 bên góc, ẩn xe tuần lộc bay để tập trung học.",
+                    },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() =>
+                      setSeasonal({ ...seasonal, activeTheme: "winter_christmas", intensity: opt.id })
+                    }
+                    className={cn(
+                      "rounded-xl border p-3 text-left transition-colors",
+                      seasonal.activeTheme === "winter_christmas" && seasonal.intensity === opt.id
+                        ? "border-primary bg-primary/10 ring-1 ring-primary/40"
+                        : "border-border hover:bg-muted/40",
+                    )}
+                  >
+                    <p className="text-sm font-semibold">{opt.title}</p>
+                    <p className="mt-0.5 text-[11px] leading-normal text-muted-foreground">{opt.desc}</p>
+                  </button>
+                ))}
+              </div>
+
+              <div className="grid gap-2.5 pt-1 text-xs sm:grid-cols-2 lg:grid-cols-3">
+                {(
+                  [
+                    ["snowEnabled", "Hiệu ứng tuyết rơi nền"],
+                    ["decorationsEnabled", "Bật toàn bộ vật phẩm lễ hội"],
+                    ["headerDecorEnabled", "Trang trí Header (dây đèn & băng tuyết)"],
+                    ["cornerDecorEnabled", "Trang trí 4 góc & đồi tuyết toàn web"],
+                    ["santaSleighEnabled", "Xe tuần lộc bay ngang định kỳ"],
+                    ["mochiSantaHat", "Đội mũ Noel cho bé Mochi"],
+                  ] as const
+                ).map(([key, label]) => (
+                  <label
+                    key={key}
+                    className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-border/70 bg-muted/20 px-3 py-2 font-medium"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={Boolean(seasonal[key])}
+                      onChange={(e) => setSeasonal({ ...seasonal, [key]: e.target.checked })}
+                      className="size-3.5 rounded border-border accent-primary"
+                    />
+                    <span>{label}</span>
+                  </label>
+                ))}
+              </div>
+
+              <Field
+                label="Lời chúc banner lễ hội"
+                value={seasonal.bannerGreeting}
+                onChange={(v) => setSeasonal({ ...seasonal, bannerGreeting: v })}
+                placeholder="Giáng sinh ấm áp cùng CodeClass!"
+              />
+
+              <div className="flex flex-wrap items-center gap-2">
+                <Button size="sm" onClick={saveSeasonal} disabled={seasonalSaving} className="gap-1.5">
+                  {seasonalSaving ? <RefreshCw className="size-3.5 animate-spin" /> : <Save className="size-3.5" />}
+                  Lưu &amp; áp dụng ngay
+                </Button>
+                {seasonal.activeTheme === "winter_christmas" && (
+                  <Button size="sm" variant="outline" onClick={() => void disableSeasonalNow()} disabled={seasonalSaving} className="gap-1.5">
+                    <RotateCcw className="size-3.5" />
+                    Tắt tạm sau mùa lễ
+                  </Button>
+                )}
+              </div>
+            </CardContent></Card>
+
+            {/* Complete 21-sprite preview gallery */}
+            <Card><CardContent className="space-y-3 p-5">
+              <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                Bộ đồ họa Mùa đông &amp; Giáng sinh vẽ tay (21 sprite + 1 backdrop)
+              </p>
+              <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-5 lg:grid-cols-7">
+                {[
+                  "christmas-tree",
+                  "snowman-mochi",
+                  "gift-pile",
+                  "cozy-cocoa-lantern",
+                  "wreath-holly",
+                  "bauble-red",
+                  "bauble-gold",
+                  "santa-hat",
+                  "holly-sprig",
+                  "bell-ribbon",
+                  "winter-garland",
+                  "reindeer-cute",
+                  "santa-sleigh",
+                  "stocking-fireplace",
+                  "gingerbread-house",
+                  "snow-globe",
+                  "icicle-snow-trim",
+                  "corner-pine-left",
+                  "corner-pine-right",
+                  "snowbank-left",
+                  "snowbank-right",
+                ].map((name) => (
+                  <div
+                    key={name}
+                    className="flex flex-col items-center gap-1 rounded-xl border border-border bg-muted/30 p-2"
+                  >
+                    <img
+                      src={`/winter/sprites/${name}.webp`}
+                      alt={name}
+                      loading="lazy"
+                      className="h-14 w-auto object-contain"
+                    />
+                    <span className="max-w-full truncate text-[10px] text-muted-foreground">{name}</span>
+                  </div>
+                ))}
+              </div>
             </CardContent></Card>
           </div>
         )

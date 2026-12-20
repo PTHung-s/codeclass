@@ -45,6 +45,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { cn, getAnimalAvatarUrl, getAvatarBgColor } from "../../lib/utils";
 import { DailyStudyPlanCard } from "../../components/skills/DailyStudyPlanCard";
 import { RecommendationBanner } from "../../components/skills/RecommendationBanner";
+import { WinterWelcomeStrip } from "../../components/seasonal/WinterWelcomeStrip";
 import TeacherSupervisionHome from "../teacher/TeacherSupervisionHome";
 import { StudentName } from "../../components/ui/StudentName";
 import { DashboardQuizCard } from "./DashboardQuizCard";
@@ -143,6 +144,8 @@ function StudentDashboard() {
           Xin chào, <strong className="font-semibold text-foreground">{user?.nickname || user?.fullName || "Học viên"}</strong>
         </span>
       </TopbarMeta>
+      {/* Festive Winter / Christmas Welcome Strip */}
+      <WinterWelcomeStrip variant="student" />
       {/* Compact KPI Bar */}
       <Card>
         <CardContent className="p-3.5">

@@ -3,8 +3,9 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useMutation } from "@tanstack/react-query";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, Snowflake } from "lucide-react";
 import { useAuthContext } from "../../contexts/AuthContext";
+import { useSeasonalTheme, type SeasonalUserPref } from "../../contexts/SeasonalThemeContext";
 import { useToast } from "../../hooks/useToast";
 import api from "../../lib/api";
 import { Button } from "../../components/ui/button";
@@ -46,6 +47,7 @@ const textareaClass =
 
 export default function Settings() {
   const { user, patchUser, refreshUser } = useAuthContext();
+  const { serverConfig, userPref, setUserPref } = useSeasonalTheme();
   const toast = useToast();
   const [showCurrentPw, setShowCurrentPw] = useState(false);
   const [showNewPw, setShowNewPw] = useState(false);
@@ -266,6 +268,48 @@ export default function Settings() {
           </form>
         </CardContent>
       </Card>
+
+      {serverConfig.activeTheme === "winter_christmas" && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Snowflake className="size-4 text-sky-500" />
+              Giao diện mùa đông & Giáng sinh
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3 p-4 pt-3">
+            <p className="text-xs text-muted-foreground">
+              Chọn mức hiển thị hiệu ứng mùa đông/Giáng sinh cho riêng trình duyệt của bạn.
+            </p>
+            <div className="grid gap-2 sm:grid-cols-3">
+              {(
+                [
+                  { id: "auto", title: "Đầy đủ lễ hội", desc: "Theme mùa đông, tuyết rơi & mũ Noel" },
+                  { id: "minimal", title: "Ẩn tuyết rơi", desc: "Giữ màu sắc & đồ họa tĩnh, nhẹ máy" },
+                  { id: "off", title: "Tắt hẳn", desc: "Quay về giao diện CodeClass mặc định" },
+                ] as Array<{ id: SeasonalUserPref; title: string; desc: string }>
+              ).map((opt) => {
+                const active = userPref === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setUserPref(opt.id)}
+                    className={`rounded-xl border p-3 text-left transition-colors ${
+                      active
+                        ? "border-primary bg-primary/10 ring-1 ring-primary/40"
+                        : "border-border bg-card hover:bg-muted/50"
+                    }`}
+                  >
+                    <p className="text-sm font-semibold text-foreground">{opt.title}</p>
+                    <p className="mt-0.5 text-[11px] leading-normal text-muted-foreground">{opt.desc}</p>
+                  </button>
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

@@ -6,14 +6,15 @@ import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import "katex/dist/katex.min.css";
 import {
-  ArrowLeft, ArrowRight, BookOpen, CheckCircle2, ChevronDown, ClipboardList,
-  Code2, Eye, Layers3, Lock, Maximize2, Minimize2, Target, Menu, PlayCircle, ImageIcon,
+  ArrowLeft, ArrowRight, BookOpen, CheckCircle2, ChevronDown, ChevronRight,
+  ClipboardList, Clock, Code2, Eye, FileText, ImageIcon, Layers3, Lightbulb,
+  ListChecks, Lock, Maximize2, Menu, Minimize2, PlayCircle, Target, Video,
 } from "lucide-react";
 import PythonRunner from "../../components/ui/PythonRunner";
 import { BlockStageVisualizer, resolveBlockVizScene } from "../../components/lessons/blockViz";
 import LessonVideoPlayer from "../../components/lessons/LessonVideoPlayer";
 import { DiffEditor } from "@monaco-editor/react";
-import { exerciseLevels, getStructuredCourseKind, languageForCourse, type ExerciseLevelKey } from "../../lib/courseExperience";
+import { exerciseLevels, languageForCourse, type ExerciseLevelKey } from "../../lib/courseExperience";
 import {
   useStructuredCourseContent, useStructuredLesson,
   type StructuredBlock, type StructuredExercise,
@@ -29,6 +30,9 @@ interface FlatLesson { id: string; title: string; moduleId: string; moduleTitle:
 interface TocItem { level: 2 | 3; text: string; id: string; }
 interface Figure { src: string; alt?: string; caption?: string; imagePrompt?: string }
 interface StageCode { code: string; stdin: string; expectedOutput?: string; label: string; readOnly: boolean; highlightLines?: number[]; revealAfterRun?: boolean }
+type ReadMode = "steps" | "article";
+
+const READ_MODE_KEY = "codeclass.lessonReadMode";
 
 const PYTHON_SCRATCH = `# Sân khấu code — thử ngay ý tưởng của bài này.
 # Ctrl+Enter để chạy.
@@ -46,6 +50,79 @@ int main() {
 }
 `;
 
+function readStoredMode(): ReadMode {
+  try {
+    const v = localStorage.getItem(READ_MODE_KEY);
+    if (v === "steps" || v === "article") return v;
+  } catch { /* ignore */ }
+  return "steps";
+}
+
+function formatVideoDur(sec?: number | null): string | null {
+  if (!sec || sec <= 0) return null;
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+/** Remove leading emoji + variation selectors so titles don't double-up beside Lucide icons. */
+function stripLeadingEmoji(text?: string | null): string {
+  if (!text) return "";
+  return text.replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\u2600-\u27BF\s]+/u, "").trim() || text.trim();
+}
+
+function shortStepLabel(text: string, maxLen = 22): string {
+  const clean = stripLeadingEmoji(text).replace(/^Từ\s+/, "");
+  const colonIdx = clean.indexOf(":");
+  const base = colonIdx > 0 && colonIdx <= 18 ? clean.slice(0, colonIdx) : clean;
+  if (base.length <= maxLen) return base;
+  return base.slice(0, maxLen - 1).trimEnd() + "…";
+}
+
+/* ─── Markdown preprocessing (display math $$ + <details> hint accordions) ─── */
+type MdPart =
+  | { kind: "md"; content: string }
+  | { kind: "details"; summary: string; body: string };
+
+/**
+ * Ensures `$$...$$` display equations sit on their own blank-line-separated block
+ * so `remark-math` renders centered KaTeX display boxes instead of cramped inline formulas.
+ */
+function normalizeDisplayMath(md: string): string {
+  // Handle single-line $$expr$$ inside prose
+  let out = md.replace(/\$\$([^\n$]+?)\$\$/g, (_m, expr: string) => `\n\n$$\n${expr.trim()}\n$$\n\n`);
+  // Handle multi-line $$ ... $$ blocks that aren't surrounded by blank lines
+  out = out.replace(/(^|\n)[ \t]*\$\$\s*\n([\s\S]*?)\n[ \t]*\$\$[ \t]*(?=\n|$)/g, (_m, lead: string, body: string) => {
+    return `${lead}\n$$\n${body.trim()}\n$$\n\n`;
+  });
+  return out.replace(/\n{3,}/g, "\n\n").trim();
+}
+
+function splitMarkdownWithDetails(raw: string): MdPart[] {
+  const parts: MdPart[] = [];
+  const re = /<details[^>]*>\s*<summary[^>]*>([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/gi;
+  let last = 0;
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(raw)) !== null) {
+    if (match.index > last) {
+      const before = normalizeDisplayMath(raw.slice(last, match.index));
+      if (before) parts.push({ kind: "md", content: before });
+    }
+    const summary = match[1].replace(/<[^>]+>/g, "").trim() || "Xem gợi ý";
+    const body = normalizeDisplayMath(match[2]);
+    parts.push({ kind: "details", summary, body });
+    last = re.lastIndex;
+  }
+  if (last < raw.length) {
+    const tail = normalizeDisplayMath(raw.slice(last));
+    if (tail) parts.push({ kind: "md", content: tail });
+  }
+  if (parts.length === 0 && raw.trim()) {
+    parts.push({ kind: "md", content: normalizeDisplayMath(raw) });
+  }
+  return parts;
+}
+
 /* ─── main component ─── */
 export default function AlgorithmLessonView({ lesson, flatLessons, lessonId, course, markRead }: {
   lesson: any; flatLessons?: FlatLesson[]; lessonId?: string; course?: any;
@@ -55,16 +132,37 @@ export default function AlgorithmLessonView({ lesson, flatLessons, lessonId, cou
   const [scrollProgress, setScrollProgress] = useState(0);
   const [hasScrolledToBottom, setHasScrolledToBottom] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [readMode, setReadModeState] = useState<ReadMode>(readStoredMode);
+  const [videoOpen, setVideoOpen] = useState(false);
+  const [drawerWorkbench, setDrawerWorkbench] = useState<{
+    mode: "code" | "diff";
+    title: string;
+    code?: string;
+    stdin?: string;
+    expectedOutput?: string;
+    mistakes?: Array<{ wrongCode?: string; correctCode?: string; title?: string }>;
+    selectedIdx?: number;
+  } | null>(null);
   const bottomSentinelRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const articleRef = useRef<HTMLDivElement>(null);
+
   const { data: courseContent, isLoading: courseContentLoading } = useStructuredCourseContent(course, true);
   const structuredMatch = useStructuredLesson(courseContent, lesson);
   const courseLanguage = courseContent?.course?.language || languageForCourse(course) || "python";
   const structuredLesson = structuredMatch?.lesson || null;
 
+  const setReadMode = useCallback((mode: ReadMode) => {
+    setReadModeState(mode);
+    try { localStorage.setItem(READ_MODE_KEY, mode); } catch { /* ignore */ }
+  }, []);
+
   const tocItems = useMemo(() => {
-    if (structuredLesson) return structuredLesson.blocks.filter(b => b.title).map((b, i) => ({ level: 2 as const, text: b.title, id: structuredBlockId(b, i) }));
+    if (structuredLesson) {
+      return structuredLesson.blocks
+        .filter((b) => b.title)
+        .map((b, i) => ({ level: 2 as const, text: stripLeadingEmoji(b.title), id: structuredBlockId(b, i) }));
+    }
     return parseToc(lesson?.content || "");
   }, [structuredLesson, lesson?.content]);
 
@@ -73,8 +171,8 @@ export default function AlgorithmLessonView({ lesson, flatLessons, lessonId, cou
   const nextLesson = flatLessons && currentIndex >= 0 && currentIndex < flatLessons.length - 1 ? flatLessons[currentIndex + 1] : null;
   const totalLessons = flatLessons?.length || 0;
   const completedLessons = flatLessons?.filter(l => l.completed).length || 0;
-  const isCompleted = flatLessons?.find(l => l.id === lessonId)?.completed || false;
   const currentFlat = flatLessons?.find(l => l.id === lessonId);
+  const isCompleted = currentFlat?.completed || false;
   const hasQuiz = !!currentFlat?.hasQuiz;
   const quizPassed = !!currentFlat?.quizPassed;
   const isLocked = !!currentFlat?.locked;
@@ -82,9 +180,7 @@ export default function AlgorithmLessonView({ lesson, flatLessons, lessonId, cou
   const effectiveCompleted = isCompleted || quizPassed;
 
   const [activeBlockIdx, setActiveBlockIdx] = useState(0);
-  /** Code pushed into the stage from the article (e.g. "run the buggy version"). */
   const [stageOverride, setStageOverride] = useState<(StageCode & { nonce: number }) | null>(null);
-  /** Index of currently selected mistake in common_mistakes block (for diff view). */
   const [selectedMistakeIdx, setSelectedMistakeIdx] = useState(0);
   const [stageWide, setStageWide] = useState(false);
 
@@ -92,8 +188,15 @@ export default function AlgorithmLessonView({ lesson, flatLessons, lessonId, cou
   const totalSlides = structuredLesson ? blockCount + 1 : 0;
   const isFinalSlide = !!structuredLesson && activeBlockIdx >= blockCount;
   const activeBlock = (structuredLesson?.blocks[activeBlockIdx] as StructuredBlock & { figures?: Figure[] }) || null;
+  const hasVideo = Boolean(structuredLesson?.video?.url || structuredLesson?.video?.youtubeId);
+  const videoDurationLabel = formatVideoDur(structuredLesson?.video?.durationSeconds);
 
-  useEffect(() => { setActiveBlockIdx(0); setStageWide(false); }, [lessonId]);
+  useEffect(() => {
+    setActiveBlockIdx(0);
+    setStageWide(false);
+    setVideoOpen(false);
+    setDrawerWorkbench(null);
+  }, [lessonId]);
   useEffect(() => { setStageOverride(null); }, [lessonId, activeBlockIdx]);
   useEffect(() => { setSelectedMistakeIdx(0); }, [lessonId, activeBlockIdx]);
 
@@ -101,34 +204,34 @@ export default function AlgorithmLessonView({ lesson, flatLessons, lessonId, cou
     setActiveBlockIdx(Math.max(0, Math.min(totalSlides - 1, i)));
   }, [totalSlides]);
 
-  // ←/→ chuyển slide (bỏ qua khi đang gõ trong editor/ô nhập liệu)
+  // ←/→ chuyển slide (chỉ trong chế độ Từng bước)
   useEffect(() => {
-    if (!structuredLesson) return;
+    if (!structuredLesson || readMode !== "steps") return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const t = e.target as HTMLElement | null;
       if (t?.closest("input, textarea, select, video, [role=slider], [role=dialog], [contenteditable=true], .monaco-editor")) return;
       e.preventDefault();
-      setActiveBlockIdx(i => {
-        const next = e.key === "ArrowLeft" ? i - 1 : i + 1;
-        return Math.max(0, Math.min(totalSlides - 1, next));
-      });
+      setActiveBlockIdx(i => Math.max(0, Math.min(totalSlides - 1, i + (e.key === "ArrowLeft" ? -1 : 1))));
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [structuredLesson, totalSlides]);
+  }, [structuredLesson, totalSlides, readMode]);
 
-  // Use the application scroll container on desktop and mobile.
+  // Track scroll inside app main scroll container
   useEffect(() => {
     const el = articleRef.current?.closest("main");
     if (!el) return;
-    el.scrollTop = 0;
-    const handler = () => { const h = el.scrollHeight - el.clientHeight; setScrollProgress(h <= 4 ? 100 : Math.min((el.scrollTop / h) * 100, 100)); };
+    if (readMode === "steps") el.scrollTop = 0;
+    const handler = () => {
+      const h = el.scrollHeight - el.clientHeight;
+      setScrollProgress(h <= 4 ? 100 : Math.min((el.scrollTop / h) * 100, 100));
+    };
     el.addEventListener("scroll", handler, { passive: true });
     handler();
     return () => el.removeEventListener("scroll", handler);
-  }, [lessonId, activeBlockIdx, structuredLesson, isLocked]);
+  }, [lessonId, activeBlockIdx, structuredLesson, isLocked, readMode]);
 
   useEffect(() => {
     setHasScrolledToBottom(false);
@@ -138,7 +241,7 @@ export default function AlgorithmLessonView({ lesson, flatLessons, lessonId, cou
     const obs = new IntersectionObserver(([e]) => e.isIntersecting && setHasScrolledToBottom(true), { root, threshold: 0.4 });
     obs.observe(el);
     return () => obs.disconnect();
-  }, [lessonId, lesson?.content, isFinalSlide, structuredLesson, isLocked]);
+  }, [lessonId, lesson?.content, isFinalSlide, structuredLesson, isLocked, readMode]);
 
   const effectiveStage = useMemo(() => {
     const raw = (activeBlock as any)?.stage;
@@ -174,196 +277,661 @@ export default function AlgorithmLessonView({ lesson, flatLessons, lessonId, cou
   const stageSaveKey = stageOverride || stage.readOnly || !lessonId ? undefined : `${lessonId}_stage_${activeBlockIdx}`;
 
   const tryCode = useCallback((code: string, label: string, stdin = "", expectedOutput?: string) => {
-    setStageOverride({ code, stdin, expectedOutput, label, readOnly: false, nonce: Date.now() });
-  }, []);
+    const cleanLabel = stripLeadingEmoji(label);
+    if (readMode === "article") {
+      setDrawerWorkbench({ mode: "code", title: cleanLabel, code, stdin, expectedOutput });
+      return;
+    }
+    setStageOverride({ code, stdin, expectedOutput, label: cleanLabel, readOnly: false, nonce: Date.now() });
+  }, [readMode]);
 
   useEffect(() => {
-    if (stageOverride) stageRef.current?.scrollIntoView({ block: "nearest" });
-  }, [stageOverride]);
+    if (stageOverride && readMode === "steps") {
+      stageRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+  }, [stageOverride, readMode]);
 
   if (isLocked && flatLessons) {
     return (
-      <div className="flex flex-col items-center justify-center py-20 text-center">
-        <Lock className="mb-4 h-12 w-12 text-muted-foreground" />
+      <div className="flex flex-col items-center justify-center px-4 py-20 text-center">
+        <div className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-muted">
+          <Lock className="h-7 w-7 text-muted-foreground" />
+        </div>
         <h2 className="mb-2 text-xl font-bold text-foreground">Bài học bị khóa</h2>
         <p className="max-w-sm text-sm text-muted-foreground">Hoàn thành bài kiểm tra của bài trước để mở khóa bài học này.</p>
-        {prevLesson && <Button variant="default" onClick={() => navigate(`/lessons/${prevLesson.id}`)} className="mt-4 gap-2"><ArrowLeft className="h-4 w-4"/> Quay lại bài trước</Button>}
+        {prevLesson && (
+          <Button variant="default" onClick={() => navigate(`/lessons/${prevLesson.id}`)} className="mt-5 gap-2">
+            <ArrowLeft className="h-4 w-4" /> Quay lại bài trước
+          </Button>
+        )}
       </div>
     );
   }
 
+  const nextSlideTitle = structuredLesson
+    ? activeBlockIdx + 1 < blockCount
+      ? stripLeadingEmoji(structuredLesson.blocks[activeBlockIdx + 1].title)
+      : activeBlockIdx + 1 === blockCount
+        ? "Luyện tập & Hoàn thành"
+        : null
+    : null;
+
+  const langLabel = courseLanguage === "cpp" || courseLanguage === "c++" ? "C++17" : "Python";
+  const stepPct = totalSlides > 1 ? Math.round(((activeBlockIdx + 1) / totalSlides) * 100) : 100;
+
   return (
-    <div className="course-reader mx-auto w-full max-w-[1680px] px-3 pb-12 pt-2 sm:px-5 lg:px-6">
-      <header className="mb-3 border-b pb-3">
-        <div className="flex items-center justify-between gap-2">
-        <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
-          <SheetTrigger className="inline-flex shrink-0 items-center gap-1.5 rounded py-1 text-sm text-muted-foreground hover:text-foreground"><Menu className="size-4"/> Chương trình</SheetTrigger>
-          <SheetContent side="left" className="w-80 p-0">
-            <LessonSheetContent course={course} flatLessons={flatLessons} lessonId={lessonId} completedLessons={completedLessons} totalLessons={totalLessons} onOpen={(id) => { navigate(`/lessons/${id}`); setSidebarOpen(false); }} onBack={() => navigate(`/courses/${course?.id || lesson.courseId}/curriculum`)} />
-          </SheetContent>
-        </Sheet>
-          {structuredLesson && totalSlides > 1 ? (
-            <div className="flex min-w-0 max-w-full items-center gap-1">
-              <Button variant="ghost" size="icon-sm" aria-label="Phần trước" disabled={activeBlockIdx === 0} onClick={() => goToSlide(activeBlockIdx - 1)}><ArrowLeft /></Button>
-              <select className="h-8 min-w-0 max-w-[min(54vw,22rem)] rounded-md border bg-card px-1.5 text-sm" aria-label="Chọn phần trong bài" value={activeBlockIdx} onChange={e => goToSlide(Number(e.target.value))}>
-                {structuredLesson.blocks.map((b, i) => <option key={i} value={i}>{i + 1}. {b.title}</option>)}
-                <option value={blockCount}>{totalSlides}. Luyện tập</option>
-              </select>
-              <Button variant="outline" size="icon-sm" aria-label="Phần tiếp" disabled={isFinalSlide} onClick={() => goToSlide(activeBlockIdx + 1)}><ArrowRight /></Button>
+    <div className="course-reader min-h-full bg-background">
+      {/* ── Cohesive Sticky Studio Header ── */}
+      <header className="sticky top-0 z-20 border-b border-border bg-card/90 backdrop-blur-md">
+        <div className="mx-auto max-w-[1440px] px-4 py-2.5 sm:px-6 lg:px-8">
+          {/* Row 1: Breadcrumb + Mode & Video Controls */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
+              <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
+                <SheetTrigger className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 text-xs font-semibold text-foreground transition-colors hover:bg-muted">
+                  <Menu className="size-3.5 text-muted-foreground" />
+                  <span>Chương trình</span>
+                </SheetTrigger>
+                <SheetContent side="left" className="w-80 p-0">
+                  <LessonSheetContent
+                    course={course}
+                    flatLessons={flatLessons}
+                    lessonId={lessonId}
+                    completedLessons={completedLessons}
+                    totalLessons={totalLessons}
+                    onOpen={(id) => { navigate(`/lessons/${id}`); setSidebarOpen(false); }}
+                    onBack={() => navigate(`/courses/${course?.id || lesson.courseId}/curriculum`)}
+                  />
+                </SheetContent>
+              </Sheet>
+
+              <button
+                type="button"
+                onClick={() => navigate(`/courses/${course?.id || lesson.courseId}/curriculum`)}
+                className="hidden min-w-0 items-center gap-1 truncate text-xs text-muted-foreground transition-colors hover:text-foreground md:inline-flex"
+              >
+                <span className="truncate font-medium">{course?.title}</span>
+                {lesson.module?.title && (
+                  <>
+                    <ChevronRight className="size-3 shrink-0 opacity-60" />
+                    <span className="truncate">{lesson.module.title}</span>
+                  </>
+                )}
+              </button>
             </div>
-          ) : tocItems.length > 1 && (
-            <select aria-label="Mục lục" value="" className="h-8 min-w-0 max-w-[min(60vw,22rem)] rounded border bg-card px-2 text-sm" onChange={e => articleRef.current?.querySelectorAll(".lesson-content h2, .lesson-content h3")[Number(e.target.value)]?.scrollIntoView()}>
-              <option disabled value="">Mục lục</option>
-              {tocItems.map((item, i) => <option key={i} value={i}>{item.text}</option>)}
-            </select>
+
+            <div className="flex shrink-0 items-center gap-2">
+              {hasVideo && (
+                <button
+                  type="button"
+                  onClick={() => setVideoOpen(v => !v)}
+                  className={cn(
+                    "inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors",
+                    videoOpen
+                      ? "border-primary bg-primary/10 text-primary"
+                      : "border-border bg-background text-foreground hover:bg-muted",
+                  )}
+                >
+                  <Video className="size-3.5 text-primary" />
+                  <span className="hidden sm:inline">{videoOpen ? "Ẩn video" : "Video bài giảng"}</span>
+                  {videoDurationLabel && (
+                    <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px] font-medium tabular-nums text-muted-foreground">
+                      {videoDurationLabel}
+                    </span>
+                  )}
+                </button>
+              )}
+
+              {structuredLesson && (
+                <div className="inline-flex rounded-lg border border-border bg-muted/60 p-0.5" role="group" aria-label="Chế độ đọc">
+                  <button
+                    type="button"
+                    onClick={() => setReadMode("steps")}
+                    className={cn(
+                      "inline-flex h-7 items-center gap-1 rounded-md px-2.5 text-xs font-semibold transition-all",
+                      readMode === "steps" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    <Layers3 className="size-3.5" />
+                    <span className="hidden sm:inline">Từng bước</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setReadMode("article")}
+                    className={cn(
+                      "inline-flex h-7 items-center gap-1 rounded-md px-2.5 text-xs font-semibold transition-all",
+                      readMode === "article" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    <FileText className="size-3.5" />
+                    <span className="hidden sm:inline">Toàn bài</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Row 2: Clean Title + Concise Metadata Badges */}
+          <div className="mt-2.5 flex flex-wrap items-baseline justify-between gap-2">
+            <h1 className="min-w-0 break-words text-lg font-bold leading-snug tracking-tight text-foreground sm:text-[1.35rem]">
+              {lesson.title}
+            </h1>
+            <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+              {totalLessons > 0 && currentIndex >= 0 && (
+                <Badge variant="secondary" className="px-2 py-0.5 text-[11px] font-medium tabular-nums">
+                  Bài {currentIndex + 1}/{totalLessons}
+                </Badge>
+              )}
+              {lesson.estimatedDuration ? (
+                <Badge variant="secondary" className="gap-1 px-2 py-0.5 text-[11px] font-medium tabular-nums">
+                  <Clock className="size-3" /> {lesson.estimatedDuration} phút
+                </Badge>
+              ) : null}
+              <Badge variant="outline" className="px-2 py-0.5 font-mono text-[11px] font-semibold">
+                {langLabel}
+              </Badge>
+              {effectiveCompleted && (
+                <Badge className="gap-1 bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-300">
+                  <CheckCircle2 className="size-3" /> Đã xong
+                </Badge>
+              )}
+            </div>
+          </div>
+
+          {/* Row 3: Numbered Horizontal Stepper (Step Mode, Desktop/Tablet) */}
+          {structuredLesson && readMode === "steps" && totalSlides > 1 && (
+            <div className="mt-2.5 border-t border-border/60 pt-2">
+              {/* Desktop horizontal pill stepper */}
+              <div className="hidden items-center gap-1.5 overflow-x-auto pb-0.5 sm:flex" role="tablist" aria-label="Các phần trong bài">
+                {structuredLesson.blocks.map((b, i) => {
+                  const active = i === activeBlockIdx;
+                  const passed = i < activeBlockIdx;
+                  return (
+                    <button
+                      key={i}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => goToSlide(i)}
+                      title={stripLeadingEmoji(b.title)}
+                      className={cn(
+                        "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-all",
+                        active
+                          ? "border-primary bg-primary text-primary-foreground shadow-sm"
+                          : passed
+                            ? "border-primary/25 bg-primary/10 text-primary hover:bg-primary/15"
+                            : "border-border bg-background text-muted-foreground hover:border-foreground/30 hover:text-foreground",
+                      )}
+                    >
+                      <span className={cn("font-mono text-[10px] font-bold tabular-nums", active ? "text-primary-foreground/90" : "opacity-75")}>
+                        {i + 1}
+                      </span>
+                      <span className="max-w-[140px] truncate">{shortStepLabel(b.title, 20)}</span>
+                    </button>
+                  );
+                })}
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={isFinalSlide}
+                  onClick={() => goToSlide(blockCount)}
+                  className={cn(
+                    "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-all",
+                    isFinalSlide
+                      ? "border-primary bg-primary text-primary-foreground shadow-sm"
+                      : "border-border bg-background text-muted-foreground hover:border-foreground/30 hover:text-foreground",
+                  )}
+                >
+                  <span className="font-mono text-[10px] font-bold tabular-nums">{totalSlides}</span>
+                  <span>Luyện tập</span>
+                </button>
+              </div>
+
+              {/* Mobile compact step select */}
+              <div className="flex items-center gap-1.5 sm:hidden">
+                <Button variant="outline" size="icon-sm" aria-label="Phần trước" disabled={activeBlockIdx === 0} onClick={() => goToSlide(activeBlockIdx - 1)}>
+                  <ArrowLeft className="size-3.5" />
+                </Button>
+                <select
+                  className="h-8 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-xs font-medium"
+                  aria-label="Chọn phần trong bài"
+                  value={activeBlockIdx}
+                  onChange={e => goToSlide(Number(e.target.value))}
+                >
+                  {structuredLesson.blocks.map((b, i) => (
+                    <option key={i} value={i}>{i + 1}. {stripLeadingEmoji(b.title)}</option>
+                  ))}
+                  <option value={blockCount}>{totalSlides}. Luyện tập & Kiểm tra</option>
+                </select>
+                <Button variant="outline" size="icon-sm" aria-label="Phần tiếp" disabled={isFinalSlide} onClick={() => goToSlide(activeBlockIdx + 1)}>
+                  <ArrowRight className="size-3.5" />
+                </Button>
+              </div>
+            </div>
           )}
         </div>
-        <h1 className="mt-1 break-words text-lg font-semibold leading-tight tracking-tight sm:text-2xl">{lesson.title}</h1>
       </header>
-      <div className={cn("grid min-w-0 items-start gap-4", !isReadingOnlySlide && !stageWide && "lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)]")}>
-          {!isReadingOnlySlide && (
-          <div ref={stageRef} className={cn("min-w-0 space-y-2", stageWide ? "order-1" : "order-2 lg:order-1")}>
-            {courseContentLoading && !structuredLesson ? (
-              <div className="flex h-full min-h-[240px] items-center justify-center rounded-xl border border-border bg-card text-sm text-muted-foreground shadow-sm">
-                Đang tải sân khấu code...
-              </div>
-            ) : isCommonMistakes && !stageOverride ? (
-              /* ── Diff view cho common_mistakes ── */
-              <div className="h-[clamp(18rem,56dvh,36rem)]"><MistakeDiffView
-                mistakes={(activeBlock as any).mistakes || []}
-                selectedIdx={selectedMistakeIdx}
-                language={courseLanguage}
-                wide={stageWide}
-                onToggleWide={() => setStageWide(v => !v)}
-              /></div>
-            ) : showStageViz && stageVizScene ? (
-              <BlockStageVisualizer
-                key={`stage-viz-${lessonId}-${activeBlockIdx}`}
-                scene={stageVizScene}
-                layout="stage"
-                onTryCode={tryCode}
-              />
-            ) : !showCodeRunner && blockFigures ? (
-              <div className="h-[clamp(15rem,52dvh,34rem)]"><FigureDisplay figures={blockFigures} title={activeBlock?.title || ""} /></div>
-            ) : (
-              <>
-                {blockFigures && <FigureStrip figures={blockFigures} title={activeBlock?.title || ""} />}
-                {showCodeRunner && (
-                  <div className="h-[clamp(20rem,64dvh,45rem)]">
-                    <PythonRunner
-                      key={stageKey}
-                      fill
-                      title={stage.label}
-                      initialCode={stage.code}
-                      stdin={stage.stdin}
-                      expectedOutput={stage.expectedOutput}
-                      readOnly={stage.readOnly}
-                      saveKey={stageSaveKey}
-                      highlightLines={stage.highlightLines}
-                      revealAfterRun={stage.revealAfterRun}
-                      language={courseLanguage}
-                      headerExtra={
-                        <div className="flex items-center gap-1.5">
-                          {stageOverride && (
-                            <button onClick={() => setStageOverride(null)} className="rounded-md border border-border px-2 py-1 text-[11px] font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
-                              {stageVizScene
-                                ? "← Quay lại minh họa"
-                                : stageMode === "none" || isFinalSlide || activeBlock?.type === "quiz_gate"
-                                  ? "← Đóng sân khấu code"
-                                  : "← Code của bài"}
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            data-stage-wide-btn
-                            onClick={() => setStageWide(v => !v)}
-                            title={stageWide ? "Thu gọn khung code" : "Mở rộng khung code"}
-                            className="hidden items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-[11px] font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:inline-flex"
-                          >
-                            {stageWide ? <Minimize2 className="h-3 w-3" /> : <Maximize2 className="h-3 w-3" />}
-                            <span>{stageWide ? "Thu gọn" : "Mở rộng"}</span>
-                          </button>
-                        </div>
+
+      {/* Expandable Video Player (only visible when toggled!) */}
+      {hasVideo && videoOpen && structuredLesson?.video && (
+        <div className="border-b border-border bg-muted/30 px-4 py-4 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-4xl">
+            <LessonVideoPlayer
+              video={structuredLesson.video}
+              lessonTitle={lesson.title}
+              lessonKey={lessonId || structuredLesson.slug}
+              slideIndex={activeBlockIdx}
+              defaultExpanded
+              onClose={() => setVideoOpen(false)}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* ── Main Content Area ── */}
+      <div className="mx-auto max-w-[1440px] px-4 py-5 pb-14 sm:px-6 lg:px-8">
+        {structuredLesson && readMode === "article" ? (
+          /* ════ FULL ARTICLE EDITORIAL MODE ════ */
+          <div className="mx-auto max-w-6xl lg:grid lg:grid-cols-[minmax(0,1fr)_230px] lg:gap-8">
+            <div ref={articleRef} className="min-w-0 max-w-[780px] space-y-6">
+              {structuredLesson.objectives && structuredLesson.objectives.length > 0 && (
+                <ObjectivesCard objectives={structuredLesson.objectives} />
+              )}
+
+              {structuredLesson.blocks.map((blk, i) => {
+                const blockId = structuredBlockId(blk, i);
+                const rawStage = (blk as any).stage;
+                const vizScene =
+                  rawStage?.mode === "viz" && rawStage?.kind
+                    ? resolveBlockVizScene(rawStage.kind, rawStage.config, courseLanguage)
+                    : null;
+                return (
+                  <div key={blockId} className={i > 0 ? "cv-auto space-y-4" : "space-y-4"}>
+                    <StructuredBlockView
+                      block={blk as StructuredBlock & { figures?: Figure[] }}
+                      id={blockId}
+                      onTryCode={tryCode}
+                      lessonId={lessonId}
+                      selectedMistakeIdx={0}
+                      onSelectMistake={(idx) => {
+                        if (blk.type === "common_mistakes") {
+                          setDrawerWorkbench({
+                            mode: "diff",
+                            title: `So sánh SAI vs ĐÚNG — ${stripLeadingEmoji(blk.title)}`,
+                            mistakes: blk.mistakes || [],
+                            selectedIdx: idx,
+                          });
+                        }
+                      }}
+                      courseLanguage={courseLanguage}
+                      articleMode
+                      onOpenStage={
+                        rawStage?.mode === "code" && rawStage?.code
+                          ? () => setDrawerWorkbench({
+                              mode: "code",
+                              title: stripLeadingEmoji(blk.title),
+                              code: rawStage.code,
+                              stdin: rawStage.stdin || "",
+                              expectedOutput: rawStage.expectedOutput,
+                            })
+                          : rawStage?.mode === "compare" && blk.type === "common_mistakes"
+                            ? () => setDrawerWorkbench({
+                                mode: "diff",
+                                title: `So sánh SAI vs ĐÚNG`,
+                                mistakes: blk.mistakes || [],
+                                selectedIdx: 0,
+                              })
+                            : undefined
                       }
                     />
+                    {vizScene && (
+                      <BlockStageVisualizer
+                        scene={vizScene}
+                        layout="wide"
+                        onTryCode={tryCode}
+                      />
+                    )}
                   </div>
-                )}
-              </>
-            )}
+                );
+              })}
+
+              {/* Practice & Completion */}
+              <section id="section-practice" className="scroll-mt-28 rounded-xl border border-border bg-card p-5 shadow-sm">
+                <div className="mb-3 flex items-center gap-2.5">
+                  <div className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                    <ClipboardList className="size-4" />
+                  </div>
+                  <h2 className="text-base font-bold text-foreground sm:text-lg">Bài tập luyện</h2>
+                </div>
+                <ExerciseTabs lesson={lesson} onOpen={(id) => navigate(`/assignments/${id}`)} onTryCode={tryCode} />
+              </section>
+
+              <div ref={bottomSentinelRef} className="h-1" />
+
+              <CompletionCard
+                isCompleted={effectiveCompleted}
+                hasScrolledToBottom={hasScrolledToBottom}
+                scrollProgress={scrollProgress}
+                saving={markRead.isPending}
+                hasQuiz={hasQuiz}
+                quizPassed={quizPassed}
+                onComplete={() => markRead.mutate()}
+                onTakeQuiz={() => navigate(`/lessons/${lessonId}/quiz`)}
+                nextLesson={nextLesson}
+                onNext={(id) => navigate(`/lessons/${id}`)}
+              />
+
+              <LessonNavRow prevLesson={prevLesson} nextLesson={nextLesson} nextLocked={nextLocked} onOpen={(id) => navigate(`/lessons/${id}`)} />
+            </div>
+
+            {/* Sticky Right Table of Contents */}
+            <aside className="hidden lg:block">
+              <div className="sticky top-32 rounded-xl border border-border bg-card/80 p-4 shadow-sm backdrop-blur-sm">
+                <p className="mb-2.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                  Mục lục bài học
+                </p>
+                <nav className="space-y-1">
+                  {tocItems.map((it, idx) => (
+                    <button
+                      key={it.id}
+                      type="button"
+                      onClick={() => document.getElementById(it.id)?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                      className="flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    >
+                      <span className="mt-0.5 shrink-0 font-mono text-[10px] font-semibold opacity-65">{idx + 1}.</span>
+                      <span className="line-clamp-2 leading-snug">{it.text}</span>
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => document.getElementById("section-practice")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                    className="flex w-full items-start gap-2 rounded-md border-t border-border/60 px-2 pb-1 pt-2.5 text-left text-xs font-semibold text-primary transition-colors hover:bg-primary/5"
+                  >
+                    <ClipboardList className="mt-0.5 size-3.5 shrink-0" />
+                    <span>Luyện tập & Kiểm tra</span>
+                  </button>
+                </nav>
+              </div>
+            </aside>
           </div>
-          )}
-
-          <div ref={articleRef} className={cn("min-w-0 space-y-3", stageWide ? "order-2" : "order-1 lg:order-2", (isReadingOnlySlide || stageWide) && "mx-auto w-full max-w-5xl")}>
-              {(structuredLesson?.video?.url || structuredLesson?.video?.youtubeId) && (
-                <LessonVideoPlayer
-                  video={structuredLesson.video}
-                  lessonTitle={lesson.title}
-                  lessonKey={lessonId || structuredLesson.slug}
-                  slideIndex={activeBlockIdx}
-                />
+        ) : (
+          /* ════ STEP-BY-STEP READING-FIRST STUDIO MODE ════ */
+          <>
+            <div
+              className={cn(
+                "grid min-w-0 items-start gap-5",
+                !isReadingOnlySlide && !stageWide && "lg:grid-cols-[minmax(0,1fr)_minmax(0,1.06fr)]",
               )}
+            >
+              {/* READING COLUMN — LEFT (natural reading order!) */}
+              <div
+                ref={articleRef}
+                className={cn(
+                  "min-w-0 space-y-5",
+                  stageWide ? "order-2 mx-auto w-full max-w-4xl" : "order-1 lg:order-1",
+                  isReadingOnlySlide && "mx-auto w-full max-w-3xl",
+                )}
+              >
+                {/* Learning objectives on Step 0 */}
+                {structuredLesson && activeBlockIdx === 0 && structuredLesson.objectives && structuredLesson.objectives.length > 0 && (
+                  <ObjectivesCard objectives={structuredLesson.objectives} />
+                )}
 
-              <div className="space-y-6">
-                {structuredLesson ? (
-                  activeBlock && (
-                    <StructuredBlockView key={`${activeBlock.type}-${activeBlockIdx}`} block={activeBlock} id={structuredBlockId(activeBlock, activeBlockIdx)} onTryCode={tryCode} lessonId={lessonId} onSelectMistake={setSelectedMistakeIdx} courseLanguage={courseLanguage} />
-                  )
-                ) : lesson?.content ? (
-                  <div className="lesson-content">
-                    {parseContentSegments(lesson.content).map((seg, i) => {
-                      if (seg.type === "html") return <div key={i} dangerouslySetInnerHTML={{ __html: seg.content }} />;
-                      return <PythonRunner key={i} initialCode={seg.code || ""} expectedOutput={seg.type === "challenge" ? seg.expected : undefined} saveKey={lessonId ? `${lessonId}_algorithm_${i}` : undefined} className="my-6" language={courseLanguage} />;
-                    })}
-                  </div>
-                ) : (
-                  <div className="py-12 text-center text-muted-foreground">Bài học này chưa có nội dung.</div>
+                <div className="space-y-5">
+                  {structuredLesson ? (
+                    activeBlock && (
+                      <StructuredBlockView
+                        key={`${activeBlock.type}-${activeBlockIdx}`}
+                        block={activeBlock}
+                        id={structuredBlockId(activeBlock, activeBlockIdx)}
+                        onTryCode={tryCode}
+                        lessonId={lessonId}
+                        selectedMistakeIdx={selectedMistakeIdx}
+                        onSelectMistake={setSelectedMistakeIdx}
+                        courseLanguage={courseLanguage}
+                      />
+                    )
+                  ) : lesson?.content ? (
+                    <div className="rounded-xl border border-border bg-card p-5 shadow-sm sm:p-7">
+                      <div className="lesson-content">
+                        {parseContentSegments(lesson.content).map((seg, i) => {
+                          if (seg.type === "html") return <div key={i} dangerouslySetInnerHTML={{ __html: seg.content }} />;
+                          return (
+                            <PythonRunner
+                              key={i}
+                              initialCode={seg.code || ""}
+                              expectedOutput={seg.type === "challenge" ? seg.expected : undefined}
+                              saveKey={lessonId ? `${lessonId}_algorithm_${i}` : undefined}
+                              className="my-5"
+                              language={courseLanguage}
+                            />
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="rounded-xl border border-border bg-card py-14 text-center text-sm text-muted-foreground">
+                      Bài học này chưa có nội dung.
+                    </div>
+                  )}
+                </div>
+
+                {/* Final Slide: Practice Card + Single Completion/Quiz Card + Clean Nav */}
+                {(isFinalSlide || !structuredLesson) && (
+                  <>
+                    <section className="rounded-xl border border-border bg-card p-5 shadow-sm">
+                      <div className="mb-3 flex items-center gap-2.5">
+                        <div className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                          <ClipboardList className="size-4" />
+                        </div>
+                        <h2 className="text-base font-bold text-foreground sm:text-lg">Bài tập luyện</h2>
+                      </div>
+                      <ExerciseTabs lesson={lesson} onOpen={(id) => navigate(`/assignments/${id}`)} onTryCode={tryCode} />
+                    </section>
+
+                    <div ref={bottomSentinelRef} className="h-1" />
+
+                    <CompletionCard
+                      isCompleted={effectiveCompleted}
+                      hasScrolledToBottom={hasScrolledToBottom}
+                      scrollProgress={scrollProgress}
+                      saving={markRead.isPending}
+                      hasQuiz={hasQuiz}
+                      quizPassed={quizPassed}
+                      onComplete={() => markRead.mutate()}
+                      onTakeQuiz={() => navigate(`/lessons/${lessonId}/quiz`)}
+                      nextLesson={nextLesson}
+                      onNext={(id) => navigate(`/lessons/${id}`)}
+                    />
+
+                    <LessonNavRow prevLesson={prevLesson} nextLesson={nextLesson} nextLocked={nextLocked} onOpen={(id) => navigate(`/lessons/${id}`)} />
+                  </>
                 )}
               </div>
 
-              {(isFinalSlide || !structuredLesson) && (
-                <>
-                  {lessonId && hasQuiz && (
-                    <div className="mt-6 flex flex-wrap items-center gap-4 rounded-xl border border-primary/20 bg-primary/[0.05] p-4">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground"><ClipboardList className="h-4 w-4"/></div>
-                      <div className="min-w-0 flex-1">
-                        <h3 className="text-sm font-bold text-foreground">Bài kiểm tra</h3>
-                        <p className="text-xs text-muted-foreground">{quizPassed ? "Bạn đã đạt — bài tiếp theo đã mở khóa." : "Đạt bài kiểm tra để hoàn thành bài học."}</p>
-                      </div>
-                      <Button variant={quizPassed ? "outline" : "default"} size="sm" onClick={() => navigate(`/lessons/${lessonId}/quiz`)} className="shrink-0 gap-1.5 text-xs">{quizPassed ? "Làm lại" : "Làm bài"}<ArrowRight className="h-3.5 w-3.5"/></Button>
-                    </div>
+              {/* INTERACTIVE WORKBENCH — RIGHT (sticky while reading!) */}
+              {!isReadingOnlySlide && (
+                <div
+                  ref={stageRef}
+                  className={cn(
+                    "min-w-0 space-y-2.5",
+                    stageWide ? "order-1" : "order-2 lg:sticky lg:top-[132px] lg:order-2",
                   )}
-
-                  <section className="mt-6">
-                    <div className="mb-3 flex items-center gap-2">
-                      <ClipboardList className="h-4 w-4 text-primary" />
-                      <h2 className="text-base font-bold text-foreground">Bài tập luyện</h2>
+                >
+                  {courseContentLoading && !structuredLesson ? (
+                    <div className="flex min-h-[260px] items-center justify-center rounded-xl border border-border bg-card text-sm text-muted-foreground shadow-sm">
+                      Đang tải sân khấu code...
                     </div>
-                    <ExerciseTabs lesson={lesson} onOpen={(id) => navigate(`/assignments/${id}`)} onTryCode={tryCode} />
-                  </section>
-
-                  <div ref={bottomSentinelRef} className="h-1" />
-
-                  <CompletionCard isCompleted={effectiveCompleted} hasScrolledToBottom={hasScrolledToBottom} scrollProgress={scrollProgress} saving={markRead.isPending} hasQuiz={hasQuiz} quizPassed={quizPassed}
-                    onComplete={() => markRead.mutate()}
-                    onTakeQuiz={() => navigate(`/lessons/${lessonId}/quiz`)}
-                    nextLesson={nextLesson} onNext={(id) => navigate(`/lessons/${id}`)}
-                  />
-
-                  <nav className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    {prevLesson ? <NavCard direction="prev" lesson={prevLesson} onClick={() => navigate(`/lessons/${prevLesson.id}`)} /> : <div />}
-                    {nextLesson && <NavCard direction="next" lesson={nextLesson} onClick={() => !nextLocked && navigate(`/lessons/${nextLesson.id}`)} locked={nextLocked} />}
-                  </nav>
-                </>
+                  ) : isCommonMistakes && !stageOverride ? (
+                    <MistakeDiffView
+                      mistakes={(activeBlock as any).mistakes || []}
+                      selectedIdx={selectedMistakeIdx}
+                      language={courseLanguage}
+                      wide={stageWide}
+                      onToggleWide={() => setStageWide(v => !v)}
+                    />
+                  ) : showStageViz && stageVizScene ? (
+                    <BlockStageVisualizer
+                      key={`stage-viz-${lessonId}-${activeBlockIdx}`}
+                      scene={stageVizScene}
+                      layout="stage"
+                      onTryCode={tryCode}
+                    />
+                  ) : !showCodeRunner && blockFigures ? (
+                    <div className="h-[clamp(16rem,54dvh,34rem)]">
+                      <FigureDisplay figures={blockFigures} title={stripLeadingEmoji(activeBlock?.title || "")} />
+                    </div>
+                  ) : (
+                    <>
+                      {blockFigures && <FigureStrip figures={blockFigures} title={stripLeadingEmoji(activeBlock?.title || "")} />}
+                      {showCodeRunner && (
+                        <div className="h-[clamp(22rem,68dvh,46rem)]">
+                          <PythonRunner
+                            key={stageKey}
+                            fill
+                            title={stripLeadingEmoji(stage.label)}
+                            initialCode={stage.code}
+                            stdin={stage.stdin}
+                            expectedOutput={stage.expectedOutput}
+                            readOnly={stage.readOnly}
+                            saveKey={stageSaveKey}
+                            highlightLines={stage.highlightLines}
+                            revealAfterRun={stage.revealAfterRun}
+                            language={courseLanguage}
+                            headerExtra={
+                              <div className="flex items-center gap-1.5">
+                                {stageOverride && (
+                                  <button
+                                    onClick={() => setStageOverride(null)}
+                                    className="rounded-md border border-border bg-card px-2 py-1 text-[11px] font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                                  >
+                                    {stageVizScene
+                                      ? "← Minh họa"
+                                      : stageMode === "none" || isFinalSlide || activeBlock?.type === "quiz_gate"
+                                        ? "← Đóng"
+                                        : "← Code bài"}
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  data-stage-wide-btn
+                                  onClick={() => setStageWide(v => !v)}
+                                  title={stageWide ? "Thu gọn khung code" : "Mở rộng khung code"}
+                                  className="hidden items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-[11px] font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:inline-flex"
+                                >
+                                  {stageWide ? <Minimize2 className="h-3 w-3" /> : <Maximize2 className="h-3 w-3" />}
+                                  <span>{stageWide ? "Thu gọn" : "Mở rộng"}</span>
+                                </button>
+                              </div>
+                            }
+                          />
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
               )}
-          </div>
+            </div>
+
+            {/* Sleek Bottom Step Navigation Bar */}
+            {structuredLesson && blockCount > 0 && (
+              <nav
+                aria-label="Điều hướng phần"
+                className="mx-auto mt-7 flex max-w-full flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-sm"
+              >
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={!activeBlockIdx}
+                  onClick={() => goToSlide(activeBlockIdx - 1)}
+                  className="gap-1.5"
+                >
+                  <ArrowLeft className="size-4" /> Phần trước
+                </Button>
+
+                <div className="flex min-w-[140px] flex-1 flex-col items-center gap-1.5 px-2">
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground tabular-nums">
+                    <span className="font-semibold text-foreground">Bước {activeBlockIdx + 1} / {totalSlides}</span>
+                    {nextSlideTitle && (
+                      <span className="hidden max-w-[260px] truncate md:inline">· Tiếp: {nextSlideTitle}</span>
+                    )}
+                  </div>
+                  <div className="h-1.5 w-full max-w-[240px] overflow-hidden rounded-full bg-muted">
+                    <div
+                      className="h-full rounded-full bg-primary transition-[width] duration-300"
+                      style={{ width: `${stepPct}%` }}
+                    />
+                  </div>
+                </div>
+
+                <Button
+                  variant={isFinalSlide ? "outline" : "default"}
+                  size="sm"
+                  disabled={isFinalSlide}
+                  onClick={() => goToSlide(activeBlockIdx + 1)}
+                  className="gap-1.5"
+                >
+                  {isFinalSlide ? "Cuối bài" : activeBlockIdx + 1 === blockCount ? "Sang Luyện tập" : "Phần tiếp"}
+                  {!isFinalSlide && <ArrowRight className="size-4" />}
+                </Button>
+              </nav>
+            )}
+          </>
+        )}
       </div>
-      {structuredLesson && blockCount > 0 && (
-        <nav aria-label="Điều hướng phần" className="mt-4 flex items-center justify-between gap-2 border-t pt-3">
-          <Button variant="ghost" size="sm" disabled={!activeBlockIdx} onClick={() => goToSlide(activeBlockIdx - 1)}><ArrowLeft /> Phần trước</Button>
-          <span className="text-xs tabular-nums text-muted-foreground">{activeBlockIdx + 1} / {totalSlides}</span>
-          <Button variant="outline" size="sm" disabled={isFinalSlide} onClick={() => goToSlide(activeBlockIdx + 1)}>Phần tiếp <ArrowRight /></Button>
-        </nav>
-      )}
+
+      {/* Right-Side Sheet Workbench for Full Article Mode */}
+      <Sheet open={Boolean(drawerWorkbench)} onOpenChange={(v) => { if (!v) setDrawerWorkbench(null); }}>
+        <SheetContent side="right" className="w-[min(95vw,680px)] p-4 sm:max-w-[680px]">
+          {drawerWorkbench && (
+            <div className="flex h-full flex-col gap-3 pt-4">
+              {drawerWorkbench.mode === "code" ? (
+                <div className="min-h-0 flex-1">
+                  <PythonRunner
+                    fill
+                    title={drawerWorkbench.title}
+                    initialCode={drawerWorkbench.code || ""}
+                    stdin={drawerWorkbench.stdin || ""}
+                    expectedOutput={drawerWorkbench.expectedOutput}
+                    language={courseLanguage}
+                  />
+                </div>
+              ) : (
+                <div className="min-h-0 flex-1">
+                  <MistakeDiffView
+                    fill
+                    mistakes={drawerWorkbench.mistakes || []}
+                    selectedIdx={drawerWorkbench.selectedIdx || 0}
+                    language={courseLanguage}
+                  />
+                </div>
+              )}
+            </div>
+          )}
+        </SheetContent>
+      </Sheet>
+    </div>
+  );
+}
+
+/* ─── Learning Objectives Callout ─── */
+function ObjectivesCard({ objectives }: { objectives: string[] }) {
+  return (
+    <div className="rounded-xl border border-primary/20 bg-primary/[0.04] p-4 sm:px-5">
+      <div className="mb-2.5 flex items-center gap-2">
+        <span className="flex size-6 items-center justify-center rounded-md bg-primary/15 text-primary">
+          <ListChecks className="size-3.5" />
+        </span>
+        <h2 className="text-xs font-bold uppercase tracking-wider text-primary">Mục tiêu bài học</h2>
+      </div>
+      <ul className="space-y-1.5">
+        {objectives.map((obj, idx) => (
+          <li key={idx} className="flex items-start gap-2 text-[13px] leading-relaxed text-foreground/90">
+            <CheckCircle2 className="mt-1 size-3.5 shrink-0 text-primary" />
+            <MarkdownInline content={obj} />
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -384,13 +952,12 @@ function FigureStrip({ figures, title }: { figures: Figure[]; title: string }) {
         {figures.map((f, i) => {
           const hasError = imgError.has(i);
           const showPrompt = hasError && f.imagePrompt;
-
           return (
             <button key={i} onClick={() => setOpen(open === i ? null : i)} title={f.caption || f.alt || title}
               className={cn("h-12 shrink-0 overflow-hidden rounded-lg border transition-all", open === i ? "border-primary ring-2 ring-primary/30" : "border-border hover:border-primary/50", showPrompt ? "w-32 bg-amber-500/10 dark:bg-amber-950/20" : "w-16")}>
               {showPrompt ? (
                 <div className="flex h-full items-center justify-center px-1 text-[9px] leading-tight text-amber-700 dark:text-amber-400">
-                  🎨 Prompt
+                  Prompt
                 </div>
               ) : (
                 <img src={f.src} alt={f.alt || title} className="h-full w-full object-cover" loading="lazy" onError={() => handleImageError(i)} />
@@ -422,7 +989,7 @@ function FigureStrip({ figures, title }: { figures: Figure[]; title: string }) {
   );
 }
 
-/* ─── Full-size figure display (when no code runner) ─── */
+/* ─── Full-size figure display ─── */
 function FigureDisplay({ figures, title }: { figures: Figure[]; title: string }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [imgError, setImgError] = useState<Set<number>>(new Set());
@@ -432,7 +999,6 @@ function FigureDisplay({ figures, title }: { figures: Figure[]; title: string })
 
   return (
     <div className="flex h-full flex-col gap-2">
-      {/* Thumbnails */}
       {figures.length > 1 && (
         <div className="flex items-center gap-2 overflow-x-auto rounded-xl border border-border bg-card/70 p-2">
           <ImageIcon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
@@ -448,8 +1014,6 @@ function FigureDisplay({ figures, title }: { figures: Figure[]; title: string })
           ))}
         </div>
       )}
-
-      {/* Main figure */}
       <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-xl border border-border bg-card/70">
         {showPrompt ? (
           <div className="m-6 rounded-lg border-2 border-dashed border-amber-300 bg-amber-500/10 p-6 dark:border-amber-700 dark:bg-amber-950/20">
@@ -481,7 +1045,8 @@ function LessonSheetContent({ course, flatLessons, lessonId, completedLessons, t
     if (!flatLessons) return [];
     return flatLessons.reduce<Array<{ moduleId: string; moduleTitle: string; lessons: FlatLesson[] }>>((acc, l) => {
       const last = acc[acc.length - 1];
-      if (last && last.moduleId === l.moduleId) { last.lessons.push(l); } else { acc.push({ moduleId: l.moduleId, moduleTitle: l.moduleTitle, lessons: [l] }); }
+      if (last && last.moduleId === l.moduleId) last.lessons.push(l);
+      else acc.push({ moduleId: l.moduleId, moduleTitle: l.moduleTitle, lessons: [l] });
       return acc;
     }, []);
   }, [flatLessons]);
@@ -489,7 +1054,9 @@ function LessonSheetContent({ course, flatLessons, lessonId, completedLessons, t
   return (
     <div className="flex h-full flex-col">
       <div className="border-b border-border p-4">
-        <Button variant="ghost" size="sm" onClick={onBack} className="text-muted-foreground"><ArrowLeft className="h-4 w-4"/> Quay lại khóa học</Button>
+        <Button variant="ghost" size="sm" onClick={onBack} className="-ml-2 text-muted-foreground">
+          <ArrowLeft className="h-4 w-4" /> Quay lại khóa học
+        </Button>
         <h3 className="mt-2 text-sm font-bold text-foreground">{course?.title}</h3>
         <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted">
           <div className="h-full rounded-full bg-emerald-500" style={{ width: totalLessons ? `${(completedLessons / totalLessons) * 100}%` : "0%" }} />
@@ -499,15 +1066,25 @@ function LessonSheetContent({ course, flatLessons, lessonId, completedLessons, t
       <div className="flex-1 space-y-4 overflow-y-auto p-3">
         {grouped.map((g, gi) => (
           <div key={g.moduleId} className="space-y-1">
-            <div className="rounded-lg bg-muted/50 px-2 py-1.5">
+            <div className="rounded-lg bg-muted/50 px-2.5 py-1.5">
               <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Chương {gi + 1}</p>
               <p className="truncate text-xs font-semibold text-foreground">{g.moduleTitle}</p>
             </div>
             {g.lessons.map((l, li) => (
-              <button key={l.id} disabled={!!l.locked}
+              <button
+                key={l.id}
+                disabled={!!l.locked}
                 onClick={() => !l.locked && onOpen(l.id)}
-                className={cn("flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm transition-colors", l.locked ? "cursor-not-allowed text-muted-foreground/40" : l.id === lessonId ? "bg-primary/10 font-semibold text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground")}>
-                {l.locked ? <Lock className="h-3.5 w-3.5 shrink-0"/> : l.completed ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-500"/> : <span className="h-3.5 w-3.5 shrink-0 rounded-full border border-muted-foreground/30"/>}
+                className={cn(
+                  "flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm transition-colors",
+                  l.locked
+                    ? "cursor-not-allowed text-muted-foreground/40"
+                    : l.id === lessonId
+                      ? "bg-primary/10 font-semibold text-primary"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                )}
+              >
+                {l.locked ? <Lock className="h-3.5 w-3.5 shrink-0" /> : l.completed ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-500" /> : <span className="h-3.5 w-3.5 shrink-0 rounded-full border border-muted-foreground/30" />}
                 <span className="truncate">{li + 1}. {l.title}</span>
               </button>
             ))}
@@ -519,16 +1096,36 @@ function LessonSheetContent({ course, flatLessons, lessonId, completedLessons, t
 }
 
 /* ─── Content blocks ─── */
-function StructuredBlockView({ block, id, onTryCode, lessonId, onSelectMistake, courseLanguage }: { block: StructuredBlock & { figures?: Figure[] }; id: string; onTryCode: (code: string, label: string) => void; lessonId?: string; onSelectMistake?: (idx: number) => void; courseLanguage?: string }) {
+function StructuredBlockView({
+  block, id, onTryCode, lessonId, selectedMistakeIdx = 0, onSelectMistake, courseLanguage, articleMode = false, onOpenStage,
+}: {
+  block: StructuredBlock & { figures?: Figure[] };
+  id: string;
+  onTryCode: (code: string, label: string) => void;
+  lessonId?: string;
+  selectedMistakeIdx?: number;
+  onSelectMistake?: (idx: number) => void;
+  courseLanguage?: string;
+  articleMode?: boolean;
+  onOpenStage?: () => void;
+}) {
   const navigate = useNavigate();
   const b = block as any;
+  const cleanTitle = stripLeadingEmoji(block.title);
+  const stageAction = articleMode && onOpenStage ? (
+    <Button type="button" variant="outline" size="xs" onClick={onOpenStage} className="shrink-0 gap-1.5 text-xs">
+      <PlayCircle className="size-3.5 text-primary" /> Mở sân khấu code
+    </Button>
+  ) : null;
 
-  if (block.type === "visualization") return <VisualizationCard kind={block.kind} title={block.title} config={block.config} id={id} language={courseLanguage} onTryCode={onTryCode} />;
+  if (block.type === "visualization") {
+    return <VisualizationCard kind={block.kind} title={cleanTitle} config={block.config} id={id} language={courseLanguage} onTryCode={onTryCode} />;
+  }
 
   if (block.type === "code_runner") return (
-    <BlockWrapper id={id} icon={Code2} title={block.title} tone="code">
+    <BlockWrapper id={id} icon={Code2} title={cleanTitle} tone="code" action={stageAction}>
       {block.contentMd && <MarkdownBlock content={block.contentMd} />}
-      <StageHint />
+      {!articleMode && <StageHint />}
       {block.expectedOutput && (
         <div className="mt-3"><IoPanel title="Output mong đợi" value={block.expectedOutput} /></div>
       )}
@@ -536,42 +1133,96 @@ function StructuredBlockView({ block, id, onTryCode, lessonId, onSelectMistake, 
   );
 
   if (block.type === "example") return (
-    <BlockWrapper id={id} icon={Eye} title={block.title} tone="example">
+    <BlockWrapper id={id} icon={Eye} title={cleanTitle} tone="example" action={stageAction}>
       {block.contentMd && <MarkdownBlock content={block.contentMd} />}
-      {(block.stdin || block.expectedOutput) && <div className="mt-4 grid gap-3 sm:grid-cols-2">{block.stdin && <IoPanel title="Input" value={block.stdin} />}{block.expectedOutput && <IoPanel title="Output" value={block.expectedOutput} />}</div>}
+      {(block.stdin || block.expectedOutput) && (
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          {block.stdin && <IoPanel title="Input" value={block.stdin} />}
+          {block.expectedOutput && <IoPanel title="Output" value={block.expectedOutput} />}
+        </div>
+      )}
     </BlockWrapper>
   );
 
-  if (block.type === "common_mistakes") return (
-    <BlockWrapper id={id} icon={Target} title={block.title} tone="mistakes">
-      <div className="space-y-3">
-        {(block.mistakes || []).map((m, i) => (
-          <details key={i} className="rounded-lg border border-rose-200 bg-card p-3 dark:border-rose-900/40" onToggle={(e) => { if ((e.target as HTMLDetailsElement).open) onSelectMistake?.(i); }}>
-            <summary className="cursor-pointer text-sm font-semibold text-foreground">{m.title}</summary>
-            <div className="mt-3 space-y-3">
-              {m.description && <MarkdownBlock className="text-sm text-muted-foreground" content={cleanMistakeDescription(m.description, Boolean(m.wrongCode || m.correctCode))} />}
-              {(m.wrongCode || m.correctCode) && (
-                <div className="grid gap-3">
-                  {m.wrongCode && <CodePanel title="Sai ❌" code={m.wrongCode} tone="bad" onTry={() => onTryCode(m.wrongCode!, `Chạy thử code SAI — ${m.title}`)} tryLabel="Chạy thử để thấy lỗi" />}
-                  {m.correctCode && <CodePanel title="Đúng ✅" code={m.correctCode} tone="good" onTry={() => onTryCode(m.correctCode!, `Code ĐÚNG — ${m.title}`)} tryLabel="Chạy bản đúng" />}
-                </div>
-              )}
-            </div>
-          </details>
-        ))}
-      </div>
-    </BlockWrapper>
-  );
+  if (block.type === "common_mistakes") {
+    const mistakes = block.mistakes || [];
+    return (
+      <BlockWrapper id={id} icon={Target} title={cleanTitle} tone="mistakes" action={stageAction}>
+        {block.contentMd && <MarkdownBlock className="mb-4" content={block.contentMd} />}
+        <div className="space-y-2.5">
+          {mistakes.map((m, i) => {
+            const isSelected = articleMode ? true : i === selectedMistakeIdx;
+            return (
+              <div
+                key={i}
+                className={cn(
+                  "overflow-hidden rounded-xl border transition-colors",
+                  isSelected
+                    ? "border-rose-400/70 bg-rose-500/[0.04] ring-1 ring-rose-400/20 dark:border-rose-700/70"
+                    : "border-border bg-card hover:border-rose-300/70",
+                )}
+              >
+                <button
+                  type="button"
+                  onClick={() => onSelectMistake?.(i)}
+                  className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
+                >
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span className={cn("grid size-5 shrink-0 place-items-center rounded-full text-[10px] font-bold", isSelected ? "bg-rose-500 text-white" : "bg-muted text-muted-foreground")}>
+                      {i + 1}
+                    </span>
+                    <span className="text-sm font-semibold text-foreground">{m.title}</span>
+                  </div>
+                  <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", isSelected && "rotate-180 text-rose-600 dark:text-rose-400")} />
+                </button>
+                {isSelected && (
+                  <div className="space-y-3 border-t border-rose-200/70 px-4 pb-4 pt-3 dark:border-rose-900/40">
+                    {m.description && (
+                      <MarkdownBlock
+                        className="text-sm text-foreground/85"
+                        content={cleanMistakeDescription(m.description, Boolean(m.wrongCode || m.correctCode))}
+                      />
+                    )}
+                    {(m.wrongCode || m.correctCode) && (
+                      <div className="grid gap-2.5">
+                        {m.wrongCode && <CodePanel title="Sai" code={m.wrongCode} tone="bad" onTry={() => onTryCode(m.wrongCode!, `Code SAI — ${m.title}`)} tryLabel="Chạy thử lỗi" />}
+                        {m.correctCode && <CodePanel title="Đúng" code={m.correctCode} tone="good" onTry={() => onTryCode(m.correctCode!, `Code ĐÚNG — ${m.title}`)} tryLabel="Chạy bản đúng" />}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </BlockWrapper>
+    );
+  }
 
   if (block.type === "summary") return (
-    <BlockWrapper id={id} icon={CheckCircle2} title={block.title} tone="summary">
-      {block.keyPoints?.length ? <ul className="space-y-2">{block.keyPoints.map((p, i) => <li key={i} className="flex gap-2 text-sm text-foreground"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500"/><MarkdownInline content={p}/></li>)}</ul> : block.contentMd ? <MarkdownBlock content={block.contentMd} /> : null}
+    <BlockWrapper id={id} icon={CheckCircle2} title={cleanTitle} tone="summary">
+      {block.contentMd && <MarkdownBlock className={block.keyPoints?.length ? "mb-4" : ""} content={block.contentMd} />}
+      {block.keyPoints?.length ? (
+        <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.05] p-4">
+          <p className="mb-2.5 text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+            Điểm cần nhớ
+          </p>
+          <ul className="space-y-2">
+            {block.keyPoints.map((p, i) => (
+              <li key={i} className="flex items-start gap-2.5 text-sm leading-relaxed text-foreground">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                <MarkdownInline content={p} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
     </BlockWrapper>
   );
 
   if (block.type === "quiz_gate") {
     return (
-      <BlockWrapper id={id} icon={ClipboardList} title={block.title} tone="challenge">
+      <BlockWrapper id={id} icon={ClipboardList} title={cleanTitle} tone="challenge">
         {block.contentMd && <MarkdownBlock content={block.contentMd} />}
         <Button variant="default" size="sm" className="mt-4 gap-2" onClick={() => lessonId && navigate(`/lessons/${lessonId}/quiz`)}>
           <ClipboardList className="h-4 w-4" /> Làm bài kiểm tra
@@ -583,13 +1234,18 @@ function StructuredBlockView({ block, id, onTryCode, lessonId, onSelectMistake, 
   if (block.type === "mini_challenge") {
     const { prompt, answer } = splitMiniChallengeAnswer(block.contentMd || "");
     return (
-      <BlockWrapper id={id} icon={ClipboardList} title={block.title} tone="challenge">
+      <BlockWrapper id={id} icon={ClipboardList} title={cleanTitle} tone="challenge" action={stageAction}>
         {prompt && <MarkdownBlock content={prompt} />}
-        <StageHint label="Làm thử ở khung thực hành." />
+        {!articleMode && <StageHint label="Làm thử trực tiếp ở khung thực hành bên phải." />}
         {answer && (
-          <details className="mt-4 rounded-xl border border-amber-200 bg-amber-500/10 p-3 dark:border-amber-900/50 dark:bg-amber-950/20">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold text-amber-900 dark:text-amber-100"><span>Gợi ý đáp án</span><ChevronDown className="h-4 w-4 shrink-0"/></summary>
-            <MarkdownBlock className="mt-3 text-sm" content={answer}/>
+          <details className="mt-4 rounded-xl border border-amber-300/60 bg-amber-500/[0.07] p-3.5 dark:border-amber-800/60">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-amber-900 dark:text-amber-200">
+              <span className="inline-flex items-center gap-2">
+                <Lightbulb className="size-4 text-amber-600 dark:text-amber-400" /> Xem gợi ý đáp án
+              </span>
+              <ChevronDown className="h-4 w-4 shrink-0" />
+            </summary>
+            <MarkdownBlock className="mt-3 border-t border-amber-300/50 pt-3 text-sm dark:border-amber-800/50" content={answer} />
           </details>
         )}
       </BlockWrapper>
@@ -597,12 +1253,12 @@ function StructuredBlockView({ block, id, onTryCode, lessonId, onSelectMistake, 
   }
 
   return (
-    <BlockWrapper id={id} icon={block.type === "concept" ? Layers3 : BookOpen} title={block.title} tone="concept">
+    <BlockWrapper id={id} icon={block.type === "concept" ? Layers3 : BookOpen} title={cleanTitle} tone="concept" action={stageAction}>
       {block.contentMd && <MarkdownBlock content={block.contentMd} />}
       {b.codeSnippets?.length > 1 && (
-        <div className="mt-4 space-y-2">
+        <div className="mt-4 space-y-2.5">
           {b.codeSnippets.slice(1).map((s: string, i: number) => (
-            <CodePanel key={i} title={`Đoạn ${i + 2}`} code={s} tone="good" onTry={() => onTryCode(s, `${block.title} — đoạn ${i + 2}`)} tryLabel="Mở ở sân khấu" />
+            <CodePanel key={i} title={`Đoạn ${i + 2}`} code={s} tone="good" onTry={() => onTryCode(s, `${cleanTitle} — đoạn ${i + 2}`)} tryLabel="Mở ở sân khấu" />
           ))}
         </div>
       )}
@@ -610,30 +1266,41 @@ function StructuredBlockView({ block, id, onTryCode, lessonId, onSelectMistake, 
   );
 }
 
-function StageHint({ label = "Code của phần này đã mở sẵn ở khung thực hành — bấm Run để chạy." }: { label?: string }) {
+function StageHint({ label = "Code minh họa đã mở sẵn ở khung bên phải — bấm Run để chạy." }: { label?: string }) {
   return (
-    <p className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-muted/60 px-2.5 py-1.5 text-xs font-medium text-muted-foreground">
-      <PlayCircle className="h-3.5 w-3.5 text-primary" /> {label}
+    <p className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-border/70 bg-muted/50 px-3 py-1.5 text-xs font-medium text-muted-foreground">
+      <PlayCircle className="h-3.5 w-3.5 shrink-0 text-primary" /> {label}
     </p>
   );
 }
 
-function BlockWrapper({ id, icon: Icon, title, children, tone = "concept" }: { id: string; icon: any; title: string; children: React.ReactNode; tone?: "concept" | "example" | "code" | "mistakes" | "summary" | "challenge" }) {
+function BlockWrapper({
+  id, icon: Icon, title, children, tone = "concept", action,
+}: {
+  id: string; icon: any; title: string; children: React.ReactNode;
+  tone?: "concept" | "example" | "code" | "mistakes" | "summary" | "challenge";
+  action?: React.ReactNode;
+}) {
   const toneStyles: Record<string, { iconBg: string; heading: string }> = {
     concept:  { iconBg: "bg-primary/10 text-primary", heading: "text-foreground" },
-    example:  { iconBg: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300", heading: "text-emerald-900 dark:text-emerald-100" },
-    code:     { iconBg: "bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300", heading: "text-foreground" },
-    mistakes: { iconBg: "bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300", heading: "text-rose-900 dark:text-rose-100" },
-    summary:  { iconBg: "bg-primary/10 text-primary", heading: "text-primary" },
-    challenge:{ iconBg: "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300", heading: "text-foreground" },
+    example:  { iconBg: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300", heading: "text-foreground" },
+    code:     { iconBg: "bg-slate-500/15 text-slate-700 dark:text-slate-300", heading: "text-foreground" },
+    mistakes: { iconBg: "bg-rose-500/15 text-rose-700 dark:text-rose-300", heading: "text-foreground" },
+    summary:  { iconBg: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300", heading: "text-foreground" },
+    challenge:{ iconBg: "bg-amber-500/15 text-amber-700 dark:text-amber-300", heading: "text-foreground" },
   };
   const s = toneStyles[tone];
 
   return (
-    <section id={id} className="scroll-mt-3 rounded-lg border bg-card p-3.5 sm:p-5">
-      <div className="mb-4 flex items-center gap-3">
-        <div className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg", s.iconBg)}><Icon className="h-4 w-4"/></div>
-        <h2 className={cn("text-base font-bold sm:text-lg", s.heading)}>{title}</h2>
+    <section id={id} className="scroll-mt-32 rounded-xl border border-border bg-card p-5 shadow-sm sm:p-6">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-3">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <div className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg", s.iconBg)}>
+            <Icon className="h-4 w-4" />
+          </div>
+          <h2 className={cn("text-base font-bold leading-snug tracking-tight sm:text-[1.08rem]", s.heading)}>{title}</h2>
+        </div>
+        {action}
       </div>
       <div>{children}</div>
     </section>
@@ -650,7 +1317,9 @@ function ExerciseTabs({ lesson, onOpen, onTryCode }: { lesson: any; onOpen: (id:
     const r: Record<string, any[]> = { support: [], core: [], challenge: [] };
     (lesson?.assignments || []).forEach((a: any) => {
       const k = `${a.groupName || a.title || ""}`.toLowerCase();
-      if (k.includes("challenge") || k.includes("khó")) r.challenge.push(a); else if (k.includes("core") || k.includes("trung")) r.core.push(a); else r.support.push(a);
+      if (k.includes("challenge") || k.includes("khó")) r.challenge.push(a);
+      else if (k.includes("core") || k.includes("trung")) r.core.push(a);
+      else r.support.push(a);
     });
     return r;
   }, [lesson?.assignments]);
@@ -659,24 +1328,40 @@ function ExerciseTabs({ lesson, onOpen, onTryCode }: { lesson: any; onOpen: (id:
 
   return (
     <div>
-      <div className="mb-4 flex w-fit rounded-lg bg-muted p-1">
+      <div className="mb-3 flex w-fit rounded-lg bg-muted p-1">
         {exerciseLevels.map(l => (
-          <button key={l.key} onClick={() => setActive(l.key)} className={cn("rounded-md px-3 py-1.5 text-xs font-bold transition-colors", active === l.key ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>{l.label}</button>
+          <button
+            key={l.key}
+            onClick={() => setActive(l.key)}
+            className={cn(
+              "rounded-md px-3 py-1.5 text-xs font-semibold transition-colors",
+              active === l.key ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {l.label}
+          </button>
         ))}
       </div>
-      <p className="mb-4 text-sm text-muted-foreground">{level.description}</p>
+      <p className="mb-4 text-xs text-muted-foreground sm:text-sm">{level.description}</p>
       {structuredExercises.length > 0 ? (
         <div className="grid gap-3">{structuredExercises.map(ex => <StructuredExerciseCard key={ex.slug} exercise={ex} onTryCode={onTryCode} />)}</div>
       ) : activeAssignments.length > 0 ? (
-        <div className="grid gap-3">{activeAssignments.map((a: any) => (
-          <button key={a.id} onClick={() => onOpen(a.id)} className="flex items-center gap-3 rounded-xl border border-border bg-card p-4 text-left transition-colors hover:border-primary/50 hover:bg-muted/50">
-            <ClipboardList className="h-5 w-5 shrink-0 text-primary" />
-            <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-foreground">{a.title}</p><p className="text-xs text-muted-foreground">{a.status === "published" ? "Đã mở" : "Bản nháp"}</p></div>
-            <ArrowRight className="h-4 w-4 text-muted-foreground" />
-          </button>
-        ))}</div>
+        <div className="grid gap-3">
+          {activeAssignments.map((a: any) => (
+            <button key={a.id} onClick={() => onOpen(a.id)} className="flex items-center gap-3 rounded-xl border border-border bg-background p-4 text-left transition-colors hover:border-primary/50 hover:bg-muted/40">
+              <ClipboardList className="h-5 w-5 shrink-0 text-primary" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold text-foreground">{a.title}</p>
+                <p className="text-xs text-muted-foreground">{a.status === "published" ? "Đã mở" : "Bản nháp"}</p>
+              </div>
+              <ArrowRight className="h-4 w-4 text-muted-foreground" />
+            </button>
+          ))}
+        </div>
       ) : (
-        <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">Chưa có bài tập cho mức này. Hãy thử mức khác.</div>
+        <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+          Chưa có bài tập cho mức này. Hãy thử mức khác.
+        </div>
       )}
     </div>
   );
@@ -685,26 +1370,42 @@ function ExerciseTabs({ lesson, onOpen, onTryCode }: { lesson: any; onOpen: (id:
 function StructuredExerciseCard({ exercise, onTryCode }: { exercise: StructuredExercise; onTryCode: (code: string, label: string, stdin?: string, expectedOutput?: string) => void }) {
   const sample = exercise.sampleTests?.[0];
   return (
-    <details className="rounded-xl border border-border bg-card">
+    <details className="rounded-xl border border-border bg-background/60 transition-colors open:bg-card">
       <summary className="cursor-pointer list-none p-4">
         <div className="flex items-start gap-3">
           <ClipboardList className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2"><h3 className="text-sm font-bold text-foreground">{exercise.title}</h3>{exercise.estimatedMinutes ? <Badge variant="secondary" className="text-xs">{exercise.estimatedMinutes}p</Badge> : null}</div>
-            {exercise.tags?.length ? <div className="mt-2 flex flex-wrap gap-1.5">{exercise.tags.slice(0, 5).map(t => <span key={t} className="rounded-md bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">{t}</span>)}</div> : null}
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-sm font-bold text-foreground">{exercise.title}</h3>
+              {exercise.estimatedMinutes ? <Badge variant="secondary" className="text-[11px]">{exercise.estimatedMinutes}p</Badge> : null}
+            </div>
+            {exercise.tags?.length ? (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {exercise.tags.slice(0, 5).map(t => (
+                  <span key={t} className="rounded-md bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">{t}</span>
+                ))}
+              </div>
+            ) : null}
           </div>
           <ChevronDown className="mt-0.5 h-4 w-4 text-muted-foreground" />
         </div>
       </summary>
-      <div className="mx-4 space-y-4 border-t border-border px-4 pb-4 pt-4">
+      <div className="mx-4 space-y-4 border-t border-border px-1 pb-4 pt-4">
         {exercise.statement && <MarkdownBlock content={exercise.statement} />}
-        {sample && <div className="grid gap-3 md:grid-cols-2"><IoPanel title="Input mẫu" value={sample.input}/><IoPanel title="Output mẫu" value={sample.output}/></div>}
+        {sample && <div className="grid gap-3 md:grid-cols-2"><IoPanel title="Input mẫu" value={sample.input} /><IoPanel title="Output mẫu" value={sample.output} /></div>}
         {exercise.starterCode && (
           <Button variant="outline" size="sm" className="gap-1.5 text-xs" onClick={() => onTryCode(exercise.starterCode!, `Bài tập — ${exercise.title}`, sample?.input || "", sample?.output)}>
             <PlayCircle className="h-3.5 w-3.5" /> Mở ở sân khấu code
           </Button>
         )}
-        {exercise.hints?.length ? <details className="rounded-lg border border-amber-200 bg-amber-500/10 p-3 dark:border-amber-900/50"><summary className="cursor-pointer text-sm font-bold text-amber-800 dark:text-amber-300">Gợi ý</summary><ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-amber-800 dark:text-amber-200">{exercise.hints.map((h, i) => <li key={i}><MarkdownInline content={h} /></li>)}</ul></details> : null}
+        {exercise.hints?.length ? (
+          <details className="rounded-lg border border-amber-300/60 bg-amber-500/[0.07] p-3 dark:border-amber-800/60">
+            <summary className="cursor-pointer text-sm font-semibold text-amber-800 dark:text-amber-300">Gợi ý</summary>
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-amber-900 dark:text-amber-200">
+              {exercise.hints.map((h, i) => <li key={i}><MarkdownInline content={h} /></li>)}
+            </ul>
+          </details>
+        ) : null}
       </div>
     </details>
   );
@@ -716,62 +1417,116 @@ function CompletionCard({ isCompleted, hasScrolledToBottom, scrollProgress, savi
   onComplete: () => void; onTakeQuiz?: () => void; nextLesson: FlatLesson | null | undefined; onNext: (id: string) => void;
 }) {
   if (isCompleted) return (
-    <div className="mt-10 rounded-xl border border-emerald-200 bg-emerald-500/10 p-6 text-center dark:border-emerald-900/40 dark:bg-emerald-950/20">
-      <CheckCircle2 className="mx-auto mb-2 h-8 w-8 text-emerald-500" />
-      <h3 className="font-bold text-emerald-900 dark:text-emerald-100">Bài học đã hoàn thành</h3>
-      {nextLesson && <Button variant="default" onClick={() => onNext(nextLesson.id)} className="mt-4 gap-2 bg-emerald-600 hover:bg-emerald-700">Học bài tiếp theo <ArrowRight className="h-4 w-4"/></Button>}
+    <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/[0.06] p-6 text-center">
+      <CheckCircle2 className="mx-auto mb-2 h-8 w-8 text-emerald-600 dark:text-emerald-400" />
+      <h3 className="text-base font-bold text-foreground">Bài học đã hoàn thành</h3>
+      {nextLesson && (
+        <Button variant="default" onClick={() => onNext(nextLesson.id)} className="mt-4 gap-2 bg-emerald-600 hover:bg-emerald-700">
+          Học bài tiếp theo <ArrowRight className="h-4 w-4" />
+        </Button>
+      )}
     </div>
   );
   if (hasQuiz && !quizPassed) return (
-    <div className="mt-10 rounded-xl border border-primary/20 bg-primary/5 p-6 text-center">
-      <ClipboardList className="mx-auto mb-2 h-8 w-8 text-primary" />
-      <h3 className="font-bold text-foreground">Làm bài kiểm tra để hoàn thành</h3>
-      <p className="mt-1 text-sm text-muted-foreground">Đạt bài kiểm tra để đánh dấu đã học xong.</p>
-      {onTakeQuiz && <Button variant="default" onClick={onTakeQuiz} className="mt-4 gap-2">Vào làm bài <ArrowRight className="h-4 w-4"/></Button>}
+    <div className="flex flex-col items-center justify-between gap-4 rounded-xl border border-primary/25 bg-primary/[0.05] p-5 sm:flex-row sm:text-left">
+      <div className="flex items-center gap-3.5">
+        <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
+          <ClipboardList className="size-5" />
+        </div>
+        <div>
+          <h3 className="text-sm font-bold text-foreground sm:text-base">Làm bài kiểm tra để hoàn thành</h3>
+          <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">Đạt bài kiểm tra ngắn để đánh dấu đã xong và mở khóa bài tiếp theo.</p>
+        </div>
+      </div>
+      {onTakeQuiz && (
+        <Button variant="default" onClick={onTakeQuiz} className="shrink-0 gap-2">
+          Vào làm bài <ArrowRight className="h-4 w-4" />
+        </Button>
+      )}
     </div>
   );
   const remaining = Math.max(0, Math.round(100 - scrollProgress));
   return (
-    <div className="mt-10 rounded-xl border border-dashed border-primary/30 bg-primary/5 p-6 text-center">
-      <h3 className="font-bold text-foreground">Hoàn thành bài học</h3>
+    <div className="rounded-xl border border-dashed border-primary/35 bg-primary/[0.04] p-6 text-center">
+      <h3 className="text-base font-bold text-foreground">Hoàn thành bài học</h3>
       <p className="mt-1 text-sm text-muted-foreground">{hasScrolledToBottom ? "Bạn đã đọc đến cuối bài." : `Còn khoảng ${remaining}% nội dung.`}</p>
-      <Button variant="default" onClick={onComplete} disabled={!hasScrolledToBottom || saving} className="mt-4 gap-2"><CheckCircle2 className="h-4 w-4"/>{saving ? "Đang lưu..." : "Đánh dấu đã hoàn thành"}</Button>
+      <Button variant="default" onClick={onComplete} disabled={!hasScrolledToBottom || saving} className="mt-4 gap-2">
+        <CheckCircle2 className="h-4 w-4" />{saving ? "Đang lưu..." : "Đánh dấu đã hoàn thành"}
+      </Button>
     </div>
   );
 }
 
-/* ─── Navigation card ─── */
-function NavCard({ direction, lesson, onClick, locked }: { direction: "prev" | "next"; lesson: FlatLesson; onClick: () => void; locked?: boolean }) {
+/* ─── Bottom lesson prev/next cards (no awkward blank half) ─── */
+function LessonNavRow({ prevLesson, nextLesson, nextLocked, onOpen }: {
+  prevLesson: FlatLesson | null; nextLesson: FlatLesson | null; nextLocked: boolean; onOpen: (id: string) => void;
+}) {
+  if (!prevLesson && !nextLesson) return null;
+  if (prevLesson && nextLesson) {
+    return (
+      <nav className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <NavCard direction="prev" lesson={prevLesson} onClick={() => onOpen(prevLesson.id)} />
+        <NavCard direction="next" lesson={nextLesson} onClick={() => !nextLocked && onOpen(nextLesson.id)} locked={nextLocked} />
+      </nav>
+    );
+  }
+  const single = prevLesson || nextLesson!;
+  const isPrev = Boolean(prevLesson);
+  return (
+    <nav className="flex">
+      <NavCard
+        direction={isPrev ? "prev" : "next"}
+        lesson={single}
+        onClick={() => (isPrev || !nextLocked) && onOpen(single.id)}
+        locked={!isPrev && nextLocked}
+        className="w-full"
+      />
+    </nav>
+  );
+}
+
+function NavCard({ direction, lesson, onClick, locked, className }: { direction: "prev" | "next"; lesson: FlatLesson; onClick: () => void; locked?: boolean; className?: string }) {
   const isPrev = direction === "prev";
   return (
-    <button onClick={onClick} disabled={locked} className={cn("flex items-center gap-3 rounded-xl border border-border bg-card p-4 text-left transition-colors hover:border-primary/50 hover:bg-muted/50", isPrev ? "" : "justify-end text-right", locked && "cursor-not-allowed opacity-50")}>
-      {isPrev && <ArrowLeft className="h-5 w-5 shrink-0 text-muted-foreground"/>}
+    <button
+      onClick={onClick}
+      disabled={locked}
+      className={cn(
+        "flex items-center gap-3 rounded-xl border border-border bg-card p-4 text-left shadow-sm transition-colors hover:border-primary/50 hover:bg-muted/40",
+        isPrev ? "justify-start" : "justify-between text-right sm:justify-end",
+        locked && "cursor-not-allowed opacity-50",
+        className,
+      )}
+    >
+      {isPrev && <ArrowLeft className="h-5 w-5 shrink-0 text-muted-foreground" />}
       <div className="min-w-0">
-        <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{locked ? "🔒 Chưa mở" : isPrev ? "Bài trước" : "Bài tiếp theo"}</p>
+        <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+          {locked ? "Chưa mở khóa" : isPrev ? "Bài trước" : "Bài tiếp theo"}
+        </p>
         <p className="mt-0.5 truncate text-sm font-semibold text-foreground">{lesson.title}</p>
-        <p className="mt-0.5 text-xs text-muted-foreground">{lesson.moduleTitle}</p>
+        <p className="mt-0.5 truncate text-xs text-muted-foreground">{lesson.moduleTitle}</p>
       </div>
-      {!isPrev && (locked ? <Lock className="h-5 w-5 shrink-0 text-muted-foreground"/> : <ArrowRight className="h-5 w-5 shrink-0 text-primary"/>)}
+      {!isPrev && (locked ? <Lock className="h-5 w-5 shrink-0 text-muted-foreground" /> : <ArrowRight className="h-5 w-5 shrink-0 text-primary" />)}
     </button>
   );
 }
 
-/* ─── Visualization (animated v12 square-block engine, data-driven) ─── */
+/* ─── Visualization ─── */
 function VisualizationCard({ kind, title, config, id, language, onTryCode }: { kind: string; title: string; config?: Record<string, any>; id?: string; language?: string; onTryCode?: (code: string, label: string) => void }) {
   const animatedScene = useMemo(() => resolveBlockVizScene(kind, { ...(config || {}), title: config?.title || title }, language), [kind, config, title, language]);
   const body = useMemo(() => (animatedScene ? null : buildVisualization(kind, config || {})), [animatedScene, kind, config]);
 
   if (animatedScene) {
     return (
-      <section id={id} className="scroll-mt-20">
+      <section id={id} className="scroll-mt-32">
         <BlockStageVisualizer scene={animatedScene} layout="wide" onTryCode={onTryCode} />
       </section>
     );
   }
 
   return (
-    <section id={id} className="scroll-mt-20 rounded-xl border border-border bg-card p-5">
-      <div className="mb-4 flex items-center gap-2"><Layers3 className="h-5 w-5 text-primary"/><h2 className="text-sm font-bold text-foreground">{title || "Minh họa"}</h2></div>
+    <section id={id} className="scroll-mt-32 rounded-xl border border-border bg-card p-5 shadow-sm">
+      <div className="mb-4 flex items-center gap-2"><Layers3 className="h-5 w-5 text-primary" /><h2 className="text-sm font-bold text-foreground">{title || "Minh họa"}</h2></div>
       {body ? (
         <div className="space-y-3">
           {body.rows.map((row, ri) => (
@@ -814,7 +1569,6 @@ function cellTone(tone?: VizCell["tone"]) {
 function buildVisualization(kind: string, cfg: Record<string, any>): VizBody | null {
   const clampN = (d: number) => Math.min(Math.max(Number(cfg.n) || d, 5), 60);
   const arr: number[] = Array.isArray(cfg.array) ? cfg.array.map(Number) : [];
-
   if (kind === "sieve" || kind === "prime_prefix_count" || kind === "prime-prefix") {
     const n = clampN(30);
     const isPrime = new Array(n + 1).fill(true);
@@ -833,7 +1587,6 @@ function buildVisualization(kind: string, cfg: Record<string, any>): VizBody | n
     }
     return { rows, legend: "Xanh = nguyên tố · gạch ngang = hợp số (bị sàng loại)." };
   }
-
   if (kind === "prefix_sum" || kind === "preprocessing") {
     const base = arr.length ? arr : Array.from({ length: clampN(10) }, (_, i) => i + 1);
     let run = 0;
@@ -845,68 +1598,17 @@ function buildVisualization(kind: string, cfg: Record<string, any>): VizBody | n
       legend: "Tổng đoạn [l..r] = prefix[r] − prefix[l−1] → chỉ 1 phép trừ.",
     };
   }
-
-  if (kind === "marker_array" || kind === "marker-array") {
-    const n = clampN(20);
-    const marked = new Set<number>((Array.isArray(cfg.marked) ? cfg.marked : arr).map(Number));
-    return {
-      rows: [{ label: "mark[i]", cells: Array.from({ length: n }, (_, i) => ({ index: i, value: marked.has(i) ? 1 : 0, tone: marked.has(i) ? "on" as const : undefined })) }],
-      legend: "Đánh dấu 1 nếu giá trị đã xuất hiện → kiểm tra tồn tại trong O(1).",
-    };
-  }
-
-  if (kind === "frequency_array" || kind === "frequency-array") {
-    const base = arr.length ? arr : [3, 1, 3, 5, 1, 3];
-    const maxVal = Math.min(Math.max(...base, Number(cfg.maxVal) || 0), 40);
-    const freq = new Array(maxVal + 1).fill(0);
-    base.forEach(v => { if (v >= 0 && v <= maxVal) freq[v]++; });
-    return {
-      rows: [
-        { label: "Dãy vào", cells: base.map((v, i) => ({ index: i, value: v })) },
-        { label: "freq[v] = số lần v xuất hiện", cells: freq.map((c, v) => ({ index: v, value: c, tone: c > 0 ? "on" as const : undefined })) },
-      ],
-    };
-  }
-
-  if (kind === "two_pointers" || kind === "two-pointers") {
-    const base = arr.length ? arr : [1, 3, 4, 5, 8, 10];
-    const last = base.length - 1;
-    return {
-      rows: [{
-        label: `Dãy đã sắp xếp${cfg.target !== undefined ? ` · target = ${cfg.target}` : ""}`,
-        cells: base.map((v, i) => ({ index: i, value: v, note: i === 0 ? "L" : i === last ? "R" : undefined, tone: i === 0 ? "left" as const : i === last ? "right" as const : undefined })),
-      }],
-      legend: `Bắt đầu L=0, R=${last}. Tổng = ${base[0] + base[last]}${cfg.target !== undefined ? ` ${base[0] + base[last] === Number(cfg.target) ? "= target ✅" : base[0] + base[last] > Number(cfg.target) ? "> target → lùi R" : "< target → tiến L"}` : ""}.`,
-    };
-  }
-
-  if (kind === "sliding_window" || kind === "sliding-window") {
-    const base = arr.length ? arr : [2, 5, 1, 8, 3, 6];
-    const k = Math.min(Math.max(Number(cfg.k) || 3, 1), base.length);
-    const sum = base.slice(0, k).reduce((a, b) => a + b, 0);
-    return {
-      rows: [{ label: `Cửa sổ cố định k = ${k}`, cells: base.map((v, i) => ({ index: i, value: v, tone: i < k ? "window" as const : undefined })) }],
-      legend: `Tổng cửa sổ đầu = ${sum}. Trượt 1 bước: + a[i+k] − a[i] → O(1) mỗi bước.`,
-    };
-  }
-
-  if (kind === "variable_window") {
-    const base = arr.length ? arr : [2, 3, 1, 2, 4, 3];
-    const S = Number(cfg.S) || 7;
-    let l = 0, run = 0, bestR = -1;
-    for (let r = 0; r < base.length; r++) { run += base[r]; if (run >= S) { bestR = r; break; } }
-    return {
-      rows: [{ label: `Cửa sổ biến đổi · S = ${S}`, cells: base.map((v, i) => ({ index: i, value: v, tone: bestR >= 0 && i >= l && i <= bestR ? "window" as const : undefined })) }],
-      legend: bestR >= 0 ? `Cửa sổ [${l}..${bestR}] có tổng ${run} ≥ ${S} → thu L lại để tìm cửa sổ ngắn hơn.` : `Không có cửa sổ nào đạt tổng ≥ ${S}.`,
-    };
-  }
-
   return null;
 }
 
 /* ─── Smaller components ─── */
 function IoPanel({ title, value }: { title: string; value: string }) {
-  return <div className="rounded-lg bg-slate-950 p-3"><p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-slate-400">{title}</p><pre className="whitespace-pre-wrap break-words font-mono text-sm text-emerald-300">{value}</pre></div>;
+  return (
+    <div className="rounded-lg bg-slate-950 p-3">
+      <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-400">{title}</p>
+      <pre className="whitespace-pre-wrap break-words font-mono text-sm text-emerald-300">{value}</pre>
+    </div>
+  );
 }
 
 function CodePanel({ title, code, tone, onTry, tryLabel }: { title: string; code: string; tone: "bad" | "good"; onTry?: () => void; tryLabel?: string }) {
@@ -915,7 +1617,10 @@ function CodePanel({ title, code, tone, onTry, tryLabel }: { title: string; code
       <div className="mb-2 flex items-center justify-between gap-2">
         <p className={`text-[11px] font-bold uppercase tracking-wide ${tone === "bad" ? "text-rose-300" : "text-emerald-300"}`}>{title}</p>
         {onTry && (
-          <button onClick={onTry} className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10px] font-bold transition-colors ${tone === "bad" ? "bg-rose-500/20 text-rose-200 hover:bg-rose-500/30" : "bg-emerald-500/20 text-emerald-200 hover:bg-emerald-500/30"}`}>
+          <button
+            onClick={onTry}
+            className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10px] font-bold transition-colors ${tone === "bad" ? "bg-rose-500/20 text-rose-200 hover:bg-rose-500/30" : "bg-emerald-500/20 text-emerald-200 hover:bg-emerald-500/30"}`}
+          >
             <PlayCircle className="h-3 w-3" /> {tryLabel || "Chạy thử"}
           </button>
         )}
@@ -926,15 +1631,49 @@ function CodePanel({ title, code, tone, onTry, tryLabel }: { title: string; code
 }
 
 function MarkdownBlock({ content, className = "" }: { content: string; className?: string }) {
-  return <div className={`lesson-content max-w-none ${className}`}><ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>{content}</ReactMarkdown></div>;
+  const parts = useMemo(() => splitMarkdownWithDetails(content), [content]);
+  return (
+    <div className={`lesson-content max-w-none ${className}`}>
+      {parts.map((part, idx) =>
+        part.kind === "md" ? (
+          <ReactMarkdown key={idx} remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>
+            {part.content}
+          </ReactMarkdown>
+        ) : (
+          <details
+            key={idx}
+            className="my-4 rounded-xl border border-amber-300/65 bg-amber-500/[0.07] p-3.5 dark:border-amber-800/60"
+          >
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-amber-900 dark:text-amber-200">
+              <span className="inline-flex items-center gap-2">
+                <Lightbulb className="size-4 text-amber-600 dark:text-amber-400" />
+                {part.summary}
+              </span>
+              <ChevronDown className="size-4 shrink-0" />
+            </summary>
+            <div className="mt-3 border-t border-amber-300/50 pt-3 text-sm dark:border-amber-800/50">
+              <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>
+                {part.body}
+              </ReactMarkdown>
+            </div>
+          </details>
+        ),
+      )}
+    </div>
+  );
 }
 
 function MarkdownInline({ content }: { content: string }) {
-  return <span className="min-w-0"><ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]} components={{ p: ({ children }) => <>{children}</> }}>{content}</ReactMarkdown></span>;
+  return (
+    <span className="min-w-0">
+      <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]} components={{ p: ({ children }) => <>{children}</> }}>
+        {content}
+      </ReactMarkdown>
+    </span>
+  );
 }
 
 /* ─── Utils ─── */
-/** Chọn code cho khung thực hành theo thứ tự ưu tiên. Luôn trả về code chạy được. */
 function scratchFor(language?: string) {
   return language === "cpp" || language === "c++" || language === "c" ? CPP_SCRATCH : PYTHON_SCRATCH;
 }
@@ -944,8 +1683,6 @@ function resolveStageCode(block: (StructuredBlock & { figures?: Figure[] }) | nu
   const scratch = scratchFor(language);
   if (!b) return { code: scratch, stdin: "", label: "Sân khấu code", readOnly: false };
 
-  // Stage mode from JSON — direct mapping
-  // editable:false keeps sample non-editable, but PythonRunner still allows Run.
   const stg = b.stage;
   if (stg?.mode === "code" && stg.code) {
     return { code: stg.code, stdin: stg.stdin || "", expectedOutput: stg.expectedOutput, label: stg.label || b.title || "Chạy thử", readOnly: stg.editable === false, highlightLines: stg.highlightLines, revealAfterRun: stg.revealAfterRun };
@@ -954,48 +1691,36 @@ function resolveStageCode(block: (StructuredBlock & { figures?: Figure[] }) | nu
     return { code: stg.code, stdin: stg.stdin || "", label: stg.label || b.title || "Đoán trước", readOnly: false, revealAfterRun: stg.revealAfterRun ?? true };
   }
   if (stg?.mode === "compare") {
-    // Compare mode: use first mistake's wrongCode, let user explore via onTryCode
     const firstMistake = (b.mistakes || [])[0];
     if (firstMistake?.wrongCode) {
       return { code: firstMistake.wrongCode, stdin: "", label: stg.label || "So sánh SAI vs ĐÚNG", readOnly: false };
     }
   }
-
-  // Fallback: infer from block type
   if (b.type === "code_runner" && b.code) {
     return { code: b.code, stdin: b.stdin || "", expectedOutput: b.expectedOutput || undefined, label: b.title || "Chạy thử", readOnly: b.editable === false };
   }
-
   const fenced = firstCodeFence(b.contentMd, language);
   if (fenced) return { code: fenced, stdin: b.stdin || "", label: b.title || "Code trong bài", readOnly: false };
-
   if (Array.isArray(b.codeSnippets) && b.codeSnippets.length > 0) {
     return { code: String(b.codeSnippets[0]).trim(), stdin: b.stdin || "", label: b.title || "Code trong bài", readOnly: false };
   }
-
   if (b.type === "common_mistakes") {
     const fix = (b.mistakes || []).find((m: any) => m.correctCode)?.correctCode;
     if (fix) return { code: fix, stdin: "", label: "Bản viết đúng", readOnly: false };
   }
-
   if (b.type === "example" && (b.stdin || b.expectedOutput)) {
     return { code: scratch, stdin: b.stdin || "", expectedOutput: b.expectedOutput || undefined, label: b.title || "Thử lại ví dụ", readOnly: false };
   }
-
   return { code: scratch, stdin: "", label: b.title ? `Nháp — ${b.title}` : "Sân khấu code", readOnly: false };
 }
 
 function firstCodeFence(md?: string, language?: string): string | null {
   if (!md) return null;
   const isCpp = language === "cpp" || language === "c++" || language === "c";
-  const pattern = isCpp
-    ? /```(?:cpp|c\+\+|c)\b[^\n]*\n([\s\S]*?)```/i
-    : /```(?:python|py)\b[^\n]*\n([\s\S]*?)```/i;
+  const pattern = isCpp ? /```(?:cpp|c\+\+|c)\b[^\n]*\n([\s\S]*?)```/i : /```(?:python|py)\b[^\n]*\n([\s\S]*?)```/i;
   const m = pattern.exec(md) ?? /```\s*\n([\s\S]*?)```/.exec(md);
   const code = m?.[1]?.trim();
-  if (!code) return null;
-  // Never treat ASCII tree/box-drawing diagrams as runnable code
-  if (/[├└│┌┐┘─]/.test(code)) return null;
+  if (!code || /[├└│┌┐┘─]/.test(code)) return null;
   return code;
 }
 
@@ -1007,31 +1732,44 @@ function splitMiniChallengeAnswer(content: string) {
   return m ? { prompt: content.slice(0, m.index).trim(), answer: content.slice(m.index + m[0].length).trim() } : { prompt: content.trim(), answer: "" };
 }
 function structuredBlockId(b: { title?: string }, i: number) { return `block-${i}-${slugify(b.title || "section")}`; }
-function stripMarkdown(v: string) { return v.replace(/```[\s\S]*?```/g," ").replace(/`([^`]+)`/g,"$1").replace(/\*\*([^*]+)\*\*/g,"$1").replace(/\*([^*]+)\*/g,"$1").replace(/\[([^\]]+)\]\([^)]+\)/g,"$1").replace(/\s+/g," ").trim(); }
-function slugify(t: string) { return t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").replace(/--+/g,"-"); }
-function parseToc(html: string): TocItem[] { const d=document.createElement("div");d.innerHTML=html;return Array.from(d.querySelectorAll("h2,h3")).map(h=>({level:(h.tagName==="H2"?2:3)as 2|3,text:h.textContent?.trim()||"",id:h.id||slugify(h.textContent?.trim()||"section")})); }
-function parseContentSegments(html: string): {type:"html"|"python_run"|"challenge";content:string;code?:string;expected?:string}[] {
-  const s: any[]=[];const r=/<!--(PYTHON_RUN|CHALLENGE)\s*({[^}]*})?\s*-->([\s\S]*?)<!--\/\1-->/g;let li=0,m:any;while((m=r.exec(html))!==null){const b=html.slice(li,m.index).trim();if(b)s.push({type:"html",content:b});const cm=m[3].match(/<pre[^>]*><code[^>]*>([\s\S]*?)<\/code><\/pre>/i);const code=decodeHtml(cm?cm[1]:m[3]).trim();if(m[1]==="CHALLENGE"){let e="";try{e=m[2]?JSON.parse(m[2]).expected||"":""}catch{}s.push({type:"challenge",content:m[3],code,expected:e})}else s.push({type:"python_run",content:m[3],code});li=r.lastIndex}const a=html.slice(li).trim();if(a)s.push({type:"html",content:a});return s.length?s:[{type:"html",content:html}];
+function slugify(t: string) { return t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").replace(/--+/g, "-"); }
+function parseToc(html: string): TocItem[] { const d = document.createElement("div"); d.innerHTML = html; return Array.from(d.querySelectorAll("h2,h3")).map(h => ({ level: (h.tagName === "H2" ? 2 : 3) as 2 | 3, text: h.textContent?.trim() || "", id: h.id || slugify(h.textContent?.trim() || "section") })); }
+function parseContentSegments(html: string): { type: "html" | "python_run" | "challenge"; content: string; code?: string; expected?: string }[] {
+  const s: any[] = []; const r = /<!--(PYTHON_RUN|CHALLENGE)\s*({[^}]*})?\s*-->([\s\S]*?)<!--\/\1-->/g; let li = 0, m: any;
+  while ((m = r.exec(html)) !== null) {
+    const b = html.slice(li, m.index).trim(); if (b) s.push({ type: "html", content: b });
+    const cm = m[3].match(/<pre[^>]*><code[^>]*>([\s\S]*?)<\/code><\/pre>/i);
+    const code = decodeHtml(cm ? cm[1] : m[3]).trim();
+    if (m[1] === "CHALLENGE") { let e = ""; try { e = m[2] ? JSON.parse(m[2]).expected || "" : ""; } catch {} s.push({ type: "challenge", content: m[3], code, expected: e }); }
+    else s.push({ type: "python_run", content: m[3], code });
+    li = r.lastIndex;
+  }
+  const a = html.slice(li).trim(); if (a) s.push({ type: "html", content: a });
+  return s.length ? s : [{ type: "html", content: html }];
 }
-function decodeHtml(v:string){return v.replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&amp;/g,"&").replace(/&quot;/g,'"');}
+function decodeHtml(v: string) { return v.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/&quot;/g, '"'); }
 
 /* ── MistakeDiffView: Monaco diff editor cho common_mistakes ── */
-function MistakeDiffView({ mistakes, selectedIdx, language, wide = false, onToggleWide }: { mistakes: Array<{ wrongCode?: string; correctCode?: string; title?: string }>; selectedIdx: number; language?: string; wide?: boolean; onToggleWide?: () => void }) {
+function MistakeDiffView({ mistakes, selectedIdx, language, wide = false, onToggleWide, fill = false }: { mistakes: Array<{ wrongCode?: string; correctCode?: string; title?: string }>; selectedIdx: number; language?: string; wide?: boolean; onToggleWide?: () => void; fill?: boolean }) {
   const { dark } = useDarkMode();
   const m = mistakes[selectedIdx] || mistakes[0] || {};
-  const original = m.wrongCode || "";
-  const modified = m.correctCode || "";
+  const original = (m.wrongCode || "").trimEnd();
+  const modified = (m.correctCode || "").trimEnd();
   const title = m.title || `Lỗi ${selectedIdx + 1}`;
   const diffLanguage = language === "python" || language === "py" ? "python" : "cpp";
+  const origLines = original ? original.split("\n").length : 1;
+  const modLines = modified ? modified.split("\n").length : 1;
+  const estLines = wide ? Math.max(origLines, modLines) : origLines + modLines;
+  const compactHeight = Math.min(420, Math.max(150, estLines * 24 + 36));
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm dark:border-border dark:bg-card">
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/40 px-4 py-2.5 dark:border-border dark:bg-card/60">
-        <span className="truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground dark:text-muted-foreground">
-          So sánh SAI vs ĐÚNG
+    <div className={cn("flex min-h-0 flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm", fill && "h-full")}>
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-muted/40 px-4 py-2.5">
+        <span className="truncate text-xs font-semibold text-foreground">
+          So sánh <span className="text-rose-600 dark:text-rose-400">SAI</span> vs <span className="text-emerald-600 dark:text-emerald-400">ĐÚNG</span>
         </span>
         <div className="flex items-center gap-2">
-          <span className="truncate text-[11px] font-medium text-rose-600 dark:text-rose-400">{title}</span>
+          <span className="max-w-[200px] truncate text-[11px] font-medium text-muted-foreground">{title}</span>
           {onToggleWide && (
             <button
               type="button"
@@ -1046,13 +1784,13 @@ function MistakeDiffView({ mistakes, selectedIdx, language, wide = false, onTogg
           )}
         </div>
       </div>
-      <div className="min-h-0 flex-1">
+      <div className={fill ? "min-h-0 flex-1" : "w-full shrink-0"} style={fill ? undefined : { height: compactHeight }}>
         <DiffEditor
+          height={fill ? "100%" : compactHeight}
           keepCurrentOriginalModel
           keepCurrentModifiedModel
           onMount={editor => {
             const models = editor.getModel();
-            // Monaco must detach the diff view before its two private models are released.
             editor.onDidDispose(() => queueMicrotask(() => {
               models?.original.dispose();
               models?.modified.dispose();
@@ -1064,12 +1802,13 @@ function MistakeDiffView({ mistakes, selectedIdx, language, wide = false, onTogg
           theme={dark ? "vs-dark" : "vs"}
           options={{
             readOnly: true,
-            renderSideBySide: true,
+            renderSideBySide: wide,
             automaticLayout: true,
             wordWrap: "on",
             minimap: { enabled: false },
             fontSize: 13,
-            lineHeight: 20,
+            lineHeight: 22,
+            padding: { top: 10, bottom: 10 },
             scrollBeyondLastLine: false,
             renderOverviewRuler: false,
             overviewRulerBorder: false,

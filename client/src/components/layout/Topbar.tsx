@@ -4,6 +4,7 @@ import { useQueries, useQuery } from "@tanstack/react-query";
 import { useAuthContext } from "../../contexts/AuthContext";
 import { useTopbarSlot } from "../../contexts/TopbarSlotContext";
 import { useMascot } from "../../contexts/MascotContext";
+import { useSeasonalTheme } from "../../contexts/SeasonalThemeContext";
 import { isStaff } from "../../lib/roles";
 import {
   Activity,
@@ -18,6 +19,7 @@ import {
   Menu,
   MonitorPlay,
   Moon,
+  Snowflake,
   Sun,
   Trophy,
   Users,
@@ -35,6 +37,7 @@ import { StudentName } from "../ui/StudentName";
 import { TopbarMascotAvatar } from "../mascot/TopbarMascotAvatar";
 import { TopbarSnackButton } from "../mascot/TopbarSnackButton";
 import { UserAvatar } from "../mascot/UserAvatar";
+import { WinterHeaderDecor } from "../seasonal/WinterHeaderDecor";
 import { cn } from "../../lib/utils";
 import api from "../../lib/api";
 
@@ -188,6 +191,7 @@ export default function Topbar({
   const topbarSlot = useTopbarSlot();
   const { unreadCount } = useNotifications();
   const { setPlacingSnack } = useMascot();
+  const { serverConfig, isWinter, showDecorations, userPref, cycleUserPref } = useSeasonalTheme();
   const { theme, cycleTheme } = useDarkMode();
   const navigate = useNavigate();
   const location = useLocation();
@@ -558,8 +562,14 @@ export default function Topbar({
   const showMobileStudentBack = breadcrumbs.length > 1 && !mobileParentCrumb && pathSegments[0] === "students";
 
   return (
-    <header className="relative z-30 flex h-12 shrink-0 items-center justify-between gap-1.5 overflow-visible border-b border-border bg-card/95 px-2.5 backdrop-blur-sm transition-colors sm:gap-2 sm:px-3 md:gap-3 md:px-4">
-      <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2">
+    <header
+      className={cn(
+        "relative z-30 flex h-12 shrink-0 items-center justify-between gap-1.5 overflow-visible border-b border-border bg-card/95 px-2.5 backdrop-blur-sm transition-colors sm:gap-2 sm:px-3 md:gap-3 md:px-4",
+        isWinter && showDecorations && "winter-fairy-lights",
+      )}
+    >
+      <WinterHeaderDecor />
+      <div className="relative z-20 flex min-w-0 flex-1 items-center gap-1.5 sm:gap-2">
         <button
           type="button"
           onClick={onToggleMobileSidebar}
@@ -637,7 +647,7 @@ export default function Topbar({
         </span>
       </div>
 
-      <div className="flex shrink-0 items-center gap-0.5 sm:gap-1.5">
+      <div className="relative z-20 flex shrink-0 items-center gap-0.5 sm:gap-1.5">
         {/* Page-specific primary action buttons slot */}
         <div
           ref={topbarSlot?.setActionsEl}
@@ -648,6 +658,38 @@ export default function Topbar({
 
         {/* Staff online students indicator (replaces floating bottom-right widget) */}
         {staff && <TopbarPresenceButton />}
+
+        {/* One-click seasonal Winter/Christmas toggle when admin enables it */}
+        {serverConfig.activeTheme === "winter_christmas" && (
+          <button
+            type="button"
+            onClick={cycleUserPref}
+            aria-label={
+              userPref === "auto"
+                ? "Lễ hội: Đầy đủ (bấm để tắt tuyết)"
+                : userPref === "minimal"
+                  ? "Lễ hội: Tĩnh (bấm để tắt)"
+                  : "Lễ hội: Đang tắt (bấm để bật)"
+            }
+            title={
+              userPref === "auto"
+                ? "Mùa đông: Đầy đủ hiệu ứng (bấm để tắt tuyết rơi)"
+                : userPref === "minimal"
+                  ? "Mùa đông: Tĩnh không tuyết (bấm để tắt hẳn)"
+                  : "Đang tắt giao diện mùa đông (bấm để bật lại)"
+            }
+            className={cn(
+              "inline-flex size-8 items-center justify-center rounded-[7px] transition-colors hover:bg-muted active:scale-95",
+              userPref === "auto"
+                ? "text-sky-600 dark:text-sky-300"
+                : userPref === "minimal"
+                  ? "text-primary"
+                  : "text-muted-foreground/60 hover:text-foreground",
+            )}
+          >
+            <Snowflake className={cn("size-4", userPref === "off" && "opacity-55")} />
+          </button>
+        )}
 
         {/* One-click theme cycler: light -> dark -> warm */}
         {(() => {

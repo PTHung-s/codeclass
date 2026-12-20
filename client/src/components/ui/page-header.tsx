@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
 import { TopbarActions, TopbarMeta, useTopbarSlot } from "../../contexts/TopbarSlotContext";
+import { useSeasonalTheme } from "../../contexts/SeasonalThemeContext";
 import { cn } from "../../lib/utils";
 
 interface PageHeaderProps {
@@ -35,6 +36,7 @@ export function PageHeader({
   className,
 }: PageHeaderProps) {
   const slot = useTopbarSlot();
+  const { isWinter, showDecorations } = useSeasonalTheme();
   const integrated = Boolean(slot && !inline && !onBack);
 
   if (integrated) {
@@ -84,8 +86,16 @@ export function PageHeader({
             {eyebrow}
           </p>
         ) : null}
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          {title}
+        <h1 className="flex items-center gap-1.5 text-xl font-semibold tracking-tight text-foreground">
+          {isWinter && showDecorations && (
+            <img
+              src="/winter/sprites/wreath-holly.webp"
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none size-5 shrink-0 select-none object-contain drop-shadow-sm"
+            />
+          )}
+          <span>{title}</span>
         </h1>
         {description ? (
           <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>

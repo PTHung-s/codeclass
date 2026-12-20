@@ -21,7 +21,7 @@ export default function LiveGrid({
   if (!participants.length) {
     return (
       <Card>
-        <CardContent className="py-12 text-center">
+        <CardContent className="px-4 py-12 text-center">
           <MonitorPlay className="mx-auto h-10 w-10 text-muted-foreground opacity-40" />
           <p className="mt-3 text-sm font-medium">Chưa có học sinh nào trong buổi ghi</p>
         </CardContent>

@@ -36,3 +36,4 @@ __pycache__/
 
 # Local exported lesson packs for external tools (video agent, etc.)
 /exports/
+codeclass-database-*.zip

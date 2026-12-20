@@ -261,7 +261,7 @@ export default function RecordingPage() {
       {view === "saved" && <div>
         {sessionsLoading ? <p className="p-4 text-sm text-muted-foreground">Đang tải...</p> : sessionsError ? <p className="p-4 text-sm">Không tải được bản ghi. <button onClick={() => refetchSessions()} className="text-primary">Thử lại</button></p> : !sessions.length ? (
           <Card>
-            <CardContent className="py-10 text-center text-xs text-muted-foreground">
+            <CardContent className="px-4 py-10 text-center text-xs text-muted-foreground">
               Chưa có bản ghi.
             </CardContent>
           </Card>

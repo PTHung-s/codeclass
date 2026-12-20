@@ -376,7 +376,7 @@ export default function QuizBankReviewPage() {
       {loading ? (
         <div className="flex justify-center py-20"><div className="h-8 w-8 animate-spin rounded-full border-4 border-primary/20 border-t-primary" /></div>
       ) : items.length === 0 ? (
-        <Card><CardContent className="py-16 text-center">
+        <Card><CardContent className="px-4 py-16 text-center">
           <Check className="mx-auto h-12 w-12 text-emerald-500" />
           <p className="mt-3 font-semibold">{totalPending > 0 ? `Còn ${totalPending} câu chưa pipeline` : "Không có câu nào trong bộ lọc"}</p>
           <p className="text-sm text-muted-foreground">{totalDraft > 0 ? `Có ${totalDraft} draft — chạy pipeline để bắt đầu.` : "Thử chọn bộ lọc khác."}</p>

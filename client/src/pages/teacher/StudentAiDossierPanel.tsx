@@ -459,7 +459,7 @@ export default function StudentAiDossierPanel({
               )}
             </div>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-4 px-4 pb-4">
             {dossier.authorship?.trueCapabilitySummary && (
               <div className="rounded-lg border border-primary/20 bg-primary/[0.04] px-3 py-2.5 text-xs leading-relaxed text-foreground/90">
                 <p className="font-semibold text-primary">Ước lượng thực lực gốc</p>
@@ -607,7 +607,7 @@ export default function StudentAiDossierPanel({
               Kiến thức Đúng / Sai & Lỗi hay mắc
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-4 px-4 pb-4">
             {/* Skill Health Summary Tiles */}
             {ks && (
               <div className="grid grid-cols-3 gap-2 text-center text-xs">
@@ -828,7 +828,7 @@ export default function StudentAiDossierPanel({
           )}
         </CardHeader>
 
-        <CardContent className="space-y-4 pt-4">
+        <CardContent className="space-y-4 p-4">
           {!activePlan ? (
             <div className="rounded-xl border border-dashed py-10 text-center text-sm text-muted-foreground">
               Chưa có lộ trình ngày nào. Nhấn <strong>Tạo lại bằng AI</strong> hoặc <strong>Giao nhiệm vụ</strong> để bắt đầu.
@@ -991,7 +991,7 @@ export default function StudentAiDossierPanel({
             Nhật ký kèm cặp & Động viên
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-4 px-4 pb-4">
           <div className="space-y-2.5 rounded-xl border bg-muted/20 p-3">
             <div className="flex flex-wrap items-center gap-2">
               <select

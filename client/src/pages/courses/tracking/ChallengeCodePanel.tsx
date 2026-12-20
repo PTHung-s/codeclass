@@ -83,7 +83,7 @@ export default function ChallengeCodePanel({ courseId }: { courseId: string }) {
 
  {!rows.length ? (
  <Card>
- <CardContent className="py-12 text-center">
+ <CardContent className="px-4 py-12 text-center">
  <Code2 className="mx-auto h-10 w-10 text-muted-foreground opacity-40" />
  <p className="mt-3 text-sm font-medium">Chưa có dữ liệu code</p>
  <p className="mt-1 text-xs text-muted-foreground">

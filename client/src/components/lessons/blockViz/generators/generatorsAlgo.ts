@@ -1506,6 +1506,108 @@ export function genGreedyDp(cfg: Record<string, any>, lang: "cpp" | "python"): B
     };
   }
 
+  if (mode === "lis" || /\blis\b|tail\[\]/i.test(String(cfg.title || ""))) {
+    const a: number[] = Array.isArray(cfg.array) && cfg.array.length > 0 ? cfg.array.map(Number) : [3, 1, 5, 2, 6, 4];
+    const code = isPy
+      ? [
+          `from bisect import bisect_left`,
+          `a = [${a.join(", ")}]; tail = []`,
+          `for x in a:`,
+          `    pos = bisect_left(tail, x)`,
+          `    if pos == len(tail): tail.append(x)`,
+          `    else: tail[pos] = x`,
+          `print(len(tail))`,
+        ]
+      : [
+          `int a[] = {${a.join(", ")}}; vector<int> tail;`,
+          `for (int x : a) {`,
+          `  auto it = lower_bound(tail.begin(), tail.end(), x);`,
+          `  if (it == tail.end()) tail.push_back(x);`,
+          `  else *it = x;`,
+          `}`,
+          `cout << tail.size();`,
+        ];
+
+    const tail: number[] = [];
+    const steps: BlockVizStep[] = [];
+
+    const makeLisRows = (activeIdx: number | null, tailArr: number[], changedPos: number | null, done = false): VizRow[] => [
+      {
+        label: "a[]",
+        labelTone: "neutral",
+        cells: a.map((v, idx) => ({
+          id: `a-${idx}`,
+          ptrSlotId: `ptr-a-${idx}`,
+          value: v,
+          label: `a[${idx}]`,
+          ptr: !done && idx === activeIdx ? { label: `x=${v}`, tone: "primary" } : null,
+          tone: idx === activeIdx ? "primary" : activeIdx !== null && idx < activeIdx ? "done" : done ? "done" : undefined,
+        })),
+      },
+      {
+        label: "tail[]",
+        labelTone: "success",
+        cells:
+          tailArr.length > 0
+            ? tailArr.map((v, idx) => ({
+                id: `t-${idx}`,
+                value: v,
+                label: `tail[${idx}]`,
+                tone: done ? "success" : idx === changedPos ? "warning" : "primary",
+              }))
+            : [{ id: "t-empty", value: "∅", label: "rỗng", tone: undefined, dim: true }],
+      },
+    ];
+
+    a.forEach((x, idx) => {
+      const prevTail = [...tail];
+      let pos = 0;
+      while (pos < tail.length && tail[pos] < x) pos++;
+      const appended = pos === tail.length;
+      if (appended) tail.push(x);
+      else tail[pos] = x;
+
+      steps.push({
+        line: isPy ? (appended ? 4 : 5) : (appended ? 3 : 4),
+        chip: appended ? `x=${x} > mọi đuôi → push_back(${x})` : `lower_bound(${x}) → tail[${pos}] = ${x}`,
+        tone: appended ? "success" : "warning",
+        text: appended
+          ? `Xét a[${idx}] = ${x}: lớn hơn mọi giá trị trong tail[] → nối vào cuối, tăng độ dài LIS lên ${tail.length}.`
+          : `Xét a[${idx}] = ${x}: phần tử đầu tiên ≥ ${x} là tail[${pos}] = ${prevTail[pos]} → thay thế bằng ${x} để giữ đuôi nhỏ nhất.`,
+        vars: [
+          ["x", String(x)],
+          ["pos", String(pos)],
+          ["tail.size()", String(tail.length)],
+        ],
+        rows: makeLisRows(idx, [...tail], pos),
+        preState: { rows: makeLisRows(idx, prevTail, null) },
+        flights: [{ from: `a-${idx}`, to: appended ? `t-${pos}` : `t-${pos}`, value: x, tone: appended ? "success" : "warning" }],
+        output: [],
+      });
+    });
+
+    steps.push({
+      line: isPy ? 6 : 6,
+      chip: `Độ dài LIS = ${tail.length} → Output`,
+      tone: "success",
+      text: `Duyệt xong mảng a[]. tail.size() = ${tail.length} chính là độ dài LIS (lưu ý: nội dung tail[] chỉ để tìm độ dài, muốn truy vết dùng pos[] + parent[]).`,
+      vars: [["tail", `[${tail.join(", ")}]`], ["LIS", String(tail.length)]],
+      rows: makeLisRows(null, [...tail], null, true),
+      output: [tail.length],
+      done: true,
+    });
+
+    return {
+      title: cfg.title || "LIS O(N log N): Mảng tail[] & lower_bound",
+      badge: cfg.badge || (isPy ? "Python · LIS O(N log N)" : "C++ · LIS O(N log N)"),
+      language: lang,
+      code,
+      runnableCode: isPy ? code.join("\n") : wrapCpp(code, "#include <vector>\n#include <algorithm>"),
+      hasOutput: true,
+      steps,
+    };
+  }
+
   // DP 1D table: Leo cầu thang (1 hoặc 2 bước)
   const n = 5;
   const dp: Array<number | null> = [1, 1, null, null, null, null];

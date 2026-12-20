@@ -3,6 +3,7 @@ import { useLocation } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { usePeerChat } from "../../hooks/usePeerChat";
 import { useAuthContext } from "../../contexts/AuthContext";
+import { useSeasonalTheme } from "../../contexts/SeasonalThemeContext";
 import { getAnimalAvatarUrl, getAvatarBgColor } from "../../lib/utils";
 import { socketSubscribe } from "../../lib/socket";
 import api from "../../lib/api";
@@ -61,6 +62,7 @@ function getAuraForText(text?: string | null): "" | "msg-aura-mythic" | "msg-aur
 
 export default function PeerChatWidget({ compactLauncher = false }: { compactLauncher?: boolean }) {
   const { user } = useAuthContext();
+  const { isWinter, showDecorations } = useSeasonalTheme();
   const location = useLocation();
   const isIdeRoute = location.pathname.startsWith("/code-lab");
   const { messages, send, toggleHeart, unread, markRead } = usePeerChat("global", null);
@@ -423,6 +425,18 @@ export default function PeerChatWidget({ compactLauncher = false }: { compactLau
               title="Mở Live Chat"
               aria-label="Mở Live Chat"
             >
+              {isWinter && showDecorations && (
+                <img
+                  src="/winter/sprites/santa-hat.webp"
+                  alt=""
+                  aria-hidden="true"
+                  className={
+                    compactLauncher
+                      ? "pointer-events-none absolute left-[5px] -top-[10px] z-10 h-[16px] w-[23px] rotate-[5deg] select-none object-contain drop-shadow-sm"
+                      : "pointer-events-none absolute left-[5px] -top-[10px] z-10 h-[16px] w-[23px] rotate-[5deg] select-none object-contain drop-shadow-sm sm:left-[3px] sm:-top-[10px] sm:h-[16px] sm:w-[23px] sm:rotate-[4deg]"
+                  }
+                />
+              )}
               {!compactLauncher && <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />}
               <MessageCircle className="size-3.5 text-primary" />
               {!compactLauncher && <span className="hidden sm:inline">Chat</span>}

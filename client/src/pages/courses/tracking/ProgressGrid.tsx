@@ -25,7 +25,7 @@ export default function ProgressGrid({
  if (!students.length) {
  return (
  <Card>
- <CardContent className="py-12 text-center text-sm text-muted-foreground">
+ <CardContent className="px-4 py-12 text-center text-sm text-muted-foreground">
  Chưa có học sinh nào trong danh sách.
  </CardContent>
  </Card>

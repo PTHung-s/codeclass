@@ -89,6 +89,19 @@ export interface AuthorshipReasonDTO {
   weight: number;
 }
 
+export interface JevAuthorshipDecisionDTO {
+  model: string;
+  authorshipChoice: "authentic" | "local_ide_paste" | "ai_generated" | "peer_copied" | "uncertain";
+  authorshipProb: number;
+  peerChoice?: "textbook_convergence" | "peer_copy" | "shared_external_source" | "independent" | null;
+  peerProb?: number | null;
+  copiedFromPeerProb?: number | null;
+  rubricScore: number;
+  costUsd?: number | null;
+  latencyMs?: number;
+  decidedAt: string;
+}
+
 export interface AuthorshipComparisonDTO {
   baselineSampleCount: number;
   baselineConfidence: "none" | "low" | "medium" | "high";
@@ -106,6 +119,7 @@ export interface AuthorshipComparisonDTO {
   activeTimeSeconds: number | null;
   pasteCount: number | null;
   editCount: number | null;
+  jevDecision?: JevAuthorshipDecisionDTO | null;
 }
 
 export interface ForensicReportDTO {

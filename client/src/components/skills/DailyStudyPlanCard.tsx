@@ -29,6 +29,7 @@ import {
   fetchMyAiProfile,
   type StudentSelfAiProfile,
 } from "../../lib/supervisionApi";
+import { useSeasonalTheme } from "../../contexts/SeasonalThemeContext";
 import { Button, buttonVariants } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { cn } from "../../lib/utils";
@@ -52,6 +53,7 @@ const DIFF_META: Record<string, { label: string; cls: string }> = {
 };
 
 export function DailyStudyPlanCard({ compact = false }: { compact?: boolean }) {
+  const { isWinter, showDecorations } = useSeasonalTheme();
   const [plan, setPlan] = useState<DailyStudyPlan | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -152,10 +154,30 @@ export function DailyStudyPlanCard({ compact = false }: { compact?: boolean }) {
     <section
       data-daily-plan-card
       className={cn(
+        "relative",
         !compact && "overflow-hidden rounded-xl border border-primary/25 bg-card shadow-sm",
       )}
     >
       {!compact && <div className="h-1 bg-gradient-to-r from-primary via-sky-500 to-emerald-500" />}
+      {isWinter && showDecorations && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute right-2 top-1 z-10 hidden items-start gap-0.5 select-none opacity-90 sm:flex"
+        >
+          <img
+            src="/winter/sprites/holly-sprig.webp"
+            alt=""
+            loading="lazy"
+            className="mt-0.5 h-5 w-auto -rotate-12 object-contain drop-shadow-sm"
+          />
+          <img
+            src="/winter/sprites/stocking-fireplace.webp"
+            alt=""
+            loading="lazy"
+            className="h-9 w-auto rotate-6 object-contain drop-shadow-sm"
+          />
+        </div>
+      )}
 
       <div className={cn("space-y-4", compact ? "border-t pt-4" : "p-4 sm:p-5")}>
         {/* Header */}
@@ -187,7 +209,7 @@ export function DailyStudyPlanCard({ compact = false }: { compact?: boolean }) {
             </div>
           </div>
 
-          <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+          <div className={cn("flex shrink-0 flex-wrap items-center gap-1.5", isWinter && showDecorations && "sm:pr-12")}>
             <Button
               type="button"
               size="xs"

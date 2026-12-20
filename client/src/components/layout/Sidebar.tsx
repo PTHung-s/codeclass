@@ -1,6 +1,7 @@
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { useAuthContext } from "../../contexts/AuthContext";
+import { useSeasonalTheme } from "../../contexts/SeasonalThemeContext";
 import { usePendingAttendance } from "../../hooks/usePendingAttendance";
 import { useLiveWhiteboards } from "../../hooks/useLiveWhiteboards";
 import { useEffect, useState } from "react";
@@ -267,6 +268,7 @@ function ExpandedSidebar({
   animated?: boolean;
 }) {
   const { user } = useAuthContext();
+  const { isWinter, showDecorations } = useSeasonalTheme();
   const location = useLocation();
   const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>(() => {
     try {
@@ -294,8 +296,28 @@ function ExpandedSidebar({
       {/* Brand + collapse button (48px matching Topbar) */}
       <div className="flex h-12 shrink-0 items-center justify-between border-b border-sidebar-border px-3">
         <div className="flex min-w-0 items-center gap-2">
-          <img src="/codeclass-mark-round.png?v=round-1" alt="" className="size-6 shrink-0 select-none" />
-          <span className="truncate text-sm font-semibold tracking-tight text-foreground">CodeClass</span>
+          <div className="relative shrink-0">
+            <img src="/codeclass-mark-round.png?v=round-1" alt="" className="size-6 shrink-0 select-none" />
+            {isWinter && showDecorations && (
+              <img
+                src="/winter/sprites/santa-hat.webp"
+                alt=""
+                aria-hidden="true"
+                className="pointer-events-none absolute left-[5px] -top-[7px] z-10 h-[15px] w-[22px] rotate-[8deg] select-none object-contain drop-shadow-sm"
+              />
+            )}
+          </div>
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span className="truncate text-sm font-semibold tracking-tight text-foreground">CodeClass</span>
+            {isWinter && showDecorations && (
+              <img
+                src="/winter/sprites/holly-sprig.webp"
+                alt=""
+                aria-hidden="true"
+                className="pointer-events-none h-3.5 w-auto shrink-0 select-none object-contain"
+              />
+            )}
+          </div>
         </div>
         <div className="flex shrink-0 items-center gap-0.5">
           <button
@@ -411,6 +433,72 @@ function ExpandedSidebar({
         })}
       </nav>
 
+      {isWinter && showDecorations && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none relative mx-2.5 mb-1.5 h-[84px] shrink-0 overflow-hidden rounded-xl border border-primary/20 shadow-sm select-none"
+        >
+          {/* Hand-painted winter village sky backdrop */}
+          <img
+            src="/winter/winter-backdrop.webp"
+            alt=""
+            loading="lazy"
+            decoding="async"
+            className="absolute inset-0 h-full w-full object-cover object-bottom opacity-85 dark:opacity-65"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-white/55 via-sky-50/15 to-slate-900/20 dark:from-[#0f1f30]/80 dark:via-[#142a40]/30 dark:to-[#09131f]/55" />
+
+          {/* Tiny festive badge */}
+          <div className="absolute inset-x-0 top-1.5 flex justify-center">
+            <span className="rounded-full bg-white/80 px-2 py-0.5 text-[9px] font-bold leading-normal tracking-wide text-rose-700 shadow-sm backdrop-blur-[2px] dark:bg-slate-900/75 dark:text-amber-300">
+              Merry Christmas ✦
+            </span>
+          </div>
+
+          {/* Continuous snow ridge along the base */}
+          <div className="absolute inset-x-0 bottom-0 h-3 rounded-t-[100%] bg-gradient-to-t from-white via-sky-50 to-white/80 dark:from-slate-200/85 dark:via-sky-100/70 dark:to-sky-200/45" />
+
+          {/* Full-width village props — zero empty gap */}
+          <div className="absolute inset-x-0 bottom-[2px] flex items-end justify-between px-1">
+            <img
+              src="/winter/sprites/christmas-tree.webp"
+              alt=""
+              loading="lazy"
+              decoding="async"
+              className="h-[54px] w-auto shrink-0 object-contain drop-shadow-sm"
+            />
+            <img
+              src="/winter/sprites/gift-pile.webp"
+              alt=""
+              loading="lazy"
+              decoding="async"
+              className="-ml-2 h-[28px] w-auto shrink-0 object-contain drop-shadow-sm"
+            />
+            <img
+              src="/winter/sprites/gingerbread-house.webp"
+              alt=""
+              loading="lazy"
+              decoding="async"
+              className="-mx-1 h-[42px] w-auto shrink-0 object-contain drop-shadow-sm"
+            />
+            <img
+              src="/winter/sprites/reindeer-cute.webp"
+              alt=""
+              loading="lazy"
+              decoding="async"
+              className="-mr-1 h-[38px] w-auto shrink-0 object-contain drop-shadow-sm"
+            />
+            <img
+              src="/winter/sprites/snowman-mochi.webp"
+              alt=""
+              loading="lazy"
+              decoding="async"
+              className="h-[46px] w-auto shrink-0 object-contain drop-shadow-sm"
+            />
+          </div>
+        </div>
+      )}
+
       <UserBlock user={user} />
     </aside>
   );
@@ -428,6 +516,7 @@ function CollapsedRail({
   onToggleDesktop?: () => void;
 }) {
   const [logoHover, setLogoHover] = useState(false);
+  const { isWinter, showDecorations } = useSeasonalTheme();
   const location = useLocation();
 
   // Only show pinned links + currently active route so the rail stays clean & uncluttered
@@ -449,6 +538,14 @@ function CollapsedRail({
           alt=""
           className={cn("size-7 select-none transition-opacity duration-150", logoHover ? "opacity-0" : "opacity-100")}
         />
+        {isWinter && showDecorations && !logoHover && (
+          <img
+            src="/winter/sprites/santa-hat.webp"
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute left-[8px] -top-[7px] z-10 h-[18px] w-[25px] rotate-[8deg] select-none object-contain drop-shadow-sm"
+          />
+        )}
         <button
           type="button"
           onClick={onToggleDesktop}

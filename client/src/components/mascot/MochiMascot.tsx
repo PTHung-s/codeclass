@@ -163,6 +163,12 @@ export const MochiMascot = memo(function MochiMascot({
               {expr === "sleep" && <div className="mochi-snot" />}
             </div>
             {acc.front && <div className="mochi-acc-front" dangerouslySetInnerHTML={{ __html: acc.front }} />}
+            <img
+              src="/winter/sprites/santa-hat.webp"
+              alt=""
+              aria-hidden="true"
+              className="mochi-santa-hat"
+            />
           </div>
           {showHands && (
             <>

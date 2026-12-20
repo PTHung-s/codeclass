@@ -7,7 +7,7 @@ import { param } from "../utils/routeHelpers";
 import { recordSkillEvidenceBatch, fromProblemSubmission } from "../services/skillEvidence";
 import { detectLanguage } from "../utils/codeLanguage";
 import { normalizeCheckerType } from "../utils/judgeChecker";
-import { detectPlagiarismPairs } from "../services/plagiarismService";
+import { adjudicatePlagiarismPairsWithJev, detectPlagiarismPairs } from "../services/plagiarismService";
 
 const router = Router();
 
@@ -979,8 +979,16 @@ router.get("/problems/:problemId/plagiarism", authenticate, async (req: Request,
       submittedAt: s.createdAt,
     }));
 
-    const pairs = detectPlagiarismPairs(items, { threshold });
-    res.json({ scannedStudents: items.length, threshold, pairs });
+    const problem = await prisma.problem.findUnique({
+      where: { id: problemId },
+      select: { title: true, difficulty: true },
+    });
+    const rawPairs = detectPlagiarismPairs(items, { threshold });
+    const { pairs, jevUsed, jevModel } = await adjudicatePlagiarismPairsWithJev(rawPairs, {
+      contextTitle: problem ? `${problem.title} (${problem.difficulty})` : undefined,
+      maxPairs: 15,
+    });
+    res.json({ scannedStudents: items.length, threshold, pairs, jevUsed, jevModel });
   } catch (err) {
     console.error("problem plagiarism check error:", err);
     res.status(500).json({ error: "Không thể kiểm tra tương đồng code" });

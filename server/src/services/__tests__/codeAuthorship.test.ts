@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import {
   buildStudentBaseline,
   evaluateCodeSampleAuthorship,
+  mergeJevDecisionIntoEvaluation,
   type AuthorshipSampleInput,
+  type JevAuthorshipDecisionSummary,
 } from "../codeAuthorship";
 
 const SIMPLE_PY_BASELINE: AuthorshipSampleInput[] = [
@@ -200,8 +202,49 @@ assert.equal(localIdePaste.verdict, "watch", `Local IDE paste matching baseline 
 assert.ok(localIdePaste.suspicionScore <= 46, `Expected <= 46, got ${localIdePaste.suspicionScore}`);
 assert.ok(localIdePaste.reasons.some((r) => r.code === "context_local_ide"), "Should include local IDE protection note");
 
-// 6) Peer copy (Winnowing similarity >= 0.80, peer submitted earlier) -> suspected_copy (>= 75)
-const peerCopyResult = evaluateCodeSampleAuthorship(AUTHENTIC_NEW_PY, baseline, {
+// 6a) Offline trivial easy intro code (<= 7 lines, < 160 chars) -> watch (NOT false suspected_copy!)
+const trivialOverlapResult = evaluateCodeSampleAuthorship(AUTHENTIC_NEW_PY, baseline, {
+  similarity: 0.92,
+  matchedStudentId: "peer-0",
+  matchedStudentName: "Bạn An",
+  peerSubmittedEarlier: true,
+});
+assert.equal(trivialOverlapResult.verdict, "watch", `Trivial intro overlap offline should be watch, got ${trivialOverlapResult.verdict}`);
+assert.ok(trivialOverlapResult.reasons.some((r) => r.code === "peer_trivial_intro_overlap"));
+
+// 6b) Non-trivial peer copy (Winnowing similarity >= 0.80, peer submitted earlier) -> suspected_copy (>= 75)
+const NON_TRIVIAL_SAMPLE: AuthorshipSampleInput = {
+  id: "nontrivial_1",
+  problemTitle: "Đếm cặp nghịch thế",
+  language: "python",
+  difficulty: "medium",
+  passed: true,
+  code: `n = int(input())
+arr = list(map(int, input().split()))
+vals = sorted(set(arr))
+rank = {v: i + 1 for i, v in enumerate(vals)}
+bit = [0] * (len(vals) + 2)
+def add(i, d):
+    while i < len(bit):
+        bit[i] += d
+        i += i & -i
+def qry(i):
+    s = 0
+    while i > 0:
+        s += bit[i]
+        i -= i & -i
+    return s
+ans = 0
+for x in reversed(arr):
+    r = rank[x]
+    ans += qry(r - 1)
+    add(r, 1)
+print(ans)
+`,
+  telemetry: { typingSpeed: 130, activeTimeSeconds: 180, pasteCount: 0, pastedChars: 0, editCount: 80 },
+};
+
+const peerCopyResult = evaluateCodeSampleAuthorship(NON_TRIVIAL_SAMPLE, baseline, {
   similarity: 0.88,
   matchedStudentId: "peer-1",
   matchedStudentName: "Bạn Minh",
@@ -212,7 +255,7 @@ assert.ok(peerCopyResult.suspicionScore >= 75);
 assert.equal(peerCopyResult.matchedStudentName, "Bạn Minh");
 
 // 7) Original author submitted BEFORE matching peer -> watch (NOT suspected_copy!)
-const originalAuthorResult = evaluateCodeSampleAuthorship(AUTHENTIC_NEW_PY, baseline, {
+const originalAuthorResult = evaluateCodeSampleAuthorship(NON_TRIVIAL_SAMPLE, baseline, {
   similarity: 0.88,
   matchedStudentId: "peer-2",
   matchedStudentName: "Bạn Hùng",
@@ -221,5 +264,65 @@ const originalAuthorResult = evaluateCodeSampleAuthorship(AUTHENTIC_NEW_PY, base
 assert.equal(originalAuthorResult.verdict, "watch", `Original author should be watch, got ${originalAuthorResult.verdict}`);
 assert.ok(originalAuthorResult.suspicionScore < 60);
 assert.ok(originalAuthorResult.reasons.some((r) => r.code === "peer_overlap_earlier_author"));
+
+// 8) Jev 1.16 Decision Fusion tests
+const baseJev: JevAuthorshipDecisionSummary = {
+  model: "typesafe/jev-1.16",
+  authorshipChoice: "authentic",
+  authorshipProb: 0.94,
+  peerChoice: null,
+  peerProb: null,
+  copiedFromPeerProb: null,
+  rubricScore: 0.2,
+  decidedAt: new Date().toISOString(),
+};
+
+// 8a) Textbook convergence rescue: 96% overlap -> authentic
+const rescued = mergeJevDecisionIntoEvaluation(
+  trivialOverlapResult,
+  { ...baseJev, peerChoice: "textbook_convergence", peerProb: 0.98, copiedFromPeerProb: 0.15 },
+  { similarity: 0.96, matchedStudentId: "peer-0", matchedStudentName: "Bạn An", peerSubmittedEarlier: true },
+);
+assert.equal(rescued.verdict, "authentic", `Expected textbook rescue -> authentic, got ${rescued.verdict}`);
+assert.ok(rescued.suspicionScore <= 22);
+assert.ok(rescued.reasons.some((r) => r.code === "jev_textbook_convergence"));
+assert.equal(rescued.comparison.jevDecision?.peerChoice, "textbook_convergence");
+
+// 8b) Confirmed peer copy (later submitter) -> suspected_copy
+const confirmedCopy = mergeJevDecisionIntoEvaluation(
+  peerCopyResult,
+  { ...baseJev, authorshipChoice: "peer_copied", authorshipProb: 0.97, peerChoice: "peer_copy", peerProb: 0.98, rubricScore: 2.9 },
+  { similarity: 0.91, matchedStudentId: "peer-1", matchedStudentName: "Bạn Minh", peerSubmittedEarlier: true },
+);
+assert.equal(confirmedCopy.verdict, "suspected_copy");
+assert.ok(confirmedCopy.suspicionScore >= 95);
+assert.ok(confirmedCopy.reasons.some((r) => r.code === "jev_peer_copy"));
+
+// 8c) Original author stays protected even when Jev detects peer_copy
+const earlierAuthorJev = mergeJevDecisionIntoEvaluation(
+  originalAuthorResult,
+  { ...baseJev, authorshipChoice: "peer_copied", authorshipProb: 0.95, peerChoice: "peer_copy", peerProb: 0.96, rubricScore: 2.8 },
+  { similarity: 0.91, matchedStudentId: "peer-2", matchedStudentName: "Bạn Hùng", peerSubmittedEarlier: false },
+);
+assert.equal(earlierAuthorJev.verdict, "watch", "Original author must stay watch");
+assert.ok(earlierAuthorJev.suspicionScore <= 55);
+
+// 8d) AI-generated confirmation promotes borderline submission -> suspected_ai
+const aiConfirmed = mergeJevDecisionIntoEvaluation(
+  authResult,
+  { ...baseJev, authorshipChoice: "ai_generated", authorshipProb: 0.99, rubricScore: 2.95 },
+  null,
+);
+assert.equal(aiConfirmed.verdict, "suspected_ai");
+assert.ok(aiConfirmed.suspicionScore >= 90);
+
+// 8e) Local IDE paste protection caps at watch <= 45
+const ideProtected = mergeJevDecisionIntoEvaluation(
+  localIdePaste,
+  { ...baseJev, authorshipChoice: "local_ide_paste", authorshipProb: 0.88, rubricScore: 0.8 },
+  null,
+);
+assert.equal(ideProtected.verdict, "watch");
+assert.ok(ideProtected.suspicionScore <= 45);
 
 console.log("codeAuthorship tests passed!");

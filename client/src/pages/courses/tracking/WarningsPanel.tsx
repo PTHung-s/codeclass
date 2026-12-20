@@ -22,7 +22,7 @@ export default function WarningsPanel({
   if (!warnings.length) {
     return (
       <Card className="border-emerald-200 dark:border-emerald-900">
-        <CardContent className="py-10 text-center">
+        <CardContent className="px-4 py-10 text-center">
           <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400">Không có cảnh báo nào</p>
           <p className="mt-1 text-xs text-muted-foreground">Cả lớp đang theo kịp tiến độ.</p>
         </CardContent>

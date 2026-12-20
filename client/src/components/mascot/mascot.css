@@ -565,6 +565,100 @@
 .mochi-acc-back { z-index: 1; }
 .mochi-acc-front { z-index: 8; }
 
+/* Seasonal Santa hat perched snugly on Mochi's head (pure CSS toggle via data-seasonal-mochi) */
+.mochi-santa-hat {
+  display: none;
+  position: absolute;
+  left: 5px;
+  top: -16px;
+  width: 38px;
+  height: auto;
+  z-index: 11;
+  pointer-events: none;
+  user-select: none;
+  transform: rotate(3deg);
+  filter: drop-shadow(0 2px 3px rgba(15, 23, 42, 0.25));
+}
+:root[data-seasonal-mochi="true"] .mochi-santa-hat {
+  display: block;
+}
+/* Skins with top/side head accessories — seat hat cleanly without colliding */
+:root[data-seasonal-mochi="true"] .mochi[data-skin="coder"] .mochi-santa-hat {
+  left: 5px;
+  top: -18px;
+  width: 37px;
+  transform: rotate(3deg);
+}
+:root[data-seasonal-mochi="true"] .mochi[data-skin="neko"] .mochi-santa-hat {
+  left: 10px;
+  top: -13px;
+  width: 26px;
+  transform: rotate(3deg);
+}
+:root[data-seasonal-mochi="true"] .mochi[data-skin="sakura"] .mochi-santa-hat,
+:root[data-seasonal-mochi="true"] .mochi[data-skin="midnight"] .mochi-santa-hat {
+  left: 4px;
+  top: -15px;
+  width: 34px;
+  transform: rotate(-3deg);
+}
+:root[data-seasonal-mochi="true"] .mochi[data-skin="matcha"] .mochi-santa-hat,
+:root[data-seasonal-mochi="true"] .mochi[data-skin="citrus"] .mochi-santa-hat {
+  left: 3px;
+  top: -14px;
+  width: 30px;
+  transform: rotate(-8deg);
+}
+:root[data-seasonal-mochi="true"] .mochi[data-skin="cyber"] .mochi-santa-hat {
+  left: 3px;
+  top: -13px;
+  width: 28px;
+  transform: rotate(-10deg);
+}
+:root[data-seasonal-mochi="true"] .mochi[data-skin="astro"] .mochi-santa-hat {
+  left: 5px;
+  top: -19px;
+  width: 38px;
+  transform: rotate(3deg);
+}
+:root[data-seasonal-mochi="true"] .mochi[data-skin="knight"] .mochi-santa-hat {
+  left: 2px;
+  top: -14px;
+  width: 25px;
+  transform: rotate(-14deg);
+}
+:root[data-seasonal-mochi="true"] .mochi[data-skin="wizard"] .mochi-santa-hat {
+  /* Wizard already wears a tall pointed wizard hat — avoid awkward double hats */
+  display: none;
+}
+/* Inside circular AvatarHomeFrame (.av-interior has overflow:hidden) — seat compactly so hat stays clear of rim even when tilted */
+:root[data-seasonal-mochi="true"] .mochi[data-in-frame="true"] .mochi-santa-hat {
+  left: 8px;
+  top: -11px;
+  width: 28px;
+  transform: rotate(3deg);
+}
+:root[data-seasonal-mochi="true"] .mochi[data-in-frame="true"][data-skin="neko"] .mochi-santa-hat {
+  left: 11px;
+  top: -10px;
+  width: 21px;
+}
+:root[data-seasonal-mochi="true"] .mochi[data-in-frame="true"][data-skin="knight"] .mochi-santa-hat {
+  left: 5px;
+  top: -11px;
+  width: 21px;
+  transform: rotate(-14deg);
+}
+:root[data-seasonal-mochi="true"] .mochi[data-in-frame="true"][data-skin="coder"] .mochi-santa-hat,
+:root[data-seasonal-mochi="true"] .mochi[data-in-frame="true"][data-skin="astro"] .mochi-santa-hat {
+  left: 8px;
+  top: -11px;
+  width: 27px;
+}
+:root[data-seasonal-mochi="true"] .mochi[data-in-frame="true"][data-skin="wizard"] .mochi-santa-hat {
+  display: none;
+}
+
 .mochi-face {
   position: absolute;
   inset: 0;
@@ -1056,8 +1150,8 @@
 @keyframes eWave { from{transform:rotate(-32deg)} to{transform:rotate(32deg)} }
 @keyframes eCheerL { from{transform:translateY(2px) rotate(-20deg)} to{transform:translateY(-8px) rotate(-55deg)} }
 @keyframes eCheerR { from{transform:translateY(2px) rotate(20deg)} to{transform:translateY(-8px) rotate(55deg)} }
-@keyframes eDanceL { 0%,100%{top:44px;transform:rotate(18deg)} 50%{top:30px;transform:rotate(-42deg)} }
-@keyframes eDanceR { 0%,100%{top:30px;transform:rotate(42deg)} 50%{top:44px;transform:rotate(-18deg)} }
+@keyframes eDanceL { 0%,100%{transform:translateY(0) rotate(18deg)} 50%{transform:translateY(-14px) rotate(-42deg)} }
+@keyframes eDanceR { 0%,100%{transform:translateY(-14px) rotate(42deg)} 50%{transform:translateY(0) rotate(-18deg)} }
 @keyframes eSpin { from{transform:rotate(0)} to{transform:rotate(360deg)} }
 @keyframes ePulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.22)} }
 @keyframes eSleep { 0%,100%{transform:translateY(3px) scale(1.07,0.9)} 50%{transform:translateY(1px) scale(1.13,0.96)} }

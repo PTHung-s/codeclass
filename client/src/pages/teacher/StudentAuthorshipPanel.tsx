@@ -219,7 +219,7 @@ export default function StudentAuthorshipPanel({
         )}
       </CardHeader>
 
-      <CardContent className="space-y-3 pt-4">
+      <CardContent className="space-y-3 p-4">
         {audits.length === 0 ? (
           <p className="rounded-lg border border-dashed py-8 text-center text-sm text-muted-foreground">
             Chưa có bài nộp code nào được quét. Nhấn <strong>Quét lại bài nộp</strong> sau khi học sinh nộp bài.
@@ -269,6 +269,39 @@ export default function StudentAuthorshipPanel({
                       <Badge variant="secondary" className="font-mono text-[10px]">
                         {a.language.toUpperCase()}
                       </Badge>
+                      {m?.jevDecision && (() => {
+                        const j = m.jevDecision;
+                        const pct = Math.round((j.peerChoice === "textbook_convergence" || j.peerChoice === "independent" || j.peerChoice === "peer_copy" ? (j.peerProb ?? j.authorshipProb) : j.authorshipProb) * 100);
+                        let label = `Jev 1.16: ${j.authorshipChoice}`;
+                        let cls = "border-primary/30 bg-primary/10 text-primary";
+                        if (j.peerChoice === "textbook_convergence" && (j.peerProb ?? 0) >= 0.7) {
+                          label = `Jev 1.16: Trùng khung cơ bản ${pct}%`;
+                          cls = "border-emerald-500/35 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300";
+                        } else if (j.peerChoice === "independent" && (j.peerProb ?? 0) >= 0.7) {
+                          label = `Jev 1.16: Độc lập ${pct}%`;
+                          cls = "border-emerald-500/35 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300";
+                        } else if (j.peerChoice === "peer_copy" && (j.peerProb ?? 0) >= 0.65) {
+                          label = `Jev 1.16: Nghi chép bài ${pct}%`;
+                          cls = "border-rose-500/40 bg-rose-600 text-white";
+                        } else if (j.authorshipChoice === "ai_generated") {
+                          label = `Jev 1.16: Giống AI ${pct}%`;
+                          cls = "border-red-500/35 bg-red-500/15 text-red-700 dark:text-red-300";
+                        } else if (j.authorshipChoice === "local_ide_paste") {
+                          label = `Jev 1.16: Code IDE ngoài ${pct}%`;
+                          cls = "border-amber-500/35 bg-amber-500/15 text-amber-700 dark:text-amber-300";
+                        } else if (j.authorshipChoice === "authentic") {
+                          label = `Jev 1.16: Khớp tự code ${pct}%`;
+                          cls = "border-emerald-500/35 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300";
+                        } else {
+                          label = `Jev 1.16: Cần xem thêm`;
+                          cls = "border-amber-500/35 bg-amber-500/15 text-amber-700 dark:text-amber-300";
+                        }
+                        return (
+                          <Badge variant="outline" className={cn("text-[10px] font-semibold leading-normal", cls)}>
+                            {label} · {j.rubricScore.toFixed(1)}/3
+                          </Badge>
+                        );
+                      })()}
                     </div>
                     <h4 className="text-sm font-bold text-foreground">{a.problemTitle}</h4>
                     <p className="text-[11px] text-muted-foreground">

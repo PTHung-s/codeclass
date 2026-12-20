@@ -23,6 +23,8 @@ import { useAuthContext } from "../../contexts/AuthContext";
 import { TopbarSlotProvider } from "../../contexts/TopbarSlotContext";
 import { MascotProvider } from "../../contexts/MascotContext";
 import { MascotStageOverlay } from "../mascot/MascotStageOverlay";
+import { WinterSnowOverlay } from "../seasonal/WinterSnowOverlay";
+import { WinterViewportDecor } from "../seasonal/WinterViewportDecor";
 import { socketSubscribe } from "../../lib/socket";
 import {
   getSavedScrollPosition,
@@ -263,7 +265,8 @@ export default function Layout() {
         />
 
         <TopbarSlotProvider topbarHiddenOnDesktop={compactNavigation}>
-        <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
+          <WinterViewportDecor />
           <div className={compactNavigation ? "shrink-0 lg:hidden" : "contents"}>
             <Topbar onToggleMobileSidebar={toggleMobileSidebar} />
           </div>
@@ -275,13 +278,13 @@ export default function Layout() {
                 ? "min-h-0 flex-1 overflow-hidden bg-background p-0 transition-colors"
                 : isLesson || isAchievements ? "min-h-0 flex-1 overflow-auto bg-background p-0"
                 : isVideoWatch ? "min-h-0 flex-1 overflow-auto bg-background px-3 py-2 transition-colors md:px-4 md:py-3"
-                : "min-h-0 flex-1 overflow-auto bg-background px-3.5 py-3 pb-16 transition-colors md:px-5 md:py-4 md:pb-16 lg:px-6 lg:py-4 lg:pb-16"
+                : "min-h-0 flex-1 overflow-auto bg-background px-3.5 py-3 pb-24 transition-colors md:px-5 md:py-4 md:pb-24 lg:px-6 lg:py-4 lg:pb-24"
             }
           >
             <motion.div
               key={location.pathname}
               className={isFullBleedPage ? "h-full" : undefined}
-              initial={reduceMotion || isFullBleedPage || isAchievements ? { opacity: 0 } : { opacity: 0, y: 6 }}
+              initial={reduceMotion || isFullBleedPage || isAchievements || isLesson ? { opacity: 0 } : { opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: reduceMotion ? 0.08 : 0.16, ease: [0.22, 1, 0.36, 1] }}
             >
@@ -308,6 +311,7 @@ export default function Layout() {
         {/* Thông báo một lần về sửa lỗi Khiên bảo vệ chuỗi */}
         <ShieldFixAnnouncement />
       </div>
+      <WinterSnowOverlay />
       <MascotStageOverlay hidden={isRobotRoom || isArenaGame || isWhiteboardRoom || isAchievements || isProjectStudio || isProjectsHub} />
     </MascotProvider>
   );

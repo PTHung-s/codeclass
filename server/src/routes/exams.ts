@@ -22,7 +22,7 @@ import {
 } from "../services/examTestcaseGen";
 import { startExamGradeJob, applyTeacherShortGrade, suggestShortComment } from "../services/examGrading";
 import { generateExamDraft } from "../services/examAiGenerator";
-import { detectPlagiarismPairs } from "../services/plagiarismService";
+import { adjudicatePlagiarismPairsWithJev, detectPlagiarismPairs } from "../services/plagiarismService";
 import { detectLanguage } from "../utils/codeLanguage";
 import {
   assertExamReadAccess,
@@ -1949,12 +1949,17 @@ router.get("/:id/plagiarism", authenticate, requireRole(...STAFF), async (req: R
       }
     }
     allPairs.sort((a, b) => b.similarity - a.similarity || b.sharedFingerprints - a.sharedFingerprints);
+    const { pairs, jevUsed, jevModel } = await adjudicatePlagiarismPairsWithJev(allPairs.slice(0, 80), {
+      maxPairs: 15,
+    });
 
     res.json({
       scannedStudents: uniqueStudents.size,
       scannedQuestions: byQuestion.size,
       threshold,
-      pairs: allPairs.slice(0, 80),
+      pairs,
+      jevUsed,
+      jevModel,
     });
   } catch (err) {
     console.error("[exams/plagiarism]", err);

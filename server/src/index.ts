@@ -47,6 +47,7 @@ import skillTagRoutes from "./routes/skillTags";
 import quizBankRoutes from "./routes/quizBank";
 import adminSettingsRoutes from "./routes/adminSettings";
 import announcementRoutes from "./routes/announcement";
+import seasonalThemeRoutes from "./routes/seasonalTheme";
 import avatarRoutes from "./routes/avatars";
 import rosterExclusionRoutes from "./routes/rosterExclusions";
 import checklistAssignmentRoutes from "./routes/checklistAssignments";
@@ -183,6 +184,7 @@ app.use("/api/skill-tags", skillTagRoutes);
 app.use("/api/quiz-bank", quizBankRoutes);
 app.use("/api/admin-settings", adminSettingsRoutes);
 app.use("/api/announcement", announcementRoutes);
+app.use("/api/seasonal-theme", seasonalThemeRoutes);
 app.use("/api/avatars", avatarRoutes);
 app.use("/api/roster-exclusions", rosterExclusionRoutes);
 app.use("/api/checklist-assignments", checklistAssignmentRoutes);
@@ -234,6 +236,9 @@ if (process.env.NODE_ENV === "production") {
       // course content JSON can change -> revalidate
       } else if (filePath.includes(`${path.sep}course-content${path.sep}`)) {
         res.setHeader("Cache-Control", "no-cache, must-revalidate");
+      // static media, sprites, covers, and fonts -> cache 7 days + SWR
+      } else if (/\.(?:webp|png|jpe?g|gif|svg|ico|woff2?|ttf|otf)$/i.test(filePath)) {
+        res.setHeader("Cache-Control", "public, max-age=604800, stale-while-revalidate=86400");
       }
     },
   }));

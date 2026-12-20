@@ -39,12 +39,16 @@ export async function setSetting(key: string, value: string, updatedBy?: string)
   });
   cache = null; // invalidate
   mascotAiCache = null;
+  decisionAiCache = null;
+  seasonalThemeCache = null;
 }
 
 export async function deleteSetting(key: string): Promise<void> {
   await prisma.systemSetting.deleteMany({ where: { key } });
   cache = null;
   mascotAiCache = null;
+  decisionAiCache = null;
+  seasonalThemeCache = null;
 }
 
 export async function listSettings(): Promise<{ key: string; value: string; updatedAt: Date; updatedBy: string | null }[]> {
@@ -238,4 +242,254 @@ export async function loadMascotAiConfig(force = false): Promise<MascotAiConfig>
   }
   mascotAiCache = { config, loadedAt: Date.now() };
   return config;
+}
+
+// ── Decision AI config (OpenRouter TypeSafe Jev 1.16 via /api/v1/decisions) ──
+
+export type DecisionAiConfig = {
+  enabled: boolean;
+  apiKey: string;
+  baseUrl: string;
+  model: string;
+  keySource: "decision_db" | "mascot_db" | "env" | "none";
+  source: "db" | "env" | "default";
+};
+
+export const DEFAULT_DECISION_AI_BASE_URL = "https://openrouter.ai/api/v1/decisions";
+export const DEFAULT_DECISION_AI_MODEL = "typesafe/jev-1.16";
+
+let decisionAiCache: { config: DecisionAiConfig; loadedAt: number } | null = null;
+
+export function invalidateDecisionAiCache() {
+  decisionAiCache = null;
+}
+
+export async function loadDecisionAiConfig(force = false): Promise<DecisionAiConfig> {
+  if (!force && decisionAiCache && Date.now() - decisionAiCache.loadedAt < CACHE_TTL_MS) {
+    return decisionAiCache.config;
+  }
+  const envKey = (process.env.OPENROUTER_API_KEY || "").trim();
+  const envUrl = (process.env.OPENROUTER_DECISIONS_URL || "").trim();
+  const envModel = (process.env.DECISION_AI_MODEL || "").trim();
+  const envDisabled = (process.env.DECISION_AI_ENABLED || "").trim().toLowerCase() === "false";
+
+  const config: DecisionAiConfig = {
+    enabled: !envDisabled,
+    apiKey: envKey,
+    baseUrl: envUrl || DEFAULT_DECISION_AI_BASE_URL,
+    model: envModel || DEFAULT_DECISION_AI_MODEL,
+    keySource: envKey ? "env" : "none",
+    source: envKey || envUrl || envModel ? "env" : "default",
+  };
+
+  try {
+    const [enabled, dKey, mKey, baseUrl, model] = await Promise.all([
+      getSetting("decision.ai.enabled"),
+      getSetting("decision.ai.apiKey"),
+      getSetting("mascot.ai.apiKey"),
+      getSetting("decision.ai.baseUrl"),
+      getSetting("decision.ai.model"),
+    ]);
+
+    if (enabled === "false") config.enabled = false;
+    else if (enabled === "true") config.enabled = true;
+
+    if (dKey?.trim()) {
+      config.apiKey = dKey.trim();
+      config.keySource = "decision_db";
+      config.source = "db";
+    } else if (mKey?.trim()) {
+      config.apiKey = mKey.trim();
+      config.keySource = "mascot_db";
+      config.source = "db";
+    }
+
+    if (baseUrl?.trim()) {
+      config.baseUrl = baseUrl.trim();
+      config.source = "db";
+    }
+    if (model?.trim()) {
+      config.model = model.trim();
+      config.source = "db";
+    }
+  } catch (err) {
+    console.warn("[systemSettings] decision.ai load failed:", (err as Error).message);
+  }
+
+  decisionAiCache = { config, loadedAt: Date.now() };
+  return config;
+}
+
+// ── Seasonal Theme config (Winter & Christmas decorations, admin controllable + saved presets) ──
+
+export type SeasonalThemeId = "none" | "winter_christmas";
+export type SeasonalIntensity = "full" | "cozy";
+
+export type SeasonalThemeSettings = {
+  activeTheme: SeasonalThemeId;
+  intensity: SeasonalIntensity;
+  snowEnabled: boolean;
+  decorationsEnabled: boolean;
+  headerDecorEnabled: boolean;
+  cornerDecorEnabled: boolean;
+  santaSleighEnabled: boolean;
+  mochiSantaHat: boolean;
+  bannerGreeting: string;
+};
+
+export type SavedSeasonalPreset = {
+  id: string;
+  name: string;
+  description?: string;
+  builtIn?: boolean;
+  savedAt: string;
+  config: SeasonalThemeSettings;
+};
+
+export type SeasonalThemeConfig = SeasonalThemeSettings & {
+  savedPresets: SavedSeasonalPreset[];
+};
+
+export const BUILTIN_WINTER_PRESET_ID = "winter_christmas_2026";
+
+export const BUILTIN_WINTER_PRESET: SavedSeasonalPreset = {
+  id: BUILTIN_WINTER_PRESET_ID,
+  name: "Mùa đông & Giáng sinh 2026 (Tràn ngập lễ hội)",
+  description: "Full header dây đèn, băng tuyết, 4 góc thông, xe tuần lộc bay, Mochi đội nón Noel & 21 vật phẩm vẽ tay.",
+  builtIn: true,
+  savedAt: "2026-12-20T00:00:00.000Z",
+  config: {
+    activeTheme: "winter_christmas",
+    intensity: "full",
+    snowEnabled: true,
+    decorationsEnabled: true,
+    headerDecorEnabled: true,
+    cornerDecorEnabled: true,
+    santaSleighEnabled: true,
+    mochiSantaHat: true,
+    bannerGreeting: "Giáng sinh ấm áp cùng CodeClass!",
+  },
+};
+
+const DEFAULT_SEASONAL_SETTINGS: SeasonalThemeSettings = {
+  ...BUILTIN_WINTER_PRESET.config,
+};
+
+function sanitizeSeasonalSettings(p: Record<string, unknown>, fallback = DEFAULT_SEASONAL_SETTINGS): SeasonalThemeSettings {
+  const activeTheme: SeasonalThemeId =
+    p.activeTheme === "none" || p.activeTheme === "winter_christmas"
+      ? p.activeTheme
+      : fallback.activeTheme;
+  const intensity: SeasonalIntensity =
+    p.intensity === "cozy" || p.intensity === "full"
+      ? p.intensity
+      : fallback.intensity;
+  const greeting =
+    typeof p.bannerGreeting === "string" && p.bannerGreeting.trim()
+      ? p.bannerGreeting.trim().slice(0, 120)
+      : fallback.bannerGreeting;
+  return {
+    activeTheme,
+    intensity,
+    snowEnabled: typeof p.snowEnabled === "boolean" ? p.snowEnabled : fallback.snowEnabled,
+    decorationsEnabled: typeof p.decorationsEnabled === "boolean" ? p.decorationsEnabled : fallback.decorationsEnabled,
+    headerDecorEnabled: typeof p.headerDecorEnabled === "boolean" ? p.headerDecorEnabled : fallback.headerDecorEnabled,
+    cornerDecorEnabled: typeof p.cornerDecorEnabled === "boolean" ? p.cornerDecorEnabled : fallback.cornerDecorEnabled,
+    santaSleighEnabled: typeof p.santaSleighEnabled === "boolean" ? p.santaSleighEnabled : fallback.santaSleighEnabled,
+    mochiSantaHat: typeof p.mochiSantaHat === "boolean" ? p.mochiSantaHat : fallback.mochiSantaHat,
+    bannerGreeting: greeting,
+  };
+}
+
+function sanitizePresetId(raw: unknown): string {
+  if (typeof raw !== "string") return "";
+  return raw
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 48);
+}
+
+function sanitizeSavedPresets(rawList: unknown): SavedSeasonalPreset[] {
+  const custom: SavedSeasonalPreset[] = [];
+  const seen = new Set<string>([BUILTIN_WINTER_PRESET_ID]);
+
+  if (Array.isArray(rawList)) {
+    for (const item of rawList) {
+      if (!item || typeof item !== "object") continue;
+      const obj = item as Record<string, unknown>;
+      const id = sanitizePresetId(obj.id);
+      if (!id || seen.has(id)) continue;
+      const name = typeof obj.name === "string" ? obj.name.trim().slice(0, 80) : "";
+      if (!name) continue;
+      const cfgRaw = obj.config && typeof obj.config === "object" ? (obj.config as Record<string, unknown>) : obj;
+      seen.add(id);
+      custom.push({
+        id,
+        name,
+        description:
+          typeof obj.description === "string" && obj.description.trim()
+            ? obj.description.trim().slice(0, 160)
+            : undefined,
+        builtIn: false,
+        savedAt:
+          typeof obj.savedAt === "string" && obj.savedAt.trim()
+            ? obj.savedAt.trim().slice(0, 40)
+            : new Date().toISOString(),
+        config: sanitizeSeasonalSettings(cfgRaw, DEFAULT_SEASONAL_SETTINGS),
+      });
+      if (custom.length >= 8) break;
+    }
+  }
+
+  // Always preserve built-in Winter & Christmas 2026 preset at the front
+  return [{ ...BUILTIN_WINTER_PRESET, config: { ...BUILTIN_WINTER_PRESET.config } }, ...custom];
+}
+
+let seasonalThemeCache: { config: SeasonalThemeConfig; loadedAt: number } | null = null;
+
+export function seasonalThemeKey(): string {
+  return "theme.seasonal";
+}
+
+export function parseSeasonalTheme(raw: string | null | undefined): SeasonalThemeConfig {
+  if (!raw) {
+    return {
+      ...DEFAULT_SEASONAL_SETTINGS,
+      savedPresets: [{ ...BUILTIN_WINTER_PRESET, config: { ...BUILTIN_WINTER_PRESET.config } }],
+    };
+  }
+  try {
+    const p = JSON.parse(raw) as Record<string, unknown>;
+    return {
+      ...sanitizeSeasonalSettings(p, DEFAULT_SEASONAL_SETTINGS),
+      savedPresets: sanitizeSavedPresets(p.savedPresets),
+    };
+  } catch {
+    return {
+      ...DEFAULT_SEASONAL_SETTINGS,
+      savedPresets: [{ ...BUILTIN_WINTER_PRESET, config: { ...BUILTIN_WINTER_PRESET.config } }],
+    };
+  }
+}
+
+export async function loadSeasonalTheme(force = false): Promise<SeasonalThemeConfig> {
+  if (!force && seasonalThemeCache && Date.now() - seasonalThemeCache.loadedAt < CACHE_TTL_MS) {
+    return seasonalThemeCache.config;
+  }
+  try {
+    const raw = await getSetting(seasonalThemeKey());
+    const config = parseSeasonalTheme(raw);
+    seasonalThemeCache = { config, loadedAt: Date.now() };
+    return config;
+  } catch {
+    return parseSeasonalTheme(null);
+  }
+}
+
+export async function saveSeasonalTheme(cfg: SeasonalThemeConfig, updatedBy?: string): Promise<void> {
+  const normalized = parseSeasonalTheme(JSON.stringify(cfg));
+  await setSetting(seasonalThemeKey(), JSON.stringify(normalized), updatedBy);
+  seasonalThemeCache = { config: normalized, loadedAt: Date.now() };
 }

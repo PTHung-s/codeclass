@@ -57,6 +57,7 @@ import {
 import type { DailyStudyPlan } from "../../lib/api";
 import { cn } from "../../lib/utils";
 import DailyPlanEditorModal from "./DailyPlanEditorModal";
+import { WinterWelcomeStrip } from "../../components/seasonal/WinterWelcomeStrip";
 
 const RISK_FILTERS: Array<{ id: string; label: string }> = [
   { id: "all", label: "Tất cả" },
@@ -409,6 +410,9 @@ export default function TeacherSupervisionHome() {
         </Link>
       </TopbarActions>
 
+      {/* Festive Winter / Christmas Welcome Strip */}
+      <WinterWelcomeStrip variant="teacher" />
+
       {/* 5-card KPI Overview Strip */}
       {overviewQuery.isLoading ? (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
@@ -530,7 +534,7 @@ export default function TeacherSupervisionHome() {
               Lọc học sinh nghi vấn
             </Button>
           </CardHeader>
-          <CardContent className={cn("grid gap-2.5", data.recentFlaggedAudits.length === 1 ? "grid-cols-1" : "md:grid-cols-2")}>
+          <CardContent className={cn("grid gap-2.5 px-4 pb-4", data.recentFlaggedAudits.length === 1 ? "grid-cols-1" : "md:grid-cols-2")}>
             {data.recentFlaggedAudits.slice(0, 4).map((a) => (
               <div
                 key={a.id}
@@ -585,7 +589,7 @@ export default function TeacherSupervisionHome() {
                 {data.urgentStudents.length} học sinh
               </Badge>
             </CardHeader>
-            <CardContent className="space-y-2.5">
+            <CardContent className="space-y-2.5 px-4 pb-4">
               {data.urgentStudents.length === 0 ? (
                 <div className="rounded-lg border border-dashed py-8 text-center text-sm text-muted-foreground">
                   Tất cả học sinh đang giữ nhịp học ổn định.
@@ -643,7 +647,7 @@ export default function TeacherSupervisionHome() {
                 Heatmap →
               </Link>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-4 px-4 pb-4">
               <div>
                 <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
                   Kỹ năng yếu phổ biến

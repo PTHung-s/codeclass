@@ -206,7 +206,7 @@ export default function SkillTagReviewPage() {
       {loading ? (
         <div className="flex justify-center py-20"><div className="h-8 w-8 animate-spin rounded-full border-4 border-primary/20 border-t-primary" /></div>
       ) : items.length === 0 ? (
-        <Card><CardContent className="py-16 text-center">
+        <Card><CardContent className="px-4 py-16 text-center">
           <Check className="mx-auto h-12 w-12 text-emerald-500" />
           <p className="mt-3 font-semibold">{totalUntagged > 0 ? "Chưa có đề xuất kỹ năng" : "Đã hoàn tất"}</p>
           <p className="text-sm text-muted-foreground">

@@ -81,23 +81,27 @@ export default function LessonVideoPlayer({
   lessonTitle,
   lessonKey,
   slideIndex,
+  defaultExpanded = false,
+  onClose,
 }: {
   video?: LessonVideoData | null;
   lessonTitle: string;
   lessonKey: string;
   slideIndex: number;
+  defaultExpanded?: boolean;
+  onClose?: () => void;
 }) {
   const parsed = useMemo(() => parseLessonVideoSource(video), [video]);
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(defaultExpanded);
   const [startSeconds, setStartSeconds] = useState<number | null>(null);
   const [autoPlayRequested, setAutoPlayRequested] = useState(false);
   const [speed, setSpeed] = useState(1);
   const html5Ref = useRef<HTMLVideoElement | null>(null);
 
   useEffect(() => {
-    setExpanded(false);
+    setExpanded(defaultExpanded);
     setAutoPlayRequested(false);
-  }, [lessonKey, slideIndex]);
+  }, [lessonKey, slideIndex, defaultExpanded]);
 
   // Reset jump timestamp when switching lessons
   useEffect(() => {
@@ -211,7 +215,10 @@ export default function LessonVideoPlayer({
           )}
           <button
             type="button"
-            onClick={() => setExpanded(false)}
+            onClick={() => {
+              if (onClose) onClose();
+              else setExpanded(false);
+            }}
             className="inline-flex items-center gap-1 rounded-md border border-border bg-card px-2 py-1 text-[11px] font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             Thu gọn <ChevronUp className="h-3.5 w-3.5" />
