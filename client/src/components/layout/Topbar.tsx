@@ -1,5 +1,5 @@
 import { useState, useMemo, useRef, useEffect } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { useAuthContext } from "../../contexts/AuthContext";
 import { useTopbarSlot } from "../../contexts/TopbarSlotContext";
@@ -20,6 +20,7 @@ import {
   MonitorPlay,
   Moon,
   Snowflake,
+  Sparkles,
   Sun,
   Trophy,
   Users,
@@ -61,6 +62,7 @@ interface ProblemOriginState {
 
 const routeLabels: Record<string, string> = {
   dashboard: "Bảng tin",
+  journey: "Hành trình",
   courses: "Khóa học",
   problems: "Thư viện đề bài",
   contests: "Phòng thi",
@@ -658,6 +660,29 @@ export default function Topbar({
 
         {/* Staff online students indicator (replaces floating bottom-right widget) */}
         {staff && <TopbarPresenceButton />}
+
+        {/* Celebratory Journey Recap shortcut button for students */}
+        {!staff && user && (
+          <Link
+            to="/journey"
+            aria-label="Hành trình CodeClass"
+            title="Hành trình CodeClass của em"
+            className={cn(
+              "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-xs font-semibold transition-all active:scale-95 sm:px-3",
+              location.pathname.startsWith("/journey")
+                ? "border-primary bg-primary text-primary-foreground shadow-sm"
+                : "border-amber-500/35 bg-gradient-to-r from-amber-500/15 via-rose-500/10 to-primary/15 text-foreground hover:border-amber-500/60 hover:shadow-sm",
+            )}
+          >
+            <Sparkles
+              className={cn(
+                "size-3.5 shrink-0",
+                location.pathname.startsWith("/journey") ? "text-amber-200" : "text-amber-500",
+              )}
+            />
+            <span className="hidden whitespace-nowrap sm:inline">Hành trình</span>
+          </Link>
+        )}
 
         {/* One-click seasonal Winter/Christmas toggle when admin enables it */}
         {serverConfig.activeTheme === "winter_christmas" && (

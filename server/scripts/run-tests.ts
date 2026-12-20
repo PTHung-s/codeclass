@@ -24,6 +24,7 @@ const testFiles = [
   "src/services/__tests__/codeAuthorship.test.ts",
   "src/services/__tests__/jevDecisionClient.test.ts",
   "src/services/__tests__/dailyStudyPlan.test.ts",
+  "src/services/__tests__/journeyService.test.ts",
 ];
 
 let failedSuites = 0;

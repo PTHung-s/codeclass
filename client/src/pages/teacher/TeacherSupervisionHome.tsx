@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   Clock,
   Code2,
+  Compass,
   Eye,
   Flame,
   Loader2,
@@ -184,8 +185,14 @@ function QuickPlanDrawer({
                     Làm chủ {student.overallMastery}%
                   </Badge>
                   <Link
+                    to={`/journey/${student.id}`}
+                    className={cn(buttonVariants({ variant: "ghost", size: "xs" }), "ml-auto")}
+                  >
+                    <Compass className="mr-1 size-3" /> Hành trình
+                  </Link>
+                  <Link
                     to={`/students/${student.id}`}
-                    className={cn(buttonVariants({ variant: "outline", size: "xs" }), "ml-auto")}
+                    className={buttonVariants({ variant: "outline", size: "xs" })}
                   >
                     Hồ sơ 360° <ArrowRight className="ml-1 size-3" />
                   </Link>
@@ -391,6 +398,14 @@ export default function TeacherSupervisionHome() {
         </span>
       </TopbarMeta>
       <TopbarActions className="flex items-center gap-1.5">
+        <Link
+          to="/journey"
+          className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-1.5")}
+        >
+          <Compass className="size-3.5" />
+          <span className="hidden md:inline">Tổng quan & So sánh lớp</span>
+          <span className="md:hidden">Hành trình</span>
+        </Link>
         <Button size="sm" onClick={() => void handleBatchGenerate()} disabled={batchBusy}>
           {batchBusy ? <Loader2 className="mr-1.5 size-3.5 animate-spin" /> : <Wand2 className="mr-1.5 size-3.5" />}
           <span className="hidden sm:inline">Tạo lộ trình cả lớp</span>

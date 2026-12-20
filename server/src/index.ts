@@ -70,6 +70,7 @@ import whiteboardRoutes from "./routes/whiteboards";
 import mascotAiRoutes from "./routes/mascotAi";
 import achievementsRoutes from "./routes/achievements";
 import projectsRoutes from "./routes/projects";
+import journeyRoutes from "./routes/journey";
 import { initWebSocketServer } from "./services/gameWebSocket";
 import { runStorageCleanup } from "./services/storageCleanup";
 import { countRequest } from "./utils/metrics";
@@ -206,6 +207,7 @@ app.use("/api/whiteboards", whiteboardRoutes);
 app.use("/api/achievements", achievementsRoutes);
 app.use("/api/projects", projectsRoutes);
 app.use("/api/supervision", supervisionRoutes);
+app.use("/api/journey", journeyRoutes);
 app.use(
   "/api/mascot-ai",
   rateLimit({

@@ -206,6 +206,7 @@ export default function Layout() {
   const isVideoWatch = Boolean(matchPath("/materials/videos/:videoId", location.pathname)) && !matchPath("/materials/videos/manage", location.pathname);
   const isLesson = Boolean(matchPath("/lessons/:lessonId", location.pathname));
   const isAchievements = location.pathname === "/achievements" || location.pathname.startsWith("/achievements/");
+  const isJourney = location.pathname === "/journey" || location.pathname.startsWith("/journey/");
   const isProjectsHub = Boolean(matchPath("/projects", location.pathname));
   const isProjectStudio = Boolean(matchPath("/projects/:projectId", location.pathname));
   const compactNavigation = isRobotRoom || isVideoWatch || isLesson || isWhiteboardRoom || isProjectStudio;
@@ -247,7 +248,7 @@ export default function Layout() {
   return (
     <MascotProvider>
       <RecordingIndicator active={isRecording} />
-      <div className={`flex overflow-hidden bg-background text-foreground transition-colors ${(isArenaGame || isLesson || isWhiteboardRoom || isProjectStudio || isProjectsHub) ? "h-dvh" : "h-screen"}`}>
+      <div className={`flex overflow-hidden bg-background text-foreground transition-colors ${(isArenaGame || isLesson || isWhiteboardRoom || isProjectStudio || isProjectsHub || isJourney) ? "h-dvh" : "h-screen"}`}>
         {/* Mobile backdrop overlay */}
         {mobileSidebarOpen && (
           <div
@@ -276,7 +277,7 @@ export default function Layout() {
             className={
               isFullBleedPage
                 ? "min-h-0 flex-1 overflow-hidden bg-background p-0 transition-colors"
-                : isLesson || isAchievements ? "min-h-0 flex-1 overflow-auto bg-background p-0"
+                : isLesson || isAchievements || isJourney ? "min-h-0 flex-1 overflow-auto bg-background p-0"
                 : isVideoWatch ? "min-h-0 flex-1 overflow-auto bg-background px-3 py-2 transition-colors md:px-4 md:py-3"
                 : "min-h-0 flex-1 overflow-auto bg-background px-3.5 py-3 pb-24 transition-colors md:px-5 md:py-4 md:pb-24 lg:px-6 lg:py-4 lg:pb-24"
             }
@@ -284,13 +285,13 @@ export default function Layout() {
             <motion.div
               key={location.pathname}
               className={isFullBleedPage ? "h-full" : undefined}
-              initial={reduceMotion || isFullBleedPage || isAchievements || isLesson ? { opacity: 0 } : { opacity: 0, y: 6 }}
+              initial={reduceMotion || isFullBleedPage || isAchievements || isLesson || isJourney ? { opacity: 0 } : { opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: reduceMotion ? 0.08 : 0.16, ease: [0.22, 1, 0.36, 1] }}
             >
               <RouteScrollManager
                 mainRef={mainRef}
-                disabled={isFullBleedPage || isLesson || isAchievements}
+                disabled={isFullBleedPage || isLesson || isAchievements || isJourney}
                 userId={user?.id}
               />
               <ErrorBoundary key={location.pathname}>
@@ -302,7 +303,7 @@ export default function Layout() {
         </TopbarSlotProvider>
 
         {/* AIChatWidget đã ẩn — học sinh exploit */}
-        <PeerChatWidget compactLauncher={compactNavigation || isArenaGame} />
+        {!isJourney && <PeerChatWidget compactLauncher={compactNavigation || isArenaGame} />}
         <ToastContainer />
         <WhiteboardLiveBanner currentPath={location.pathname} />
         <FloatingRewardContainer />
@@ -312,7 +313,7 @@ export default function Layout() {
         <ShieldFixAnnouncement />
       </div>
       <WinterSnowOverlay />
-      <MascotStageOverlay hidden={isRobotRoom || isArenaGame || isWhiteboardRoom || isAchievements || isProjectStudio || isProjectsHub} />
+      <MascotStageOverlay hidden={isRobotRoom || isArenaGame || isWhiteboardRoom || isAchievements || isJourney || isProjectStudio || isProjectsHub} />
     </MascotProvider>
   );
 }

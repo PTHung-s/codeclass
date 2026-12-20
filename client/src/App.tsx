@@ -119,6 +119,7 @@ const ExamGrading = lazyRetry(() => import("./pages/exams/ExamGrading"));
 const ExamRanking = lazyRetry(() => import("./pages/exams/ExamRanking"));
 const ExamResult = lazyRetry(() => import("./pages/exams/ExamResult"));
 const AchievementsPage = lazyRetry(() => import("./pages/achievements/AchievementsPage"));
+const JourneyPage = lazyRetry(() => import("./pages/journey/JourneyPage"));
 const ProjectsHubPage = lazyRetry(() => import("./pages/projects/ProjectsHubPage"));
 const ProjectStudioPage = lazyRetry(() => import("./pages/projects/ProjectStudioPage"));
 
@@ -330,6 +331,8 @@ export default function App() {
           } />
           <Route path="leaderboard" element={<Leaderboard />} />
           <Route path="achievements" element={<AchievementsPage />} />
+          <Route path="journey" element={<JourneyPage />} />
+          <Route path="journey/:studentId" element={<JourneyPage />} />
           <Route path="tokens" element={<Tokens />} />
           <Route path="quests" element={<Quests />} />
           <Route path="gamification-settings" element={

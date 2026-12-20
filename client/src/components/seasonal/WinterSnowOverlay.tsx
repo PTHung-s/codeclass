@@ -4,7 +4,7 @@ import { useSeasonalTheme } from "../../contexts/SeasonalThemeContext";
 import { useDarkMode } from "../../hooks/useDarkMode";
 
 const FOCUS_ROUTE_RE =
-  /^\/(?:exams\/[^/]+\/take|adaptive-test(?:\/|$)|arena\/[^/]+|quiz-arena\/[^/]+|code-duel\/[^/]+|robot-arena\/[^/]+|whiteboard\/[^/]+|lessons\/[^/]+)/i;
+  /^\/(?:exams\/[^/]+\/take|adaptive-test(?:\/|$)|arena\/[^/]+|quiz-arena\/[^/]+|code-duel\/[^/]+|robot-arena\/[^/]+|whiteboard\/[^/]+|lessons\/[^/]+|journey(?:\/|$))/i;
 
 interface Snowflake {
   x: number;

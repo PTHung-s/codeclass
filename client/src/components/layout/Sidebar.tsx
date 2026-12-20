@@ -21,6 +21,7 @@ import {
   ClipboardList,
   Code,
   Coins,
+  Compass,
   Database,
   DollarSign,
   FileEdit,
@@ -67,6 +68,7 @@ function navLinkEndsAtBase(to: string, pathname: string) {
 
 const teacherLinks: LinkItem[] = [
   { to: "/dashboard", icon: LayoutDashboard, label: "Bảng tin", pinned: true },
+  { to: "/journey", icon: Compass, label: "Hành trình", pinned: true },
   studentReportLink,
   lessonNotesLink,
   { to: "/courses", icon: BookOpen, label: "Khóa học", pinned: true },
@@ -129,6 +131,7 @@ const studentLinks: LinkItem[] = [
 
 const adminLinks: LinkItem[] = [
   { to: "/dashboard", icon: LayoutDashboard, label: "Bảng tin", pinned: true },
+  { to: "/journey", icon: Compass, label: "Hành trình", pinned: true },
   studentReportLink,
   lessonNotesLink,
   { to: "/courses", icon: BookOpen, label: "Khóa học", pinned: true },
@@ -165,7 +168,7 @@ const adminLinks: LinkItem[] = [
 ];
 
 const navigationSections = [
-  { id: "overview", label: "Tổng quan", collapsible: false, routes: ["/dashboard", studentReportLink.to] },
+  { id: "overview", label: "Tổng quan", collapsible: false, routes: ["/dashboard", "/journey", studentReportLink.to] },
   {
     id: "learning",
     label: "Học tập",

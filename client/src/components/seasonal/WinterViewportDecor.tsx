@@ -14,6 +14,7 @@ const HIDDEN_ROUTE_PATTERNS = [
   /^\/lessons\/[^/]+/,
   /^\/projects(?:\/|$)/,
   /^\/achievements(?:\/|$)/,
+  /^\/journey(?:\/|$)/,
 ];
 
 function shouldHideViewportDecor(pathname: string): boolean {
