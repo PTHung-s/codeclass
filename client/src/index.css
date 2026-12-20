@@ -146,13 +146,24 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ── Motion tokens (UI polish only — short, purposeful) ── */
+/* ── Motion tokens (Emil Kowalski / Linear / Apple HIG inspired — GPU-first, crisp, purposeful) ── */
 :root {
-  --motion-fast: 120ms;
-  --motion-base: 180ms;
+  --motion-press: 110ms;
+  --motion-fast: 140ms;
+  --motion-base: 200ms;
   --motion-slow: 280ms;
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Rauno Freiberg rule: freeze transitions during theme swap so every surface flips instantaneously in unison */
+.theme-switching,
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: none !important;
+  animation-play-state: paused !important;
 }
 
 /* Shared loading treatment: one quiet left-to-right highlight instead of a whole-card pulse. */
@@ -181,23 +192,91 @@
     border-color var(--motion-fast) var(--ease-out),
     background-color var(--motion-fast) var(--ease-out);
 }
-.surface-interactive:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 8px 24px -12px hsl(var(--foreground) / 0.18);
+@media (hover: hover) and (pointer: fine) {
+  .surface-interactive:hover {
+    transform: translateY(-1.5px);
+    box-shadow: 0 10px 26px -14px hsl(var(--foreground) / 0.2);
+  }
+  .dark .surface-interactive:hover {
+    box-shadow: 0 12px 30px -14px hsl(0 0% 0% / 0.58);
+  }
 }
 .surface-interactive:active {
-  transform: translateY(0) scale(0.995);
-}
-.dark .surface-interactive:hover {
-  box-shadow: 0 10px 28px -14px hsl(0 0% 0% / 0.55);
+  transform: translateY(0) scale(0.985);
+  transition-duration: var(--motion-press);
 }
 
 /* List row press/hover without layout jump */
 .row-interactive {
-  transition: background-color var(--motion-fast) var(--ease-out);
+  transition:
+    background-color var(--motion-fast) var(--ease-out),
+    transform var(--motion-press) var(--ease-out);
 }
 .row-interactive:active {
-  transform: scale(0.998);
+  transform: scale(0.992);
+}
+
+/* Opt-in tactile & directional utilities */
+.tactile-press-sm {
+  transition: transform var(--motion-press) var(--ease-out);
+}
+.tactile-press-sm:active {
+  transform: scale(0.985);
+}
+
+.icon-nudge-right {
+  transition: transform var(--motion-fast) var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .group:hover .icon-nudge-right,
+  button:hover .icon-nudge-right,
+  a:hover .icon-nudge-right {
+    transform: translateX(2.5px);
+  }
+}
+
+/* Subtle cursor-reactive border/surface spotlight (driven by --spot-x / --spot-y) */
+.card-spotlight {
+  position: relative;
+  overflow: hidden;
+}
+.card-spotlight::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--motion-base) var(--ease-out);
+  background: radial-gradient(
+    260px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    hsl(var(--primary) / 0.08),
+    transparent 65%
+  );
+}
+@media (hover: hover) and (pointer: fine) {
+  .card-spotlight:hover::before {
+    opacity: 1;
+  }
+}
+
+/* Crisp form validation shake (Stripe-style inline error feedback) */
+@keyframes input-shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-5px); }
+  40%, 80% { transform: translateX(5px); }
+}
+.input-shake {
+  animation: input-shake 320ms var(--ease-out);
+}
+
+/* Spring pop for checkmarks, copied badges, and selected chips */
+@keyframes check-pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  65% { transform: scale(1.1); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.check-pop {
+  animation: check-pop 260ms var(--ease-spring) both;
 }
 
 /* Stagger children on first paint (opt-in) */
@@ -572,27 +651,79 @@
   }
 }
 
-/* Micro-interactions */
-.btn-press {
-  @apply active:scale-95 transition-transform duration-150;
+/* Micro-interactions & mobile tap polish */
+button,
+a,
+[role="button"],
+[role="tab"],
+input,
+select,
+textarea,
+summary {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 
-/* Global button press effect — subtle, skips explicit opt-out */
-button:not([data-no-press]):not(:disabled) {
+.btn-press {
+  transition: transform var(--motion-press) var(--ease-out);
+}
+.btn-press:active {
+  transform: scale(0.96);
+}
+
+/* Universal tactile press physics — snappy 110ms scale-down to 0.97, silky expo-out release */
+button:not([data-no-press]):not(:disabled),
+[data-slot="button"]:not([data-no-press]):not(:disabled),
+[role="button"]:not([data-no-press]):not([aria-disabled="true"]),
+[data-slot="tabs-trigger"]:not([data-no-press]):not(:disabled):not([aria-disabled="true"]),
+.tactile-press:not([data-no-press]):not(:disabled) {
   transition:
     transform var(--motion-fast) var(--ease-out),
     background-color var(--motion-fast) var(--ease-out),
     border-color var(--motion-fast) var(--ease-out),
     box-shadow var(--motion-fast) var(--ease-out),
-    color var(--motion-fast) var(--ease-out);
+    color var(--motion-fast) var(--ease-out),
+    filter var(--motion-fast) var(--ease-out);
 }
-button:not([data-no-press]):active:not(:disabled) {
-  transform: scale(0.98);
+button:not([data-no-press]):active:not(:disabled),
+[data-slot="button"]:not([data-no-press]):active:not(:disabled),
+[role="button"]:not([data-no-press]):active:not([aria-disabled="true"]),
+[data-slot="tabs-trigger"]:not([data-no-press]):active:not(:disabled):not([aria-disabled="true"]),
+.tactile-press:not([data-no-press]):active:not(:disabled) {
+  transform: scale(0.97);
+  transition-duration: var(--motion-press);
+}
+
+[data-slot="dropdown-menu-item"]:not([data-disabled]) {
+  transition:
+    background-color 110ms var(--ease-out),
+    color 110ms var(--ease-out),
+    transform var(--motion-press) var(--ease-out);
+}
+[data-slot="dropdown-menu-item"]:active:not([data-disabled]) {
+  transform: scale(0.985);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  button:not([data-no-press]):active:not(:disabled) {
-    transform: none;
+  button:not([data-no-press]):active:not(:disabled),
+  [data-slot="button"]:not([data-no-press]):active:not(:disabled),
+  [role="button"]:not([data-no-press]):active:not([aria-disabled="true"]),
+  [data-slot="tabs-trigger"]:not([data-no-press]):active:not(:disabled):not([aria-disabled="true"]),
+  [data-slot="dropdown-menu-item"]:active:not([data-disabled]),
+  .tactile-press:not([data-no-press]):active:not(:disabled),
+  .tactile-press-sm:active,
+  .btn-press:active,
+  .icon-nudge-right {
+    transform: none !important;
+    transition: none !important;
+  }
+  .input-shake,
+  .check-pop,
+  .toast-in,
+  .toast-out,
+  .toast-icon-pop,
+  .toast-progress-bar {
+    animation: none !important;
   }
   .winter-sway,
   .winter-bulb,
@@ -714,18 +845,18 @@ button:not([data-no-press]):active:not(:disabled) {
     0 1px 3px rgba(72, 52, 28, 0.07);
 }
 
-/* ── base-ui dialog animations (Tailwind v3 has no data-open: variant) ── */
+/* ── base-ui dialog animations (expo-out enter/exit, never scale from 0) ── */
 [data-slot="dialog-overlay"] {
-  animation: dialog-overlay-in 0.15s ease-out;
+  animation: dialog-overlay-in 180ms var(--ease-out) both;
 }
 [data-slot="dialog-overlay"][data-closed] {
-  animation: dialog-overlay-out 0.12s ease-in;
+  animation: dialog-overlay-out 130ms var(--ease-out) both;
 }
 [data-slot="dialog-content"] {
-  animation: dialog-content-in 0.15s ease-out;
+  animation: dialog-content-in 200ms var(--ease-out) both;
 }
 [data-slot="dialog-content"][data-closed] {
-  animation: dialog-content-out 0.12s ease-in;
+  animation: dialog-content-out 140ms var(--ease-out) both;
 }
 @keyframes dialog-overlay-in {
   from { opacity: 0; }
@@ -736,25 +867,45 @@ button:not([data-no-press]):active:not(:disabled) {
   to { opacity: 0; }
 }
 @keyframes dialog-content-in {
-  from { opacity: 0; transform: translate(-50%, -50%) scale(0.96); }
+  from { opacity: 0; transform: translate(-50%, calc(-50% + 8px)) scale(0.96); }
   to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 }
 @keyframes dialog-content-out {
   from { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-  to { opacity: 0; transform: translate(-50%, -50%) scale(0.96); }
+  to { opacity: 0; transform: translate(-50%, calc(-50% + 6px)) scale(0.97); }
 }
 
-/* ── base-ui sheet animations (Tailwind v3 has no data-starting/ending-style) ── */
+/* ── base-ui dropdown menu animations (fixes TW3 lacking TW4 data-open:/data-closed: variants) ── */
+[data-slot="dropdown-menu-content"] {
+  transform-origin: var(--transform-origin, top left);
+  animation: dropdown-menu-in 150ms var(--ease-out) both;
+}
+[data-slot="dropdown-menu-content"][data-closed] {
+  animation: dropdown-menu-out 110ms var(--ease-out) both;
+}
+@keyframes dropdown-menu-in {
+  from { opacity: 0; transform: translateY(-4px) scale(0.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes dropdown-menu-out {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(-3px) scale(0.96); }
+}
+
+/* ── base-ui sheet animations (expo-out enter/exit) ── */
 [data-slot="sheet-overlay"] {
-  animation: sheet-overlay-in 0.15s ease-out;
+  animation: sheet-overlay-in 180ms var(--ease-out) both;
 }
 [data-slot="sheet-overlay"][data-closed] {
-  animation: sheet-overlay-out 0.12s ease-in;
+  animation: sheet-overlay-out 140ms var(--ease-out) both;
 }
 [data-slot="sheet-content"] {
-  animation-duration: 0.2s;
-  animation-timing-function: ease-in-out;
+  animation-duration: 260ms;
+  animation-timing-function: var(--ease-out);
   animation-fill-mode: both;
+}
+[data-slot="sheet-content"][data-closed] {
+  animation-duration: 180ms;
 }
 [data-slot="sheet-content"][data-side="right"] { animation-name: sheet-right-in; }
 [data-slot="sheet-content"][data-side="right"][data-closed] { animation-name: sheet-right-out; }
@@ -775,17 +926,36 @@ button:not([data-no-press]):active:not(:disabled) {
 @keyframes sheet-bottom-in { from { transform: translateY(2.5rem); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 @keyframes sheet-bottom-out { from { transform: translateY(0); opacity: 1; } to { transform: translateY(2.5rem); opacity: 0; } }
 
-/* Toast slide-in (shared by ToastContainer — injected once, not per toast) */
+/* Sonner-grade Toast animations (GPU-only transform & opacity) */
 @keyframes toast-in {
-  from { opacity: 0; transform: translateY(8px) scale(0.98); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from { opacity: 0; transform: translate3d(16px, 0, 0) scale(0.96); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes toast-out {
+  from { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  to { opacity: 0; transform: translate3d(20px, 0, 0) scale(0.96); }
+}
+@keyframes toast-shrink {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
 }
 .toast-in {
-  animation: toast-in 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: toast-in 240ms var(--ease-out) both;
+}
+.toast-out {
+  animation: toast-out 180ms var(--ease-out) both;
+}
+.toast-icon-pop {
+  animation: check-pop 320ms var(--ease-spring) both;
+}
+.toast-progress-bar {
+  transform-origin: left center;
+  animation-name: toast-shrink;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
 }
 
 /* Scrollbar & utilities */
-html { transition: color 0.2s ease, background-color 0.2s ease; }
 .scrollbar-thin {
   scrollbar-width: thin;
   scrollbar-color: hsl(var(--border)) transparent;

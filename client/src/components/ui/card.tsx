@@ -5,14 +5,16 @@ import { cn } from "../../lib/utils"
 function Card({
   className,
   size = "default",
+  interactive = false,
   ...props
-}: React.ComponentProps<"div"> & { size?: "default" | "sm" }) {
+}: React.ComponentProps<"div"> & { size?: "default" | "sm"; interactive?: boolean }) {
   return (
     <div
       data-slot="card"
       data-size={size}
       className={cn(
         "group/card flex flex-col overflow-hidden rounded-xl border border-border bg-card text-sm text-card-foreground shadow-card transition-[border-color,box-shadow] duration-150",
+        interactive && "surface-interactive cursor-pointer hover:border-foreground/15 dark:hover:border-white/20",
         className
       )}
       {...props}

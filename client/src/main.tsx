@@ -5,7 +5,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import App from "./App";
 import { ConfirmProvider } from "./hooks/useConfirm";
 import { SeasonalThemeProvider } from "./contexts/SeasonalThemeContext";
+import { installGlobalTactileFeedback } from "./lib/uiFeedback";
 import "./index.css";
+
+installGlobalTactileFeedback();
 
 const queryClient = new QueryClient({
   defaultOptions: {

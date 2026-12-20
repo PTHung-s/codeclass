@@ -5,6 +5,7 @@ import { useAuthContext } from "../../contexts/AuthContext";
 import { useMascot } from "../../contexts/MascotContext";
 import { useSeasonalTheme } from "../../contexts/SeasonalThemeContext";
 import { APP_THEMES, useDarkMode } from "../../hooks/useDarkMode";
+import { useUiSounds } from "../../lib/uiFeedback";
 import { isStaff } from "../../lib/roles";
 import {
   X,
@@ -26,6 +27,8 @@ import {
   Sun,
   Moon,
   BookOpen,
+  Volume2,
+  VolumeX,
   Zap,
 } from "lucide-react";
 import { cn, getAnimalAvatarUrl, getAvatarBgColor } from "../../lib/utils";
@@ -133,6 +136,7 @@ export default function ProfileDropdown({ open, onClose }: ProfileDropdownProps)
   const staff = isStaff(user?.role);
   const { theme, setTheme } = useDarkMode();
   const { serverConfig, userPref, setUserPref } = useSeasonalTheme();
+  const { soundsEnabled, setSoundsEnabled } = useUiSounds();
   const modeOptions = staff ? STAFF_MODE_OPTIONS : STUDENT_MODE_OPTIONS;
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -1268,6 +1272,38 @@ export default function ProfileDropdown({ open, onClose }: ProfileDropdownProps)
             </div>
           </div>
         )}
+        <div className="flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+            {soundsEnabled ? (
+              <Volume2 className="size-3 text-emerald-600 dark:text-emerald-400" />
+            ) : (
+              <VolumeX className="size-3" />
+            )}
+            Âm bấm chạm
+          </span>
+          <div className="flex items-center rounded-lg border border-border bg-muted/40 p-0.5">
+            {(
+              [
+                { value: true, label: "Bật" },
+                { value: false, label: "Tắt" },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.label}
+                type="button"
+                onClick={() => setSoundsEnabled(opt.value)}
+                className={cn(
+                  "rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors",
+                  soundsEnabled === opt.value
+                    ? "bg-card text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
 
       <div className="mt-2.5 flex items-center gap-1.5 border-t border-border pt-2.5">

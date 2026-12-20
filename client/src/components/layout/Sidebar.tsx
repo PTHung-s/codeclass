@@ -385,10 +385,10 @@ function ExpandedSidebar({
                         onClick={onCloseMobile}
                         className={() =>
                           cn(
-                            "relative flex items-center justify-between rounded-[7px] px-2 py-1.5 text-[13px] transition-colors duration-150",
+                            "group/nav relative flex items-center justify-between rounded-[7px] px-2 py-1.5 text-[13px] font-medium transition-[color,background-color,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.98]",
                             active
-                              ? "font-medium text-foreground"
-                              : "font-normal text-muted-foreground hover:bg-muted/60 hover:text-foreground",
+                              ? "text-foreground"
+                              : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
                           )
                         }
                       >
@@ -405,7 +405,7 @@ function ExpandedSidebar({
                                 <span className="absolute inset-0 rounded-[7px] bg-sidebar-accent" />
                               ))}
                             <span className="relative z-10 flex min-w-0 items-center gap-2">
-                              <link.icon className={cn("size-4 shrink-0", active ? "text-primary" : "opacity-80")} />
+                              <link.icon className={cn("size-4 shrink-0 transition-transform duration-150 group-hover/nav:scale-110", active ? "text-primary" : "opacity-80")} />
                               <span className="truncate">{link.label}</span>
                             </span>
                             {link.badgeKey === "pendingAttendance" && pendingAttendanceCount > 0 && (

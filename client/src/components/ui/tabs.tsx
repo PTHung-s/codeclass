@@ -56,12 +56,12 @@ function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
     <TabsPrimitive.Tab
       data-slot="tabs-trigger"
       className={cn(
-        "relative inline-flex h-[calc(100%-1px)] flex-1 items-center justify-center gap-1.5 rounded-md border border-transparent px-2.5 py-1 text-sm font-medium whitespace-nowrap text-foreground/60 transition-all hover:text-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "relative inline-flex h-[calc(100%-1px)] flex-1 items-center justify-center gap-1.5 rounded-md border border-transparent px-2.5 py-1 text-sm font-medium whitespace-nowrap text-foreground/60 transition-[color,background-color,box-shadow,transform] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/35 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         // segmented (default): filled pill on the active tab
         "group-data-[variant=default]/tabs-list:aria-selected:bg-card group-data-[variant=default]/tabs-list:aria-selected:text-foreground group-data-[variant=default]/tabs-list:aria-selected:shadow-sm dark:group-data-[variant=default]/tabs-list:aria-selected:border-input dark:group-data-[variant=default]/tabs-list:aria-selected:bg-input/30",
         // line: neutral underline on the active tab
         "group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:aria-selected:bg-transparent group-data-[variant=line]/tabs-list:aria-selected:text-foreground",
-        "after:absolute after:bg-foreground after:opacity-0 after:transition-opacity group-data-[variant=line]/tabs-list:aria-selected:after:opacity-100 after:inset-x-0 after:-bottom-[3px] after:h-0.5 after:rounded-full",
+        "after:absolute after:bg-foreground after:opacity-0 after:scale-x-75 after:transition-[opacity,transform] after:duration-150 after:ease-[cubic-bezier(0.16,1,0.3,1)] group-data-[variant=line]/tabs-list:aria-selected:after:opacity-100 group-data-[variant=line]/tabs-list:aria-selected:after:scale-x-100 after:inset-x-0 after:-bottom-[3px] after:h-0.5 after:rounded-full",
         className
       )}
       {...props}

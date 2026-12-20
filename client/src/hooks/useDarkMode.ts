@@ -53,10 +53,13 @@ export function readInitialTheme(): AppTheme {
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
-export function applyAppTheme(theme: AppTheme) {
+export function applyAppTheme(theme: AppTheme, disableTransitions = false) {
   if (typeof document === "undefined") return;
   const root = document.documentElement;
   const dark = isDarkAppTheme(theme);
+  if (disableTransitions) {
+    root.classList.add("theme-switching");
+  }
   root.setAttribute("data-theme", theme);
   root.classList.toggle("dark", dark);
   root.style.colorScheme = dark ? "dark" : "light";
@@ -65,6 +68,15 @@ export function applyAppTheme(theme: AppTheme) {
     localStorage.setItem("darkMode", String(dark));
   } catch {
     /* ignore */
+  }
+  if (disableTransitions) {
+    // Force reflow so the new theme paints cleanly before re-enabling transitions.
+    void root.offsetHeight;
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        root.classList.remove("theme-switching");
+      });
+    });
   }
 }
 
@@ -95,7 +107,7 @@ export function useTheme() {
   }, []);
 
   const setTheme = useCallback((next: AppTheme) => {
-    applyAppTheme(next);
+    applyAppTheme(next, true);
     setThemeState(next);
     window.dispatchEvent(new CustomEvent(THEME_EVENT, { detail: next }));
   }, []);
@@ -104,7 +116,7 @@ export function useTheme() {
   const cycleTheme = useCallback(() => {
     setThemeState((prev) => {
       const next = nextAppTheme(prev);
-      applyAppTheme(next);
+      applyAppTheme(next, true);
       window.dispatchEvent(new CustomEvent(THEME_EVENT, { detail: next }));
       return next;
     });
