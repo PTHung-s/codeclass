@@ -58,7 +58,7 @@
             {
               "type": "concept",
               "title": "Kiến Thức Chính",
-              "contentMd": "### 1. Python Là Gì?\n\nPython là **ngôn ngữ lập trình bậc cao** (high-level programming language), được tạo ra năm 1991 bởi Guido van Rossum — một lập trình viên người Hà Lan. Tên \"Python\" không liên quan gì đến con rắn, mà được đặt theo tên nhóm hài kịch yêu thích của ông: Monty Python.\n\n**Tại sao Python phổ biến?**\n\n| Lý do | Giải thích |\n|-------|-----------|\n| Dễ học nhất | Code Python đọc như tiếng Anh. Không cần dấu chấm phẩy, ngoặc nhọn. |\n| Viết ít, làm nhiều | Cùng một bài toán, Python thường ngắn bằng 1/3 Java hay C++. |\n| Có ở khắp nơi | YouTube, Instagram, Spotify, Google, NASA đều dùng Python. |\n| Miễn phí 100% | Tải về từ python.org, không tốn một đồng. |\n| Cộng đồng lớn | Hàng triệu người dùng, dễ tìm trợ giúp khi gặp lỗi. |\n\n**Python có thể làm gì?**\n- Làm web (YouTube, Instagram dùng Python)\n- Trí tuệ nhân tạo (AI), machine learning\n- Phân tích dữ liệu, vẽ biểu đồ\n- Tự động hóa công việc nhàm chán\n- Và tất nhiên: **học lập trình thi đấu** — mục tiêu của khóa này!\n\n### 2. Chương Trình Python Hoạt Động Thế Nào?\n\nKhi em chạy một file `.py`, máy tính thực hiện 3 bước:\n\n```text\nBước 1: ĐỌC — Đọc file từ trên xuống dưới, từ trái sang phải\nBước 2: DỊCH — Chuyển code Python thành ngôn ngữ máy (binary)\nBước 3: CHẠY — Thực thi từng dòng theo đúng thứ tự\n```\n\n**Quy tắc vàng:** Máy tính thực thi code **từ trên xuống dưới, từ trái sang phải, từng dòng một**. Nó không biết chán, không biết đoán, không tự ý đảo thứ tự.\n\n### 3. print() — Hàm In Ra Màn Hình\n\n`print()` là hàm quan trọng bậc nhất. Nó hiển thị kết quả ra màn hình để em biết chương trình đang chạy đúng hay sai. Trong mọi kỳ thi lập trình, đáp án đều được in ra bằng `print()`.\n\n**Cú pháp cơ bản:**\n\n```python\nprint(\"Xin chào!\")        # In chuỗi — cần có dấu ngoặc kép\nprint(42)                  # In số — không cần ngoặc kép\nprint(10 + 5)              # In kết quả tính toán: 15\nprint(\"Tôi\", \"tên\", \"An\")  # In nhiều thứ cùng lúc\n```\n\n**Mỗi `print()` tự động xuống dòng sau khi in.** Nếu muốn không xuống dòng:\n\n```python\nprint(\"Hello\", end=\" \")\nprint(\"World\")   # Output: Hello World\n```\n\n(tham số `end` em sẽ học kỹ hơn ở Bài 3 — ở đây em chỉ cần biết nó thay dấu xuống dòng bằng một khoảng trắng).\n\n### 4. Cấu Tạo Một Dòng print()\n\n```text\nprint ( \"Xin chào!\" )\n↑      ↑     ↑       ↑\n|      |     |       └── Đóng ngoặc: kết thúc lệnh\n|      |     └────────── Chuỗi ký tự trong dấu ngoặc kép\n|      └──────────────── Mở ngoặc: bắt đầu danh sách thứ cần in\n└─────────────────────── Tên hàm: ra lệnh \"hãy in ra\"\n```\n\nNếu thiếu bất kỳ phần nào (đặc biệt là dấu ngoặc hoặc dấu nháy), Python sẽ báo lỗi và chương trình không chạy.",
+              "contentMd": "### 1. Python Là Gì?\n\nPython là **ngôn ngữ lập trình bậc cao** (high-level programming language), được tạo ra năm 1991 bởi Guido van Rossum — một lập trình viên người Hà Lan. Tên \"Python\" không liên quan gì đến con rắn, mà được đặt theo tên nhóm hài kịch yêu thích của ông: Monty Python.\n\n**Tại sao Python phổ biến?**\n\n| Lý do | Giải thích |\n|-------|-----------|\n| Dễ học nhất | Code Python đọc như tiếng Anh. Không cần dấu chấm phẩy, ngoặc nhọn. |\n| Viết ít, làm nhiều | Cùng một bài toán, Python thường ngắn bằng 1/3 Java hay C++. |\n| Có ở khắp nơi | YouTube, Instagram, Spotify, Google, NASA đều dùng Python. |\n| Miễn phí 100% | Tải về từ python.org, không tốn một đồng. |\n| Cộng đồng lớn | Hàng triệu người dùng, dễ tìm trợ giúp khi gặp lỗi. |\n\n**Python có thể làm gì?**\n- Làm web (YouTube, Instagram dùng Python)\n- Trí tuệ nhân tạo (AI), machine learning\n- Phân tích dữ liệu, vẽ biểu đồ\n- Tự động hóa công việc nhàm chán\n- Và tất nhiên: **xây dựng nền tảng Python vững chắc** — bước đệm để tiến lên Tư Duy Thuật Toán & Lập Trình Thi Đấu!\n\n### 2. Chương Trình Python Hoạt Động Thế Nào?\n\nKhi em chạy một file `.py`, máy tính thực hiện 3 bước:\n\n```text\nBước 1: ĐỌC — Đọc file từ trên xuống dưới, từ trái sang phải\nBước 2: DỊCH — Chuyển code Python thành ngôn ngữ máy (binary)\nBước 3: CHẠY — Thực thi từng dòng theo đúng thứ tự\n```\n\n**Quy tắc vàng:** Máy tính thực thi code **từ trên xuống dưới, từ trái sang phải, từng dòng một**. Nó không biết chán, không biết đoán, không tự ý đảo thứ tự.\n\n### 3. print() — Hàm In Ra Màn Hình\n\n`print()` là hàm quan trọng bậc nhất. Nó hiển thị kết quả ra màn hình để em biết chương trình đang chạy đúng hay sai. Trong mọi kỳ thi lập trình, đáp án đều được in ra bằng `print()`.\n\n**Cú pháp cơ bản:**\n\n```python\nprint(\"Xin chào!\")        # In chuỗi — cần có dấu ngoặc kép\nprint(42)                  # In số — không cần ngoặc kép\nprint(10 + 5)              # In kết quả tính toán: 15\nprint(\"Tôi\", \"tên\", \"An\")  # In nhiều thứ cùng lúc\n```\n\n**Mỗi `print()` tự động xuống dòng sau khi in.** Nếu muốn không xuống dòng:\n\n```python\nprint(\"Hello\", end=\" \")\nprint(\"World\")   # Output: Hello World\n```\n\n(tham số `end` em sẽ học kỹ hơn ở Bài 3 — ở đây em chỉ cần biết nó thay dấu xuống dòng bằng một khoảng trắng).\n\n### 4. Cấu Tạo Một Dòng print()\n\n```text\nprint ( \"Xin chào!\" )\n↑      ↑     ↑       ↑\n|      |     |       └── Đóng ngoặc: kết thúc lệnh\n|      |     └────────── Chuỗi ký tự trong dấu ngoặc kép\n|      └──────────────── Mở ngoặc: bắt đầu danh sách thứ cần in\n└─────────────────────── Tên hàm: ra lệnh \"hãy in ra\"\n```\n\nNếu thiếu bất kỳ phần nào (đặc biệt là dấu ngoặc hoặc dấu nháy), Python sẽ báo lỗi và chương trình không chạy.",
               "codeSnippets": [
                 "print(\"Xin chào!\")        # In chuỗi — cần có dấu ngoặc kép\nprint(42)                  # In số — không cần ngoặc kép\nprint(10 + 5)              # In kết quả tính toán: 15\nprint(\"Tôi\", \"tên\", \"An\")  # In nhiều thứ cùng lúc",
                 "print(\"Hello\", end=\" \")\nprint(\"World\")   # Output: Hello World"
@@ -211,9 +211,9 @@
               {
                 "slug": "01-chuong-trinh-python-dau-tien-support-01",
                 "level": "support",
-                "title": "Viết chương trình in ra tên em, lớp em và môn học yêu thích — mỗi thứ trên một d",
+                "title": "In thông tin cá nhân mẫu trên 3 dòng",
                 "estimatedMinutes": 5,
-                "statement": "Viết chương trình in ra tên em, lớp em và môn học yêu thích — mỗi thứ trên một dòng.\n\n**Ví dụ output:**\n```text\nTrần Lê Anh\nLớp 7B\nMôn Toán\n```",
+                "statement": "Viết chương trình in ra đúng 3 dòng thông tin mẫu sau (họ tên, lớp, môn học yêu thích):\n\n**Output mong đợi:**\n```text\nTrần Lê Anh\nLớp 7B\nMôn Toán\n```\n\n*(Sau khi pass test mẫu, em có thể tự thử thay bằng tên, lớp và môn học của riêng em rồi chạy Run để xem kết quả!)*",
                 "inputFormat": "Không có dữ liệu vào.",
                 "outputFormat": "In ra 3 dòng gồm họ tên, lớp và môn học yêu thích.",
                 "constraints": [],
@@ -223,7 +223,7 @@
                     "output": "Trần Lê Anh\nLớp 7B\nMôn Toán"
                   }
                 ],
-                "starterCode": "# Dùng 3 lệnh print() để in 3 dòng theo mẫu\nprint(\"Trần Lê Anh\")\n",
+                "starterCode": "# Dùng 3 lệnh print() để in đúng 3 dòng theo mẫu trên\nprint(\"Trần Lê Anh\")\n# TODO: in tiếp 2 dòng còn lại\n",
                 "hints": [
                   "Dùng 3 lệnh `print(...)`, mỗi lệnh in một dòng.",
                   "Đặt nội dung chữ trong cặp dấu ngoặc kép `\"...\"`."
@@ -243,7 +243,7 @@
               {
                 "slug": "01-chuong-trinh-python-dau-tien-core-01",
                 "level": "core",
-                "title": "Viết chương trình in ra một hình chữ nhật đặc bằng dấu `=` kích thước 6 cột × 3 ",
+                "title": "In hình chữ nhật đặc bằng dấu `=` (6×3)",
                 "estimatedMinutes": 10,
                 "statement": "Viết chương trình in ra một hình chữ nhật đặc bằng dấu `=` kích thước 6 cột × 3 hàng.\n\n**Output mong đợi:**\n```text\n======\n======\n======\n```\n\n**Gợi ý:** Trong Python, `\"=\" * 6` cho ra `\"======\"`. Dùng 3 lệnh `print()`.",
                 "inputFormat": "Không có dữ liệu vào.",
@@ -275,7 +275,7 @@
               {
                 "slug": "01-chuong-trinh-python-dau-tien-challenge-01",
                 "level": "challenge",
-                "title": "Dùng 5 lệnh `print()` để in ra hình tam giác cân:",
+                "title": "Dùng 5 lệnh `print()` in hình tam giác cân",
                 "estimatedMinutes": 15,
                 "statement": "Dùng 5 lệnh `print()` để in ra hình tam giác cân:\n\n**Output mong đợi:**\n```text\n    *\n   ***\n  *****\n *******\n*********\n```\n\n**Gợi ý:** Kết hợp `\" \" * 4` (4 khoảng trắng) và `\"*\" * 1` (1 dấu sao), rồi tăng dần số sao, giảm dần khoảng trắng.\n\n```python\nprint(\" \" * 4 + \"*\" * 1)\nprint(\" \" * 3 + \"*\" * 3)\nprint(\" \" * 2 + \"*\" * 5)\nprint(\" \" * 1 + \"*\" * 7)\nprint(\" \" * 0 + \"*\" * 9)\n```",
                 "inputFormat": "Không có dữ liệu vào.",
@@ -334,7 +334,7 @@
             {
               "type": "text",
               "title": "Mục Tiêu",
-              "contentMd": "Sau bài này, em có thể:\n\n- Hiểu sâu sắc quy tắc Python thực thi code theo thứ tự từ trên xuống dưới.\n- Dự đoán chính xác output của chương trình nhiều dòng.\n- Phân biệt được lỗi \"sai thứ tự code\" và biết cách sửa.\n- Giải thích được vì sao thay đổi thứ tự dòng code làm thay đổi kết quả.\n- Áp dụng quy tắc này để sắp xếp code đúng logic.",
+              "contentMd": "Sau bài này, em có thể:\n\n- Hiểu sâu sắc quy tắc Python thực thi code theo thứ tự từ trên xuống dưới.\n- Dự đoán chính xác output của chương trình nhiều dòng.\n- Phân biệt được lỗi \"sai thứ tự code\" và biết cách sửa.\n- Giải thích được vì sao thay đổi thứ tự dòng code làm thay đổi kết quả.\n- Áp dụng quy tắc này để sắp xếp code đúng logic.\n\n> 📌 **Xem trước nhanh:** Khi thấy những dòng như `a = 5` hoặc `ten = \"An\"`, hãy hiểu tạm đó là **cái hộp có dán nhãn** để cất giữ giá trị (em sẽ học kỹ ở **Chương 2**).",
               "stage": {
                 "mode": "none"
               }
@@ -528,7 +528,7 @@
               {
                 "slug": "02-cach-python-chay-code-tu-tren-xuong-duoi-support-01",
                 "level": "support",
-                "title": "Sắp xếp các dòng sau thành chương trình đúng (tính diện tích hình chữ nhật):",
+                "title": "Sắp xếp lại chương trình tính diện tích hình chữ nhật",
                 "estimatedMinutes": 5,
                 "statement": "Sắp xếp các dòng sau thành chương trình đúng (tính diện tích hình chữ nhật):\n\n```text\ndien_tich = dai * rong\ndai = 5\nprint(\"Diện tích:\", dien_tich)\nrong = 3\n```",
                 "inputFormat": "Không có dữ liệu vào.",
@@ -560,7 +560,7 @@
               {
                 "slug": "02-cach-python-chay-code-tu-tren-xuong-duoi-core-01",
                 "level": "core",
-                "title": "Dự đoán output của chương trình sau (ghi ra giấy từng dòng một trước khi chạy):",
+                "title": "Dự đoán output khi chạy code tuần tự",
                 "estimatedMinutes": 10,
                 "statement": "Dự đoán output của chương trình sau (ghi ra giấy từng dòng một trước khi chạy):\n\n```python\na = 2\nb = a * 3\na = b - 1\nb = a + b\nprint(\"a =\", a)\nprint(\"b =\", b)\n```",
                 "inputFormat": "Không có dữ liệu vào.",
@@ -572,7 +572,7 @@
                     "output": "a = 5\nb = 11"
                   }
                 ],
-                "starterCode": "a = 2\nb = a * 3\na = b - 1\nb = a + b\nprint(\"a =\", a)\nprint(\"b =\", b)",
+                "starterCode": "# Hãy tự tính tay giá trị cuối của a và b trước khi chạy code!\na = 2\nb = a * 3\na = b - 1\n# TODO: hoàn thành dòng tiếp theo: b = a + b và in kết quả\n",
                 "hints": [
                   "Theo dõi từng dòng: `a=2` → `b=6` → `a=5` → `b=5+6=11`."
                 ],
@@ -591,7 +591,7 @@
               {
                 "slug": "02-cach-python-chay-code-tu-tren-xuong-duoi-challenge-01",
                 "level": "challenge",
-                "title": "Viết chương trình tính số tiền phải trả khi mua 3 món hàng. Giá mỗi món được lưu",
+                "title": "Tính tổng tiền mua 3 món hàng",
                 "estimatedMinutes": 15,
                 "statement": "Viết chương trình tính số tiền phải trả khi mua 3 món hàng. Giá mỗi món được lưu trong biến `gia1`, `gia2`, `gia3`. Số lượng tương ứng là `sl1`, `sl2`, `sl3`. Tính `tong_tien = gia1*sl1 + gia2*sl2 + gia3*sl3`. In ra tổng tiền.\n\n**Lưu ý:** Phải tạo tất cả biến giá và số lượng **trước** khi tính tổng tiền.",
                 "inputFormat": "Không có dữ liệu vào.",
@@ -650,7 +650,7 @@
             {
               "type": "text",
               "title": "Mục Tiêu",
-              "contentMd": "Sau bài này, em có thể:\n\n- In được nhiều kiểu dữ liệu khác nhau bằng `print()`: chuỗi, số, kết quả tính toán.\n- Sử dụng `end` và `sep` để kiểm soát cách in ra màn hình.\n- In được nhiều giá trị trên cùng một dòng với định dạng tùy chỉnh.\n- Viết comment (`#`) để giải thích code — và hiểu comment không ảnh hưởng đến chương trình.\n- Phân biệt được khi nào cần comment và khi nào comment thừa.",
+              "contentMd": "Sau bài này, em có thể:\n\n- In được nhiều kiểu dữ liệu khác nhau bằng `print()`: chuỗi, số, kết quả tính toán.\n- Sử dụng `end` và `sep` để kiểm soát cách in ra màn hình.\n- In được nhiều giá trị trên cùng một dòng với định dạng tùy chỉnh.\n- Viết comment (`#`) để giải thích code — và hiểu comment không ảnh hưởng đến chương trình.\n- Phân biệt được khi nào cần comment và khi nào comment thừa.\n\n> 📌 **Xem trước nhanh:** Khi thấy những dòng như `a = 5` hoặc `ten = \"An\"`, hãy hiểu tạm đó là **cái hộp có dán nhãn** để cất giữ giá trị (em sẽ học kỹ ở **Chương 2**).",
               "stage": {
                 "mode": "none"
               }
@@ -855,7 +855,7 @@
               {
                 "slug": "03-in-du-lieu-voi-print-va-comment-support-01",
                 "level": "support",
-                "title": "Viết chương trình in ra thông tin cá nhân của em: họ tên, lớp, trường — mỗi thứ ",
+                "title": "In thông tin cá nhân bằng một lệnh `print()` và `\\n`",
                 "estimatedMinutes": 5,
                 "statement": "Viết chương trình in ra thông tin cá nhân của em: họ tên, lớp, trường — mỗi thứ một dòng, dùng `\\n` chỉ với **một lệnh `print()`**.\n\n**Ví dụ output:**\n```text\nHọ tên: Trần Lê Anh\nLớp: 7B\nTrường: THCS Kim Đồng\n```",
                 "inputFormat": "Không có dữ liệu vào.",
@@ -886,7 +886,7 @@
               {
                 "slug": "03-in-du-lieu-voi-print-va-comment-core-01",
                 "level": "core",
-                "title": "Viết chương trình in ra bảng cửu chương của số 5, dùng `sep` và `end` để định dạ",
+                "title": "In bảng cửu chương 5 dùng `sep` và `end`",
                 "estimatedMinutes": 10,
                 "statement": "Viết chương trình in ra bảng cửu chương của số 5, dùng `sep` và `end` để định dạng đẹp:\n\n**Output mong đợi:**\n```text\n5 x 1 = 5\n5 x 2 = 10\n5 x 3 = 15\n5 x 4 = 20\n5 x 5 = 25\n```\n\n**Gợi ý:** Chưa cần dùng vòng lặp — viết 5 dòng `print()` với phép tính trực tiếp.",
                 "inputFormat": "Không có dữ liệu vào.",
@@ -918,7 +918,7 @@
               {
                 "slug": "03-in-du-lieu-voi-print-va-comment-challenge-01",
                 "level": "challenge",
-                "title": "Viết chương trình in ra hóa đơn mua hàng với định dạng:",
+                "title": "In hóa đơn mua hàng có định dạng",
                 "estimatedMinutes": 15,
                 "statement": "Viết chương trình in ra hóa đơn mua hàng với định dạng:\n\n```text\n========== HÓA ĐƠN ==========\nSản phẩm: Bút bi\nSố lượng: 3\nĐơn giá:  5000\n-------------------------------\nThành tiền: 15000\n===============================\n```\n\nYêu cầu: Dùng `print()` với `sep`, `end`, `\\t`, `\\n` phù hợp. Có comment giải thích từng phần.",
                 "inputFormat": "Không có dữ liệu vào.",
@@ -978,7 +978,7 @@
             {
               "type": "text",
               "title": "Mục Tiêu",
-              "contentMd": "Sau bài này, em có thể:\n\n- Không sợ khi thấy màn hình đỏ rực báo lỗi.\n- Đọc và hiểu được 4 loại lỗi phổ biến nhất: `SyntaxError`, `NameError`, `TypeError`, `IndentationError`.\n- Xác định được dòng gây lỗi từ thông báo lỗi Python.\n- Biết cách sửa từng loại lỗi một cách có hệ thống.\n- Hình thành tư duy \"đọc lỗi → hiểu lỗi → sửa lỗi\" thay vì \"xóa đi làm lại\".",
+              "contentMd": "Sau bài này, em có thể:\n\n- Không sợ khi thấy màn hình đỏ rực báo lỗi.\n- Đọc và hiểu được 4 loại lỗi phổ biến nhất: `SyntaxError`, `NameError`, `TypeError`, `IndentationError`.\n- Xác định được dòng gây lỗi từ thông báo lỗi Python.\n- Biết cách sửa từng loại lỗi một cách có hệ thống.\n- Hình thành tư duy \"đọc lỗi → hiểu lỗi → sửa lỗi\" thay vì \"xóa đi làm lại\".\n\n> 📌 **Xem trước nhanh:** Khi thấy những dòng như `a = 5` hoặc `ten = \"An\"`, hãy hiểu tạm đó là **cái hộp có dán nhãn** để cất giữ giá trị (em sẽ học kỹ ở **Chương 2**).",
               "stage": {
                 "mode": "none"
               }
@@ -1181,7 +1181,7 @@
               {
                 "slug": "04-doc-loi-co-ban-khi-moi-hoc-python-support-01",
                 "level": "support",
-                "title": "Tìm và sửa lỗi trong đoạn code sau:",
+                "title": "Tìm và sửa lỗi trong đoạn code ngắn",
                 "estimatedMinutes": 5,
                 "statement": "Tìm và sửa lỗi trong đoạn code sau:\n\n```python\nprint(\"Chào mừng đến với Python)\nten = \"An\"\nprint(Ten)\n```",
                 "inputFormat": "Không có dữ liệu vào.",
@@ -1214,7 +1214,7 @@
               {
                 "slug": "04-doc-loi-co-ban-khi-moi-hoc-python-core-01",
                 "level": "core",
-                "title": "Đoạn code sau có 4 lỗi. Hãy tìm và sửa tất cả, rồi chạy để kiểm tra:",
+                "title": "Tìm và sửa 4 lỗi trong bảng điểm",
                 "estimatedMinutes": 10,
                 "statement": "Đoạn code sau có 4 lỗi. Hãy tìm và sửa tất cả, rồi chạy để kiểm tra:\n\n```python\nprnt(\"=== BẢNG ĐIỂM ===\")\nho_ten = \"Trần Lê Anh\"\ndiem_toan = 8.5\nprint(\"Họ tên: \" + ho_ten\nprint(\"Điểm Toán: \" + diem_toan)\n  print(\"=== HẾT ===\")\n```",
                 "inputFormat": "Không có dữ liệu vào.",
@@ -1246,7 +1246,7 @@
               {
                 "slug": "04-doc-loi-co-ban-khi-moi-hoc-python-challenge-01",
                 "level": "challenge",
-                "title": "Viết một chương trình ngắn (3-5 dòng) cố tình tạo ra mỗi loại lỗi sau: `SyntaxEr",
+                "title": "Tạo ví dụ minh họa SyntaxError, NameError, TypeError",
                 "estimatedMinutes": 15,
                 "statement": "Viết một chương trình ngắn (3-5 dòng) cố tình tạo ra mỗi loại lỗi sau: `SyntaxError`, `NameError`, `TypeError`. Ở mỗi lỗi, viết comment giải thích vì sao lỗi đó xảy ra. Sau đó viết phiên bản đúng bên dưới.\n\n**Ví dụ:**\n```python\n# Lỗi SyntaxError: thiếu dấu ngoặc kép\n# print(Xin chào)\n# Sửa:\nprint(\"Xin chào\")\n```",
                 "inputFormat": "Không có dữ liệu vào.",
@@ -1489,7 +1489,7 @@
             {
               "type": "mini_challenge",
               "title": "Mini Challenge",
-              "contentMd": "**Thử thách:** Tạo 3 biến `ten`, `tuoi`, `lop` với giá trị `\"An\"`, `13`, `\"7B\"`, sau đó in ra một dòng bằng `print(ten, tuoi, lop)`.\n\n**Gợi ý đáp án:**\n\n```python\nten = \"An\"\ntuoi = 13\nlop = \"7B\"\nprint(ten, tuoi, lop)\n```\n\n*(Ở Bài 2 trong sách: `x = 10 → 15 → 12 → 24`; ở Bài 3: `ho ten` sai vì có khoảng trắng, `9diem` sai vì bắt đầu bằng số, `class` trùng từ khóa, `điểm` có dấu tiếng Việt.)*",
+              "contentMd": "**Thử thách:** Tạo 3 biến `ten`, `tuoi`, `lop` với giá trị `\"An\"`, `13`, `\"7B\"`, sau đó in ra một dòng bằng `print(ten, tuoi, lop)`.\n\n**Gợi ý đáp án:**\n\n```python\nten = \"An\"\ntuoi = 13\nlop = \"7B\"\nprint(ten, tuoi, lop)\n```\n\n*(Mẹo nhớ nhanh: `x` có thể đổi giá trị theo thời gian như `10 → 15 → 12 → 24`; còn `ho ten` sai vì có khoảng trắng, `9diem` sai vì bắt đầu bằng số, `class` trùng từ khóa, `điểm` có dấu tiếng Việt.)*",
               "stage": {
                 "mode": "code",
                 "code": "# Tạo 3 biến ten, tuoi, lop rồi in ra",
@@ -1520,7 +1520,7 @@
               {
                 "slug": "01-bien-la-gi-va-cach-dat-ten-bien-support-01",
                 "level": "support",
-                "title": "Tạo 3 biến lưu tên, tuổi và môn học yêu thích của em. In ra một câu giới thiệu.",
+                "title": "Tạo 3 biến giới thiệu bản thân",
                 "estimatedMinutes": 5,
                 "statement": "Tạo 3 biến lưu tên, tuổi và môn học yêu thích của em. In ra một câu giới thiệu.\n\n**Ví dụ output:**\n```text\nEm tên là Minh, năm nay 13 tuổi. Em thích học Toán.\n```",
                 "inputFormat": "Không có dữ liệu vào.",
@@ -1552,7 +1552,7 @@
               {
                 "slug": "01-bien-la-gi-va-cach-dat-ten-bien-core-01",
                 "level": "core",
-                "title": "Viết chương trình tạo 2 biến `a = 15` và `b = 8`. Hoán đổi giá trị của chúng (dù",
+                "title": "Hoán đổi giá trị 2 biến bằng biến tạm",
                 "estimatedMinutes": 10,
                 "statement": "Viết chương trình tạo 2 biến `a = 15` và `b = 8`. Hoán đổi giá trị của chúng (dùng biến tạm) và in ra trước/sau hoán đổi.\n\n**Ví dụ output:**\n```text\nTrước: a = 15, b = 8\nSau: a = 8, b = 15\n```",
                 "inputFormat": "Không có dữ liệu vào.",
@@ -1564,7 +1564,7 @@
                     "output": "Trước: a = 15, b = 8\nSau: a = 8, b = 15"
                   }
                 ],
-                "starterCode": "a = 15\nb = 8\nprint(f\"Trước: a = {a}, b = {b}\")\n# Hoán đổi a và b bằng biến tạm\n",
+                "starterCode": "a = 15\nb = 8\nprint(\"Trước: a =\", str(a) + \", b =\", b)\n# Hoán đổi a và b bằng biến tạm\n",
                 "hints": [
                   "Dùng biến tạm `tam = a`, rồi `a = b`, rồi `b = tam`."
                 ],
@@ -1583,7 +1583,7 @@
               {
                 "slug": "01-bien-la-gi-va-cach-dat-ten-bien-challenge-01",
                 "level": "challenge",
-                "title": "Cho `x = 10` và `y = 3`. Viết chương trình tính và in ra: tổng, hiệu, tích, thươ",
+                "title": "Tính tổng, hiệu, tích, thương của x và y",
                 "estimatedMinutes": 15,
                 "statement": "Cho `x = 10` và `y = 3`. Viết chương trình tính và in ra: tổng, hiệu, tích, thương của x và y. Kết quả lưu vào các biến riêng rồi mới in.\n\n**Ví dụ output:**\n```text\nx = 10, y = 3\nTổng: 13\nHiệu: 7\nTích: 30\nThương: 3.3333333333333335\n```",
                 "inputFormat": "Không có dữ liệu vào.",
@@ -1838,7 +1838,7 @@
               {
                 "slug": "02-kieu-du-lieu-co-ban-int-float-str-bool-support-01",
                 "level": "support",
-                "title": "Tạo một biến cho mỗi kiểu dữ liệu (int, float, str, bool) và dùng `type()` để in",
+                "title": "Tạo biến đủ 4 kiểu và kiểm tra với `type()`",
                 "estimatedMinutes": 5,
                 "statement": "Tạo một biến cho mỗi kiểu dữ liệu (int, float, str, bool) và dùng `type()` để in ra kiểu của chúng.",
                 "inputFormat": "Không có dữ liệu vào.",
@@ -1869,7 +1869,7 @@
               {
                 "slug": "02-kieu-du-lieu-co-ban-int-float-str-bool-core-01",
                 "level": "core",
-                "title": "Tạo hai biến `dai = 5` và `rong = 3` ngay trong code (chưa cần dùng `input()`). ",
+                "title": "Tính diện tích hình chữ nhật từ 2 biến có sẵn",
                 "estimatedMinutes": 10,
                 "statement": "Tạo hai biến `dai = 5` và `rong = 3` ngay trong code (chưa cần dùng `input()`). Tính diện tích hình chữ nhật (`dai * rong`) và in ra.\n\n```text\nDiện tích: 15\n```",
                 "inputFormat": "Không có dữ liệu vào.",
@@ -1900,7 +1900,7 @@
               {
                 "slug": "02-kieu-du-lieu-co-ban-int-float-str-bool-challenge-01",
                 "level": "challenge",
-                "title": "Tạo biến `ten_hang = \"Bút bi\"` (str), `so_luong = 3` (int), `don_gia = 5000.5` (",
+                "title": "Tính thành tiền đơn hàng từ các kiểu dữ liệu cơ bản",
                 "estimatedMinutes": 15,
                 "statement": "Tạo biến `ten_hang = \"Bút bi\"` (str), `so_luong = 3` (int), `don_gia = 5000.5` (float) ngay trong code. Tính thành tiền (`so_luong * don_gia`) và in ra một câu đầy đủ: tên hàng, số lượng, đơn giá, thành tiền.\n\n```text\nBút bi: 3 x 5000.5 = 15001.5 đồng\n```",
                 "inputFormat": "Không có dữ liệu vào.",
@@ -2201,7 +2201,7 @@
               {
                 "slug": "03-nhap-du-lieu-voi-input-core-01",
                 "level": "core",
-                "title": "Nhập tên và năm sinh. Tính tuổi (năm hiện tại - năm sinh) và in ra: \"Xin chào [t",
+                "title": "Nhập tên, năm sinh và tính tuổi",
                 "estimatedMinutes": 10,
                 "statement": "Nhập tên và năm sinh. Tính tuổi (năm hiện tại - năm sinh) và in ra: \"Xin chào [tên], năm nay em [tuổi] tuổi.\"\n\n```text\nInput:\nAn\n2012\nOutput: Xin chào An, năm nay em 14 tuổi.\n```\n\n**Gợi ý:** Vì dấu phẩy phải sát ngay sau tên (không có khoảng trắng), em không thể viết `\"Xin chào\", ten, \", năm nay...\"` (sẽ ra \"An ,\"). Thay vào đó, nối trực tiếp phần có dấu phẩy vào `ten` rồi mới đưa vào `print`:\n\n```python\nprint(\"Xin chào\", ten + \", năm nay em\", tuoi, \"tuổi.\")\n```",
                 "inputFormat": "Dòng 1: tên. Dòng 2: năm sinh (số nguyên).",
@@ -2213,7 +2213,7 @@
                     "output": "Xin chào An, năm nay em 14 tuổi."
                   }
                 ],
-                "starterCode": "ten = input()\nnam_sinh = int(input())\ntuoi = 2026 - nam_sinh\nprint(\"Xin chào\", ten + \", năm nay em\", tuoi, \"tuổi.\")",
+                "starterCode": "# Nhập tên và năm sinh\nten = input()\nnam_sinh = int(input())\n\n# Tính tuổi và in theo đúng mẫu\n# TODO: hoàn thành code bên dưới\n",
                 "hints": [
                   "Đọc tên bằng `input()` và năm sinh bằng `int(input())`.",
                   "Tính `tuoi = 2026 - nam_sinh` rồi in đúng dấu phẩy sau tên."
@@ -2233,7 +2233,7 @@
               {
                 "slug": "03-nhap-du-lieu-voi-input-challenge-01",
                 "level": "challenge",
-                "title": "Nhập 3 điểm Toán, Văn, Anh trên cùng một dòng. Tính điểm trung bình: `(toan*2 + ",
+                "title": "Tính điểm trung bình 3 môn (Toán hệ số 2)",
                 "estimatedMinutes": 15,
                 "statement": "Nhập 3 điểm Toán, Văn, Anh trên cùng một dòng. Tính điểm trung bình: `(toan*2 + van + anh) / 4` (Toán hệ số 2). In ra điểm trung bình làm tròn 2 chữ số thập phân.\n\n```text\nInput:  8 7 10\nOutput: Điểm TB: 8.25\n```\n\nGợi ý: Dùng `split()` tách 3 số, ép kiểu từng số, tính trung bình có trọng số.",
                 "inputFormat": "Một dòng gồm 3 số thực (Toán, Văn, Anh) cách nhau bởi dấu cách.",
@@ -2326,6 +2326,14 @@
                   "badge": "Python · Ép kiểu",
                   "language": "python"
                 }
+              }
+            },
+            {
+              "type": "concept",
+              "title": "📌 Kỹ Thuật Thường Dùng: `map(int, input().split())` & `round(x, 2)`",
+              "contentMd": "Nhiều bài chấm tự động cho **2 số trên cùng một dòng** (ví dụ `10 25`). Ta đọc gọn bằng 1 dòng:\n\n```python\na, b = map(int, input().split())\n```\n\n**Tách ra từng bước dễ hiểu:**\n1. `input()` đọc cả dòng thành chuỗi `\"10 25\"`.\n2. `.split()` tách theo dấu cách thành `[\"10\", \"25\"]`.\n3. `map(int, ...)` ép từng mảnh chuỗi thành số nguyên `10`, `25`.\n4. `a, b = ...` gán lần lượt vào `a = 10`, `b = 25`.\n\n**Làm tròn số thực với `round(x, 2)`:**\nĐể làm tròn kết quả đến `k` chữ số thập phân (như đã hứa ở Bài 3):\n```python\ntb = 8.66667\nprint(round(tb, 2))   # 8.67\n```\n*(Lưu ý: `round(2.50, 2)` in ra `2.5`; nếu cần luôn đủ 2 chữ số `2.50`, em dùng `f\"{x:.2f}\"` ở Bài 5.)*",
+              "stage": {
+                "mode": "none"
               }
             },
             {
@@ -2470,7 +2478,7 @@
             {
               "type": "mini_challenge",
               "title": "Mini Challenge",
-              "contentMd": "**Thử thách:** Sửa đoạn code bên trái để với Input `5` và `3`, chương trình in ra `x + y = 8` và `x * y = 15` (chú ý hiện tại `x * y` đang gây `TypeError` vì `str * str` không hợp lệ!).\n\n**Gợi ý đáp án:**\n\n```python\nx = int(input())\ny = int(input())\nprint(\"x + y =\", x + y)\nprint(\"x * y =\", x * y)\n```\n\n*(Ở Bài 2 trong sách: `int(\"10\") + float(\"2.5\") = 12.5`, `str(100) + str(200) = \"100200\"`, `bool(1) = True`, `bool(0) = False`.)*",
+              "contentMd": "**Thử thách:** Sửa đoạn code bên trái để với Input `5` và `3`, chương trình in ra `x + y = 8` và `x * y = 15` (chú ý hiện tại `x * y` đang gây `TypeError` vì `str * str` không hợp lệ!).\n\n**Gợi ý đáp án:**\n\n```python\nx = int(input())\ny = int(input())\nprint(\"x + y =\", x + y)\nprint(\"x * y =\", x * y)\n```\n\n*(Ví dụ nhanh: `int(\"10\") + float(\"2.5\") = 12.5`, `str(100) + str(200) = \"100200\"`, `bool(1) = True`, `bool(0) = False`.)*",
               "stage": {
                 "mode": "code",
                 "code": "# Sửa input() bằng int(input()) để tính tổng và tích:\nx = input()\ny = input()\nprint(\"x + y =\", x + y)\nprint(\"x * y =\", x * y)",
@@ -2565,7 +2573,7 @@
               {
                 "slug": "04-ep-kieu-du-lieu-challenge-01",
                 "level": "challenge",
-                "title": "Nhập 4 điểm (Toán, Văn, Anh, Lý) trên cùng một dòng. Tính điểm trung bình với tr",
+                "title": "Tính điểm trung bình 4 môn có trọng số",
                 "estimatedMinutes": 15,
                 "statement": "Nhập 4 điểm (Toán, Văn, Anh, Lý) trên cùng một dòng. Tính điểm trung bình với trọng số: Toán và Lý hệ số 2, Văn và Anh hệ số 1. In ra điểm TB làm tròn 2 chữ số thập phân.\n\n```text\nInput:  8 8 9 6\nOutput: Điểm TB: 7.50\n```\n\nGiải thích: `(8*2 + 8*1 + 9*1 + 6*2) / 6 = 45/6 = 7.5`",
                 "inputFormat": "Một dòng chứa 4 số (Toán, Văn, Anh, Lý) cách nhau bởi dấu cách.",
@@ -2858,7 +2866,7 @@
               {
                 "slug": "05-in-ket-qua-dung-format-de-bai-core-01",
                 "level": "core",
-                "title": "Nhập bán kính hình tròn (số thực). Tính chu vi `C = 2 * 3.14 * r` và diện tích `",
+                "title": "Tính chu vi và diện tích hình tròn làm tròn 1 chữ số",
                 "estimatedMinutes": 10,
                 "statement": "Nhập bán kính hình tròn (số thực). Tính chu vi `C = 2 * 3.14 * r` và diện tích `S = 3.14 * r * r`. In 2 dòng, mỗi dòng 1 giá trị làm tròn 2 chữ số thập phân.\n\n```text\nInput:  5\nOutput:\n31.40\n78.50\n```",
                 "inputFormat": "Một dòng chứa bán kính `r` (số thực).",
@@ -2890,7 +2898,7 @@
               {
                 "slug": "05-in-ket-qua-dung-format-de-bai-challenge-01",
                 "level": "challenge",
-                "title": "Nhập 3 điểm Toán, Văn, Anh (số thực). In bảng điểm đẹp:",
+                "title": "In bảng điểm 3 môn căn lề đẹp",
                 "estimatedMinutes": 15,
                 "statement": "Nhập 3 điểm Toán, Văn, Anh (số thực). In bảng điểm đẹp:\n\n```text\nInput:  8.5 7.2 9.1\nOutput:\nToán:  8.5\nVăn:   7.2\nAnh:   9.1\n---------------\nĐiểm TB: 8.27\n```\n\nGợi ý: Dùng f-string với `{diem:.1f}` cho từng môn và `{diem_tb:.2f}` cho điểm TB.",
                 "inputFormat": "Một dòng chứa 3 số thực (Toán, Văn, Anh).",
@@ -3161,7 +3169,7 @@
               {
                 "slug": "01-cong-tru-nhan-chia-trong-python-support-01",
                 "level": "support",
-                "title": "Nhập hai số nguyên. In ra tổng và hiệu của chúng, mỗi kết quả trên một dòng.",
+                "title": "Tính tổng và hiệu của hai số nguyên",
                 "estimatedMinutes": 5,
                 "statement": "Nhập hai số nguyên. In ra tổng và hiệu của chúng, mỗi kết quả trên một dòng.\n\n```text\nInput:  8 3\nOutput:\n11\n5\n```",
                 "inputFormat": "Một dòng chứa 2 số nguyên `a` và `b`.",
@@ -3193,7 +3201,7 @@
               {
                 "slug": "01-cong-tru-nhan-chia-trong-python-core-01",
                 "level": "core",
-                "title": "Nhập chiều dài và chiều rộng hình chữ nhật (số thực). Tính và in chu vi, diện tí",
+                "title": "Tính chu vi, diện tích hình chữ nhật làm tròn 2 chữ số",
                 "estimatedMinutes": 10,
                 "statement": "Nhập chiều dài và chiều rộng hình chữ nhật (số thực). Tính và in chu vi, diện tích, mỗi kết quả làm tròn 2 chữ số thập phân, mỗi kết quả một dòng.\n\n```text\nInput:  5.5 3.2\nOutput:\n17.40\n17.60\n```",
                 "inputFormat": "Một dòng chứa chiều dài và chiều rộng (số thực).",
@@ -3225,7 +3233,7 @@
               {
                 "slug": "01-cong-tru-nhan-chia-trong-python-challenge-01",
                 "level": "challenge",
-                "title": "Nhập 4 điểm (Toán, Văn, Anh, Lý) trên cùng một dòng. Tính điểm trung bình với **",
+                "title": "Tính điểm trung bình 4 môn có trọng số (Toán, Lý hệ số 2)",
                 "estimatedMinutes": 15,
                 "statement": "Nhập 4 điểm (Toán, Văn, Anh, Lý) trên cùng một dòng. Tính điểm trung bình với **Toán và Lý hệ số 2**, Văn và Anh hệ số 1. In ra điểm TB làm tròn 1 chữ số thập phân.\n\n```text\nInput:  8 7 9 6\nOutput: 7.3\n```\n\nGiải thích: `(8×2 + 7×1 + 9×1 + 6×2) / (2+1+1+2) = (16+7+9+12) / 6 = 44/6 = 7.33... → 7.3` (làm tròn 1 chữ số).",
                 "inputFormat": "Một dòng chứa 4 điểm (Toán, Văn, Anh, Lý).",
@@ -3454,7 +3462,7 @@
             {
               "type": "mini_challenge",
               "title": "Mini Challenge",
-              "contentMd": "**Thử thách:** Đổi số tiền `2850` đồng thành số tờ `1000`đ, `500`đ, `200`đ (ưu tiên tờ lớn trước) và số tiền còn dư bằng `//` và `%`, rồi in 4 giá trị trên 1 dòng.\n\n**Gợi ý đáp án:**\n\n```python\ntien = 2850\nt1000 = tien // 1000\ncon = tien % 1000\nt500 = con // 500\ncon = con % 500\nt200 = con // 200\ndu = con % 200\nprint(t1000, t500, t200, du)\n```\n\n*(Ở Bài 1 trong sách: `100 // 7 = 14`, `100 % 7 = 2`, `2 ** 5 = 32`, `12345 % 100 = 45`; Bài 2: `n % 3 == 0`.)*",
+              "contentMd": "**Thử thách:** Đổi số tiền `2850` đồng thành số tờ `1000`đ, `500`đ, `200`đ (ưu tiên tờ lớn trước) và số tiền còn dư bằng `//` và `%`, rồi in 4 giá trị trên 1 dòng.\n\n**Gợi ý đáp án:**\n\n```python\ntien = 2850\nt1000 = tien // 1000\ncon = tien % 1000\nt500 = con // 500\ncon = con % 500\nt200 = con // 200\ndu = con % 200\nprint(t1000, t500, t200, du)\n```\n\n*(Ví dụ nhanh: `100 // 7 = 14`, `100 % 7 = 2`, `2 ** 5 = 32`, `12345 % 100 = 45`, kiểm tra chia hết cho 3 bằng `n % 3 == 0`.)*",
               "stage": {
                 "mode": "code",
                 "code": "tien = 2850\n# Tính t1000, t500, t200 và du bằng // và %",
@@ -3552,7 +3560,7 @@
               {
                 "slug": "02-chia-lay-nguyen-chia-lay-du-luy-thua-challenge-01",
                 "level": "challenge",
-                "title": "Nhập một số có 3 chữ số. In ra từng chữ số: hàng trăm, hàng chục, hàng đơn vị — ",
+                "title": "Tách các chữ số hàng trăm, chục, đơn vị",
                 "estimatedMinutes": 15,
                 "statement": "Nhập một số có 3 chữ số. In ra từng chữ số: hàng trăm, hàng chục, hàng đơn vị — mỗi chữ số trên một dòng.\n\n```text\nInput:  357\nOutput:\n3\n5\n7\n```\n\nGợi ý: Hàng trăm = `n // 100`, hàng chục = `(n // 10) % 10`, hàng đơn vị = `n % 10`.",
                 "inputFormat": "Một dòng chứa số nguyên dương có 3 chữ số.",
@@ -3781,7 +3789,7 @@
             {
               "type": "mini_challenge",
               "title": "Mini Challenge",
-              "contentMd": "**Thử thách:** Cho `a, b, c, d = 2, 3, 4, 5`. Hãy viết lệnh tính giá trị của biểu thức `(a + b) * (c + d)` (đáp án đúng là `45`, không phải `2 + 3*4 + 5 = 19`) và in ra!\n\n**Gợi ý đáp án:**\n\n```python\na, b, c, d = 2, 3, 4, 5\nprint((a + b) * (c + d))\n```\n\n*(Ở Bài 1 trong sách: `20 - 2 * 3 ** 2 + 8 // 3 = 20 - 18 + 2 = 4`; ở Bài 3: `10 / 2 * 5 = 25.0` do tính từ trái sang phải.)*",
+              "contentMd": "**Thử thách:** Cho `a, b, c, d = 2, 3, 4, 5`. Hãy viết lệnh tính giá trị của biểu thức `(a + b) * (c + d)` (đáp án đúng là `45`, không phải `2 + 3*4 + 5 = 19`) và in ra!\n\n**Gợi ý đáp án:**\n\n```python\na, b, c, d = 2, 3, 4, 5\nprint((a + b) * (c + d))\n```\n\n*(Ví dụ nhanh: `20 - 2 * 3 ** 2 + 8 // 3 = 20 - 18 + 2 = 4`; còn `10 / 2 * 5 = 25.0` do tính từ trái sang phải.)*",
               "stage": {
                 "mode": "code",
                 "code": "a, b, c, d = 2, 3, 4, 5\n# Thêm ngoặc đúng chỗ để tính (a + b) * (c + d):\nprint(a + b * c + d)",
@@ -3812,7 +3820,7 @@
               {
                 "slug": "03-thu-tu-uu-tien-trong-bieu-thuc-support-01",
                 "level": "support",
-                "title": "Dự đoán output của 3 biểu thức sau (rồi kiểm tra bằng Python):",
+                "title": "Dự đoán output của 3 biểu thức số học",
                 "estimatedMinutes": 5,
                 "statement": "Dự đoán output của 3 biểu thức sau (rồi kiểm tra bằng Python):\n```python\nprint(10 + 5 * 2)\nprint((10 + 5) * 2)\nprint(10 / 2 + 3)\n```",
                 "inputFormat": "Không có dữ liệu vào.",
@@ -3844,7 +3852,7 @@
               {
                 "slug": "03-thu-tu-uu-tien-trong-bieu-thuc-core-01",
                 "level": "core",
-                "title": "Nhập 3 số a, b, c. Tính và in `(a + b) * c` và `a + b * c`, mỗi kết quả một dòng",
+                "title": "So sánh `(a + b) * c` và `a + b * c`",
                 "estimatedMinutes": 10,
                 "statement": "Nhập 3 số a, b, c. Tính và in `(a + b) * c` và `a + b * c`, mỗi kết quả một dòng. Hai kết quả có khác nhau không? Tại sao?\n\n```text\nInput:  5 3 2\nOutput:\n16\n11\n```",
                 "inputFormat": "Một dòng chứa 3 số nguyên `a`, `b`, `c`.",
@@ -3875,7 +3883,7 @@
               {
                 "slug": "03-thu-tu-uu-tien-trong-bieu-thuc-challenge-01",
                 "level": "challenge",
-                "title": "Nhập 2 số a, b (với `a ≠ b`). Tính và in `(a + b) / (a - b)`, làm tròn 2 chữ số ",
+                "title": "Tính biểu thức `(a + b) / (a - b)` làm tròn 2 chữ số",
                 "estimatedMinutes": 15,
                 "statement": "Nhập 2 số a, b (với `a ≠ b`). Tính và in `(a + b) / (a - b)`, làm tròn 2 chữ số thập phân.\n\n```text\nInput:  10 3\nOutput: 1.86\n```",
                 "inputFormat": "Một dòng chứa 2 số `a`, `b` (`a != b`).",
@@ -4102,6 +4110,14 @@
               }
             },
             {
+              "type": "concept",
+              "title": "📌 Cầu Nối Lên Tư Duy Thuật Toán: Thư Viện `math`",
+              "contentMd": "Khi giải các bài toán hình học và số học nâng cao hơn ở khóa **Tư Duy Thuật Toán Cơ Bản**, Python có sẵn module chuẩn `math` rất tiện lợi:\n\n```python\nimport math\n\nprint(math.sqrt(25))      # 5.0 (căn bậc hai, trả về float)\nprint(math.isqrt(26))     # 5   (căn bậc hai nguyên, chính xác với số lớn!)\nprint(math.gcd(12, 18))   # 6   (ước chung lớn nhất)\n```\n\n> 💡 **Mẹo:** Với số nguyên rất lớn (`10^18`), dùng `math.isqrt(n)` thay cho `int(n ** 0.5)` để không bị sai số dấu phẩy động!",
+              "stage": {
+                "mode": "none"
+              }
+            },
+            {
               "type": "mini_challenge",
               "title": "Mini Challenge",
               "contentMd": "**Thử thách:** Chuyển 3 công thức thực tế thành code Python với dữ liệu mẫu đã cho ở sân khấu bên trái:\n1. Vận tốc `v = s / t` (`s = 120`, `t = 2`)\n2. Tiền điện `tien = so_kwh * 2000 * 1.1` (`so_kwh = 150`)\n3. Thể tích hình cầu `V = 4 / 3 * 3.14 * (r ** 3)` (`r = 3`, làm tròn 2 chữ số)\n\n**Gợi ý đáp án:**\n\n```python\ns, t = 120, 2\nv = s / t\nso_kwh = 150\ntien = so_kwh * 2000 * 1.1\nr = 3\nthe_tich = 4 / 3 * 3.14 * (r ** 3)\nprint(v)\nprint(int(tien))\nprint(f\"{the_tich:.2f}\")\n```",
@@ -4135,7 +4151,7 @@
               {
                 "slug": "04-ap-dung-cong-thuc-toan-hoc-vao-code-support-01",
                 "level": "support",
-                "title": "Viết code tính chu vi và diện tích hình tròn từ bán kính `r`. Dùng `PI = 3.14`.",
+                "title": "Tính chu vi và diện tích hình tròn với `PI = 3.14`",
                 "estimatedMinutes": 5,
                 "statement": "Viết code tính chu vi và diện tích hình tròn từ bán kính `r`. Dùng `PI = 3.14`.\n\n```text\nInput:  5\nOutput:\nChu vi: 31.4\nDiện tích: 78.5\n```",
                 "inputFormat": "Một dòng chứa bán kính `r` (số thực).",
@@ -4167,7 +4183,7 @@
               {
                 "slug": "04-ap-dung-cong-thuc-toan-hoc-vao-code-core-01",
                 "level": "core",
-                "title": "Nhập giá gốc và phần trăm giảm giá. In ra giá sau giảm, làm tròn 2 chữ số thập p",
+                "title": "Tính giá sau giảm giá làm tròn 2 chữ số",
                 "estimatedMinutes": 10,
                 "statement": "Nhập giá gốc và phần trăm giảm giá. In ra giá sau giảm, làm tròn 2 chữ số thập phân.\n\n```text\nInput:  500000 20\nOutput: 400000.00\n```",
                 "inputFormat": "Một dòng chứa `gia_goc` và `phan_tram` giảm giá.",
@@ -4199,7 +4215,7 @@
               {
                 "slug": "04-ap-dung-cong-thuc-toan-hoc-vao-code-challenge-01",
                 "level": "challenge",
-                "title": "Nhập 3 cạnh tam giác (đảm bảo là tam giác hợp lệ). Dùng công thức Heron để tính ",
+                "title": "Tính diện tích tam giác bằng công thức Heron",
                 "estimatedMinutes": 15,
                 "statement": "Nhập 3 cạnh tam giác (đảm bảo là tam giác hợp lệ). Dùng công thức Heron để tính diện tích: `S = √(p × (p-a) × (p-b) × (p-c))` với `p = (a+b+c)/2`. Làm tròn 2 chữ số.\n\n```text\nInput:  3 4 5\nOutput: 6.00\n\nInput:  5 6 7\nOutput: 14.70\n```",
                 "inputFormat": "Một dòng chứa 3 cạnh `a`, `b`, `c` của tam giác.",
@@ -5077,7 +5093,7 @@
             {
               "type": "code_runner",
               "title": "Ví Dụ Mẫu 3: Phân Loại Tam Giác",
-              "contentMd": "Chú ý thứ tự: phải kiểm tra **không phải tam giác** trước, rồi mới tới **ĐỀU**, rồi **CÂN**, cuối cùng là **THƯỜNG** (nếu kiểm tra CÂN trước ĐỀU thì tam giác đều 5-5-5 sẽ bị nhận nhầm là CÂN!).",
+              "contentMd": "Chú ý thứ tự: phải kiểm tra **không phải tam giác** trước, rồi mới tới **ĐỀU**, rồi **CÂN**, cuối cùng là **THƯỜNG** (nếu kiểm tra CÂN trước ĐỀU thì tam giác đều 5-5-5 sẽ bị nhận nhầm là CÂN!).\n\n> 💡 **Xem trước toán tử `or`:** Từ khóa `or` nghĩa là *\"hoặc\"* (chỉ cần 1 trong các điều kiện đúng). Em sẽ luyện kỹ `and`, `or`, `not` ngay ở **Bài 4**!",
               "language": "python",
               "code": "a, b, c = map(float, input().split())\n\nif a + b <= c or b + c <= a or a + c <= b:\n    print(\"Ba cạnh này KHÔNG tạo thành tam giác\")\nelif a == b == c:\n    print(\"Tam giác ĐỀU — ba cạnh bằng nhau\")\nelif a == b or b == c or a == c:\n    print(\"Tam giác CÂN — có hai cạnh bằng nhau\")\nelse:\n    print(\"Tam giác THƯỜNG\")",
               "stdin": "5 5 5\n",
@@ -7234,7 +7250,7 @@
             {
               "type": "common_mistakes",
               "title": "Lỗi Thường Gặp",
-              "contentMd": "5 lỗi phổ biến nhất khi tìm giá trị lớn nhất / nhỏ nhất.",
+              "contentMd": "5 lỗi phổ biến nhất khi tìm giá trị lớn nhất / nhỏ nhất.\n\n*(Ghi chú: trong ví dụ đối chiếu lỗi bên dưới, `nums = [...]` là danh sách nhiều số — sẽ học kỹ ở Chương 8 — còn `None` nghĩa là \"chưa có giá trị\".)*",
               "stage": {
                 "mode": "compare"
               },
@@ -7406,14 +7422,15 @@
                     "output": "-1\n"
                   }
                 ],
-                "starterCode": "n = int(input())\nmax_chan = -1\n# TODO: duyệt n số, kiểm tra x % 2 == 0 and x > max_chan\n",
+                "starterCode": "n = int(input())\nmax_chan = None  # None nghĩa là chưa thấy số chẵn nào\n# TODO: duyệt n số, kiểm tra x % 2 == 0 và (max_chan is None or x > max_chan)\n",
                 "hints": [
-                  "Vì các số đều dương (`>= 1`), ta có thể khởi tạo `max_chan = -1` để đánh dấu chưa thấy số chẵn nào.",
-                  "Với mỗi `x`, nếu `x % 2 == 0 and x > max_chan:` thì cập nhật `max_chan = x`."
+                  "Khởi tạo `max_chan = None` (chưa thấy số chẵn nào) — cách này đúng cho cả dãy có số âm!",
+                  "Với mỗi `x`, nếu `x % 2 == 0 and (max_chan is None or x > max_chan):` thì gán `max_chan = x`.",
+                  "Sau vòng lặp, nếu `max_chan is None` thì in `-1`, ngược lại in `max_chan`."
                 ],
                 "solution": {
-                  "code": "n = int(input())\nmax_chan = -1\nfor _ in range(n):\n    x = int(input())\n    if x % 2 == 0 and x > max_chan:\n        max_chan = x\nprint(max_chan)\n",
-                  "explanation": "Khởi tạo `max_chan = -1` (nhỏ hơn mọi số nguyên dương); chỉ cập nhật khi gặp số chia hết cho 2 lớn hơn `max_chan` hiện tại."
+                  "code": "n = int(input())\nmax_chan = None\nfor _ in range(n):\n    x = int(input())\n    if x % 2 == 0 and (max_chan is None or x > max_chan):\n        max_chan = x\nprint(-1 if max_chan is None else max_chan)\n",
+                  "explanation": "Khởi tạo `max_chan = None` để đánh dấu chưa gặp số chẵn nào — an toàn cho cả dãy toàn số âm lẫn số dương. Nếu kết thúc vẫn là `None` thì in `-1`."
                 },
                 "tags": [
                   "python",
@@ -7945,6 +7962,14 @@
                   "correctCode": "x = 1\nwhile True:\n    print(x)\n    if x >= 9:\n        break\n    x += 2"
                 }
               ]
+            },
+            {
+              "type": "concept",
+              "title": "📌 Cầu Nối Lên Tư Duy Thuật Toán: Vòng Lặp `for` Lồng Nhau",
+              "contentMd": "Để duyệt **bảng 2 chiều**, in **lưới ký tự** hoặc xét mọi cặp `(i, j)`, ta đặt một vòng `for` bên trong một vòng `for` khác:\n\n```python\n# In bảng nhân 1..3\nfor i in range(1, 4):        # Vòng ngoài: hàng\n    for j in range(1, 4):    # Vòng trong: cột\n        print(f\"{i}x{j}={i*j}\", end=\"  \")\n    print()                  # Xuống dòng sau mỗi hàng\n```\n**Output:**\n```text\n1x1=1  1x2=2  1x3=3  \n2x1=2  2x2=4  2x3=6  \n3x1=3  3x2=6  3x3=9  \n```\n> 💡 Với `i` chạy `a` lần và `j` chạy `b` lần, lệnh bên trong chạy tổng cộng `a × b` lần.",
+              "stage": {
+                "mode": "none"
+              }
             },
             {
               "type": "mini_challenge",
@@ -10134,7 +10159,7 @@
               {
                 "slug": "01-chuoi-la-gi-va-chi-so-trong-chuoi-support-01",
                 "level": "support",
-                "title": "Nhập họ tên của em. In ra ký tự đầu tiên của họ (tức là ký tự đầu tiên của chuỗi",
+                "title": "In ký tự đầu tiên của họ tên",
                 "estimatedMinutes": 5,
                 "statement": "Nhập họ tên của em. In ra ký tự đầu tiên của họ (tức là ký tự đầu tiên của chuỗi).\n\n```text\nInput:  Nguyễn Văn An\nOutput: N\n```",
                 "inputFormat": "Một dòng chứa chuỗi họ tên `s` (không rỗng).",
@@ -10171,7 +10196,7 @@
               {
                 "slug": "01-chuoi-la-gi-va-chi-so-trong-chuoi-core-01",
                 "level": "core",
-                "title": "Nhập một chuỗi bất kỳ. In ra \"YES\" nếu ký tự đầu tiên và ký tự cuối cùng giống n",
+                "title": "Kiểm tra ký tự đầu và cuối chuỗi có giống nhau",
                 "estimatedMinutes": 10,
                 "statement": "Nhập một chuỗi bất kỳ. In ra \"YES\" nếu ký tự đầu tiên và ký tự cuối cùng giống nhau, ngược lại in \"NO\". Nếu chuỗi rỗng, in \"Chuỗi rỗng!\".\n\n```text\nInput:  radar\nOutput: YES\n\nInput:  hello\nOutput: NO\n```",
                 "inputFormat": "Một dòng chứa chuỗi `s` (có thể rỗng).",
@@ -10209,7 +10234,7 @@
               {
                 "slug": "01-chuoi-la-gi-va-chi-so-trong-chuoi-challenge-01",
                 "level": "challenge",
-                "title": "Nhập một chuỗi. In ra ký tự thứ hai (index 1) và ký tự kế cuối (index -2) của ch",
+                "title": "In ký tự thứ hai và kế cuối của chuỗi",
                 "estimatedMinutes": 15,
                 "statement": "Nhập một chuỗi. In ra ký tự thứ hai (index 1) và ký tự kế cuối (index -2) của chuỗi đó. Nếu chuỗi có ít hơn 2 ký tự, in \"Chuỗi quá ngắn!\".\n\n```text\nInput:  Python\nOutput: y o\n\nInput:  A\nOutput: Chuỗi quá ngắn!\n```",
                 "inputFormat": "Một dòng chứa chuỗi `s`.",
@@ -10489,7 +10514,7 @@
               {
                 "slug": "02-duyet-tung-ky-tu-trong-chuoi-support-01",
                 "level": "support",
-                "title": "Nhập một chuỗi. Đếm xem trong chuỗi có bao nhiêu chữ 'e' (phân biệt hoa thường —",
+                "title": "Đếm số chữ `'e'` thường trong chuỗi",
                 "estimatedMinutes": 5,
                 "statement": "Nhập một chuỗi. Đếm xem trong chuỗi có bao nhiêu chữ 'e' (phân biệt hoa thường — chỉ đếm 'e' thường).\n\n```text\nInput:  Hello everyone\nOutput: 4\n```",
                 "inputFormat": "Một dòng chứa chuỗi `s`.",
@@ -10565,7 +10590,7 @@
               {
                 "slug": "02-duyet-tung-ky-tu-trong-chuoi-challenge-01",
                 "level": "challenge",
-                "title": "Nhập một chuỗi. Đếm số lượng **nguyên âm** (a, e, i, o, u) và **phụ âm** (các ch",
+                "title": "Đếm số nguyên âm và phụ âm trong chuỗi",
                 "estimatedMinutes": 15,
                 "statement": "Nhập một chuỗi. Đếm số lượng **nguyên âm** (a, e, i, o, u) và **phụ âm** (các chữ cái còn lại) trong chuỗi — không phân biệt hoa thường. In cả hai kết quả.\n\n```text\nInput:  Hello World\nOutput:\nNguyên âm: 3\nPhụ âm: 7\n```\n\nGiải thích: \"Hello World\" → nguyên âm: e, o, o (3). Phụ âm: H, l, l, W, r, l, d (7). Không tính khoảng trắng.",
                 "inputFormat": "Một dòng chứa chuỗi `s`.",
@@ -10882,7 +10907,7 @@
               {
                 "slug": "03-cat-chuoi-va-noi-chuoi-core-01",
                 "level": "core",
-                "title": "Nhập một chuỗi. Kiểm tra xem chuỗi đó có phải **chuỗi đối xứng** (palindrome) kh",
+                "title": "Kiểm tra chuỗi đối xứng (palindrome)",
                 "estimatedMinutes": 10,
                 "statement": "Nhập một chuỗi. Kiểm tra xem chuỗi đó có phải **chuỗi đối xứng** (palindrome) không. In \"YES\" hoặc \"NO\".\n\n```text\nInput:  radar\nOutput: YES\n\nInput:  hello\nOutput: NO\n```",
                 "inputFormat": "Một dòng chứa chuỗi `s`.",
@@ -10920,7 +10945,7 @@
               {
                 "slug": "03-cat-chuoi-va-noi-chuoi-challenge-01",
                 "level": "challenge",
-                "title": "Nhập họ tên đầy đủ của một người (gồm họ, tên đệm, tên). In ra họ và tên riêng. ",
+                "title": "Tách họ và tên riêng từ họ tên đầy đủ",
                 "estimatedMinutes": 15,
                 "statement": "Nhập họ tên đầy đủ của một người (gồm họ, tên đệm, tên). In ra họ và tên riêng. Ví dụ: `\"Nguyễn Văn An\"` → Họ: `Nguyễn`, Tên: `An`.\n\nGợi ý: Dùng `.split()` để tách chuỗi thành danh sách các từ (`.split()` trả về **danh sách** — em sẽ học ở Chương 8), sau đó lấy từ đầu tiên (`cac_tu[0]`) và từ cuối cùng (`cac_tu[-1]`).\n\n```text\nInput:  Trần Lê Minh Khôi\nOutput:\nHọ: Trần\nTên: Khôi\n```",
                 "inputFormat": "Một dòng chứa họ tên đầy đủ (các từ cách nhau bởi khoảng trắng).",
@@ -11158,6 +11183,14 @@
               }
             },
             {
+              "type": "concept",
+              "title": "📌 Cầu Nối Lên Tư Duy Thuật Toán: `ord()`, `chr()` Và Mã ASCII",
+              "contentMd": "Bên trong máy tính, mỗi ký tự được lưu thành một **con số** (mã ASCII). Ví dụ: `'A' = 65`, `'Z' = 90`, `'a' = 97`, `'z' = 122`, `'0' = 48`.\n\n```python\nprint(ord('A'))      # 65  (ký tự → mã số)\nprint(ord('a'))      # 97\nprint(chr(65))       # 'A' (mã số → ký tự)\nprint(ord('c') - ord('a'))   # 2 (vị trí thứ 2 tính từ 0 trong bảng chữ cái)\n```\n> 💡 Kỹ thuật `ord(ch) - ord('a')` là chìa khóa cho bài đếm tần suất ký tự và mã hóa Caesar ở khóa sau!",
+              "stage": {
+                "mode": "none"
+              }
+            },
+            {
               "type": "mini_challenge",
               "title": "Mini Challenge",
               "contentMd": "**Bài 1:** Chuẩn hóa chuỗi `tra_loi = \"  YeS \"` để kiểm tra đồng ý (`\"y\"` hoặc `\"yes\"`).\n\n**Bài 2:** Kiểm tra chuỗi `\"2026\"` có phải toàn chữ số không, in `\"YES\"` hoặc `\"NO\"`.\n\n**Bài 3:** Kiểm tra mật khẩu `\"Pass1234\"`: dài ít nhất 8 ký tự, có ít nhất 1 chữ cái và 1 chữ số.\n\n**Gợi ý đáp án:**\n\n```python\ntra_loi = \"  YeS \".strip().lower()\nif tra_loi in (\"y\", \"yes\"):\n    print(\"Bạn đã đồng ý!\")\n\nprint(\"YES\" if \"2026\".isdigit() else \"NO\")\n\nmk = \"Pass1234\"\nco_chu = any(c.isalpha() for c in mk)\nco_so = any(c.isdigit() for c in mk)\nprint(\"Mạnh\" if len(mk) >= 8 and co_chu and co_so else \"Yếu\")\n```",
@@ -11235,7 +11268,7 @@
               {
                 "slug": "04-chuyen-hoa-chuyen-thuong-kiem-tra-ky-tu-core-01",
                 "level": "core",
-                "title": "Nhập hai chuỗi. So sánh chúng mà **không phân biệt hoa thường**. In \"Giống nhau\"",
+                "title": "So sánh hai chuỗi không phân biệt hoa thường",
                 "estimatedMinutes": 10,
                 "statement": "Nhập hai chuỗi. So sánh chúng mà **không phân biệt hoa thường**. In \"Giống nhau\" hoặc \"Khác nhau\".\n\n```text\nInput:\nHello\nHELLO\nOutput: Giống nhau\n```",
                 "inputFormat": "Hai dòng, mỗi dòng là một chuỗi `s1` và `s2`.",
@@ -11273,7 +11306,7 @@
               {
                 "slug": "04-chuyen-hoa-chuyen-thuong-kiem-tra-ky-tu-challenge-01",
                 "level": "challenge",
-                "title": "Nhập một mật khẩu. Kiểm tra độ mạnh: mật khẩu được coi là **mạnh** nếu thỏa mãn ",
+                "title": "Kiểm tra độ mạnh mật khẩu",
                 "estimatedMinutes": 15,
                 "statement": "Nhập một mật khẩu. Kiểm tra độ mạnh: mật khẩu được coi là **mạnh** nếu thỏa mãn TẤT CẢ các điều kiện sau:\n1. Dài ít nhất 8 ký tự\n2. Chứa ít nhất 1 chữ cái (a-z hoặc A-Z)\n3. Chứa ít nhất 1 chữ số (0-9)\n\nIn \"Mạnh\" hoặc \"Yếu\".\n\n```text\nInput:  abc12345\nOutput: Mạnh\n\nInput:  abcdefgh\nOutput: Yếu\n```",
                 "inputFormat": "Một dòng chứa mật khẩu `mk`.",
@@ -11590,7 +11623,7 @@
               {
                 "slug": "05-dem-va-tim-kiem-ky-tu-trong-chuoi-core-01",
                 "level": "core",
-                "title": "Nhập một chuỗi. Đếm và in ra số lượng **nguyên âm** (a, e, i, o, u) — **không ph",
+                "title": "Đếm nguyên âm không phân biệt hoa thường",
                 "estimatedMinutes": 10,
                 "statement": "Nhập một chuỗi. Đếm và in ra số lượng **nguyên âm** (a, e, i, o, u) — **không phân biệt hoa thường**.\n\n```text\nInput:  Hello World\nOutput: 3\n```",
                 "inputFormat": "Một dòng chứa chuỗi `s`.",
@@ -11628,7 +11661,7 @@
               {
                 "slug": "05-dem-va-tim-kiem-ky-tu-trong-chuoi-challenge-01",
                 "level": "challenge",
-                "title": "Nhập một địa chỉ email. Kiểm tra tính hợp lệ cơ bản:",
+                "title": "Kiểm tra tính hợp lệ cơ bản của email",
                 "estimatedMinutes": 15,
                 "statement": "Nhập một địa chỉ email. Kiểm tra tính hợp lệ cơ bản:\n1. Có chứa ký tự `@`\n2. Có chứa dấu `.` xuất hiện **sau** dấu `@`\n3. Không chứa khoảng trắng\n\nIn \"Email hợp lệ\" hoặc \"Email không hợp lệ\".\n\n```text\nInput:  abc@gmail.com\nOutput: Email hợp lệ\n\nInput:  abc@gmail\nOutput: Email không hợp lệ\n```",
                 "inputFormat": "Một dòng chứa chuỗi `email`.",
@@ -11878,6 +11911,14 @@
               }
             },
             {
+              "type": "concept",
+              "title": "📌 Cầu Nối Lên Tư Duy Thuật Toán: Tạo Mảng `[0] * n`",
+              "contentMd": "Khi cần tạo sẵn một danh sách gồm `n` ô mang giá trị `0` (ví dụ mảng đếm tần suất):\n\n```python\ndem = [0] * 5\nprint(dem)   # [0, 0, 0, 0, 0]\ndem[2] += 1  # tăng ô ở chỉ số 2\nprint(dem)   # [0, 0, 1, 0, 0]\n```",
+              "stage": {
+                "mode": "none"
+              }
+            },
+            {
               "type": "mini_challenge",
               "title": "Mini Challenge",
               "contentMd": "**Bài 1:** Tạo list `a = [3, 7, 2, 9, 1]`. In ra phần tử thứ hai (`a[1]`) và phần tử cuối cùng bằng cả chỉ số dương và âm.\n\n**Bài 2:** Cho chuỗi tên `\"An Bình Cường Dũng\"`. Tách thành list bằng `.split()`, in tên đầu và tên cuối.\n\n**Bài 3:** Cho list `b = [5, 10, 15, 20]`. Đổi phần tử thứ hai (`10`) thành `99`. In list trước và sau khi đổi.\n\n**Gợi ý đáp án:**\n\n```python\na = [3, 7, 2, 9, 1]\nprint(a[1], a[4], a[-1])\n\nten = \"An Bình Cường Dũng\".split()\nprint(ten[0], ten[-1])\n\nb = [5, 10, 15, 20]\nprint(b)\nb[1] = 99\nprint(b)\n```",
@@ -11918,7 +11959,7 @@
               {
                 "slug": "01-list-la-gi-va-truy-cap-phan-tu-support-01",
                 "level": "support",
-                "title": "Tạo một list chứa tên 3 môn học em yêu thích. In ra môn đầu tiên và môn cuối cùn",
+                "title": "In môn đầu tiên và cuối cùng trong list",
                 "estimatedMinutes": 5,
                 "statement": "Tạo một list chứa tên 3 môn học em yêu thích. In ra môn đầu tiên và môn cuối cùng trong list.\n\n```text\nOutput mẫu:\nMôn đầu: Toán\nMôn cuối: Anh\n```",
                 "inputFormat": "Không cần nhập (tạo trực tiếp list 3 môn học, ví dụ `[\"Toán\", \"Văn\", \"Anh\"]`).",
@@ -11951,7 +11992,7 @@
               {
                 "slug": "01-list-la-gi-va-truy-cap-phan-tu-core-01",
                 "level": "core",
-                "title": "Nhập số lượng n và một dãy n số nguyên trên cùng một dòng. Lưu vào list. In ra: ",
+                "title": "Nhập dãy `n` số và in phần tử đầu, cuối, độ dài",
                 "estimatedMinutes": 10,
                 "statement": "Nhập số lượng n và một dãy n số nguyên trên cùng một dòng. Lưu vào list. In ra: số đầu tiên, số cuối cùng, và số lượng phần tử.\n\n```text\nInput:\n5\n3 8 1 9 4\nOutput:\nSố đầu: 3\nSố cuối: 4\nSố lượng: 5\n```",
                 "inputFormat": "Dòng 1: số nguyên `n`. Dòng 2: `n` số nguyên cách nhau khoảng trắng.",
@@ -11988,7 +12029,7 @@
               {
                 "slug": "01-list-la-gi-va-truy-cap-phan-tu-challenge-01",
                 "level": "challenge",
-                "title": "Nhập một dãy số nguyên bất kỳ trên một dòng. Kiểm tra xem số đầu tiên và số cuối",
+                "title": "Kiểm tra phần tử đầu và cuối dãy có bằng nhau",
                 "estimatedMinutes": 15,
                 "statement": "Nhập một dãy số nguyên bất kỳ trên một dòng. Kiểm tra xem số đầu tiên và số cuối cùng của dãy có **bằng nhau** không. In \"YES\" hoặc \"NO\".\n\n```text\nInput:  3 8 1 9 3\nOutput: YES\n\nInput:  3 8 1 9 4\nOutput: NO\n```\n\nGợi ý: Dùng `a[0]` và `a[-1]`. So sánh bằng `==`.",
                 "inputFormat": "Một dòng chứa các số nguyên cách nhau bởi khoảng trắng.",
@@ -12268,7 +12309,7 @@
               {
                 "slug": "02-duyet-list-bang-vong-lap-support-01",
                 "level": "support",
-                "title": "Nhập một dãy số, lưu vào list. In từng số trên một dòng, mỗi dòng kèm \"Chẵn\" hoặ",
+                "title": "In từng phần tử kèm nhãn Chẵn hoặc Lẻ",
                 "estimatedMinutes": 5,
                 "statement": "Nhập một dãy số, lưu vào list. In từng số trên một dòng, mỗi dòng kèm \"Chẵn\" hoặc \"Lẻ\" tương ứng.\n\n```text\nInput:  3 8 1 6\nOutput:\n3: Lẻ\n8: Chẵn\n1: Lẻ\n6: Chẵn\n```",
                 "inputFormat": "Một dòng chứa các số nguyên cách nhau bởi khoảng trắng.",
@@ -12305,7 +12346,7 @@
               {
                 "slug": "02-duyet-list-bang-vong-lap-core-01",
                 "level": "core",
-                "title": "Nhập một dãy số. **Nhân đôi** tất cả các số trong list. In list sau khi nhân đôi",
+                "title": "Nhân đôi tất cả phần tử trong list",
                 "estimatedMinutes": 10,
                 "statement": "Nhập một dãy số. **Nhân đôi** tất cả các số trong list. In list sau khi nhân đôi.\n\n```text\nInput:  1 2 3 4 5\nOutput: [2, 4, 6, 8, 10]\n```",
                 "inputFormat": "Một dòng chứa các số nguyên cách nhau bởi khoảng trắng.",
@@ -12343,7 +12384,7 @@
               {
                 "slug": "02-duyet-list-bang-vong-lap-challenge-01",
                 "level": "challenge",
-                "title": "Nhập một dãy số. Tìm vị trí (index) của **số chẵn đầu tiên** trong dãy. Nếu khôn",
+                "title": "Tìm vị trí số chẵn đầu tiên trong dãy",
                 "estimatedMinutes": 15,
                 "statement": "Nhập một dãy số. Tìm vị trí (index) của **số chẵn đầu tiên** trong dãy. Nếu không có số chẵn nào, in `-1`.\n\n```text\nInput:  3 5 8 2 9\nOutput: 2\n\nInput:  1 3 5 7\nOutput: -1\n```\n\nGợi ý: Dùng `for i in range(len(a))` và `break` khi tìm thấy số chẵn đầu tiên.",
                 "inputFormat": "Một dòng chứa các số nguyên cách nhau bởi khoảng trắng.",
@@ -12590,6 +12631,14 @@
               }
             },
             {
+              "type": "concept",
+              "title": "📌 Cầu Nối Lên Tư Duy Thuật Toán: `enumerate()` & List Comprehension",
+              "contentMd": "Hai cú pháp viết gọn cực hay dùng trong bài toán dãy số:\n\n```python\ndiem = [8, 9, 7]\n\n# 1. enumerate(): lấy đồng thời chỉ số i và giá trị x\nfor i, x in enumerate(diem):\n    print(f\"Vị trí {i}: {x}\")\n\n# 2. List comprehension: tạo list mới từ list cũ trong 1 dòng\na = [1, 2, 3, 4, 5]\nchan = [x for x in a if x % 2 == 0]   # [2, 4]\nbinh_phuong = [x * x for x in a]      # [1, 4, 9, 16, 25]\n```",
+              "stage": {
+                "mode": "none"
+              }
+            },
+            {
               "type": "mini_challenge",
               "title": "Mini Challenge",
               "contentMd": "**Bài 1:** Tạo list rỗng `ban_be`. Thêm 3 tên bất kỳ, xóa tên thứ hai (`.pop(1)`), rồi chèn 1 tên mới vào đầu (`.insert(0, ...)`).\n\n**Bài 2:** Cho `a = [5, 2, 8, 2, 1]`. Xóa **tất cả** số `2` khỏi list.\n\n**Gợi ý đáp án:**\n\n```python\nban_be = []\nban_be.append(\"An\")\nban_be.append(\"Bình\")\nban_be.append(\"Cường\")\nban_be.pop(1)\nban_be.insert(0, \"Dũng\")\nprint(ban_be)\n\na = [5, 2, 8, 2, 1]\na = [x for x in a if x != 2]\nprint(a)\n```",
@@ -12630,7 +12679,7 @@
               {
                 "slug": "03-them-sua-xoa-phan-tu-support-01",
                 "level": "support",
-                "title": "Tạo list gồm 3 tên học sinh. Thêm 1 tên mới vào cuối list. In list sau khi thêm.",
+                "title": "Thêm tên học sinh mới vào cuối list",
                 "estimatedMinutes": 5,
                 "statement": "Tạo list gồm 3 tên học sinh. Thêm 1 tên mới vào cuối list. In list sau khi thêm.\n\n```text\nOutput mẫu: ['An', 'Bình', 'Cường', 'Dũng']\n```",
                 "inputFormat": "Không cần nhập (bắt đầu từ `ds = [\"An\", \"Bình\", \"Cường\"]` và thêm `\"Dũng\"`).",
@@ -12663,7 +12712,7 @@
               {
                 "slug": "03-them-sua-xoa-phan-tu-core-01",
                 "level": "core",
-                "title": "Xây dựng một menu đơn giản với vòng lặp `while True`:",
+                "title": "Xây dựng menu quản lý danh sách học sinh",
                 "estimatedMinutes": 10,
                 "statement": "Xây dựng một menu đơn giản với vòng lặp `while True`:\n1. Thêm tên học sinh\n2. Xóa tên học sinh (theo tên)\n3. In danh sách\n4. Thoát\n\nGợi ý: Dùng `input()` để nhận lựa chọn, `if-elif` để phân nhánh.",
                 "inputFormat": "Nhiều dòng: mỗi dòng là lựa chọn `1` (kèm dòng tên tiếp theo), `2` (kèm dòng tên cần xóa), `3` (in danh sách), `4` (thoát).",
@@ -12697,7 +12746,7 @@
               {
                 "slug": "03-them-sua-xoa-phan-tu-challenge-01",
                 "level": "challenge",
-                "title": "Cho list `a = [1, 2, 3, 4, 5, 6, 7, 8]`. Hãy **xóa tất cả số chẵn** khỏi list. I",
+                "title": "Xóa tất cả số chẵn khỏi list",
                 "estimatedMinutes": 15,
                 "statement": "Cho list `a = [1, 2, 3, 4, 5, 6, 7, 8]`. Hãy **xóa tất cả số chẵn** khỏi list. In list trước và sau khi xóa.\n\nGợi ý: Có 2 cách — (1) tạo list mới chỉ chứa số lẻ, hoặc (2) dùng `while` để xóa dần. Cách 1 an toàn hơn.\n\n```text\nTrước: [1, 2, 3, 4, 5, 6, 7, 8]\nSau: [1, 3, 5, 7]\n```",
                 "inputFormat": "Không cần nhập (cho sẵn `a = [1, 2, 3, 4, 5, 6, 7, 8]`).",
@@ -12973,7 +13022,7 @@
               {
                 "slug": "04-tinh-tong-dem-tim-max-min-trong-list-support-01",
                 "level": "support",
-                "title": "Nhập một dãy số. In ra tổng và trung bình cộng của dãy (làm tròn 2 chữ số thập p",
+                "title": "Tính tổng và trung bình cộng của dãy số",
                 "estimatedMinutes": 5,
                 "statement": "Nhập một dãy số. In ra tổng và trung bình cộng của dãy (làm tròn 2 chữ số thập phân).\n\n```text\nInput:  3 8 1 9 4\nOutput:\nTổng: 25\nTrung bình: 5.00\n```",
                 "inputFormat": "Một dòng chứa các số nguyên cách nhau bởi khoảng trắng.",
@@ -13011,7 +13060,7 @@
               {
                 "slug": "04-tinh-tong-dem-tim-max-min-trong-list-core-01",
                 "level": "core",
-                "title": "Nhập một dãy số. Tìm và in ra **số chẵn lớn nhất** trong dãy. Nếu không có số ch",
+                "title": "Tìm số chẵn lớn nhất trong dãy",
                 "estimatedMinutes": 10,
                 "statement": "Nhập một dãy số. Tìm và in ra **số chẵn lớn nhất** trong dãy. Nếu không có số chẵn nào, in `-1`.\n\n```text\nInput:  3 8 1 6 9\nOutput: 8\n\nInput:  1 3 5 7\nOutput: -1\n```",
                 "inputFormat": "Một dòng chứa các số nguyên cách nhau bởi khoảng trắng.",
@@ -13049,7 +13098,7 @@
               {
                 "slug": "04-tinh-tong-dem-tim-max-min-trong-list-challenge-01",
                 "level": "challenge",
-                "title": "Nhập một dãy số nguyên. Tìm **số dương nhỏ nhất** và **số âm lớn nhất** (tức số ",
+                "title": "Tìm số dương nhỏ nhất và số âm lớn nhất",
                 "estimatedMinutes": 15,
                 "statement": "Nhập một dãy số nguyên. Tìm **số dương nhỏ nhất** và **số âm lớn nhất** (tức số âm gần 0 nhất) trong dãy. In cả hai kết quả trên 2 dòng. Nếu không có số dương hoặc số âm, in `Không có` cho dòng đó.\n\n```text\nInput:  -5 3 -2 8 -1 6\nOutput:\nSố dương nhỏ nhất: 3\nSố âm lớn nhất: -1\n```",
                 "inputFormat": "Một dòng chứa các số nguyên cách nhau bởi khoảng trắng.",
@@ -13367,7 +13416,7 @@
               {
                 "slug": "05-sap-xep-list-va-toan-ung-dung-core-01",
                 "level": "core",
-                "title": "Nhập một dãy số. In ra **số lớn thứ hai** trong dãy (theo giá trị **khác** max —",
+                "title": "Tìm số lớn thứ hai khác max trong dãy",
                 "estimatedMinutes": 10,
                 "statement": "Nhập một dãy số. In ra **số lớn thứ hai** trong dãy (theo giá trị **khác** max — nếu có số trùng, chỉ tính một lần).\n\n```text\nInput:  5 2 8 1 9 3\nOutput: 8\n\nInput:  9 9 8 5\nOutput: 8\n```\n\n**Lưu ý:** Với test thứ hai (có số 9 trùng), `a.sort(reverse=True); a[1]` sẽ sai (vẫn ra 9). Gợi ý: duyệt list đã sort giảm dần, tìm phần tử đầu tiên **nhỏ hơn** `a[0]`.",
                 "inputFormat": "Một dòng chứa các số nguyên cách nhau bởi khoảng trắng.",
@@ -13405,7 +13454,7 @@
               {
                 "slug": "05-sap-xep-list-va-toan-ung-dung-challenge-01",
                 "level": "challenge",
-                "title": "Nhập một dãy số. In ra **3 số nhỏ nhất** theo thứ tự tăng dần. Nếu dãy có ít hơn",
+                "title": "In 3 số nhỏ nhất theo thứ tự tăng dần",
                 "estimatedMinutes": 15,
                 "statement": "Nhập một dãy số. In ra **3 số nhỏ nhất** theo thứ tự tăng dần. Nếu dãy có ít hơn 3 số, in ra tất cả các số đã được sắp xếp.\n\n```text\nInput:  9 3 7 1 5 8\nOutput: [1, 3, 5]\n\nInput:  5 2\nOutput: [2, 5]\n```",
                 "inputFormat": "Một dòng chứa các số nguyên cách nhau bởi khoảng trắng.",
@@ -13529,6 +13578,42 @@
               "expectedOutput": "📊 BẢNG THỐNG KÊ HỌC TẬP\n========================================\nThời gian học: 120 phút\nSố bài hoàn thành: 8/10\nĐiểm trung bình: 8.5\n========================================\n🎯 Kết luận: Tiến bộ tốt!\n========================================"
             },
             {
+              "type": "line_by_line",
+              "title": "Giải Thích Từng Dòng Hàm `in_duong_ke()`",
+              "contentMd": "Quan sát luồng thực thi từ lúc định nghĩa đến lúc gọi hàm `in_duong_ke()`:",
+              "stage": {
+                "mode": "none"
+              },
+              "code": "def in_duong_ke():\n    print(\"=\" * 20)\n\nin_duong_ke()\nprint(\"Xin chào!\")\nin_duong_ke()",
+              "lines": [
+                {
+                  "line": 1,
+                  "code": "def in_duong_ke():",
+                  "explanation": "Khai báo hàm tên `in_duong_ke`, không có tham số. Python ghi nhớ hàm nhưng chưa chạy thân hàm."
+                },
+                {
+                  "line": 2,
+                  "code": "    print(\"=\" * 20)",
+                  "explanation": "Thân hàm thụt vào 4 dấu cách: in 20 dấu `=`."
+                },
+                {
+                  "line": 4,
+                  "code": "in_duong_ke()",
+                  "explanation": "Gọi hàm lần 1 → nhảy vào dòng 2, in đường kẻ rồi quay lại."
+                },
+                {
+                  "line": 5,
+                  "code": "print(\"Xin chào!\")",
+                  "explanation": "Lệnh bình thường trong chương trình chính."
+                },
+                {
+                  "line": 6,
+                  "code": "in_duong_ke()",
+                  "explanation": "Gọi hàm lần 2 → tái sử dụng lại mà không phải copy-paste code!"
+                }
+              ]
+            },
+            {
               "type": "code_runner",
               "title": "🔮 Predict — Đoán Kết Quả",
               "contentMd": "Hãy đọc kỹ code bên trái. Hàm `chao_buoi_sang()` in ra lời chào, và được gọi **2 lần**.\n\n### Câu Hỏi\n\nChương trình sẽ in ra bao nhiêu dòng \"Chào buổi sáng, bạn học Python!\"?\n\n**A)** 1 dòng (vì chỉ định nghĩa 1 lần)\n\n**B)** 2 dòng (vì gọi 2 lần)\n\n**C)** 3 dòng (vì có 3 dòng code)\n\n### Hướng Dẫn\n\nĐịnh nghĩa hàm (`def`) chỉ là \"công thức\" — chưa chạy. Chỉ khi **gọi hàm** thì code bên trong mới thực thi.\n\nNhấn **Run** để kiểm tra đáp án!",
@@ -13614,15 +13699,6 @@
                 "Tên hàm đặt theo `snake_case` (chữ thường và dấu `_`, không có khoảng trắng).",
                 "➡️ **Bài tiếp theo — Bài 2: Tạo Hàm Với def Và Tham Số**: Hàm hiện tại luôn chạy giống hệt nhau; bài sau em sẽ truyền **tham số** vào `()` để hàm xử lý linh hoạt cho nhiều dữ liệu khác nhau."
               ]
-            },
-            {
-              "type": "quiz_gate",
-              "title": "🎯 Quiz — Kiểm Tra",
-              "contentMd": "Bạn đã nắm vững kiến thức về hàm cơ bản! Hãy làm bài kiểm tra ngắn để củng cố:\n\n- 5 câu hỏi trắc nghiệm\n- Thời gian: không giới hạn\n- Được làm lại nhiều lần\n\nĐạt **80% trở lên** để mở khóa bài tiếp theo!",
-              "quizSlug": "python-co-ban/chuong-09-ham/bai-01-vi-sao-can-ham",
-              "stage": {
-                "mode": "none"
-              }
             }
           ],
           "exercises": {
@@ -13663,7 +13739,7 @@
               {
                 "slug": "01-vi-sao-can-ham-core-01",
                 "level": "core",
-                "title": "Viết hàm `in_bang_cuu_chuong_3()` (không tham số, hardcoded số 3) in ra bảng cửu",
+                "title": "Viết hàm `in_bang_cuu_chuong_3()` không tham số",
                 "estimatedMinutes": 10,
                 "statement": "Viết hàm `in_bang_cuu_chuong_3()` (không tham số, hardcoded số 3) in ra bảng cửu chương của số 3 (từ 3×1 đến 3×10). Gọi hàm 1 lần.\n\n```text\nGọi in_bang_cuu_chuong_3():\n3 x 1 = 3\n3 x 2 = 6\n...\n3 x 10 = 30\n```",
                 "inputFormat": "Không cần nhập dữ liệu.",
@@ -13696,7 +13772,7 @@
               {
                 "slug": "01-vi-sao-can-ham-challenge-01",
                 "level": "challenge",
-                "title": "Viết hàm `ve_hinh_chu_nhat_5_3()` (không tham số, hardcoded kích thước 5×3) in r",
+                "title": "Viết hàm `ve_hinh_chu_nhat_5_3()` không tham số",
                 "estimatedMinutes": 15,
                 "statement": "Viết hàm `ve_hinh_chu_nhat_5_3()` (không tham số, hardcoded kích thước 5×3) in ra hình chữ nhật đặc bằng dấu `*` với 5 cột và 3 dòng.\n\n```text\nGọi ve_hinh_chu_nhat_5_3():\n*****\n*****\n*****\n```",
                 "inputFormat": "Không cần nhập dữ liệu.",
@@ -13764,7 +13840,7 @@
             {
               "type": "text",
               "title": "Vấn Đề Mở Đầu",
-              "contentMd": "> 📌 **Nhắc lại bài trước:** Ở **Bài 1: Vì Sao Cần Hàm?**, em đã viết được hàm không tham số như `in_duong_ke()`. Nhưng nếu muốn mỗi lần gọi hàm xử lý một tên khác nhau hay kích thước khác nhau, ta cần thêm **tham số (parameter)** vào trong cặp ngoặc `()`!\n\nBài trước em viết hàm `chao()` — nhưng nó có một hạn chế lớn: **luôn in ra y hệt nhau**. Gọi 10 lần, cả 10 lần đều là \"Xin chào!\" giống hệt. Nếu em muốn chào từng bạn với tên riêng: \"Chào An!\", \"Chào Bình!\", \"Chào Cường!\" — thì làm thế nào?\n\nEm không thể viết 40 hàm cho 40 bạn được. Giải pháp là: **tham số** (parameter) — một \"cửa sổ\" để hàm nhận dữ liệu từ bên ngoài.\n\nHãy tưởng tượng hàm như một cái máy bán nước tự động. Cái máy có một khe để nhận tiền (đối số). Em bỏ 5 nghìn vào — máy đưa ra nước suối. Em bỏ 10 nghìn vào — máy đưa ra trà sữa. Cùng một cái máy, nhưng kết quả khác nhau tùy vào thứ em bỏ vào. Đối số chính là \"đồng tiền\" em bỏ vào hàm!\n\n```python\ndef chao(ten):                # ten là THAM SỐ — \"khe nhận tiền\"\n    print(f\"Xin chào {ten}!\")\n\nchao(\"An\")     # \"An\" là ĐỐI SỐ — \"tiền bỏ vào\" → Xin chào An!\nchao(\"Bình\")   # \"Bình\" → Xin chào Bình!\nchao(\"Cường\")  # \"Cường\" → Xin chào Cường!\n```\n\n```text\nĐịnh nghĩa:  def chao(ten, lop):      ◄── ten, lop là THAM SỐ (chỗ trống)\n                          ▲    ▲\nGọi hàm:         chao(\"An\", \"8A\")   ◄── \"An\", \"8A\" là ĐỐI SỐ (dữ liệu truyền vào)\n```",
+              "contentMd": "> 📌 **Nhắc lại bài trước:** Ở **Bài 1: Vì Sao Cần Hàm?**, em đã viết được hàm không tham số như `in_duong_ke()`. Nhưng nếu muốn mỗi lần gọi hàm xử lý một tên khác nhau hay kích thước khác nhau, ta cần thêm **tham số (parameter)** vào trong cặp ngoặc `()`!\n\nBài trước em viết hàm `chao_buoi_sang()` — nhưng nó có một hạn chế lớn: **luôn in ra y hệt nhau**. Gọi 10 lần, cả 10 lần đều là \"Xin chào!\" giống hệt. Nếu em muốn chào từng bạn với tên riêng: \"Chào An!\", \"Chào Bình!\", \"Chào Cường!\" — thì làm thế nào?\n\nEm không thể viết 40 hàm cho 40 bạn được. Giải pháp là: **tham số** (parameter) — một \"cửa sổ\" để hàm nhận dữ liệu từ bên ngoài.\n\nHãy tưởng tượng hàm như một cái máy bán nước tự động. Cái máy có một khe để nhận tiền (đối số). Em bỏ 5 nghìn vào — máy đưa ra nước suối. Em bỏ 10 nghìn vào — máy đưa ra trà sữa. Cùng một cái máy, nhưng kết quả khác nhau tùy vào thứ em bỏ vào. Đối số chính là \"đồng tiền\" em bỏ vào hàm!\n\n```python\ndef chao(ten):                # ten là THAM SỐ — \"khe nhận tiền\"\n    print(f\"Xin chào {ten}!\")\n\nchao(\"An\")     # \"An\" là ĐỐI SỐ — \"tiền bỏ vào\" → Xin chào An!\nchao(\"Bình\")   # \"Bình\" → Xin chào Bình!\nchao(\"Cường\")  # \"Cường\" → Xin chào Cường!\n```\n\n```text\nĐịnh nghĩa:  def chao(ten, lop):      ◄── ten, lop là THAM SỐ (chỗ trống)\n                          ▲    ▲\nGọi hàm:         chao(\"An\", \"8A\")   ◄── \"An\", \"8A\" là ĐỐI SỐ (dữ liệu truyền vào)\n```",
               "stage": {
                 "mode": "none"
               }
@@ -13972,7 +14048,7 @@
               {
                 "slug": "02-tao-ham-voi-def-va-tham-so-support-01",
                 "level": "support",
-                "title": "Viết hàm `gioi_thieu(ten, tuoi)` in ra: \"Em tên là [ten], năm nay em [tuoi] tuổi",
+                "title": "Viết hàm `gioi_thieu(ten, tuoi)`",
                 "estimatedMinutes": 5,
                 "statement": "Viết hàm `gioi_thieu(ten, tuoi)` in ra: \"Em tên là [ten], năm nay em [tuoi] tuổi.\"",
                 "inputFormat": "Hai dòng: dòng 1 là tên (`str`), dòng 2 là tuổi (`int`).",
@@ -14009,7 +14085,7 @@
               {
                 "slug": "02-tao-ham-voi-def-va-tham-so-core-01",
                 "level": "core",
-                "title": "Viết hàm `tinh_tong(a, b)` **in ra** tổng của a và b. Gọi hàm với 3 cặp số khác ",
+                "title": "Viết hàm `tinh_tong(a, b)` in tổng hai số",
                 "estimatedMinutes": 10,
                 "statement": "Viết hàm `tinh_tong(a, b)` **in ra** tổng của a và b. Gọi hàm với 3 cặp số khác nhau.",
                 "inputFormat": "Không cần nhập (gọi `tinh_tong(a, b)` với 3 cặp `(2, 3)`, `(10, 20)`, `(-5, 8)`).",
@@ -14042,7 +14118,7 @@
               {
                 "slug": "02-tao-ham-voi-def-va-tham-so-challenge-01",
                 "level": "challenge",
-                "title": "Viết hàm `in_chia_het_cho_3()` (không tham số) dùng vòng lặp `for` để **in ra** ",
+                "title": "Viết hàm `in_chia_het_cho_3()` từ 1 đến 30",
                 "estimatedMinutes": 15,
                 "statement": "Viết hàm `in_chia_het_cho_3()` (không tham số) dùng vòng lặp `for` để **in ra** tất cả số chia hết cho 3 từ 1 đến 30. Gọi hàm 1 lần.",
                 "inputFormat": "Không cần nhập dữ liệu.",
@@ -14108,7 +14184,7 @@
             {
               "type": "text",
               "title": "Vấn Đề Mở Đầu",
-              "contentMd": "> 📌 **Nhắc lại bài trước:** Ở **Bài 2: Tạo Hàm Với def Và Tham Số**, em đã truyền dữ liệu **vào** hàm bằng tham số. Nhưng để lấy kết quả **từ trong hàm ra ngoài** lưu vào biến và tính tiếp, ta cần lệnh **`return`**!\n\nBài trước em viết hàm `tinh_tong(a, b)` in ra kết quả. Nhưng điều gì xảy ra nếu em muốn **dùng kết quả đó** để tính toán tiếp? Ví dụ: tính tổng, rồi nhân đôi, rồi so sánh với một giá trị khác?\n\nNếu hàm chỉ `print()` kết quả, em không thể làm gì với nó nữa. Kết quả hiện lên màn hình rồi... biến mất. Em cần một cách để hàm **trả về** kết quả — giống như đầu bếp nấu xong và đưa món ăn lại cho em, để em muốn làm gì thì làm: ăn ngay, để dành, hay chia sẻ.\n\n`return` chính là câu trả lời:\n\n```python\ndef cong(a, b):\n    return a + b         # Trả kết quả về\n\nx = cong(3, 5)            # x = 8 — lưu kết quả\ny = cong(x, 2)            # y = 10 — dùng kết quả để tính tiếp\nprint(x + y)              # 18 — kết hợp nhiều kết quả\n```\n\nNếu không có `return`, `x` sẽ là `None` — và mọi tính toán sau đó đều vô nghĩa.\n\n```text\nCall stack khi chạy x = cong(3, 5):\n  Main: x = cong(3, 5)  ──►  Nhảy vào cong(a=3, b=5)\n                                └─ return 3 + 5  ──►  Trả số 8 về chỗ gọi\n  Main: x = 8           ◄──  Tiếp tục chạy dòng dưới với x = 8!\n```",
+              "contentMd": "> 📌 **Nhắc lại bài trước:** Ở **Bài 2: Tạo Hàm Với def Và Tham Số**, em đã truyền dữ liệu **vào** hàm bằng tham số. Nhưng để lấy kết quả **từ trong hàm ra ngoài** lưu vào biến và tính tiếp, ta cần lệnh **`return`**!\n\nBài trước em viết hàm `tinh_tong(a, b, c)` (và bài tập `tinh_tong(a, b)`) chỉ in ra kết quả. Nhưng điều gì xảy ra nếu em muốn **dùng kết quả đó** để tính toán tiếp? Ví dụ: tính tổng, rồi nhân đôi, rồi so sánh với một giá trị khác?\n\nNếu hàm chỉ `print()` kết quả, em không thể làm gì với nó nữa. Kết quả hiện lên màn hình rồi... biến mất. Em cần một cách để hàm **trả về** kết quả — giống như đầu bếp nấu xong và đưa món ăn lại cho em, để em muốn làm gì thì làm: ăn ngay, để dành, hay chia sẻ.\n\n`return` chính là câu trả lời:\n\n```python\ndef cong(a, b):\n    return a + b         # Trả kết quả về\n\nx = cong(3, 5)            # x = 8 — lưu kết quả\ny = cong(x, 2)            # y = 10 — dùng kết quả để tính tiếp\nprint(x + y)              # 18 — kết hợp nhiều kết quả\n```\n\nNếu không có `return`, `x` sẽ là `None` — và mọi tính toán sau đó đều vô nghĩa.\n\n```text\nCall stack khi chạy x = cong(3, 5):\n  Main: x = cong(3, 5)  ──►  Nhảy vào cong(a=3, b=5)\n                                └─ return 3 + 5  ──►  Trả số 8 về chỗ gọi\n  Main: x = 8           ◄──  Tiếp tục chạy dòng dưới với x = 8!\n```",
               "stage": {
                 "mode": "none"
               }
@@ -14116,7 +14192,7 @@
             {
               "type": "concept",
               "title": "Kiến Thức Chính",
-              "contentMd": "### 1. Cú Pháp `return`\n\n```python\ndef ten_ham(tham_so):\n    # Tính toán...\n    return ket_qua       # Trả kết quả về nơi gọi\n\nbien = ten_ham(doi_so)   # Lưu kết quả vào biến\n```\n\n### 2. `return` Kết Thúc Hàm Ngay Lập Tức\n\n```python\ndef f(x):\n    if x < 0:\n        return \"Âm\"      # Hàm kết thúc ở đây nếu x < 0\n    return \"Dương\"       # Chỉ chạy nếu x >= 0\n\nprint(f(-5))   # \"Âm\"\nprint(f(10))   # \"Dương\"\n```\n\nCode **sau `return`** trong cùng một nhánh sẽ không bao giờ được chạy.\n\n### 3. Trả Về Nhiều Giá Trị Cùng Lúc\n\n```python\ndef tinh_toan(a, b):\n    return a + b, a - b, a * b    # Trả về 3 giá trị!\n\ntong, hieu, tich = tinh_toan(10, 3)\nprint(tong, hieu, tich)  # 13 7 30\n```\n\n> **Lưu ý:** Python gói nhiều giá trị trả về thành một bộ **tuple**, rồi \"mở ra\" gán vào các biến. Em sẽ học kỹ hơn về tuple ở chương sau — tạm thời cứ hiểu đây là cách hàm trả về nhiều kết quả cùng lúc.\n\n### 4. Hàm Không Có `return` Trả Về `None`\n\n```python\ndef chi_in(x):\n    print(x)           # Chỉ in, không return\n\nket_qua = chi_in(5)    # In ra 5, nhưng ket_qua = None!\nprint(ket_qua)          # None\n```",
+              "contentMd": "### 1. Cú Pháp `return`\n\n```python\ndef ten_ham(tham_so):\n    # Tính toán...\n    return ket_qua       # Trả kết quả về nơi gọi\n\nbien = ten_ham(doi_so)   # Lưu kết quả vào biến\n```\n\n### 2. `return` Kết Thúc Hàm Ngay Lập Tức\n\n```python\ndef f(x):\n    if x < 0:\n        return \"Âm\"      # Hàm kết thúc ở đây nếu x < 0\n    return \"Dương\"       # Chỉ chạy nếu x >= 0\n\nprint(f(-5))   # \"Âm\"\nprint(f(10))   # \"Dương\"\n```\n\nCode **sau `return`** trong cùng một nhánh sẽ không bao giờ được chạy.\n\n### 3. Trả Về Nhiều Giá Trị Cùng Lúc\n\n```python\ndef tinh_toan(a, b):\n    return a + b, a - b, a * b    # Trả về 3 giá trị!\n\ntong, hieu, tich = tinh_toan(10, 3)\nprint(tong, hieu, tich)  # 13 7 30\n```\n\n> **Lưu ý:** Python gói nhiều giá trị trả về thành một bộ **tuple**, rồi \"mở ra\" gán vào các biến. Nói ngắn gọn, **tuple** là một bộ giá trị bất biến bọc trong dấu ngoặc đơn `(gia_tri_1, gia_tri_2)`, và cú pháp `a, b = f()` gọi là **giải nén (unpacking)** — Python tự gán giá trị thứ nhất cho `a`, thứ hai cho `b`.\n\n### 4. Hàm Không Có `return` Trả Về `None`\n\n```python\ndef chi_in(x):\n    print(x)           # Chỉ in, không return\n\nket_qua = chi_in(5)    # In ra 5, nhưng ket_qua = None!\nprint(ket_qua)          # None\n```",
               "codeSnippets": [
                 "def ten_ham(tham_so):\n    # Tính toán...\n    return ket_qua       # Trả kết quả về nơi gọi\n\nbien = ten_ham(doi_so)   # Lưu kết quả vào biến",
                 "def f(x):\n    if x < 0:\n        return \"Âm\"      # Hàm kết thúc ở đây nếu x < 0\n    return \"Dương\"       # Chỉ chạy nếu x >= 0\n\nprint(f(-5))   # \"Âm\"\nprint(f(10))   # \"Dương\"",
@@ -14351,7 +14427,7 @@
               {
                 "slug": "03-gia-tri-tra-ve-voi-return-core-01",
                 "level": "core",
-                "title": "Viết hàm `tinh_tien_dien(kwh)` tính tiền điện bậc thang và **trả về** kết quả:",
+                "title": "Viết hàm `tinh_tien_dien(kwh)` trả về kết quả",
                 "estimatedMinutes": 10,
                 "statement": "Viết hàm `tinh_tien_dien(kwh)` tính tiền điện bậc thang và **trả về** kết quả:\n- ≤ 50 kWh: 1500đ/kWh\n- 51-100 kWh: 2000đ/kWh\n- > 100 kWh: 3000đ/kWh",
                 "inputFormat": "Một số nguyên `kwh` (`kwh >= 0`).",
@@ -14393,7 +14469,7 @@
               {
                 "slug": "03-gia-tri-tra-ve-voi-return-challenge-01",
                 "level": "challenge",
-                "title": "Viết hàm `la_nguyen_to(n)` trả về `True` nếu n là số nguyên tố, `False` nếu khôn",
+                "title": "Viết hàm `la_nguyen_to(n)` và liệt kê số nguyên tố",
                 "estimatedMinutes": 15,
                 "statement": "Viết hàm `la_nguyen_to(n)` trả về `True` nếu n là số nguyên tố, `False` nếu không.\nDùng hàm này để in ra tất cả số nguyên tố từ 1 đến 100.",
                 "inputFormat": "Không cần nhập dữ liệu.",
@@ -14468,7 +14544,7 @@
             {
               "type": "concept",
               "title": "Kiến Thức Chính",
-              "contentMd": "### 1. So Sánh print và return\n\n| | `print` | `return` |\n|---|--------|---------|\n| **Mục đích** | Hiển thị cho **con người** xem | Trả dữ liệu cho **code** dùng tiếp |\n| **Hàm trả về gì?** | `None` | Giá trị sau `return` |\n| **Dùng được kết quả?** | ❌ Không — kết quả \"bốc hơi\" | ✅ Có — gán vào biến, tính toán |\n| **Khi nào dùng?** | Debug, in kết quả cuối cùng | Khi cần dùng dữ liệu để tính tiếp |\n\n### 2. Minh Họa Bằng Code\n\n```python\n# Dùng print — thấy kết quả nhưng KHÔNG dùng lại được\ndef cong_sai(a, b):\n    print(a + b)          # In ra 8, nhưng...\n\nx = cong_sai(3, 5)        # x = None!\nprint(x)                   # In ra None\n# print(x * 2)             # TypeError! Không thể nhân None với 2!\n\n# Dùng return — trả về để dùng tiếp\ndef cong_dung(a, b):\n    return a + b           # Trả về 8\n\nx = cong_dung(3, 5)        # x = 8\nprint(x)                   # In ra 8\nprint(x * 2)               # In ra 16 — dùng được!\n```\n\n### 3. Khi print Trong Hàm Có Ích\n\nKhông phải lúc nào `print` trong hàm cũng xấu. Nó hữu ích khi em muốn:\n- **Debug**: in giá trị trung gian để kiểm tra\n- **Log**: ghi lại quá trình xử lý\n- **Hàm hiển thị**: hàm được thiết kế chỉ để in ra (như `ke_ngang()` ở Bài 1)\n\n```python\ndef kiem_tra_nhiet_do(nhiet_do):\n    print(f\"Đang kiểm tra nhiệt độ {nhiet_do}°C...\")  # Log\n    if nhiet_do > 35:\n        return \"Nóng\"       # Vẫn return kết quả chính\n    else:\n        return \"Mát\"\n\nket_qua = kiem_tra_nhiet_do(40)   # Vừa in log, vừa return\nprint(f\"Kết luận: {ket_qua}\")\n```",
+              "contentMd": "### 1. So Sánh print và return\n\n| | `print` | `return` |\n|---|--------|---------|\n| **Mục đích** | Hiển thị cho **con người** xem | Trả dữ liệu cho **code** dùng tiếp |\n| **Hàm trả về gì?** | `None` | Giá trị sau `return` |\n| **Dùng được kết quả?** | ❌ Không — kết quả \"bốc hơi\" | ✅ Có — gán vào biến, tính toán |\n| **Khi nào dùng?** | Debug, in kết quả cuối cùng | Khi cần dùng dữ liệu để tính tiếp |\n\n### 2. Minh Họa Bằng Code\n\n```python\n# Dùng print — thấy kết quả nhưng KHÔNG dùng lại được\ndef cong_sai(a, b):\n    print(a + b)          # In ra 8, nhưng...\n\nx = cong_sai(3, 5)        # x = None!\nprint(x)                   # In ra None\n# print(x * 2)             # TypeError! Không thể nhân None với 2!\n\n# Dùng return — trả về để dùng tiếp\ndef cong_dung(a, b):\n    return a + b           # Trả về 8\n\nx = cong_dung(3, 5)        # x = 8\nprint(x)                   # In ra 8\nprint(x * 2)               # In ra 16 — dùng được!\n```\n\n### 3. Khi print Trong Hàm Có Ích\n\nKhông phải lúc nào `print` trong hàm cũng xấu. Nó hữu ích khi em muốn:\n- **Debug**: in giá trị trung gian để kiểm tra\n- **Log**: ghi lại quá trình xử lý\n- **Hàm hiển thị**: hàm được thiết kế chỉ để in ra (như `in_duong_ke()` ở Bài 1)\n\n```python\ndef kiem_tra_nhiet_do(nhiet_do):\n    print(f\"Đang kiểm tra nhiệt độ {nhiet_do}°C...\")  # Log\n    if nhiet_do > 35:\n        return \"Nóng\"       # Vẫn return kết quả chính\n    else:\n        return \"Mát\"\n\nket_qua = kiem_tra_nhiet_do(40)   # Vừa in log, vừa return\nprint(f\"Kết luận: {ket_qua}\")\n```",
               "codeSnippets": [
                 "# Dùng print — thấy kết quả nhưng KHÔNG dùng lại được\ndef cong_sai(a, b):\n    print(a + b)          # In ra 8, nhưng...\n\nx = cong_sai(3, 5)        # x = None!\nprint(x)                   # In ra None\n# print(x * 2)             # TypeError! Không thể nhân None với 2!\n\n# Dùng return — trả về để dùng tiếp\ndef cong_dung(a, b):\n    return a + b           # Trả về 8\n\nx = cong_dung(3, 5)        # x = 8\nprint(x)                   # In ra 8\nprint(x * 2)               # In ra 16 — dùng được!",
                 "def kiem_tra_nhiet_do(nhiet_do):\n    print(f\"Đang kiểm tra nhiệt độ {nhiet_do}°C...\")  # Log\n    if nhiet_do > 35:\n        return \"Nóng\"       # Vẫn return kết quả chính\n    else:\n        return \"Mát\"\n\nket_qua = kiem_tra_nhiet_do(40)   # Vừa in log, vừa return\nprint(f\"Kết luận: {ket_qua}\")"
@@ -14700,7 +14776,7 @@
               {
                 "slug": "04-phan-biet-print-va-return-core-01",
                 "level": "core",
-                "title": "Viết hàm `tinh_diem_tb(toan, van, anh)` **trả về** điểm trung bình. Gọi hàm và l",
+                "title": "Viết hàm `tinh_diem_tb(toan, van, anh)` và xếp loại",
                 "estimatedMinutes": 10,
                 "statement": "Viết hàm `tinh_diem_tb(toan, van, anh)` **trả về** điểm trung bình. Gọi hàm và lưu kết quả vào biến, sau đó in ra xếp loại (Giỏi nếu ≥ 8).",
                 "inputFormat": "Ba số thực `toan`, `van`, `anh` trên 3 dòng (hoặc cùng dòng? Dùng 3 dòng chuẩn).",
@@ -14737,7 +14813,7 @@
               {
                 "slug": "04-phan-biet-print-va-return-challenge-01",
                 "level": "challenge",
-                "title": "Viết hàm `tinh_tien_dien(kwh)` **trả về** số tiền phải trả. Gọi hàm với 3 giá tr",
+                "title": "Viết hàm `tinh_tien_dien(kwh)` và tính tổng nhiều hóa đơn",
                 "estimatedMinutes": 15,
                 "statement": "Viết hàm `tinh_tien_dien(kwh)` **trả về** số tiền phải trả. Gọi hàm với 3 giá trị khác nhau, lưu kết quả và in tổng số tiền của 3 lần gọi.",
                 "inputFormat": "Ba số nguyên `k1`, `k2`, `k3` trên 3 dòng (số kWh của 3 tháng).",
@@ -15053,7 +15129,7 @@
               {
                 "slug": "05-viet-ham-kiem-tra-dieu-kien-va-tai-su-dung-code-core-01",
                 "level": "core",
-                "title": "Viết hàm `la_nam_nhuan(nam)` kiểm tra năm nhuận. Dùng hàm này để in ra tất cả nă",
+                "title": "Viết hàm `la_nam_nhuan(nam)` và liệt kê năm 2000–2100",
                 "estimatedMinutes": 10,
                 "statement": "Viết hàm `la_nam_nhuan(nam)` kiểm tra năm nhuận. Dùng hàm này để in ra tất cả năm nhuận từ 2000 đến 2100.",
                 "inputFormat": "Không cần nhập dữ liệu.",
@@ -15087,7 +15163,7 @@
               {
                 "slug": "05-viet-ham-kiem-tra-dieu-kien-va-tai-su-dung-code-challenge-01",
                 "level": "challenge",
-                "title": "Viết 3 hàm nhỏ: `la_chan(n)`, `la_chia_het_cho_3(n)`, `la_chia_het_cho_5(n)`. Dù",
+                "title": "Kết hợp 3 hàm kiểm tra chia hết cho 2, 3, 5",
                 "estimatedMinutes": 15,
                 "statement": "Viết 3 hàm nhỏ: `la_chan(n)`, `la_chia_het_cho_3(n)`, `la_chia_het_cho_5(n)`. Dùng chúng để in ra tất cả số từ 1 đến 100 thỏa mãn **cả ba** điều kiện trên (tức là số chia hết cho 30).",
                 "inputFormat": "Không cần nhập dữ liệu.",
@@ -15169,7 +15245,7 @@
             {
               "type": "text",
               "title": "Vấn Đề Mở Đầu",
-              "contentMd": "> 📌 **Nhắc lại bài trước:** Ở **Bài 5: Viết Hàm Kiểm Tra Điều Kiện Và Tái Sử Dụng Code** (Chương 9), em đã biết đóng gói các hàm kiểm tra như `la_so_chan(x)` hay `la_nguyen_to(n)` để dùng lại nhiều lần. Nhưng trước khi viết bất kỳ hàm nào, bước sống còn đầu tiên là **đọc đúng đề bài**!\n\nĐề bài trên hệ thống chấm tự động: *\"Cho số nguyên dương n. Tính tổng các số **chẵn** từ 1 đến n.\"*\n\nBạn An đọc lướt, bỏ sót chữ **\"chẵn\"** — một chữ nhỏ xíu thôi. An viết code tính tổng **tất cả** các số từ 1 đến n. Với `n = 6`, code in ra `21` (`1+2+3+4+5+6`). Nhưng đáp án đúng là `12` (`2+4+6`). An nộp bài — **0 điểm**.\n\nCode của An chạy không một lỗi cú pháp, nhưng máy chấm chỉ so sánh output của em với output chuẩn và kết luận **SAI**. **3 phút đọc kỹ đề bài có thể tiết kiệm 30 phút debug vô ích.**",
+              "contentMd": "> 📌 **Nhắc lại bài trước:** Ở **Bài 5: Viết Hàm Kiểm Tra Điều Kiện Và Tái Sử Dụng Code** (Chương 9), em đã biết đóng gói các hàm kiểm tra như `la_so_chan(x)` hay `la_nguyen_to(n)` để dùng lại nhiều lần. Nhưng trước khi viết bất kỳ hàm nào, bước sống còn đầu tiên là **đọc đúng đề bài**!\n\nĐề bài trên hệ thống chấm tự động: *\"Cho số nguyên dương n. Tính tổng các số **lẻ** từ 1 đến n.\"*\n\nBạn An đọc lướt, bỏ sót chữ **\"lẻ\"** — một chữ nhỏ xíu thôi. An viết code tính tổng **tất cả** các số từ 1 đến n. Với `n = 5`, code in ra `15` (`1+2+3+4+5`). Nhưng đáp án đúng là `9` (`1+3+5`). An nộp bài — **0 điểm**.\n\nCode của An chạy không một lỗi cú pháp, nhưng máy chấm chỉ so sánh output của em với output chuẩn và kết luận **SAI**. **3 phút đọc kỹ đề bài có thể tiết kiệm 30 phút debug vô ích.**",
               "stage": {
                 "mode": "none"
               }
@@ -15177,7 +15253,7 @@
             {
               "type": "concept",
               "title": "Kiến Thức Chính",
-              "contentMd": "### 1. Quy Trình 3 Bước Đọc Đề\n\n| Bước | Câu hỏi cần trả lời | Ví dụ với đề: \"Tính tổng số chẵn từ 1 đến n\" |\n|------|-------------------|------------------------------------------|\n| **1. Input** | Đề cho những gì? Kiểu dữ liệu? Mấy số? | Một số nguyên dương n (kiểu int) |\n| **2. Output** | Cần in ra gì? Đúng format chưa? Có cần xuống dòng không? | Một số: tổng các số **chẵn**. In trên 1 dòng. |\n| **3. Ràng buộc** | n tối đa bao nhiêu? Có thể âm không? Có số 0 không? | 1 ≤ n ≤ 10^6 → vòng lặp O(n) được, không cần công thức |\n\n### 2. Bảng Từ Khóa Quan Trọng Nhất\n\nKhi đọc đề, em phải **gạch chân** những từ này — chúng quyết định điều kiện trong code:\n\n| Từ khóa trong đề | Chuyển thành điều kiện code | Ví dụ |\n|-----------------|--------------------------|------|\n| \"số chẵn\" | `if x % 2 == 0` | Chỉ xét số chẵn |\n| \"số lẻ\" | `if x % 2 != 0` | Chỉ xét số lẻ |\n| \"số dương\" | `if x > 0` | Bỏ qua số 0 và số âm |\n| \"chia hết cho k\" | `if x % k == 0` | |\n| \"nếu không có, in -1\" | Cần xử lý trường hợp đặc biệt! | Dùng biến flag |\n| \"lớn nhất\" | Thuật toán tìm max | `max_val = a[0]; for...` |\n| \"đếm số lượng\" | `dem += 1` | |\n| \"tổng\" | `tong += x` | |\n\n### 3. Đọc Giới Hạn Để Chọn Thuật Toán\n\nĐây là bước **quan trọng không kém** việc đọc từ khóa. Giới hạn quyết định thuật toán của em có đủ nhanh không:\n\n| Giới hạn của n | Thuật toán phù hợp | Ví dụ |\n|---------------|-------------------|------|\n| n ≤ 100 | O(n²) vẫn ổn | Hai vòng lặp lồng |\n| n ≤ 10^5 | Cần O(n log n) hoặc O(n) | Sắp xếp + duyệt |\n| n ≤ 10^7 | Phải O(n) | Một vòng lặp |\n| n ≤ 10^12 | Cần công thức O(1) | Không dùng vòng lặp! |",
+              "contentMd": "### 1. Quy Trình 3 Bước Đọc Đề\n\n| Bước | Câu hỏi cần trả lời | Ví dụ với đề: \"Tính tổng số chẵn từ 1 đến n\" |\n|------|-------------------|------------------------------------------|\n| **1. Input** | Đề cho những gì? Kiểu dữ liệu? Mấy số? | Một số nguyên dương n (kiểu int) |\n| **2. Output** | Cần in ra gì? Đúng format chưa? Có cần xuống dòng không? | Một số: tổng các số **chẵn**. In trên 1 dòng. |\n| **3. Ràng buộc** | n tối đa bao nhiêu? Có thể âm không? Có số 0 không? | 1 ≤ n ≤ 10^6 → vòng lặp 1 vòng lặp được, không cần công thức |\n\n### 2. Bảng Từ Khóa Quan Trọng Nhất\n\nKhi đọc đề, em phải **gạch chân** những từ này — chúng quyết định điều kiện trong code:\n\n| Từ khóa trong đề | Chuyển thành điều kiện code | Ví dụ |\n|-----------------|--------------------------|------|\n| \"số chẵn\" | `if x % 2 == 0` | Chỉ xét số chẵn |\n| \"số lẻ\" | `if x % 2 != 0` | Chỉ xét số lẻ |\n| \"số dương\" | `if x > 0` | Bỏ qua số 0 và số âm |\n| \"chia hết cho k\" | `if x % k == 0` | |\n| \"nếu không có, in -1\" | Cần xử lý trường hợp đặc biệt! | Dùng biến flag |\n| \"lớn nhất\" | Thuật toán tìm max | `max_val = a[0]; for...` |\n| \"đếm số lượng\" | `dem += 1` | |\n| \"tổng\" | `tong += x` | |\n\n### 3. Đọc Giới Hạn Để Chọn Thuật Toán\n\nĐây là bước **quan trọng không kém** việc đọc từ khóa. Giới hạn quyết định thuật toán của em có đủ nhanh không:\n\n| Giới hạn của n | Thuật toán phù hợp | Ví dụ |\n|---------------|-------------------|------|\n| n ≤ 100 | 2 vòng lặp lồng nhau vẫn ổn | Hai vòng lặp lồng |\n| n ≤ 10^5 | Cần sắp xếp nhanh (`.sort()`) hoặc 1 vòng lặp | Sắp xếp + duyệt |\n| n ≤ 10^7 | Phải 1 vòng lặp | Một vòng lặp |\n| n ≤ 10^12 | Cần công thức tính thẳng (không lặp) | Không dùng vòng lặp! |",
               "codeSnippets": [],
               "stage": {
                 "mode": "viz",
@@ -15213,7 +15289,7 @@
             },
             {
               "type": "code_runner",
-              "title": "Ví Dụ Mẫu 2: Đọc Giới Hạn Để Chọn Công Thức O(1)",
+              "title": "Ví Dụ Mẫu 2: Đọc Giới Hạn Để Chọn Công Thức Tính Thẳng",
               "contentMd": "Đề: *\"Tính tổng `1 + 2 + ... + n`\"* với **n ≤ 10^12**. Nếu dùng vòng lặp `for`, máy phải lặp 1.000 tỷ lần → bị **TLE** (Quá thời gian). Đọc giới hạn `10^12` giúp em nhận ra cần công thức Gauss `n * (n + 1) // 2` chạy tức thì!\n\nChạy thử với `n = 1000000000000`:",
               "language": "python",
               "code": "n = int(input())\ntong = n * (n + 1) // 2\nprint(tong)",
@@ -15226,7 +15302,7 @@
                 "stdin": "1000000000000\n",
                 "expectedOutput": "500000000000500000000000",
                 "editable": true,
-                "label": "Công thức O(1) cho n lớn"
+                "label": "Công thức tính thẳng cho n lớn"
               }
             },
             {
@@ -15411,7 +15487,7 @@
                 "level": "challenge",
                 "title": "Tính tổng từ 1 đến n với giới hạn lớn",
                 "estimatedMinutes": 15,
-                "statement": "Cho số nguyên dương `n` (`1 <= n <= 10^12`). Tính và in ra tổng `1 + 2 + ... + n`.\n\nVì `n` có thể lên tới `10^12`, vòng lặp `for` sẽ bị quá thời gian (TLE). Hãy phân tích giới hạn và dùng công thức $O(1)$.",
+                "statement": "Cho số nguyên dương `n` (`1 <= n <= 10^12`). Tính và in ra tổng `1 + 2 + ... + n`.\n\nVì `n` có thể lên tới `10^12`, vòng lặp `for` sẽ bị quá thời gian (TLE). Hãy phân tích giới hạn và dùng công thức tính thẳng.",
                 "inputFormat": "Một số nguyên dương `n`.",
                 "outputFormat": "Tổng `1 + 2 + ... + n`.",
                 "constraints": [
@@ -15427,14 +15503,14 @@
                     "output": "500000000000500000000000"
                   }
                 ],
-                "starterCode": "n = int(input())\n# TODO: tính tổng theo công thức O(1)\n",
+                "starterCode": "n = int(input())\n# TODO: tính tổng theo công thức tính thẳng\n",
                 "hints": [
                   "Áp dụng công thức Gauss: `n * (n + 1) // 2`.",
                   "Dùng chia nguyên `//` để tránh mất độ chính xác của `float` với số lớn."
                 ],
                 "solution": {
                   "code": "n = int(input())\nprint(n * (n + 1) // 2)",
-                  "explanation": "Với giới hạn `n <= 10^12`, thuật toán $O(n)$ không thể chạy kịp. Công thức `n * (n + 1) // 2` tính chính xác trong $O(1)$."
+                  "explanation": "Với giới hạn `n <= 10^12`, thuật toán $1 vòng lặp$ không thể chạy kịp. Công thức `n * (n + 1) // 2` tính chính xác chỉ trong 1 phép tính."
                 },
                 "tags": [
                   "python",
@@ -15451,7 +15527,7 @@
             "Em đã gạch chân tất cả từ khóa chưa? (chẵn, lẻ, tổng, đếm, max, min...)",
             "Em đã xác định Input gồm những gì chưa? (mấy số? kiểu gì? trên mấy dòng?)",
             "Em đã biết Output cần in ra chính xác như thế nào chưa? (mấy dòng? có chữ không?)",
-            "Em đã đọc giới hạn chưa? (n ≤ ? Có cần thuật toán nhanh hơn O(n²) không?)"
+            "Em đã đọc giới hạn chưa? (n ≤ ? Có cần thuật toán nhanh hơn 2 vòng lặp lồng nhau không?)"
           ]
         },
         {
@@ -16094,7 +16170,7 @@
             {
               "type": "text",
               "title": "Vấn Đề Mở Đầu",
-              "contentMd": "> 📌 **Nhắc lại bài trước:** Ở **Bài 3: Debug Bằng Test Nhỏ Và print**, em đã xử lý các lỗi logic (code chạy được nhưng ra kết quả sai). Còn khi Python dừng hẳn và hiện màn hình đỏ **Traceback**, em cần biết đọc đúng loại lỗi để sửa trong vài giây!\n\nMàn hình chuyển sang màu đỏ rực. Dòng chữ `Traceback (most recent call last):` hiện ra, kèm theo một đống chữ khó hiểu. Tim em đập nhanh. Cảm giác hoảng hốt: \"Mình làm sai cái gì rồi! Hỏng hết rồi!\"\n\nĐây là phản ứng của **mọi** người khi lần đầu gặp lỗi Python. Nhưng sự thật là: Python không \"mắng\" em. Python đang **giúp** em! Nó chỉ cho em chính xác 3 thứ:\n\n1. **File nào** bị lỗi → `File \"test.py\"`\n2. **Dòng số mấy** bị lỗi → `line 3`\n3. **Loại lỗi gì** và mô tả → `NameError: name 'x' is not defined`\n\nLập trình viên chuyên nghiệp không phải là người không bao giờ mắc lỗi. Họ mắc lỗi **liên tục**. Điều khác biệt là: họ **đọc lỗi trong 3 giây, hiểu ngay vấn đề, và sửa trong 5 giây**. Kỹ năng này hoàn toàn có thể luyện tập được.",
+              "contentMd": "> 📌 **Nhắc lại bài trước:** Ở **Bài 3: Debug Bằng Test Nhỏ Và print**, em đã xử lý các lỗi logic (code chạy được nhưng ra kết quả sai). Còn khi Python dừng hẳn và hiện màn hình đỏ **Traceback**, em cần biết đọc đúng loại lỗi để sửa trong vài giây!\n\nMàn hình chuyển sang màu đỏ rực. Dòng chữ `Traceback (most recent call last):` hiện ra, kèm theo một đống chữ khó hiểu. Tim em đập nhanh. Cảm giác hoảng hốt: \"Mình làm sai cái gì rồi! Hỏng hết rồi!\"\n\nĐây là phản ứng của **mọi** người khi lần đầu gặp lỗi Python. Nhưng sự thật là: Python không \"mắng\" em. Python đang **giúp** em! Nó chỉ cho em chính xác 3 thứ:\n\n1. **File nào** bị lỗi → `File \"test.py\"`\n2. **Dòng số mấy** bị lỗi → `line 3`\n3. **Loại lỗi gì** và mô tả → `NameError: name 'x' is not defined`\n\nLập trình viên chuyên nghiệp không phải là người không bao giờ mắc lỗi. Họ mắc lỗi **liên tục**. Điều khác biệt là: họ **đọc lỗi trong 3 giây, hiểu ngay vấn đề, và sửa trong 5 giây**. Kỹ năng này hoàn toàn có thể luyện tập được.\n\n*(Còn nhớ **Chương 1 — Bài 4: Đọc Lỗi Cơ Bản Khi Mới Học Python**? Ở đó em đã làm quen lần đầu với `SyntaxError`, `NameError`, `TypeError`; bài hôm nay hệ thống lại đầy đủ hơn và thêm các lỗi hay gặp ở Chương 2–9 như `IndexError`, `ValueError`, `ZeroDivisionError`.)*",
               "stage": {
                 "mode": "none"
               }
@@ -18136,10 +18212,10 @@
             {
               "type": "concept",
               "title": "Kiến Thức Chính",
-              "contentMd": "### 1. Phương thức `split()`\n\nTách một chuỗi thành list các chuỗi con dựa trên ký tự phân cách.\n\n```python\ncau = \"Python thật là tuyệt\"\ncac_tu = cau.split()           # Mặc định tách theo khoảng trắng\nprint(cac_tu)                  # ['Python', 'thật', 'là', 'tuyệt']\n\ndu_lieu = \"a,b,c,d\"\ncac_phan_tu = du_lieu.split(\",\")\nprint(cac_phan_tu)             # ['a', 'b', 'c', 'd']\n\n# Giới hạn số lần tách\ntext = \"một_hai_ba_bốn\"\nprint(text.split(\"_\", 2))      # ['một', 'hai', 'ba_bốn']\n```\n\n### 2. Phương thức `join()`\n\nNối các phần tử trong một list thành một chuỗi duy nhất.\n\n```python\ncac_tu = [\"Tôi\", \"yêu\", \"lập\", \"trình\"]\ncau_hoan_chinh = \" \".join(cac_tu)\nprint(cau_hoan_chinh)          # Tôi yêu lập trình\n\ndanh_sach_email = [\"a@mail.com\", \"b@mail.com\", \"c@mail.com\"]\nchuo_email = \"; \".join(danh_sach_email)\nprint(chuo_email)              # a@mail.com; b@mail.com; c@mail.com\n```\n\n**Lưu ý quan trọng:** `join()` yêu cầu list đầu vào phải chứa toàn bộ chuỗi (string). Nếu list chứa số, bạn cần chuyển đổi trước.\n\n### 3. Tạo list mới bằng vòng lặp `for`\n\nKhi cần tạo một list mới từ list cũ (ví dụ bình phương, lọc, viết hoa), em dùng vòng lặp `for` kết hợp `append()` như đã học.\n\n```python\n# Ví dụ 1: Bình phương các số từ 1 đến 5\nbinh_phuong = []\nfor x in range(1, 6):\n    binh_phuong.append(x ** 2)\nprint(binh_phuong)             # [1, 4, 9, 16, 25]\n\n# Ví dụ 2: Lọc số chẵn\nso = [1, 2, 3, 4, 5, 6]\nso_chan = []\nfor x in so:\n    if x % 2 == 0:\n        so_chan.append(x)\nprint(so_chan)                 # [2, 4, 6]\n\n# Ví dụ 3: Kết hợp chuỗi - chuyển tất cả thành chữ hoa\nten = [\"hoa\", \"tuấn\", \"mai\"]\nten_hoa = []\nfor t in ten:\n    ten_hoa.append(t.capitalize())\nprint(ten_hoa)                 # ['Hoa', 'Tuấn', 'Mai']\n```\n\n### 4. Chuyển đổi giữa String và List\n\n| Hướng | Phương pháp | Ví dụ |\n|-------|-------------|-------|\n| String → List (ký tự) | `list(chuỗi)` | `list(\"abc\")` → `['a','b','c']` |\n| String → List (từ) | `chuỗi.split()` | `\"a b c\".split()` → `['a','b','c']` |\n| List → String | `\"\".join(list)` | `\"\".join(['a','b','c'])` → `\"abc\"` |\n| List → String (có dấu phân cách) | `\"sep\".join(list)` | `\",\".join(['a','b','c'])` → `\"a,b,c\"` |",
+              "contentMd": "### 1. Phương thức `split()`\n\nTách một chuỗi thành list các chuỗi con dựa trên ký tự phân cách.\n\n```python\ncau = \"Python thật là tuyệt\"\ncac_tu = cau.split()           # Mặc định tách theo khoảng trắng\nprint(cac_tu)                  # ['Python', 'thật', 'là', 'tuyệt']\n\ndu_lieu = \"a,b,c,d\"\ncac_phan_tu = du_lieu.split(\",\")\nprint(cac_phan_tu)             # ['a', 'b', 'c', 'd']\n\n# Giới hạn số lần tách\ntext = \"một_hai_ba_bốn\"\nprint(text.split(\"_\", 2))      # ['một', 'hai', 'ba_bốn']\n```\n\n### 2. Phương thức `join()`\n\nNối các phần tử trong một list thành một chuỗi duy nhất.\n\n```python\ncac_tu = [\"Tôi\", \"yêu\", \"lập\", \"trình\"]\ncau_hoan_chinh = \" \".join(cac_tu)\nprint(cau_hoan_chinh)          # Tôi yêu lập trình\n\ndanh_sach_email = [\"a@mail.com\", \"b@mail.com\", \"c@mail.com\"]\nchuoi_email = \"; \".join(danh_sach_email)\nprint(chuoi_email)              # a@mail.com; b@mail.com; c@mail.com\n```\n\n**Lưu ý quan trọng:** `join()` yêu cầu list đầu vào phải chứa toàn bộ chuỗi (string). Nếu list chứa số, bạn cần chuyển đổi trước.\n\n### 3. Tạo list mới bằng vòng lặp `for`\n\nKhi cần tạo một list mới từ list cũ (ví dụ bình phương, lọc, viết hoa), em dùng vòng lặp `for` kết hợp `append()` như đã học.\n\n```python\n# Ví dụ 1: Bình phương các số từ 1 đến 5\nbinh_phuong = []\nfor x in range(1, 6):\n    binh_phuong.append(x ** 2)\nprint(binh_phuong)             # [1, 4, 9, 16, 25]\n\n# Ví dụ 2: Lọc số chẵn\nso = [1, 2, 3, 4, 5, 6]\nso_chan = []\nfor x in so:\n    if x % 2 == 0:\n        so_chan.append(x)\nprint(so_chan)                 # [2, 4, 6]\n\n# Ví dụ 3: Kết hợp chuỗi - chuyển tất cả thành chữ hoa\nten = [\"hoa\", \"tuấn\", \"mai\"]\nten_hoa = []\nfor t in ten:\n    ten_hoa.append(t.capitalize())\nprint(ten_hoa)                 # ['Hoa', 'Tuấn', 'Mai']\n```\n\n### 4. Chuyển đổi giữa String và List\n\n| Hướng | Phương pháp | Ví dụ |\n|-------|-------------|-------|\n| String → List (ký tự) | `list(chuỗi)` | `list(\"abc\")` → `['a','b','c']` |\n| String → List (từ) | `chuỗi.split()` | `\"a b c\".split()` → `['a','b','c']` |\n| List → String | `\"\".join(list)` | `\"\".join(['a','b','c'])` → `\"abc\"` |\n| List → String (có dấu phân cách) | `\"sep\".join(list)` | `\",\".join(['a','b','c'])` → `\"a,b,c\"` |",
               "codeSnippets": [
                 "cau = \"Python thật là tuyệt\"\ncac_tu = cau.split()           # Mặc định tách theo khoảng trắng\nprint(cac_tu)                  # ['Python', 'thật', 'là', 'tuyệt']\n\ndu_lieu = \"a,b,c,d\"\ncac_phan_tu = du_lieu.split(\",\")\nprint(cac_phan_tu)             # ['a', 'b', 'c', 'd']\n\n# Giới hạn số lần tách\ntext = \"một_hai_ba_bốn\"\nprint(text.split(\"_\", 2))      # ['một', 'hai', 'ba_bốn']",
-                "cac_tu = [\"Tôi\", \"yêu\", \"lập\", \"trình\"]\ncau_hoan_chinh = \" \".join(cac_tu)\nprint(cau_hoan_chinh)          # Tôi yêu lập trình\n\ndanh_sach_email = [\"a@mail.com\", \"b@mail.com\", \"c@mail.com\"]\nchuo_email = \"; \".join(danh_sach_email)\nprint(chuo_email)              # a@mail.com; b@mail.com; c@mail.com",
+                "cac_tu = [\"Tôi\", \"yêu\", \"lập\", \"trình\"]\ncau_hoan_chinh = \" \".join(cac_tu)\nprint(cau_hoan_chinh)          # Tôi yêu lập trình\n\ndanh_sach_email = [\"a@mail.com\", \"b@mail.com\", \"c@mail.com\"]\nchuoi_email = \"; \".join(danh_sach_email)\nprint(chuoi_email)              # a@mail.com; b@mail.com; c@mail.com",
                 "# Ví dụ 1: Bình phương các số từ 1 đến 5\nbinh_phuong = []\nfor x in range(1, 6):\n    binh_phuong.append(x ** 2)\nprint(binh_phuong)             # [1, 4, 9, 16, 25]\n\n# Ví dụ 2: Lọc số chẵn\nso = [1, 2, 3, 4, 5, 6]\nso_chan = []\nfor x in so:\n    if x % 2 == 0:\n        so_chan.append(x)\nprint(so_chan)                 # [2, 4, 6]\n\n# Ví dụ 3: Kết hợp chuỗi - chuyển tất cả thành chữ hoa\nten = [\"hoa\", \"tuấn\", \"mai\"]\nten_hoa = []\nfor t in ten:\n    ten_hoa.append(t.capitalize())\nprint(ten_hoa)                 # ['Hoa', 'Tuấn', 'Mai']"
               ],
               "stage": {
@@ -18422,53 +18498,89 @@
           "slug": "contest-on-tap-python-co-ban",
           "order": 99,
           "title": "Contest Ôn Tập: Python Cơ Bản",
-          "estimatedMinutes": 45,
+          "estimatedMinutes": 60,
           "video": {
             "url": "",
             "durationSeconds": null,
             "transcript": "",
             "chapters": []
           },
-          "objectives": [],
-          "blocks": [],
+          "objectives": [
+            "Vận dụng tổng hợp biến, nhập xuất, rẽ nhánh và vòng lặp để giải bài cơ bản đúng định dạng.",
+            "Xử lý chuỗi và danh sách (`split`, đếm phân loại ký tự, loại trùng, sắp xếp) trong bài toán thực tế.",
+            "Viết hàm kiểm tra số nguyên tố, số hoàn hảo và gọi lại hàm nhiều lần trong chương trình chính.",
+            "Quản lý thời gian 60 phút và tự kiểm thử với các trường hợp biên (chia cho 0, không có kết quả, số thập phân)."
+          ],
+          "blocks": [
+            {
+              "type": "text",
+              "title": "Tổng Quan Contest Ôn Tập",
+              "contentMd": "Chào mừng em đến với **Contest Ôn Tập Python Cơ Bản**! Đây là bài kiểm tra tổng hợp giúp em đánh giá toàn bộ kiến thức từ Chương 1 đến Chương 11 trước khi bước vào Chương 12 (Project cuối khóa).\n\n- **Số lượng bài:** 5 bài (1 bài Hỗ trợ, 2 bài Cốt lõi, 2 bài Thử thách)\n- **Tổng điểm:** 100 điểm (mỗi bài 20 điểm)\n- **Thời gian gợi ý:** 60 phút\n- **Thư viện:** Chỉ dùng thư viện chuẩn của Python.",
+              "stage": {
+                "mode": "none"
+              }
+            },
+            {
+              "type": "concept",
+              "title": "Quy Tắc & Phân Bổ Thời Gian (60 Phút)",
+              "contentMd": "| Khung thời gian | Mục tiêu | Điểm |\n|---|---|---|\n| Phút 0–5 | Đọc lướt cả 5 đề bài, xác định Input/Output và trường hợp biên | — |\n| Phút 5–13 | **Bài 1 (Dễ):** Tính toán cơ bản & xử lý chia cho 0 | 20 điểm |\n| Phút 13–25 | **Bài 2 (Dễ – TB):** Đếm phân loại ký tự trong chuỗi | 20 điểm |\n| Phút 25–37 | **Bài 3 (TB):** Xử lý dãy số (loại trùng, sắp xếp, tính tổng) | 20 điểm |\n| Phút 37–49 | **Bài 4 (Khá):** Hàm số nguyên tố & số hoàn hảo | 20 điểm |\n| Phút 49–60 | **Bài 5 (TB – Khá):** Phân tích chuỗi hóa đơn & kiểm tra lại toàn bộ | 20 điểm |\n\n**Quy tắc quan trọng:**\n- Đừng dùng `input(\"Nhập ...\")` có chuỗi nhắc lệnh vì máy chấm chỉ kiểm tra output đúng mẫu.\n- Nộp bài từng phần khi đã chắc chắn đúng với test mẫu để không bỏ sót điểm.",
+              "stage": {
+                "mode": "none"
+              }
+            },
+            {
+              "type": "summary",
+              "title": "Mẹo Làm Bài Hiệu Quả",
+              "contentMd": "Ghi nhớ 4 thói quen tốt của lập trình viên khi làm contest:",
+              "stage": {
+                "mode": "none"
+              },
+              "keyPoints": [
+                "Luôn kiểm tra kỹ chữ hoa, chữ thường, dấu `:` và khoảng trắng trong dòng `print()`.",
+                "Tự nghĩ thêm 1–2 test biên ngoài ví dụ (ví dụ `b = 0`, `n = 5` không có số hoàn hảo, chuỗi chỉ có dấu cách).",
+                "Chia nhỏ bài khó thành hàm hoặc từng bước rõ ràng (nhập → xử lý → in).",
+                "Nếu kẹt một bài quá 12 phút, chuyển sang bài khác rồi quay lại sau."
+              ]
+            }
+          ],
           "exercises": {
             "support": [
-              {
-                "slug": "contest-on-tap-python-co-ban-bai-01",
-                "level": "support",
-                "title": "Hướng Dẫn",
-                "estimatedMinutes": 10,
-                "statement": "- **Thời gian:** 90 phút.\n- **Cấu trúc:** 5 bài tập, từ dễ đến khó.\n- **Cách tính điểm:** Mỗi bài 20 điểm, tổng 100 điểm. Bài làm đúng hoàn toàn được 20 điểm, đúng một phần được điểm tương ứng.\n- **Chiến lược làm bài:**\n  - Đọc kỹ tất cả đề bài trong 5 phút đầu.\n  - Làm bài dễ (Bài 1, 2) trước để lấy điểm nền.\n  - Dành thời gian cho bài khó (Bài 4, 5) sau khi đã hoàn thành các bài cơ bản.\n  - Chú ý đọc kỹ định dạng Input và Output để tránh mất điểm oan.\n  - Viết code sạch, có comment để dễ dàng kiểm tra lại.\n- **Lưu ý:** Có thể dùng bất kỳ thư viện chuẩn nào của Python. Không được dùng thư viện bên ngoài (ngoại trừ khi đề bài cho phép).\n\n---",
-                "inputFormat": "",
-                "outputFormat": "",
-                "constraints": [],
-                "sampleTests": [],
-                "starterCode": "",
-                "hints": [],
-                "solution": {
-                  "code": "",
-                  "explanation": ""
-                },
-                "tags": [],
-                "source": "contest"
-              },
               {
                 "slug": "contest-on-tap-python-co-ban-bai-02",
                 "level": "support",
                 "title": "Bài 1: Tính Toán Cơ Bản (Dễ)",
-                "estimatedMinutes": 10,
-                "statement": "### Đề bài\n\nViết chương trình yêu cầu người dùng nhập vào hai số nguyên `a` và `b`. In ra màn hình:\n\n1. Tổng của `a` và `b`.\n2. Hiệu của `a` trừ `b`.\n3. Tích của `a` và `b`.\n4. Thương nguyên của `a` chia `b`.\n5. Số dư của `a` chia `b`.\n\nNếu `b == 0`, in ra dòng `\"Không thể chia cho 0\"` cho thương và số dư.\n\n### Định dạng Input\n\n```\na\nb\n```\n\nMỗi số trên một dòng.\n\n### Định dạng Output\n\nIn ra 5 dòng, mỗi dòng chứa kết quả tương ứng. Nếu `b == 0`, hai dòng cuối ghi `\"Không thể chia cho 0\"`.\n\n### Ví dụ\n\n**Ví dụ 1:**\n\n| Input | Output |\n|-------|--------|\n| `10` | `Tổng: 15` |\n| `5`  | `Hiệu: 5` |\n|      | `Tích: 50` |\n|      | `Thương nguyên: 2` |\n|      | `Số dư: 0` |\n\n**Ví dụ 2:**\n\n| Input | Output |\n|-------|--------|\n| `7` | `Tổng: 7` |\n| `0` | `Hiệu: 7` |\n|     | `Tích: 0` |\n|     | `Không thể chia cho 0` |\n|     | `Không thể chia cho 0` |\n\n### Gợi ý\n\n- Dùng `int(input())` để đọc số nguyên.\n- Dùng cấu trúc `if ... else ...` để xử lý trường hợp `b == 0`.\n- Các phép toán: `+`, `-`, `*`, `//` (chia lấy phần nguyên), `%` (chia lấy phần dư).\n\n---",
-                "inputFormat": "",
-                "outputFormat": "",
-                "constraints": [],
-                "sampleTests": [],
-                "starterCode": "",
-                "hints": [],
+                "estimatedMinutes": 8,
+                "statement": "Viết chương trình nhập vào hai số nguyên `a` và `b` (mỗi số trên một dòng). In ra màn hình:\n\n1. Tổng của `a` và `b` (`Tổng: ...`).\n2. Hiệu của `a` trừ `b` (`Hiệu: ...`).\n3. Tích của `a` và `b` (`Tích: ...`).\n4. Thương nguyên của `a` chia `b` (`Thương nguyên: ...`).\n5. Số dư của `a` chia `b` (`Số dư: ...`).\n\nNếu `b == 0`, in `Không thể chia cho 0` cho cả thương nguyên và số dư.",
+                "inputFormat": "Hai dòng, mỗi dòng chứa một số nguyên (`a`, sau đó `b`).",
+                "outputFormat": "5 dòng kết quả tương ứng theo đúng mẫu.",
+                "constraints": [
+                  "-10^6 <= a, b <= 10^6"
+                ],
+                "sampleTests": [
+                  {
+                    "input": "10\n5\n",
+                    "output": "Tổng: 15\nHiệu: 5\nTích: 50\nThương nguyên: 2\nSố dư: 0\n"
+                  },
+                  {
+                    "input": "7\n0\n",
+                    "output": "Tổng: 7\nHiệu: 7\nTích: 0\nKhông thể chia cho 0\nKhông thể chia cho 0\n"
+                  }
+                ],
+                "starterCode": "a = int(input())\nb = int(input())\n# TODO: in tổng, hiệu, tích, và xử lý trường hợp b == 0\n",
+                "hints": [
+                  "Dùng `int(input())` hai lần để đọc `a` và `b` (không in câu nhắc trong `input()`).",
+                  "Dùng `if b == 0:` để tránh lỗi `ZeroDivisionError` khi dùng `//` và `%`."
+                ],
                 "solution": {
-                  "code": "",
-                  "explanation": ""
+                  "code": "a = int(input())\nb = int(input())\nprint(f\"Tổng: {a + b}\")\nprint(f\"Hiệu: {a - b}\")\nprint(f\"Tích: {a * b}\")\nif b == 0:\n    print(\"Không thể chia cho 0\")\n    print(\"Không thể chia cho 0\")\nelse:\n    print(f\"Thương nguyên: {a // b}\")\n    print(f\"Số dư: {a % b}\")\n",
+                  "explanation": "Đọc hai số nguyên, in tổng/hiệu/tích trước, sau đó kiểm tra `b == 0` để tránh lỗi chia cho 0 khi tính `a // b` và `a % b`."
                 },
-                "tags": [],
+                "tags": [
+                  "contest",
+                  "io",
+                  "if-else",
+                  "toan-tu"
+                ],
                 "source": "contest"
               }
             ],
@@ -18476,39 +18588,75 @@
               {
                 "slug": "contest-on-tap-python-co-ban-bai-03",
                 "level": "core",
-                "title": "Bài 2: Đếm Ký Tự Trong Chuỗi (Dễ đến Trung Bình)",
-                "estimatedMinutes": 15,
-                "statement": "### Đề bài\n\nViết chương trình nhập vào một chuỗi văn bản bất kỳ. Hãy đếm và in ra:\n\n1. Tổng số ký tự trong chuỗi (bao gồm cả khoảng trắng).\n2. Số lượng chữ cái in hoa (A-Z).\n3. Số lượng chữ cái in thường (a-z).\n4. Số lượng chữ số (0-9).\n5. Số lượng ký tự đặc biệt (các ký tự còn lại, bao gồm khoảng trắng nếu không thuộc các loại trên).\n\n### Định dạng Input\n\nMột dòng duy nhất chứa chuỗi văn bản.\n\n### Định dạng Output\n\n5 dòng, mỗi dòng là kết quả tương ứng với các yêu cầu trên.\n\n### Ví dụ\n\n**Ví dụ 1:**\n\n| Input | Output |\n|-------|--------|\n| `Hello World 2024!` | `Tổng số ký tự: 17` |\n|                     | `Số chữ in hoa: 2` |\n|                     | `Số chữ in thường: 8` |\n|                     | `Số chữ số: 4` |\n|                     | `Số ký tự đặc biệt: 3` |\n\n**Giải thích:** `\"Hello World 2024!\"` có 17 ký tự (tính cả dấu cách và dấu chấm than), 2 chữ in hoa (H, W), 8 chữ in thường (e,l,l,o,o,r,l,d), 4 chữ số (2,0,2,4), 3 ký tự đặc biệt (dấu cách, dấu cách, dấu !).\n\n**Ví dụ 2:**\n\n| Input | Output |\n|-------|--------|\n| `Python 3.0` | `Tổng số ký tự: 10` |\n|              | `Số chữ in hoa: 1` |\n|              | `Số chữ in thường: 5` |\n|              | `Số chữ số: 2` |\n|              | `Số ký tự đặc biệt: 2` |\n\n### Gợi ý\n\n- Dùng các phương thức `isupper()`, `islower()`, `isdigit()` của chuỗi để kiểm tra từng ký tự.\n- Dùng vòng lặp `for ky_tu in chuoi:` để duyệt từng ký tự.\n- Tạo các biến đếm riêng cho từng loại.\n- Số ký tự đặc biệt = tổng số ký tự - (chữ hoa + chữ thường + chữ số).\n\n---",
-                "inputFormat": "",
-                "outputFormat": "",
-                "constraints": [],
-                "sampleTests": [],
-                "starterCode": "",
-                "hints": [],
+                "title": "Bài 2: Đếm Ký Tự Trong Chuỗi (Dễ – Trung Bình)",
+                "estimatedMinutes": 12,
+                "statement": "Viết chương trình nhập vào một chuỗi văn bản bất kỳ. Hãy đếm và in ra:\n\n1. Tổng số ký tự trong chuỗi (bao gồm cả khoảng trắng).\n2. Số lượng chữ cái in hoa (A–Z).\n3. Số lượng chữ cái in thường (a–z).\n4. Số lượng chữ số (0–9).\n5. Số lượng ký tự đặc biệt (các ký tự còn lại, bao gồm khoảng trắng).",
+                "inputFormat": "Một dòng duy nhất chứa chuỗi văn bản.",
+                "outputFormat": "5 dòng lần lượt theo mẫu `Tổng số ký tự: ...`, `Số chữ in hoa: ...`, `Số chữ in thường: ...`, `Số chữ số: ...`, `Số ký tự đặc biệt: ...`.",
+                "constraints": [
+                  "0 <= len(s) <= 10000"
+                ],
+                "sampleTests": [
+                  {
+                    "input": "Hello World 2024!\n",
+                    "output": "Tổng số ký tự: 17\nSố chữ in hoa: 2\nSố chữ in thường: 8\nSố chữ số: 4\nSố ký tự đặc biệt: 3\n"
+                  },
+                  {
+                    "input": "Python 3.0\n",
+                    "output": "Tổng số ký tự: 10\nSố chữ in hoa: 1\nSố chữ in thường: 5\nSố chữ số: 2\nSố ký tự đặc biệt: 2\n"
+                  }
+                ],
+                "starterCode": "s = input()\n# TODO: duyệt từng ký tự trong s và đếm 5 loại theo yêu cầu\n",
+                "hints": [
+                  "Dùng `ch.isupper()`, `ch.islower()`, `ch.isdigit()` trong chuỗi `if / elif`.",
+                  "Số ký tự đặc biệt bằng `len(s) - (hoa + thuong + so)`."
+                ],
                 "solution": {
-                  "code": "",
-                  "explanation": ""
+                  "code": "s = input()\ntong = len(s)\nhoa = 0\nthuong = 0\nso = 0\nfor ch in s:\n    if ch.isupper():\n        hoa += 1\n    elif ch.islower():\n        thuong += 1\n    elif ch.isdigit():\n        so += 1\ndac_biet = tong - (hoa + thuong + so)\nprint(f\"Tổng số ký tự: {tong}\")\nprint(f\"Số chữ in hoa: {hoa}\")\nprint(f\"Số chữ in thường: {thuong}\")\nprint(f\"Số chữ số: {so}\")\nprint(f\"Số ký tự đặc biệt: {dac_biet}\")\n",
+                  "explanation": "Duyệt từng ký tự một lượt, phân loại bằng `isupper()`, `islower()`, `isdigit()`, phần còn lại là ký tự đặc biệt (bao gồm khoảng trắng và dấu câu)."
                 },
-                "tags": [],
+                "tags": [
+                  "contest",
+                  "string",
+                  "loop"
+                ],
                 "source": "contest"
               },
               {
                 "slug": "contest-on-tap-python-co-ban-bai-04",
                 "level": "core",
                 "title": "Bài 3: Xử Lý Dãy Số (Trung Bình)",
-                "estimatedMinutes": 15,
-                "statement": "### Đề bài\n\nViết chương trình nhập vào một dãy số nguyên, mỗi số cách nhau bởi khoảng trắng. Hãy thực hiện các yêu cầu sau:\n\n1. In ra dãy số đã nhập.\n2. In ra dãy số sau khi đã loại bỏ các số trùng nhau (chỉ giữ lại số đầu tiên).\n3. In ra dãy số đã sắp xếp theo thứ tự tăng dần.\n4. Tính và in ra tổng của các số là bội số của 3 (chia hết cho 3).\n\n### Định dạng Input\n\nMột dòng duy nhất chứa các số nguyên, cách nhau bằng khoảng trắng.\n\n### Định dạng Output\n\n4 dòng kết quả tương ứng với 4 yêu cầu trên.\n\n### Ví dụ\n\n**Ví dụ 1:**\n\n| Input | Output |\n|-------|--------|\n| `3 7 3 1 9 7 5` | `Dãy số: [3, 7, 3, 1, 9, 7, 5]` |\n|                  | `Sau khi loại trùng: [3, 7, 1, 9, 5]` |\n|                  | `Sau khi sắp xếp: [1, 3, 5, 7, 9]` |\n|                  | `Tổng các bội số của 3: 12` |\n\n**Giải thích:** Các bội số của 3 trong dãy là 3, 3, 9 => tổng = 3 + 3 + 9 = 12.\n\n**Ví dụ 2:**\n\n| Input | Output |\n|-------|--------|\n| `2 4 6 2 4` | `Dãy số: [2, 4, 6, 2, 4]` |\n|             | `Sau khi loại trùng: [2, 4, 6]` |\n|             | `Sau khi sắp xếp: [2, 4, 6]` |\n|             | `Tổng các bội số của 3: 6` |\n\n### Gợi ý\n\n- Dùng `input().split()` để tách chuỗi thành list các chuỗi con, rồi dùng vòng lặp `for` để chuyển từng phần tử sang số nguyên (dùng `int()`) và thêm vào list mới.\n- Để loại trùng, dùng vòng lặp kiểm tra: nếu số chưa có trong list kết quả thì mới thêm vào (dùng toán tử `in`).\n- Dùng `sort()` để sắp xếp list.\n- Dùng vòng lặp `for` cộng dồn (`tong += x`) để tính tổng các bội số của 3 (chia hết cho 3).\n\n---",
-                "inputFormat": "",
-                "outputFormat": "",
-                "constraints": [],
-                "sampleTests": [],
-                "starterCode": "",
-                "hints": [],
+                "estimatedMinutes": 12,
+                "statement": "Viết chương trình nhập vào một dãy số nguyên trên một dòng (cách nhau bởi khoảng trắng). Thực hiện:\n\n1. In ra dãy số đã nhập.\n2. In ra dãy số sau khi loại bỏ phần tử trùng nhau (giữ lần xuất hiện đầu tiên).\n3. In ra dãy số đã loại trùng và sắp xếp tăng dần.\n4. Tính và in ra tổng các số là bội của 3 (tính trên **dãy ban đầu**).",
+                "inputFormat": "Một dòng chứa các số nguyên cách nhau bởi khoảng trắng.",
+                "outputFormat": "4 dòng: `Dãy số: [...]`, `Sau khi loại trùng: [...]`, `Sau khi sắp xếp: [...]`, `Tổng các bội số của 3: ...`.",
+                "constraints": [
+                  "1 <= số lượng phần tử <= 10000"
+                ],
+                "sampleTests": [
+                  {
+                    "input": "3 7 3 1 9 7 5\n",
+                    "output": "Dãy số: [3, 7, 3, 1, 9, 7, 5]\nSau khi loại trùng: [3, 7, 1, 9, 5]\nSau khi sắp xếp: [1, 3, 5, 7, 9]\nTổng các bội số của 3: 15\n"
+                  },
+                  {
+                    "input": "2 4 6 2 4\n",
+                    "output": "Dãy số: [2, 4, 6, 2, 4]\nSau khi loại trùng: [2, 4, 6]\nSau khi sắp xếp: [2, 4, 6]\nTổng các bội số của 3: 6\n"
+                  }
+                ],
+                "starterCode": "a = [int(x) for x in input().split()]\n# TODO: loại trùng giữ thứ tự, sắp xếp tăng dần, và tính tổng bội của 3\n",
+                "hints": [
+                  "Tạo list rỗng `loai_trung = []`, duyệt từng phần tử `x` trong `a`: nếu `x not in loai_trung` thì `loai_trung.append(x)`.",
+                  "Dùng `sorted(loai_trung)` để giữ nguyên list `loai_trung` mà vẫn có list đã sắp xếp."
+                ],
                 "solution": {
-                  "code": "",
-                  "explanation": ""
+                  "code": "a = [int(x) for x in input().split()]\nloai_trung = []\nfor x in a:\n    if x not in loai_trung:\n        loai_trung.append(x)\nsap_xep = sorted(loai_trung)\ntong_boi_3 = 0\nfor x in a:\n    if x % 3 == 0:\n        tong_boi_3 += x\nprint(f\"Dãy số: {a}\")\nprint(f\"Sau khi loại trùng: {loai_trung}\")\nprint(f\"Sau khi sắp xếp: {sap_xep}\")\nprint(f\"Tổng các bội số của 3: {tong_boi_3}\")\n",
+                  "explanation": "Đọc dãy số thành list, dùng `not in` để loại trùng giữ thứ tự đầu tiên, dùng `sorted()` tạo bản sao tăng dần, và cộng dồn các phần tử `x % 3 == 0` từ dãy gốc."
                 },
-                "tags": [],
+                "tags": [
+                  "contest",
+                  "list",
+                  "sort"
+                ],
                 "source": "contest"
               }
             ],
@@ -18517,43 +18665,91 @@
                 "slug": "contest-on-tap-python-co-ban-bai-05",
                 "level": "challenge",
                 "title": "Bài 4: Kiểm Tra Số Nguyên Tố Và Số Hoàn Hảo (Khá)",
-                "estimatedMinutes": 20,
-                "statement": "### Đề bài\n\nViết chương trình nhập vào một số nguyên dương `n`. Hãy:\n\n1. Viết một hàm `kiem_tra_nguyen_to(n)` trả về `True` nếu `n` là số nguyên tố, `False` nếu không.\n2. Viết một hàm `kiem_tra_hoan_hao(n)` trả về `True` nếu `n` là số hoàn hảo, `False` nếu không. (Số hoàn hảo là số có tổng các ước số dương nhỏ hơn nó bằng chính nó. Ví dụ: 6 = 1 + 2 + 3).\n3. In ra kết quả kiểm tra của `n` đối với cả hai hàm.\n4. In ra tất cả các số nguyên tố từ 2 đến `n`.\n5. In ra tất cả các số hoàn hảo từ 1 đến `n`.\n\n### Định dạng Input\n\nMột dòng duy nhất chứa số nguyên dương `n`.\n\n### Định dạng Output\n\n- Dòng 1: `\"n là số nguyên tố\"` hoặc `\"n không phải là số nguyên tố\"`.\n- Dòng 2: `\"n là số hoàn hảo\"` hoặc `\"n không phải là số hoàn hảo\"`.\n- Dòng 3: `\"Các số nguyên tố từ 2 đến n: [danh sách]\"`.\n- Dòng 4: `\"Các số hoàn hảo từ 1 đến n: [danh sách]\"`.\n\nNếu không có số hoàn hảo nào, in `\"Không có số hoàn hảo nào.\"`\n\n### Ví dụ\n\n**Ví dụ 1:**\n\n| Input | Output |\n|-------|--------|\n| `10` | `10 không phải là số nguyên tố` |\n|      | `10 không phải là số hoàn hảo` |\n|      | `Các số nguyên tố từ 2 đến 10: [2, 3, 5, 7]` |\n|      | `Các số hoàn hảo từ 1 đến 10: [6]` |\n\n**Ví dụ 2:**\n\n| Input | Output |\n|-------|--------|\n| `28` | `28 không phải là số nguyên tố` |\n|      | `28 là số hoàn hảo` |\n|      | `Các số nguyên tố từ 2 đến 28: [2, 3, 5, 7, 11, 13, 17, 19, 23]` |\n|      | `Các số hoàn hảo từ 1 đến 28: [6, 28]` |\n\n### Gợi ý\n\n- **Hàm kiểm tra số nguyên tố:**\n  - Nếu `n < 2`, trả về `False`.\n  - Dùng vòng lặp từ 2 đến `sqrt(n)` (căn bậc hai). Dùng `int(n ** 0.5) + 1`.\n  - Nếu `n % i == 0` thì `n` không phải số nguyên tố.\n  - Tối ưu: kiểm tra riêng `n == 2`, rồi chỉ duyệt số lẻ.\n\n- **Hàm kiểm tra số hoàn hảo:**\n  - Dùng vòng lặp từ 1 đến `n // 2`, tìm tất cả ước số và cộng dồn.\n  - Nếu tổng bằng `n`, trả về `True`.\n\n- Dùng vòng lặp `for` và `append()` kết hợp hàm tự viết để tìm các số nguyên tố / số hoàn hảo trong khoảng.\n\n```python\ndef kiem_tra_nguyen_to(n):\n    if n < 2:\n        return False\n    for i in range(2, int(n ** 0.5) + 1):\n        if n % i == 0:\n            return False\n    return True\n\ndef kiem_tra_hoan_hao(n):\n    if n < 2:\n        return False\n    tong_uoc = 0\n    for i in range(1, n // 2 + 1):\n        if n % i == 0:\n            tong_uoc += i\n    return tong_uoc == n\n```\n\n---",
-                "inputFormat": "",
-                "outputFormat": "",
-                "constraints": [],
-                "sampleTests": [],
-                "starterCode": "def kiem_tra_nguyen_to(n):\n    if n < 2:\n        return False\n    for i in range(2, int(n ** 0.5) + 1):\n        if n % i == 0:\n            return False\n    return True\n\ndef kiem_tra_hoan_hao(n):\n    if n < 2:\n        return False\n    tong_uoc = 0\n    for i in range(1, n // 2 + 1):\n        if n % i == 0:\n            tong_uoc += i\n    return tong_uoc == n",
-                "hints": [],
+                "estimatedMinutes": 14,
+                "statement": "Viết chương trình nhập vào một số nguyên dương `n`. Hãy:\n\n1. Viết hàm `kiem_tra_nguyen_to(n)` trả về `True` nếu `n` là số nguyên tố, ngược lại `False`.\n2. Viết hàm `kiem_tra_hoan_hao(n)` trả về `True` nếu `n` là số hoàn hảo (tổng các ước dương nhỏ hơn nó bằng chính nó, ví dụ `6 = 1 + 2 + 3`).\n3. In kết quả kiểm tra `n` với hai hàm trên.\n4. In danh sách tất cả số nguyên tố từ `2` đến `n`.\n5. In danh sách tất cả số hoàn hảo từ `1` đến `n`. Nếu không có, in `Không có số hoàn hảo nào.`",
+                "inputFormat": "Một dòng chứa số nguyên dương `n`.",
+                "outputFormat": "4 dòng theo đúng mẫu ví dụ.",
+                "constraints": [
+                  "2 <= n <= 10000"
+                ],
+                "sampleTests": [
+                  {
+                    "input": "10\n",
+                    "output": "10 không phải là số nguyên tố\n10 không phải là số hoàn hảo\nCác số nguyên tố từ 2 đến 10: [2, 3, 5, 7]\nCác số hoàn hảo từ 1 đến 10: [6]\n"
+                  },
+                  {
+                    "input": "28\n",
+                    "output": "28 không phải là số nguyên tố\n28 là số hoàn hảo\nCác số nguyên tố từ 2 đến 28: [2, 3, 5, 7, 11, 13, 17, 19, 23]\nCác số hoàn hảo từ 1 đến 28: [6, 28]\n"
+                  },
+                  {
+                    "input": "5\n",
+                    "output": "5 là số nguyên tố\n5 không phải là số hoàn hảo\nCác số nguyên tố từ 2 đến 5: [2, 3, 5]\nKhông có số hoàn hảo nào.\n"
+                  }
+                ],
+                "starterCode": "def kiem_tra_nguyen_to(n):\n    # TODO: hoàn thiện hàm kiểm tra số nguyên tố\n    pass\n\ndef kiem_tra_hoan_hao(n):\n    # TODO: hoàn thiện hàm kiểm tra số hoàn hảo\n    pass\n\nn = int(input())\n# TODO: gọi hai hàm và in 4 dòng kết quả theo yêu cầu\n",
+                "hints": [
+                  "Kiểm tra nguyên tố: nếu `n < 2` trả về `False`; thử chia `i` từ `2` tới khi `i * i <= n`.",
+                  "Kiểm tra hoàn hảo: cộng mọi ước `i` trong `range(1, n // 2 + 1)` và so sánh tổng với `n`."
+                ],
                 "solution": {
-                  "code": "",
-                  "explanation": ""
+                  "code": "def kiem_tra_nguyen_to(n):\n    if n < 2:\n        return False\n    i = 2\n    while i * i <= n:\n        if n % i == 0:\n            return False\n        i += 1\n    return True\n\ndef kiem_tra_hoan_hao(n):\n    if n < 2:\n        return False\n    tong_uoc = 0\n    for i in range(1, n // 2 + 1):\n        if n % i == 0:\n            tong_uoc += i\n    return tong_uoc == n\n\nn = int(input())\nif kiem_tra_nguyen_to(n):\n    print(f\"{n} là số nguyên tố\")\nelse:\n    print(f\"{n} không phải là số nguyên tố\")\n\nif kiem_tra_hoan_hao(n):\n    print(f\"{n} là số hoàn hảo\")\nelse:\n    print(f\"{n} không phải là số hoàn hảo\")\n\nds_nt = [x for x in range(2, n + 1) if kiem_tra_nguyen_to(x)]\nprint(f\"Các số nguyên tố từ 2 đến {n}: {ds_nt}\")\n\nds_hh = [x for x in range(1, n + 1) if kiem_tra_hoan_hao(x)]\nif ds_hh:\n    print(f\"Các số hoàn hảo từ 1 đến {n}: {ds_hh}\")\nelse:\n    print(\"Không có số hoàn hảo nào.\")\n",
+                  "explanation": "Tách riêng logic thành hai hàm trả về `bool`, sau đó tái sử dụng trực tiếp để kiểm tra `n` và liệt kê toàn bộ số nguyên tố/số hoàn hảo trong đoạn yêu cầu."
                 },
-                "tags": [],
+                "tags": [
+                  "contest",
+                  "function",
+                  "math",
+                  "prime"
+                ],
                 "source": "contest"
               },
               {
                 "slug": "contest-on-tap-python-co-ban-bai-06",
                 "level": "challenge",
-                "title": "Bài 5: Tổng Hợp List Và Chuỗi (Trung Bình đến Khá)",
-                "estimatedMinutes": 20,
-                "statement": "### Đề bài\n\nMột cửa hàng ghi lại thông tin sản phẩm đã bán trong ngày dưới dạng một chuỗi với cấu trúc sau:\n\n```\nMã_sản_phẩm - Tên_sản_phẩm - Số_lượng - Đơn_giá | Mã_sản_phẩm - Tên_sản_phẩm - Số_lượng - Đơn_giá | ...\n```\n\nMỗi sản phẩm cách nhau bằng ký tự `\" | \"` (khoảng trắng-gạch đứng-khoảng trắng). Các thông tin của mỗi sản phẩm cách nhau bằng `\" - \"` (khoảng trắng-gạch ngang-khoảng trắng).\n\nViết chương trình nhập vào một chuỗi như trên và thực hiện:\n\n1. In ra hóa đơn chi tiết theo mẫu trong ví dụ.\n2. Tính tổng tiền toàn bộ hóa đơn.\n3. Tìm sản phẩm có thành tiền cao nhất (Số_lượng * Đơn_giá).\n4. Tìm và in ra mã của sản phẩm có số lượng bán ra nhiều nhất.\n\n### Định dạng Input\n\nMột dòng duy nhất chứa chuỗi thông tin sản phẩm (có thể nhập trên nhiều dòng thực tế, nhưng trong bài này các dòng sẽ được ghép làm một).\n\n### Định dạng Output\n\n- Dòng đầu tiên trở đi (số dòng bằng số sản phẩm): `\"Tên sản phẩm - x Số_lượng x Đơn_giá = Thành_tiền\"`\n- Dòng tiếp: `\"Tổng hóa đơn: Tổng_tiền\"`\n- Dòng tiếp: `\"Sản phẩm có thành tiền cao nhất: Tên_sản_phẩm (Thành_tiền_cao_nhất)\"`\n- Dòng cuối: `\"Sản phẩm bán chạy nhất: Mã_sản_phẩm (Số_lượng_nhiều_nhất)\"`\n\nThành_tiền và Tổng_tiền được làm tròn đến 2 chữ số thập phân.\n\n### Ví dụ\n\n**Ví dụ 1:**\n\n| Input | Output |\n|-------|--------|\n| `SP01 - Bánh mì - 10 - 5.0 | SP02 - Sữa tươi - 5 - 8.5 | SP03 - Kẹo - 20 - 2.0` | `Bánh mì - 10 x 5.0 = 50.00` |\n| | `Sữa tươi - 5 x 8.5 = 42.50` |\n| | `Kẹo - 20 x 2.0 = 40.00` |\n| | `Tổng hóa đơn: 132.50` |\n| | `Sản phẩm có thành tiền cao nhất: Bánh mì (50.00)` |\n| | `Sản phẩm bán chạy nhất: SP03 (20)` |\n\n**Ví dụ 2:**\n\n| Input | Output |\n|-------|--------|\n| `A01 - Gạo - 2 - 20.0 | A02 - Đường - 3 - 15.0` | `Gạo - 2 x 20.0 = 40.00` |\n| | `Đường - 3 x 15.0 = 45.00` |\n| | `Tổng hóa đơn: 85.00` |\n| | `Sản phẩm có thành tiền cao nhất: Đường (45.00)` |\n| | `Sản phẩm bán chạy nhất: A02 (3)` |\n\n### Gợi ý\n\n- **Bước 1:** Dùng `split(\" | \")` để tách chuỗi thành list các sản phẩm.\n- **Bước 2:** Với mỗi sản phẩm, dùng `split(\" - \")` để lấy mã, tên, số_lượng, đơn_giá.\n- **Bước 3:** Chuyển số_lượng sang `int`, đơn_giá sang `float`.\n- **Bước 4:** Tính thành_tiền = số_lượng * đơn_giá.\n- **Bước 5:** In từng sản phẩm với format `f\"{ten} - {so_luong} x {don_gia} = {thanh_tien:.2f}\"`.\n- **Bước 6:** Dùng vòng lặp `for` cộng dồn (`tong_tien += thanh_tien`) để tính tổng.\n- **Bước 7:** Dùng vòng lặp `for` tự tìm sản phẩm có thành tiền cao nhất (giả định phần tử đầu là max, duyệt và so sánh để cập nhật).\n- **Bước 8:** Tương tự, dùng vòng lặp `for` tự tìm sản phẩm có số lượng nhiều nhất.\n\nCode mẫu tham khảo:\n\n```python\nchuoi = input(\"Nhập danh sách sản phẩm: \")\n\n# Tách các sản phẩm\ncac_sp_str = chuoi.split(\" | \")\n\ndanh_sach_sp = []  # List chứa [tên, số_lượng, đơn_giá, thành_tiền, mã]\n\nfor sp_str in cac_sp_str:\n    ma, ten, so_luong_str, don_gia_str = sp_str.split(\" - \")\n    so_luong = int(so_luong_str)\n    don_gia = float(don_gia_str)\n    thanh_tien = so_luong * don_gia\n    danh_sach_sp.append([ten, so_luong, don_gia, thanh_tien, ma])\n\n# In hóa đơn\ntong_tien = 0\nfor ten, so_luong, don_gia, thanh_tien, ma in danh_sach_sp:\n    print(f\"{ten} - {so_luong} x {don_gia} = {thanh_tien:.2f}\")\n    tong_tien += thanh_tien\n\nprint(f\"Tổng hóa đơn: {tong_tien:.2f}\")\n\n# Sản phẩm có thành tiền cao nhất (dùng vòng lặp tự tìm max)\nsp_cao_nhat = danh_sach_sp[0]\nfor sp in danh_sach_sp:\n    if sp[3] > sp_cao_nhat[3]:\n        sp_cao_nhat = sp\nprint(f\"Sản phẩm có thành tiền cao nhất: {sp_cao_nhat[0]} ({sp_cao_nhat[3]:.2f})\")\n\n# Sản phẩm bán chạy nhất (số lượng nhiều nhất)\nsp_ban_chay = danh_sach_sp[0]\nfor sp in danh_sach_sp:\n    if sp[1] > sp_ban_chay[1]:\n        sp_ban_chay = sp\nprint(f\"Sản phẩm bán chạy nhất: {sp_ban_chay[4]} ({sp_ban_chay[1]})\")\n```",
-                "inputFormat": "",
-                "outputFormat": "",
-                "constraints": [],
-                "sampleTests": [],
-                "starterCode": "chuoi = input(\"Nhập danh sách sản phẩm: \")\n\n# Tách các sản phẩm\ncac_sp_str = chuoi.split(\" | \")\n\ndanh_sach_sp = []  # List chứa [tên, số_lượng, đơn_giá, thành_tiền, mã]\n\nfor sp_str in cac_sp_str:\n    ma, ten, so_luong_str, don_gia_str = sp_str.split(\" - \")\n    so_luong = int(so_luong_str)\n    don_gia = float(don_gia_str)\n    thanh_tien = so_luong * don_gia\n    danh_sach_sp.append([ten, so_luong, don_gia, thanh_tien, ma])\n\n# In hóa đơn\ntong_tien = 0\nfor ten, so_luong, don_gia, thanh_tien, ma in danh_sach_sp:\n    print(f\"{ten} - {so_luong} x {don_gia} = {thanh_tien:.2f}\")\n    tong_tien += thanh_tien\n\nprint(f\"Tổng hóa đơn: {tong_tien:.2f}\")\n\n# Sản phẩm có thành tiền cao nhất (dùng vòng lặp tự tìm max)\nsp_cao_nhat = danh_sach_sp[0]\nfor sp in danh_sach_sp:\n    if sp[3] > sp_cao_nhat[3]:\n        sp_cao_nhat = sp\nprint(f\"Sản phẩm có thành tiền cao nhất: {sp_cao_nhat[0]} ({sp_cao_nhat[3]:.2f})\")\n\n# Sản phẩm bán chạy nhất (số lượng nhiều nhất)\nsp_ban_chay = danh_sach_sp[0]\nfor sp in danh_sach_sp:\n    if sp[1] > sp_ban_chay[1]:\n        sp_ban_chay = sp\nprint(f\"Sản phẩm bán chạy nhất: {sp_ban_chay[4]} ({sp_ban_chay[1]})\")",
-                "hints": [],
+                "title": "Bài 5: Tổng Hợp List Và Chuỗi (Trung Bình – Khá)",
+                "estimatedMinutes": 14,
+                "statement": "Một cửa hàng ghi thông tin bán hàng trong ngày trên một dòng có dạng:\n\n```text\nMã_SP - Tên_SP - Số_lượng - Đơn_giá | Mã_SP - Tên_SP - Số_lượng - Đơn_giá | ...\n```\n\nViết chương trình nhập chuỗi trên và thực hiện:\n\n1. In chi tiết từng sản phẩm: `Tên_SP - Số_lượng x Đơn_giá = Thành_tiền` (làm tròn 2 chữ số thập phân).\n2. In `Tổng hóa đơn: ...` (2 chữ số thập phân).\n3. In `Sản phẩm có thành tiền cao nhất: Tên_SP (Thành_tiền)`.\n4. In `Sản phẩm bán chạy nhất: Mã_SP (Số_lượng)`.",
+                "inputFormat": "Một dòng chứa danh sách sản phẩm phân tách bởi ` | `, các trường phân tách bởi ` - `.",
+                "outputFormat": "Danh sách chi tiết từng sản phẩm, tiếp theo là 3 dòng tổng kết.",
+                "constraints": [
+                  "Ít nhất 1 sản phẩm",
+                  "Số lượng nguyên dương, đơn giá thực dương"
+                ],
+                "sampleTests": [
+                  {
+                    "input": "SP01 - Bánh mì - 10 - 5.0 | SP02 - Sữa tươi - 5 - 8.5 | SP03 - Kẹo - 20 - 2.0\n",
+                    "output": "Bánh mì - 10 x 5.0 = 50.00\nSữa tươi - 5 x 8.5 = 42.50\nKẹo - 20 x 2.0 = 40.00\nTổng hóa đơn: 132.50\nSản phẩm có thành tiền cao nhất: Bánh mì (50.00)\nSản phẩm bán chạy nhất: SP03 (20)\n"
+                  },
+                  {
+                    "input": "A01 - Gạo - 2 - 20.0 | A02 - Đường - 3 - 15.0\n",
+                    "output": "Gạo - 2 x 20.0 = 40.00\nĐường - 3 x 15.0 = 45.00\nTổng hóa đơn: 85.00\nSản phẩm có thành tiền cao nhất: Đường (45.00)\nSản phẩm bán chạy nhất: A02 (3)\n"
+                  }
+                ],
+                "starterCode": "chuoi = input().strip()\ncac_sp_str = chuoi.split(\" | \")\n# TODO: tách từng trường, tính thành tiền, in hóa đơn và tìm 2 sản phẩm nổi bật\n",
+                "hints": [
+                  "Dùng `split(\" | \")` để tách từng sản phẩm, rồi `split(\" - \")` để tách `ma, ten, sl_str, gia_str`.",
+                  "Khởi tạo `sp_cao_nhat = danh_sach_sp[0]` và `sp_ban_chay = danh_sach_sp[0]`, sau đó duyệt so sánh từng sản phẩm còn lại."
+                ],
                 "solution": {
-                  "code": "",
-                  "explanation": ""
+                  "code": "chuoi = input().strip()\ncac_sp_str = chuoi.split(\" | \")\ndanh_sach_sp = []\nfor sp_str in cac_sp_str:\n    ma, ten, sl_str, gia_str = sp_str.split(\" - \")\n    sl = int(sl_str)\n    gia = float(gia_str)\n    thanh_tien = sl * gia\n    danh_sach_sp.append([ten, sl, gia, thanh_tien, ma])\n\ntong_tien = 0.0\nfor ten, sl, gia, thanh_tien, ma in danh_sach_sp:\n    print(f\"{ten} - {sl} x {gia} = {thanh_tien:.2f}\")\n    tong_tien += thanh_tien\n\nprint(f\"Tổng hóa đơn: {tong_tien:.2f}\")\nsp_cao_nhat = danh_sach_sp[0]\nsp_ban_chay = danh_sach_sp[0]\nfor sp in danh_sach_sp[1:]:\n    if sp[3] > sp_cao_nhat[3]:\n        sp_cao_nhat = sp\n    if sp[1] > sp_ban_chay[1]:\n        sp_ban_chay = sp\nprint(f\"Sản phẩm có thành tiền cao nhất: {sp_cao_nhat[0]} ({sp_cao_nhat[3]:.2f})\")\nprint(f\"Sản phẩm bán chạy nhất: {sp_ban_chay[4]} ({sp_ban_chay[1]})\")\n",
+                  "explanation": "Phân tích chuỗi hai tầng bằng `split`, chuyển đổi kiểu `int`/`float`, in chi tiết định dạng `:.2f` và duyệt một vòng tìm đồng thời sản phẩm doanh thu cao nhất và số lượng lớn nhất."
                 },
-                "tags": [],
+                "tags": [
+                  "contest",
+                  "string",
+                  "list",
+                  "parsing"
+                ],
                 "source": "contest"
               }
             ]
           },
-          "checklist": []
+          "checklist": [
+            "Đã đọc kỹ định dạng Input/Output của cả 5 bài trước khi bắt đầu code.",
+            "Đã xử lý trường hợp biên như `b == 0` (Bài 1) và không có số hoàn hảo (Bài 4).",
+            "Đã kiểm tra tất cả sample test và đối chiếu từng ký tự khoảng trắng, dấu tiếng Việt.",
+            "Đã hoàn thành ít nhất 3/5 bài đúng toàn bộ test mẫu trong 60 phút."
+          ]
         }
       ]
     },
@@ -18599,6 +18795,14 @@
               "type": "text",
               "title": "Vấn Đề Mở Đầu",
               "contentMd": "> 📌 **Nhắc lại bài trước:** Ở **Bài 5: Dạng Bài Chuỗi Và List** (Chương 11), em đã biết tách dữ liệu điểm từ chuỗi, lưu vào `list` và thống kê kết quả. Bước vào **Chương 12: Project Cuối Khóa**, chúng ta sẽ ghép toàn bộ kiến thức từ Chương 1 đến Chương 11 để tạo ra những ứng dụng chạy thật — mở đầu là **Máy Tính Điểm Trung Bình**!\n\nCuối học kỳ, mỗi học sinh có điểm 3 môn Toán, Văn, Anh (thang 10). Nếu tính tay từng bạn rất dễ cộng nhầm hoặc xếp loại sai ngưỡng. Thay vào đó, ta sẽ xây dựng một chương trình có cấu trúc module hóa: **mỗi hàm làm đúng một việc**, kiểm soát chặt chẽ dữ liệu đầu vào trước khi tính và in bảng tổng kết.",
+              "stage": {
+                "mode": "none"
+              }
+            },
+            {
+              "type": "concept",
+              "title": "📌 Công Cụ Mở Rộng Dùng Trong Project: `try / except ValueError`",
+              "contentMd": "Khi người dùng nhập sai định dạng (ví dụ gõ `\"abc\"` thay vì số), chương trình bình thường sẽ dừng vì `ValueError`. Ta có thể bắt lỗi gọn gàng bằng `try / except`:\n\n```python\ntry:\n    diem = float(chuoi)\nexcept ValueError:\n    print(\"Không phải số hợp lệ!\")\n```",
               "stage": {
                 "mode": "none"
               }
@@ -18875,6 +19079,14 @@
             },
             {
               "type": "concept",
+              "title": "📌 Công Cụ Mở Rộng Dùng Trong Project: `import random`",
+              "contentMd": "Để máy tự chọn một số bí mật ngẫu nhiên trong đoạn `[1, 100]`:\n\n```python\nimport random\nso_bi_mat = random.randint(1, 100)\n```",
+              "stage": {
+                "mode": "none"
+              }
+            },
+            {
+              "type": "concept",
               "title": "Kiến Thức Chính & Thiết Kế Trò Chơi",
               "contentMd": "### 1. Sinh số ngẫu nhiên bằng `random`\n\n```python\nimport random\nso_bi_mat = random.randint(1, 100)  # Sinh số nguyên từ 1 đến 100 (gồm cả 1 và 100)\n```\n\n### 2. Luồng điều khiển vòng lặp đoán số\n\n1. Khởi tạo `so_bi_mat` (chỉ **1 lần** trước vòng lặp!) và `so_lan_doan = 0`.\n2. Trong vòng `while`:\n   - Đọc `so_doan`; nếu lỗi kiểu (`ValueError`) hoặc ngoài `[1, 100]` → `continue` (không tăng `so_lan_doan`).\n   - Ngược lại tăng `so_lan_doan += 1`.\n   - So sánh `so_doan` với `so_bi_mat`: in gợi ý nhỏ hơn / lớn hơn, hoặc kết thúc khi bằng nhau.\n\n### 3. Hàm đánh giá theo số lượt\n\n| Số lượt đoán | Đánh giá |\n|--------------|----------|\n| `1` | Siêu tưởng! |\n| `2..5` | Rất giỏi! |\n| `6..10` | Khá |\n| `> 10` | Cố gắng thêm nhé! |",
               "codeSnippets": [],
@@ -19140,6 +19352,14 @@
               "type": "text",
               "title": "Vấn Đề Mở Đầu",
               "contentMd": "> 📌 **Nhắc lại bài trước:** Ở **Bài 2: Game Đoán Số**, em chỉ cần lưu một con số bí mật duy nhất. Nhưng với một **bài thi trắc nghiệm**, mỗi câu hỏi có tới 6 thông tin đi kèm: nội dung câu hỏi, 4 lựa chọn A/B/C/D và đáp án đúng. Thay vì tách thành 6 list rời rạc rất dễ lệch vị trí, ta sẽ gói mỗi câu thành một **dictionary** đặt trong `list`!\n\nNhờ cấu trúc `list` chứa các `dictionary`, khi muốn thêm câu hỏi thứ 6 hay thứ 50, em chỉ việc thêm một phần tử mới vào danh sách — toàn bộ code hiển thị và chấm điểm tự động chạy tiếp mà không cần sửa một dòng logic nào!",
+              "stage": {
+                "mode": "none"
+              }
+            },
+            {
+              "type": "concept",
+              "title": "📌 Công Cụ Mở Rộng Dùng Trong Project: `dict` & `zip()`",
+              "contentMd": "Hai công cụ cực gọn để lưu câu hỏi – đáp án có nhãn:\n\n```python\n# 1. dict (từ điển): lưu cặp khóa -> giá trị\ncau_hoi = {\"noi_dung\": \"2 + 2 = ?\", \"dap_an\": \"4\"}\nprint(cau_hoi[\"dap_an\"])   # 4\n\n# 2. zip(): duyệt song song hai list cùng lúc\nten_list = [\"An\", \"Bình\"]\ndiem_list = [9, 8]\nfor ten, diem in zip(ten_list, diem_list):\n    print(ten, \"->\", diem)\n```",
               "stage": {
                 "mode": "none"
               }
@@ -19632,8 +19852,8 @@
                   "Khi sort `RANK`, dùng khóa `(-tb, hs[\"ma\"])`."
                 ],
                 "solution": {
-                  "code": "ds = []\nwhile True:\n    line = input().strip()\n    if line == \"EXIT\":\n        break\n    cmd, rest = (line.split(\" \", 1) + [\"\"])[:2]\n    if cmd == \"ADD\":\n        ma, ten, t, v = rest.split(\"|\")\n        if not any(hs[\"ma\"] == ma for hs in ds):\n            ds.append({\"ma\": ma, \"ten\": ten, \"toan\": float(t), \"van\": float(v)})\n    elif cmd == \"EDIT\":\n        ma, t, v = rest.split(\"|\")\n        for hs in ds:\n            if hs[\"ma\"] == ma:\n                if t != \"-\":\n                    hs[\"toan\"] = float(t)\n                if v != \"-\":\n                    hs[\"van\"] = float(v)\n                break\n    elif cmd == \"RANK\":\n        sap_xep = sorted(ds, key=lambda hs: (-((hs[\"toan\"] + hs[\"van\"]) / 2), hs[\"ma\"]))\n        for hs in sap_xep:\n            tb = (hs[\"toan\"] + hs[\"van\"]) / 2\n            print(f\"{hs['ma']} - {hs['ten']}: {tb:.2f}\")",
-                  "explanation": "Dùng `key=lambda hs: (-tb, hs['ma'])` sắp xếp giảm dần theo điểm TB và tăng dần theo mã khi đồng điểm."
+                  "code": "def khoa_xep_hang(hs):\n    tb = (hs[\"toan\"] + hs[\"van\"]) / 2\n    return (-tb, hs[\"ma\"])\n\nds = []\nwhile True:\n    line = input().strip()\n    if line == \"EXIT\":\n        break\n    cmd, rest = (line.split(\" \", 1) + [\"\"])[:2]\n    if cmd == \"ADD\":\n        ma, ten, t, v = rest.split(\"|\")\n        if not any(hs[\"ma\"] == ma for hs in ds):\n            ds.append({\"ma\": ma, \"ten\": ten, \"toan\": float(t), \"van\": float(v)})\n    elif cmd == \"EDIT\":\n        ma, t, v = rest.split(\"|\")\n        for hs in ds:\n            if hs[\"ma\"] == ma:\n                if t != \"-\":\n                    hs[\"toan\"] = float(t)\n                if v != \"-\":\n                    hs[\"van\"] = float(v)\n                break\n    elif cmd == \"RANK\":\n        sap_xep = sorted(ds, key=khoa_xep_hang)\n        for hs in sap_xep:\n            tb = (hs[\"toan\"] + hs[\"van\"]) / 2\n            print(f\"{hs['ma']} - {hs['ten']}: {tb:.2f}\")",
+                  "explanation": "Dùng hàm phụ `khoa_xep_hang(hs)` trả về `(-tb, hs['ma'])` để `sorted()` sắp xếp giảm dần theo điểm TB và tăng dần theo mã khi đồng điểm (không cần dùng cú pháp nâng cao `lambda`)."
                 },
                 "tags": [
                   "python",
@@ -19674,7 +19894,7 @@
             {
               "type": "text",
               "title": "🎯 Mục Tiêu Project",
-              "contentMd": "Project cuối cùng của khóa học là **Mini App Tính Tiền Bán Hàng**:\n\n- Nhập liên tiếp nhiều sản phẩm (`tên`, `số lượng`, `đơn giá`) đến khi gặp `\"xong\"`.\n- Tính thành tiền từng món, cộng tổng hóa đơn và áp dụng giảm giá bậc thang (`10%` từ 500k, `15%` từ 1 triệu).\n- In hóa đơn căn lề đẹp mắt với phân cách hàng nghìn `,:,.0f`.",
+              "contentMd": "Project cuối cùng của khóa học là **Mini App Tính Tiền Bán Hàng**:\n\n- Nhập liên tiếp nhiều sản phẩm (`tên`, `số lượng`, `đơn giá`) đến khi gặp `\"xong\"`.\n- Tính thành tiền từng món, cộng tổng hóa đơn và áp dụng giảm giá bậc thang (`10%` từ 500k, `15%` từ 1 triệu).\n- In hóa đơn căn lề đẹp mắt với phân cách hàng nghìn `,.0f`.",
               "stage": {
                 "mode": "none"
               }
@@ -20051,7 +20271,7 @@
             {
               "type": "summary",
               "title": "🎓 Tổng Kết Toàn Khóa Python Cơ Bản",
-              "contentMd": "🎉 **Chúc mừng em đã hoàn thành trọn vẹn 60/60 bài học của khóa `Python Cơ Bản`!**\n\nEm đã làm chủ đầy đủ nền tảng lập trình Python: biến, kiểu dữ liệu, biểu thức, rẽ nhánh, vòng lặp, xử lý số, chuỗi, list, hàm, kỹ năng debug và 5 Project hoàn chỉnh.\n\n🚀 **Chặng đường tiếp theo — `Tư Duy Thuật Toán Cơ Bản`:** Mang theo nền tảng Python vững chắc này để học cách phân tích độ phức tạp $O(N)$, mảng tần suất, tổng tiền tố, hai con trỏ và giải quyết hiệu quả các bài toán thuật toán có giới hạn dữ liệu lớn!",
+              "contentMd": "🎉 **Chúc mừng em đã hoàn thành trọn vẹn 61/61 bài học (trọn vẹn 12 chương) của khóa `Python Cơ Bản`!**\n\nEm đã làm chủ đầy đủ nền tảng lập trình Python: biến, kiểu dữ liệu, biểu thức, rẽ nhánh, vòng lặp, xử lý số, chuỗi, list, hàm, kỹ năng debug và 5 Project hoàn chỉnh.\n\n🚀 **Chặng đường tiếp theo — `Tư Duy Thuật Toán Cơ Bản`:** Mang theo nền tảng Python vững chắc này để học cách phân tích độ phức tạp $O(N)$, mảng tần suất, tổng tiền tố, hai con trỏ và giải quyết hiệu quả các bài toán thuật toán có giới hạn dữ liệu lớn!",
               "keyPoints": [
                 "Hoàn thành đầy đủ 12 chương (60 bài) từ cú pháp cơ bản đến 5 Project console hoàn chỉnh.",
                 "Thành thạo tư duy tách bài toán thành hàm nhỏ, xử lý biên và debug có phương pháp.",
@@ -20175,7 +20395,7 @@
                   "Dùng dictionary `dem[w] = dem.get(w, 0) + 1` để đếm nhanh trong $O(N)$."
                 ],
                 "solution": {
-                  "code": "s = input().lower()\nfor dau in \".,;:!?\":\n    s = s.replace(dau, \" \")\ncac_tu = s.split()\ndem = {}\nfor tu in cac_tu:\n    dem[tu] = dem.get(tu, 0) + 1\n\nbest_tu = min(dem.keys(), key=lambda w: (-dem[w], w))\nprint(f\"{best_tu} {dem[best_tu]}\")",
+                  "code": "def khoa_chon_tu(w):\n    return (-dem[w], w)\n\ns = input().lower()\nfor dau in \".,;:!?\":\n    s = s.replace(dau, \" \")\ncac_tu = s.split()\ndem = {}\nfor tu in cac_tu:\n    dem[tu] = dem.get(tu, 0) + 1\n\nbest_tu = min(dem.keys(), key=khoa_chon_tu)\nprint(f\"{best_tu} {dem[best_tu]}\")",
                   "explanation": "Làm sạch chuỗi rồi dùng `dictionary` đếm tần suất trong $O(N)$ — bước khởi đầu tuyệt vời cho khóa Tư Duy Thuật Toán Cơ Bản!"
                 },
                 "tags": [

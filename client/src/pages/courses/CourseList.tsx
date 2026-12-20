@@ -13,7 +13,11 @@ import {
   Search,
   X,
 } from "lucide-react";
-import { stripCourseMetaMarkers } from "../../lib/courseExperience";
+import {
+  getCourseTrackMeta,
+  getStructuredCourseSlug,
+  stripCourseMetaMarkers,
+} from "../../lib/courseExperience";
 import { ErrorState } from "../../components/ui/StateViews";
 import { Button } from "../../components/ui/button";
 import { Card } from "../../components/ui/card";
@@ -92,9 +96,24 @@ export default function CourseList() {
         }),
   });
 
-  const courses = data?.courses ?? [];
+  const courses = [...(data?.courses ?? [])].sort((a, b) => {
+    const oa = getCourseTrackMeta(a).order;
+    const ob = getCourseTrackMeta(b).order;
+    if (oa !== ob) return oa - ob;
+    return 0;
+  });
   const total = data?.total ?? 0;
   const totalPages = data?.totalPages ?? 1;
+
+  const trackCourseBySlug = new Map<string, any>();
+  for (const c of courses) {
+    const s = getStructuredCourseSlug(c);
+    if (s && !trackCourseBySlug.has(s)) trackCourseBySlug.set(s, c);
+  }
+  const showRoadmapStrip =
+    !search.trim() &&
+    (!staff || statusFilter === "current" || statusFilter === "all") &&
+    trackCourseBySlug.size >= 2;
 
   const archiveMutation = useMutation({
     mutationFn: (id: string) => api.delete(`/courses/${id}`),
@@ -272,6 +291,65 @@ export default function CourseList() {
         </div>
       )}
 
+      {showRoadmapStrip && (
+        <div className="grid gap-3 rounded-xl border border-border bg-card p-3.5 shadow-card md:grid-cols-2">
+          {[
+            {
+              label: "Nhánh Python (Tư duy nền tảng)",
+              tone: "text-emerald-700 dark:text-emerald-300",
+              dot: "bg-emerald-500",
+              steps: [
+                { slug: "python-co-ban", short: "1. Python Cơ Bản" },
+                { slug: "tu-duy-thuat-toan-co-ban", short: "2. Tư Duy Thuật Toán" },
+              ],
+            },
+            {
+              label: "Nhánh C++17 (Lập trình thi đấu)",
+              tone: "text-sky-700 dark:text-sky-300",
+              dot: "bg-sky-500",
+              steps: [
+                { slug: "cpp-co-ban", short: "1. C++ Cơ Bản" },
+                { slug: "lap-trinh-thi-dau-nhap-mon", short: "2. LTTĐ Nhập Môn" },
+                { slug: "cau-truc-du-lieu-va-do-thi", short: "3. CTDL & Đồ Thị" },
+                { slug: "thuat-toan-nang-cao", short: "4. Thuật Toán NC" },
+              ],
+            },
+          ].map((track) => (
+            <div key={track.label} className="flex flex-col gap-2 rounded-lg border border-border/70 bg-muted/30 px-3 py-2.5">
+              <div className="flex items-center gap-2 text-[11px] font-semibold">
+                <span className={cn("h-2 w-2 rounded-full", track.dot)} />
+                <span className={track.tone}>{track.label}</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {track.steps.map((step, idx) => {
+                  const matched = trackCourseBySlug.get(step.slug);
+                  return (
+                    <div key={step.slug} className="inline-flex items-center gap-1.5">
+                      {idx > 0 && <ArrowRight className="h-3 w-3 shrink-0 text-muted-foreground/60" />}
+                      {matched ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            navigate(matched.kind === "session" ? `/course/${matched.id}` : `/courses/${matched.id}`)
+                          }
+                          className="rounded-md border border-border bg-card px-2 py-0.5 text-[11px] font-medium text-foreground transition-colors hover:border-primary/50 hover:text-primary"
+                        >
+                          {step.short}
+                        </button>
+                      ) : (
+                        <span className="rounded-md border border-dashed border-border/80 px-2 py-0.5 text-[11px] text-muted-foreground">
+                          {step.short}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
       {isLoading ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
@@ -418,6 +496,17 @@ function CourseCard({
   const isSession = course.kind === "session";
   const coverUrl = getCourseCoverUrl(course);
   const cleanDescription = stripCourseMetaMarkers(course.description);
+  const trackMeta = getCourseTrackMeta(course);
+  const levelPillTone =
+    trackMeta.levelTone === "emerald"
+      ? "bg-emerald-500/85 text-white"
+      : trackMeta.levelTone === "sky"
+        ? "bg-sky-500/85 text-white"
+        : trackMeta.levelTone === "amber"
+          ? "bg-amber-500/90 text-white"
+          : trackMeta.levelTone === "violet"
+            ? "bg-violet-500/85 text-white"
+            : "bg-slate-600/85 text-white";
   const gradIdx =
     Math.abs(String(course.title || "").split("").reduce((s, ch) => s + ch.charCodeAt(0), 0)) %
     COVER_GRADIENTS.length;
@@ -460,7 +549,17 @@ function CourseCard({
           </div>
         )}
 
-        <div className="absolute left-2.5 top-2.5 flex items-center gap-1.5">
+        <div className="absolute inset-x-2.5 top-2.5 flex flex-wrap items-center gap-1.5 pr-8">
+          {trackMeta.languageLabel && (
+            <span className="inline-flex items-center rounded-md bg-black/65 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm">
+              {trackMeta.languageLabel}
+            </span>
+          )}
+          {trackMeta.levelLabel && (
+            <span className={cn("inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-semibold backdrop-blur-sm", levelPillTone)}>
+              {trackMeta.levelLabel}
+            </span>
+          )}
           {isSession && (
             <span className="inline-flex items-center gap-1 rounded-md bg-black/60 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur-sm">
               <CalendarClock className="h-3 w-3" /> Theo buổi
@@ -493,6 +592,9 @@ function CourseCard({
         </h3>
         <p className="mt-1 line-clamp-2 min-h-[32px] text-xs leading-relaxed text-muted-foreground">
           {cleanDescription || "Chưa có mô tả"}
+        </p>
+        <p className="mt-2 truncate text-[11px] font-medium text-muted-foreground/90">
+          {trackMeta.prerequisiteLabel}
         </p>
 
         <div className="mt-auto flex items-center justify-between gap-2 border-t border-border/70 pt-2.5">

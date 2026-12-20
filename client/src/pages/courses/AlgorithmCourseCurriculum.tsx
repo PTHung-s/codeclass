@@ -19,7 +19,8 @@ import { Button } from "../../components/ui/button";
 import { Badge } from "../../components/ui/badge";
 import { Progress } from "../../components/ui/progress";
 import api from "../../lib/api";
-import { getStructuredCourseKind } from "../../lib/courseExperience";
+import { getCourseTrackMeta, getStructuredCourseKind, getStructuredCourseSlug, normalizeText } from "../../lib/courseExperience";
+import { useStructuredCourseContent } from "../../hooks/useAlgorithmCourseContent";
 
 interface ModuleItem {
   id: string;
@@ -85,6 +86,28 @@ export default function AlgorithmCourseCurriculum({
       }))
     );
   }, [modules, lessonsMap]);
+
+  const { data: structuredContent } = useStructuredCourseContent(course, !!course);
+  const { data: allCourses = [] } = useQuery<any[]>({
+    queryKey: ["courses", "all-for-next"],
+    queryFn: () => api.get("/courses", { params: { status: "active" } }).then((r) => (Array.isArray(r.data) ? r.data : r.data?.courses || [])),
+    enabled: !!courseId,
+    staleTime: 60_000,
+  });
+
+  const structuredModuleByTitle = useMemo(() => {
+    const map = new Map<string, { summary?: string; outcomes?: string[] }>();
+    for (const m of structuredContent?.modules || []) {
+      map.set(normalizeText(m.title), { summary: m.summary, outcomes: m.outcomes });
+    }
+    return map;
+  }, [structuredContent]);
+
+  const trackMeta = getCourseTrackMeta(course);
+  const nextCourse = useMemo(() => {
+    if (!trackMeta.nextCourseSlug) return null;
+    return allCourses.find((c: any) => getStructuredCourseSlug(c) === trackMeta.nextCourseSlug) || null;
+  }, [allCourses, trackMeta.nextCourseSlug]);
 
   const firstModuleId = modules[0]?.id;
   const totalLessons = rows.length || course?._count?.lessons || 0;
@@ -232,6 +255,25 @@ export default function AlgorithmCourseCurriculum({
                 <div className={`grid transition-all duration-200 ease-out ${open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
                   <div className="overflow-hidden">
                     <div className="bg-muted/40 px-3 pb-3 dark:bg-background/20">
+                    {(() => {
+                      const sm = structuredModuleByTitle.get(normalizeText(module.title));
+                      if (!sm?.summary && !sm?.outcomes?.length) return null;
+                      return (
+                        <div className="mb-2 rounded-lg border border-border/70 bg-card/80 px-3.5 py-2.5 text-xs">
+                          {sm.summary && <p className="leading-relaxed text-muted-foreground">{sm.summary}</p>}
+                          {sm.outcomes?.length ? (
+                            <ul className="mt-2 grid gap-1 sm:grid-cols-2">
+                              {sm.outcomes.slice(0, 4).map((o, oi) => (
+                                <li key={oi} className="flex items-start gap-1.5 text-foreground/90">
+                                  <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                                  <span>{o}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          ) : null}
+                        </div>
+                      );
+                    })()}
                     {lessons.map((lesson, lessonIndex) => {
                       const locked = !!lesson.locked;
                       return (
@@ -308,6 +350,29 @@ export default function AlgorithmCourseCurriculum({
           })}
         </div>
       </section>
+
+      {trackMeta.nextCourseTitle && (
+        <section className="flex flex-col gap-3 rounded-xl border border-primary/25 bg-primary/[0.04] p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-primary">Chặng tiếp theo trên lộ trình</p>
+            <h3 className="mt-0.5 text-sm font-bold text-foreground">{trackMeta.nextCourseTitle}</h3>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              {trackMeta.slug === "tu-duy-thuat-toan-co-ban"
+                ? "Muốn chuyển sang lập trình thi đấu C++17? Hãy học nhanh C++ Cơ Bản trước khi vào Lập trình thi đấu nhập môn."
+                : "Hoàn thành khóa này để mở mạch kiến thức kế tiếp một cách liền mạch."}
+            </p>
+          </div>
+          {nextCourse && (
+            <Button
+              size="sm"
+              className="shrink-0"
+              onClick={() => navigate(nextCourse.kind === "session" ? `/course/${nextCourse.id}` : `/courses/${nextCourse.id}`)}
+            >
+              Xem khóa tiếp theo <ArrowRight className="ml-1 h-3.5 w-3.5" />
+            </Button>
+          )}
+        </section>
+      )}
     </div>
   );
 }

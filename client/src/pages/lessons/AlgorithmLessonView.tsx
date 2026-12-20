@@ -17,7 +17,7 @@ import { DiffEditor } from "@monaco-editor/react";
 import { exerciseLevels, languageForCourse, type ExerciseLevelKey } from "../../lib/courseExperience";
 import {
   useStructuredCourseContent, useStructuredLesson,
-  type StructuredBlock, type StructuredExercise,
+  type StructuredBlock, type StructuredExercise, type StructuredLesson,
 } from "../../hooks/useAlgorithmCourseContent";
 import { Button } from "../../components/ui/button";
 import { Badge } from "../../components/ui/badge";
@@ -263,13 +263,14 @@ export default function AlgorithmLessonView({ lesson, flatLessons, lessonId, cou
 
   const isCommonMistakes = activeBlock?.type === "common_mistakes";
   const showStageViz = !stageOverride && Boolean(stageVizScene);
+  const isMissingViz = stageMode === "viz" && !stageVizScene;
   const isReadingOnlySlide =
     !stageOverride &&
     !isCommonMistakes &&
     !showStageViz &&
     !blockFigures &&
     Boolean(structuredLesson) &&
-    (isFinalSlide || stageMode === "none" || activeBlock?.type === "quiz_gate");
+    (isFinalSlide || stageMode === "none" || isMissingViz || activeBlock?.type === "quiz_gate");
   const showCodeRunner = Boolean(stageOverride) || (!isReadingOnlySlide && stageMode !== "figure" && !showStageViz);
   const derivedStage = useMemo(() => resolveStageCode(activeBlock, courseLanguage), [activeBlock, courseLanguage]);
   const stage = stageOverride ?? derivedStage;
@@ -603,7 +604,7 @@ export default function AlgorithmLessonView({ lesson, flatLessons, lessonId, cou
                   </div>
                   <h2 className="text-base font-bold text-foreground sm:text-lg">Bài tập luyện</h2>
                 </div>
-                <ExerciseTabs lesson={lesson} onOpen={(id) => navigate(`/assignments/${id}`)} onTryCode={tryCode} />
+                <ExerciseTabs lesson={lesson} structuredLesson={structuredLesson} onOpen={(id) => navigate(`/assignments/${id}`)} onTryCode={tryCode} />
               </section>
 
               <div ref={bottomSentinelRef} className="h-1" />
@@ -726,7 +727,7 @@ export default function AlgorithmLessonView({ lesson, flatLessons, lessonId, cou
                         </div>
                         <h2 className="text-base font-bold text-foreground sm:text-lg">Bài tập luyện</h2>
                       </div>
-                      <ExerciseTabs lesson={lesson} onOpen={(id) => navigate(`/assignments/${id}`)} onTryCode={tryCode} />
+                      <ExerciseTabs lesson={lesson} structuredLesson={structuredLesson} onOpen={(id) => navigate(`/assignments/${id}`)} onTryCode={tryCode} />
                     </section>
 
                     <div ref={bottomSentinelRef} className="h-1" />
@@ -1122,7 +1123,7 @@ function StructuredBlockView({
     return <VisualizationCard kind={block.kind} title={cleanTitle} config={block.config} id={id} language={courseLanguage} onTryCode={onTryCode} />;
   }
 
-  if (block.type === "code_runner") return (
+  if (block.type === "code_runner" || block.type === "code_anatomy") return (
     <BlockWrapper id={id} icon={Code2} title={cleanTitle} tone="code" action={stageAction}>
       {block.contentMd && <MarkdownBlock content={block.contentMd} />}
       {!articleMode && <StageHint />}
@@ -1199,26 +1200,32 @@ function StructuredBlockView({
     );
   }
 
-  if (block.type === "summary") return (
-    <BlockWrapper id={id} icon={CheckCircle2} title={cleanTitle} tone="summary">
-      {block.contentMd && <MarkdownBlock className={block.keyPoints?.length ? "mb-4" : ""} content={block.contentMd} />}
-      {block.keyPoints?.length ? (
-        <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.05] p-4">
-          <p className="mb-2.5 text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
-            Điểm cần nhớ
-          </p>
-          <ul className="space-y-2">
-            {block.keyPoints.map((p, i) => (
-              <li key={i} className="flex items-start gap-2.5 text-sm leading-relaxed text-foreground">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                <MarkdownInline content={p} />
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-    </BlockWrapper>
-  );
+  if (block.type === "summary") {
+    const showSummaryProse =
+      Boolean(block.contentMd) &&
+      (!block.keyPoints?.length ||
+        !isSummaryProseDuplicate(block.contentMd!, block.keyPoints));
+    return (
+      <BlockWrapper id={id} icon={CheckCircle2} title={cleanTitle} tone="summary">
+        {showSummaryProse && <MarkdownBlock className={block.keyPoints?.length ? "mb-4" : ""} content={block.contentMd!} />}
+        {block.keyPoints?.length ? (
+          <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.05] p-4">
+            <p className="mb-2.5 text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+              Điểm cần nhớ
+            </p>
+            <ul className="space-y-2">
+              {block.keyPoints.map((p, i) => (
+                <li key={i} className="flex items-start gap-2.5 text-sm leading-relaxed text-foreground">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                  <MarkdownInline content={p} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      </BlockWrapper>
+    );
+  }
 
   if (block.type === "quiz_gate") {
     return (
@@ -1308,11 +1315,11 @@ function BlockWrapper({
 }
 
 /* ─── Exercise tabs ─── */
-function ExerciseTabs({ lesson, onOpen, onTryCode }: { lesson: any; onOpen: (id: string) => void; onTryCode: (code: string, label: string, stdin?: string, expectedOutput?: string) => void }) {
+function ExerciseTabs({ lesson, structuredLesson, onOpen, onTryCode }: { lesson: any; structuredLesson?: StructuredLesson | null; onOpen: (id: string) => void; onTryCode: (code: string, label: string, stdin?: string, expectedOutput?: string) => void }) {
   const [active, setActive] = useState<ExerciseLevelKey>("support");
-  const { data: courseContent } = useStructuredCourseContent(lesson?.course || lesson, false);
+  const { data: courseContent } = useStructuredCourseContent(lesson?.course || lesson, !structuredLesson);
   const structuredMatch = useStructuredLesson(courseContent, lesson);
-  const structuredExercises = structuredMatch?.lesson?.exercises?.[active] || [];
+  const structuredExercises = (structuredLesson || structuredMatch?.lesson)?.exercises?.[active] || [];
   const groupedAssignments = useMemo(() => {
     const r: Record<string, any[]> = { support: [], core: [], challenge: [] };
     (lesson?.assignments || []).forEach((a: any) => {
@@ -1726,6 +1733,18 @@ function firstCodeFence(md?: string, language?: string): string | null {
 
 function cleanMistakeDescription(d: string, hasCode: boolean) {
   return hasCode ? d.replace(/```[\s\S]*?```/g, "").replace(/\n{3,}/g, "\n\n").trim() : d;
+}
+function isSummaryProseDuplicate(contentMd: string, keyPoints: string[]) {
+  const norm = (s: string) => s.toLowerCase().replace(/^[\s\-*•]+/gm, "").replace(/[`*_#]/g, "").replace(/\s+/g, " ").trim();
+  const prose = norm(contentMd);
+  if (!prose) return true;
+  const kpJoined = norm(keyPoints.join(" "));
+  if (prose === kpJoined) return true;
+  const lines = contentMd.split(/\n+/).map(norm).filter(Boolean);
+  if (!lines.length) return true;
+  const kpNorms = keyPoints.map(norm);
+  const dupCount = lines.filter((line) => kpNorms.some((kp) => kp === line || (kp.length > 12 && (kp.includes(line) || line.includes(kp))))).length;
+  return dupCount / lines.length >= 0.7;
 }
 function splitMiniChallengeAnswer(content: string) {
   const m = /(^|\n)\s*(?:\*\*)?Gợi ý đáp án:?(?:\*\*)?\s*/i.exec(content);

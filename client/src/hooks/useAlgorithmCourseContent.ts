@@ -76,6 +76,7 @@ export type StructuredBlock = BlockBase &
     | { type: "text" | "concept" | "line_by_line" | "mini_challenge"; codeSnippets?: string[] }
     | { type: "example"; stdin?: string; expectedOutput?: string }
     | { type: "code_runner"; language?: string; code: string; stdin?: string; expectedOutput?: string; editable?: boolean }
+    | { type: "code_anatomy"; language?: string; code?: string; stdin?: string; expectedOutput?: string }
     | { type: "visualization"; kind: string; config?: Record<string, any> }
     | { type: "common_mistakes"; mistakes?: Array<{ title: string; description?: string; wrongCode?: string; correctCode?: string }> }
     | { type: "summary"; keyPoints?: string[] }
@@ -136,6 +137,35 @@ export function findStructuredLesson(courseContent: CourseContent | undefined, l
         if (!moduleTitle || moduleMatches) return { module, lesson: item };
       }
     }
+  }
+
+  // Pass 2 fallback: match by normalized lesson title even if module title shifted slightly
+  // or match renamed titles sharing the same prefix/core label within the matching module.
+  for (const module of courseContent.modules || []) {
+    for (const item of module.lessons || []) {
+      const itemTitle = comparableLessonTitle(item.title);
+      if (itemTitle === lessonTitle) {
+        return { module, lesson: item };
+      }
+    }
+  }
+  if (moduleTitle) {
+    const lessonTokens = lessonTitle.split(/\s+/).filter((t) => t.length >= 2);
+    let best: { module: StructuredModule; lesson: StructuredLesson; score: number } | null = null;
+    for (const module of courseContent.modules || []) {
+      const moduleMatches = normalizeText(module.title).includes(moduleTitle) || moduleTitle.includes(normalizeText(module.title));
+      if (!moduleMatches) continue;
+      for (const item of module.lessons || []) {
+        const itemTitle = comparableLessonTitle(item.title);
+        const itemTokens = new Set(itemTitle.split(/\s+/).filter((t) => t.length >= 2));
+        const shared = lessonTokens.filter((t) => itemTokens.has(t)).length;
+        const score = shared / Math.max(1, Math.max(lessonTokens.length, itemTokens.size));
+        if (score >= 0.6 && (!best || score > best.score)) {
+          best = { module, lesson: item, score };
+        }
+      }
+    }
+    if (best) return { module: best.module, lesson: best.lesson };
   }
 
   return null;

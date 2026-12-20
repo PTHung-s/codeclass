@@ -17,7 +17,7 @@
           "slug": "lis-day-con-tang-dai-nhat",
           "order": 1,
           "title": "Bài 1: LIS (Dãy con tăng dài nhất) — Từ O(N²) tối ưu xuống O(N log N)",
-          "estimatedMinutes": 25,
+          "estimatedMinutes": 30,
           "objectives": [
             "Hiểu công thức DP cơ bản $O(N^2)$ cho bài toán Dãy con tăng dài nhất (LIS): `dp[i] = max(dp[j] + 1)` với `j < i, a[j] < a[i]`.",
             "Nắm vững cách tối ưu xuống $O(N \\log N)$ bằng mảng `tail[]` (Patience Sorting) và `lower_bound`.",
@@ -28,7 +28,7 @@
             {
               "type": "text",
               "title": "🎯 Đặt vấn đề: Khi N lên tới 200,000 phần tử",
-              "contentMd": "### Dãy con tăng dài nhất (Longest Increasing Subsequence — LIS)\n\nCho mảng $A$ gồm $N$ số nguyên. Một **dãy con** (không nhất thiết liên tiếp, nhưng giữ nguyên thứ tự trước sau) được gọi là tăng ngặt nếu $a_{i_1} < a_{i_2} < \\dots < a_{i_k}$. Hãy tìm độ dài lớn nhất $k$.\n\nNếu dùng công thức DP cổ điển:\n$$dp[i] = 1 + \\max_{j < i,\\ a[j] < a[i]} dp[j]$$\nthì mỗi phần tử $i$ phải quét lại toàn bộ $j < i$, mất **$O(N^2)$**. Khi $N = 2 \\cdot 10^5$, $N^2 = 4 \\cdot 10^{10}$ phép tính sẽ bị **TLE** ngay lập tức!\n\nBí quyết $O(N \\log N)$: Duy trì mảng `tail[]` luôn tăng dần, trong đó `tail[len - 1]` là **giá trị kết thúc nhỏ nhất** có thể đạt được cho một dãy tăng có độ dài `len`. Vì `tail[]` luôn có thứ tự, ta tìm vị trí cập nhật bằng **Binary Search (`lower_bound`)** chỉ trong $O(\\log N)$!",
+              "contentMd": "### 🌉 Cầu nối từ khóa *CTDL & Đồ thị*\nTrước khi tối ưu bằng Binary Search (`lower_bound`), ta ôn nhanh DP cổ điển $O(N^2)$: `dp[i]` = độ dài LIS **kết thúc tại `i`**, chuyển trạng thái `dp[i] = 1 + max(dp[j])` với `j < i && a[j] < a[i]`. Trong khóa này, ta sẽ liên tục dùng tư duy *\"bảo toàn ý nghĩa trạng thái rồi tối ưu chuyển bước\"* để hạ độ phức tạp xuống $O(N \\log N)$.\n\n### Dãy con tăng dài nhất (Longest Increasing Subsequence — LIS)\n\nCho mảng $A$ gồm $N$ số nguyên. Một **dãy con** (không nhất thiết liên tiếp, nhưng giữ nguyên thứ tự trước sau) được gọi là tăng ngặt nếu $a_{i_1} < a_{i_2} < \\dots < a_{i_k}$. Hãy tìm độ dài lớn nhất $k$.\n\nNếu dùng công thức DP cổ điển:\n$$dp[i] = 1 + \\max_{j < i,\\ a[j] < a[i]} dp[j]$$\nthì mỗi phần tử $i$ phải quét lại toàn bộ $j < i$, mất **$O(N^2)$**. Khi $N = 2 \\cdot 10^5$, $N^2 = 4 \\cdot 10^{10}$ phép tính sẽ bị **TLE** ngay lập tức!\n\nBí quyết $O(N \\log N)$: Duy trì mảng `tail[]` luôn tăng dần, trong đó `tail[len - 1]` là **giá trị kết thúc nhỏ nhất** có thể đạt được cho một dãy tăng có độ dài `len`. Vì `tail[]` luôn có thứ tự, ta tìm vị trí cập nhật bằng **Binary Search (`lower_bound`)** chỉ trong $O(\\log N)$!",
               "stage": {
                 "mode": "code",
                 "code": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int n;\n    cin >> n;\n    vector<int> tail;\n    for (int i = 0; i < n; ++i) {\n        int x;\n        cin >> x;\n        auto it = lower_bound(tail.begin(), tail.end(), x);\n        if (it == tail.end()) tail.push_back(x);\n        else *it = x;\n    }\n    cout << tail.size() << \"\\n\";\n    return 0;\n}\n",
@@ -40,7 +40,7 @@
             {
               "type": "concept",
               "title": "📖 Từ DP O(N²) đến mảng tail[] O(N log N)",
-              "contentMd": "### 1. Tư duy tham lam đúng đắn đằng sau `tail[]`\n\nGiả sử ta có hai dãy con tăng cùng độ dài `2`: `[1, 5]` và `[1, 2]`. Dãy nào tốt hơn cho tương lai?\n- Rõ ràng `[1, 2]` tốt hơn hẳn! Vì số kết thúc càng **nhỏ** (`2 < 5`), các phần tử đứng sau càng dễ lớn hơn nó để nối dài thành độ dài `3`.\n\n### 2. Hai trường hợp khi xét phần tử `x`\n\nTìm `it = lower_bound(tail.begin(), tail.end(), x)` (phần tử đầu tiên `>= x`):\n1. **`it == tail.end()`:** `x` lớn hơn hẳn mọi đuôi hiện có -> Nối `x` vào sau dãy dài nhất hiện tại (`tail.push_back(x)`).\n2. **`it != tail.end()`:** Thay `*it = x` để giảm nhỏ giá trị đuôi của độ dài tương ứng, mở cơ hội tốt hơn cho tương lai.\n\n> ⚠️ **Lưu ý cực quan trọng:** Mảng `tail[]` chỉ đảm bảo **`tail.size()` bằng đúng độ dài LIS**, chứ bản thân các phần tử trong `tail[]` **KHÔNG** chắc tạo thành một dãy con hợp lệ theo thứ tự gốc! Ví dụ với `a = [2, 5, 1]`, kết thúc `tail = [1, 5]` dù `1` đứng sau `5` trong mảng `a`.",
+              "contentMd": "### 1. Tư duy tham lam đúng đắn đằng sau `tail[]`\n\nGiả sử ta có hai dãy con tăng cùng độ dài `2`: `[1, 5]` và `[1, 2]`. Dãy nào tốt hơn cho tương lai?\n- Rõ ràng `[1, 2]` tốt hơn hẳn! Vì số kết thúc càng **nhỏ** (`2 < 5`), các phần tử đứng sau càng dễ lớn hơn nó để nối dài thành độ dài `3`.\n\n### 2. Hai trường hợp khi xét phần tử `x`\n\nTìm `it = lower_bound(tail.begin(), tail.end(), x)` (phần tử đầu tiên `>= x`):\n1. **`it == tail.end()`:** `x` lớn hơn hẳn mọi đuôi hiện có -> Nối `x` vào sau dãy dài nhất hiện tại (`tail.push_back(x)`).\n2. **`it != tail.end()`:** Thay `*it = x` để giảm nhỏ giá trị đuôi của độ dài tương ứng, mở cơ hội tốt hơn cho tương lai.\n\n> ⚠️ **Lưu ý cực quan trọng:** Mảng `tail[]` chỉ đảm bảo **`tail.size()` bằng đúng độ dài LIS**, chứ bản thân các phần tử trong `tail[]` **KHÔNG** chắc tạo thành một dãy con hợp lệ theo thứ tự gốc! Ví dụ với `a = [2, 5, 1]`, kết thúc `tail = [1, 5]` dù `1` đứng sau `5` trong mảng `a`.\n\n### Chạy tay từng bước: LIS `a = [3, 1, 5, 2, 6, 4]` với mảng `tail[]`\n| Bước | `x = a[i]` | `lower_bound(tail, x)` | Thao tác | `tail[]` sau bước |\n|:---:|:---:|:---|:---|:---:|\n| 1 | `3` | `end()` | `push_back(3)` | `[3]` |\n| 2 | `1` | vị trí `0` (`3 >= 1`) | ghi đè `tail[0] = 1` | `[1]` |\n| 3 | `5` | `end()` | `push_back(5)` | `[1, 5]` |\n| 4 | `2` | vị trí `1` (`5 >= 2`) | ghi đè `tail[1] = 2` | `[1, 2]` |\n| 5 | `6` | `end()` | `push_back(6)` | `[1, 2, 6]` |\n| 6 | `4` | vị trí `2` (`6 >= 4`) | ghi đè `tail[2] = 4` | `[1, 2, 4]` → **Đáp án = `3`** |",
               "stage": {
                 "mode": "viz",
                 "kind": "greedy_dp",
@@ -55,7 +55,7 @@
             {
               "type": "code_runner",
               "title": "🔬 Giải phẫu Code C++",
-              "contentMd": "### Giải phẫu Code LIS O(N log N) và Truy vết\n\n- **Dòng 5–9:** Với mỗi `x`, `lower_bound` trả về iterator tới phần tử đầu tiên `>= x` trong $O(\\log N)$.\n- **Tăng ngặt vs Không giảm:** Dùng `lower_bound` cho **tăng ngặt (`<`)** vì phần tử bằng `x` sẽ bị ghi đè lên chính `x` chứ không tăng độ dài. Đổi sang `upper_bound` nếu đề yêu cầu **không giảm (`<=`)**.\n- **Muốn in ra dãy con LIS thật sự:** Lưu thêm `pos[k]` (chỉ số trong `a[]` của `tail[k]`) và `parent[i]` (chỉ số đứng ngay trước `a[i]`), rồi lần ngược từ `pos.back()`!",
+              "contentMd": "### Giải phẫu Code LIS $O(N \\log N)$ và Truy vết\n\n- **Dòng 8–11:** Với mỗi `x`, `lower_bound` trả về iterator tới phần tử đầu tiên `>= x` trong $O(\\log N)$. Nếu bằng `tail.end()` thì nối thêm, ngược lại ghi đè `*it = x` để giữ đuôi nhỏ nhất.\n- **Lưu ý truy vết:** `tail[]` chỉ cho đúng **độ dài** `tail.size()`, không nhất thiết là dãy con hợp lệ! Để in dãy (bài `LISTRACE`), lưu thêm chỉ số `pos[]` và mảng cha `par[]`.",
               "stage": {
                 "mode": "code",
                 "code": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    ios::sync_with_stdio(false); cin.tie(nullptr);\n    int n; cin >> n;\n    vector<int> tail;\n    for (int i = 0; i < n; ++i) {\n        int x; cin >> x;\n        auto it = lower_bound(tail.begin(), tail.end(), x);\n        if (it == tail.end()) tail.push_back(x);\n        else *it = x;\n    }\n    cout << tail.size() << \"\\n\";\n    return 0;\n}\n",
@@ -268,7 +268,7 @@
           "slug": "lcs-va-edit-distance",
           "order": 2,
           "title": "Bài 2: LCS (Xâu con chung dài nhất) và Khoảng cách biến đổi (Edit Distance)",
-          "estimatedMinutes": 25,
+          "estimatedMinutes": 30,
           "objectives": [
             "Xây dựng bảng DP 2 chiều `dp[i][j]` cho bài toán **LCS (Xâu con chung dài nhất)** trong $O(|S| \\cdot |T|)$.",
             "Nắm vững bài toán **Edit Distance (Khoảng cách Levenshtein)** với 3 phép biến đổi: Chèn, Xóa, Thay thế.",
@@ -291,7 +291,7 @@
             {
               "type": "concept",
               "title": "📖 Bảng chuyển trạng thái LCS vs Edit Distance",
-              "contentMd": "### 1. Công thức LCS (`dp[i][j]`)\n\n- **Base Case:** `dp[i][0] = 0`, `dp[0][j] = 0`.\n- Nếu `S[i-1] == T[j-1]`: ghép cặp hai ký tự này $\\rightarrow$ `dp[i][j] = dp[i-1][j-1] + 1`.\n- Nếu khác nhau: bỏ bớt ký tự cuối của $S$ hoặc của $T$ $\\rightarrow$ `dp[i][j] = max(dp[i-1][j], dp[i][j-1])`.\n\n### 2. Công thức Edit Distance (`dp[i][j]`)\n\n- **Base Case (CỰC DỄ QUÊN!):** Biến xâu dài `i` thành xâu rỗng tốn **`i` phép Xóa** (`dp[i][0] = i`), biến xâu rỗng thành xâu dài `j` tốn **`j` phép Chèn** (`dp[0][j] = j`).\n- Nếu `S[i-1] == T[j-1]`: không cần sửa $\\rightarrow$ `dp[i][j] = dp[i-1][j-1]`.\n- Nếu khác nhau: `1 + min({dp[i-1][j] /*Xóa*/, dp[i][j-1] /*Chèn*/, dp[i-1][j-1] /*Thay*/})`.",
+              "contentMd": "### 1. Công thức LCS (`dp[i][j]`)\n\n- **Base Case:** `dp[i][0] = 0`, `dp[0][j] = 0`.\n- Nếu `S[i-1] == T[j-1]`: ghép cặp hai ký tự này $\\rightarrow$ `dp[i][j] = dp[i-1][j-1] + 1`.\n- Nếu khác nhau: bỏ bớt ký tự cuối của $S$ hoặc của $T$ $\\rightarrow$ `dp[i][j] = max(dp[i-1][j], dp[i][j-1])`.\n\n### 2. Công thức Edit Distance (`dp[i][j]`)\n\n- **Base Case (CỰC DỄ QUÊN!):** Biến xâu dài `i` thành xâu rỗng tốn **`i` phép Xóa** (`dp[i][0] = i`), biến xâu rỗng thành xâu dài `j` tốn **`j` phép Chèn** (`dp[0][j] = j`).\n- Nếu `S[i-1] == T[j-1]`: không cần sửa $\\rightarrow$ `dp[i][j] = dp[i-1][j-1]`.\n- Nếu khác nhau: `1 + min({dp[i-1][j] /*Xóa*/, dp[i][j-1] /*Chèn*/, dp[i-1][j-1] /*Thay*/})`.\n\n### Chạy tay từng bước: Bảng DP Edit Distance chuyển `s = \"CAT\"` → `t = \"CUT\"`\n| `s \\ t` | `\"\"` | `C` | `U` | `T` |\n|:---:|:---:|:---:|:---:|:---:|\n| `\"\"` | **0** | 1 | 2 | 3 |\n| `C` | 1 | **0** (`C==C`) | 1 | 2 |\n| `A` | 2 | 1 | **1** (thay `A→U`) | 2 |\n| `T` | 3 | 2 | 2 | **1** (`T==T`) |",
               "stage": {
                 "mode": "viz",
                 "kind": "dp_table",
@@ -306,7 +306,7 @@
             {
               "type": "code_runner",
               "title": "🔬 Giải phẫu Code C++",
-              "contentMd": "### Giải phẫu Code Edit Distance chuẩn C++\n\n- **Dòng 6–7:** Cài Base Case `dp[i][0] = i` và `dp[0][j] = j` — thiếu 2 dòng này kết quả sẽ toàn ra `0`!\n- **Dòng 10:** Khi `s[i - 1] == t[j - 1]`, ta giữ nguyên chi phí `dp[i - 1][j - 1]` (không cộng `1`).\n- **Dòng 11:** Khi khác nhau, dùng `min({a, b, c})` của C++11 để lấy `min` của 3 nhánh Xóa / Chèn / Thay thế rất gọn.",
+              "contentMd": "### Giải phẫu Code Edit Distance chuẩn C++\n\n- **Dòng 9–10:** Cài Base Case `dp[i][0] = i` và `dp[0][j] = j` — thiếu 2 dòng này kết quả sẽ toàn ra `0`!\n- **Dòng 13:** Khi `s[i - 1] == t[j - 1]`, ta giữ nguyên chi phí `dp[i - 1][j - 1]` (không cộng `1`).\n- **Dòng 14:** Khi khác nhau, dùng `min({a, b, c})` của C++11 để lấy `min` của 3 nhánh Xóa / Chèn / Thay thế rất gọn.",
               "stage": {
                 "mode": "code",
                 "code": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    string s, t;\n    cin >> s >> t;\n    int n = s.size(), m = t.size();\n    vector<vector<int>> dp(n + 1, vector<int>(m + 1, 0));\n    for (int i = 0; i <= n; ++i) dp[i][0] = i;\n    for (int j = 0; j <= m; ++j) dp[0][j] = j;\n    for (int i = 1; i <= n; ++i) {\n        for (int j = 1; j <= m; ++j) {\n            if (s[i - 1] == t[j - 1]) dp[i][j] = dp[i - 1][j - 1];\n            else dp[i][j] = 1 + min({dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]});\n        }\n    }\n    cout << dp[n][m] << \"\\n\";\n    return 0;\n}\n",
@@ -533,7 +533,7 @@
             {
               "type": "concept",
               "title": "📖 Công thức chuyển, biên bẫy '#' và nén mảng 1D",
-              "contentMd": "### 1. Hai biến thể DP lưới 2D phổ biến\n\n- **Đếm số đường đi:** `dp[r][c] = (dp[r-1][c] + dp[r][c-1]) % MOD`, gặp `'#'` gán `0`.\n- **Tìm tổng nhỏ nhất / lớn nhất:** `dp[r][c] = a[r][c] + min(dp[r-1][c], dp[r][c-1])` (gặp `'#'` đặt `INF`, chú ý hàng 0 và cột 0 chỉ lấy được từ 1 hướng duy nhất!).\n\n### 2. Bẫy kinh điển tại ô `(0, 0)` và nén 1D\n\n- Nếu `g[0][0] == '#'`, đáp án lập tức bằng `0`! Viết `if (g[0][0] == '.') dp[0][0] = 1;` giúp chặn lỗi này ngay từ gốc.\n- Tối ưu bộ nhớ $O(M)$: Chỉ cần 1 mảng `dp[0..M-1]` duyệt `c` **xuôi** từ `0` đến `M-1`: `dp[c]` cũ chính là ô phía trên `dp[r-1][c]`, còn `dp[c-1]` mới cập nhật chính là ô bên trái `dp[r][c-1]`!",
+              "contentMd": "### 1. Hai biến thể DP lưới 2D phổ biến\n\n- **Đếm số đường đi:** `dp[r][c] = (dp[r-1][c] + dp[r][c-1]) % MOD`, gặp `'#'` gán `0`.\n- **Tìm tổng nhỏ nhất / lớn nhất:** `dp[r][c] = a[r][c] + min(dp[r-1][c], dp[r][c-1])` (gặp `'#'` đặt `INF`, chú ý hàng 0 và cột 0 chỉ lấy được từ 1 hướng duy nhất!).\n\n### 2. Bẫy kinh điển tại ô `(0, 0)` và nén 1D\n\n- Nếu `g[0][0] == '#'`, đáp án lập tức bằng `0`! Viết `if (g[0][0] == '.') dp[0][0] = 1;` giúp chặn lỗi này ngay từ gốc.\n- Tối ưu bộ nhớ $O(M)$: Chỉ cần 1 mảng `dp[0..M-1]` duyệt `c` **xuôi** từ `0` đến `M-1`: `dp[c]` cũ chính là ô phía trên `dp[r-1][c]`, còn `dp[c-1]` mới cập nhật chính là ô bên trái `dp[r][c-1]`!\n\n### Chạy tay từng bước: Đếm đường đi trên lưới `3 × 3` (`.` đi được, `#` là tường tại `(1, 1)`)\nLưới: hàng 0 `...`, hàng 1 `.#.`, hàng 2 `...`\n| `r \\ c` | `c = 0` | `c = 1` | `c = 2` |\n|:---:|:---:|:---:|:---:|\n| `r = 0` | `1` | `1` | `1` |\n| `r = 1` | `1` | **`0`** (`#`) | `1` |\n| `r = 2` | `1` | `1` | **`2`** |",
               "stage": {
                 "mode": "viz",
                 "kind": "dp_table",
@@ -548,7 +548,7 @@
             {
               "type": "code_runner",
               "title": "🔬 Giải phẫu Code C++",
-              "contentMd": "### Giải phẫu Code Grid Paths chuẩn C++\n\n- **Dòng 8:** Chỉ gán `dp[0][0] = 1` khi `g[0][0] == '.'`. Rất nhiều thí sinh gán cứng `dp[0][0] = 1` bị WA ở test tường ngay ô đầu!\n- **Dòng 11:** Khi `g[r][c] == '#'`, gán `dp[r][c] = 0` và `continue;` ngay để không cộng từ trên hay trái vào ô tường.\n- **Dòng 12–13:** Luôn `% MOD` ngay sau phép cộng để tránh tràn `int` khi số đường đi tăng theo cấp số nhân.",
+              "contentMd": "### Giải phẫu Code Grid Paths chuẩn C++\n\n- **Dòng 13:** Chỉ gán `dp[0][0] = 1` khi `g[0][0] == '.'`. Rất nhiều thí sinh gán cứng `dp[0][0] = 1` bị WA ở test tường ngay ô đầu!\n- **Dòng 16:** Khi `g[r][c] == '#'`, đặt `dp[r][c] = 0` và `continue` ngay để tường không truyền đường đi sang phải/xuống.\n- **Dòng 17–18:** Luôn `% MOD` ngay sau phép cộng để tránh tràn `int` khi số đường đi tăng theo cấp số nhân.",
               "stage": {
                 "mode": "code",
                 "code": "#include <bits/stdc++.h>\nusing namespace std;\nconst int MOD = 1e9 + 7;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int n, m;\n    cin >> n >> m;\n    vector<string> g(n);\n    for (int i = 0; i < n; ++i) cin >> g[i];\n    vector<vector<int>> dp(n, vector<int>(m, 0));\n    if (g[0][0] == '.') dp[0][0] = 1;\n    for (int r = 0; r < n; ++r) {\n        for (int c = 0; c < m; ++c) {\n            if (g[r][c] == '#') { dp[r][c] = 0; continue; }\n            if (r > 0) dp[r][c] = (dp[r][c] + dp[r - 1][c]) % MOD;\n            if (c > 0) dp[r][c] = (dp[r][c] + dp[r][c - 1]) % MOD;\n        }\n    }\n    cout << dp[n - 1][m - 1] << \"\\n\";\n    return 0;\n}\n",
@@ -751,7 +751,7 @@
           "slug": "bitmask-dp-trang-thai",
           "order": 4,
           "title": "Bài 4: Bitmask DP — Bài toán Người du lịch (TSP) và gán việc",
-          "estimatedMinutes": 25,
+          "estimatedMinutes": 35,
           "objectives": [
             "Hiểu cách dùng số nguyên `mask` (từ `0` tới `2^N - 1`) để mã hóa một tập con các phần tử khi $N \\le 20$.",
             "Thành thạo các phép toán bit cốt lõi: kiểm tra bit `(mask >> u) & 1`, bật bit `mask | (1 << v)`, đếm bit `__builtin_popcount(mask)`.",
@@ -774,7 +774,7 @@
             {
               "type": "concept",
               "title": "📖 Phép toán Bit, TSP & Biến thể Gán việc O(2^N · N)",
-              "contentMd": "### 1. Bộ 4 phép toán Bitmask phải thuộc lòng\n\n- **Tổng số tập con:** `1 << n` ($2^n$).\n- **Kiểm tra đỉnh `u` có trong `mask` không:** `(mask >> u) & 1` (hoặc `mask & (1 << u)`).\n- **Thêm đỉnh `v` vào tập `mask`:** `mask | (1 << v)`.\n- **Đếm số phần tử đã chọn trong `mask`:** `__builtin_popcount(mask)`.\n\n### 2. Mẹo rút gọn `dp[mask]` cho bài toán Gán việc\n\nCho $N$ người và $N$ công việc, chi phí `c[i][j]`. Nếu gọi `dp[mask]` là chi phí nhỏ nhất để hoàn thành tập công việc `mask`, ta **không cần chiều `i`**, vì số người đã gán việc chính là `i = __builtin_popcount(mask)`!",
+              "contentMd": "### 1. Bộ 4 phép toán Bitmask phải thuộc lòng\n\n- **Tổng số tập con:** `1 << n` ($2^n$).\n- **Kiểm tra đỉnh `u` có trong `mask` không:** `(mask >> u) & 1` (hoặc `mask & (1 << u)`).\n- **Thêm đỉnh `v` vào tập `mask`:** `mask | (1 << v)`.\n- **Đếm số phần tử đã chọn trong `mask`:** `__builtin_popcount(mask)`.\n\n### 2. Mẹo rút gọn `dp[mask]` cho bài toán Gán việc\n\nCho $N$ người và $N$ công việc, chi phí `c[i][j]`. Nếu gọi `dp[mask]` là chi phí nhỏ nhất để hoàn thành tập công việc `mask`, ta **không cần chiều `i`**, vì số người đã gán việc chính là `i = __builtin_popcount(mask)`!\n\n### Chạy tay từng bước: TSP với `N = 3`, ma trận `w = [[0,10,15],[10,0,20],[15,20,0]]`\n| `mask` (nhị phân) | Đỉnh cuối `u` | `dp[mask][u]` | Chuyển tiếp `→ v` |\n|:---:|:---:|:---:|:---|\n| `001₂` (`1`) | `0` | `0` | `dp[011][1]=10`, `dp[101][2]=15` |\n| `011₂` (`3`) | `1` | `10` | `dp[111][2] = min(∞, 10+20) = 30` |\n| `101₂` (`5`) | `2` | `15` | `dp[111][1] = min(∞, 15+20) = 35` |\n| Khép chu trình về `0` | `u=1, 2` | `min(35+10, 30+15)` | **Đáp án = `45`** (`0→1→2→0`) |",
               "stage": {
                 "mode": "viz",
                 "kind": "graph_dp",
@@ -789,7 +789,7 @@
             {
               "type": "code_runner",
               "title": "🔬 Giải phẫu Code C++",
-              "contentMd": "### Giải phẫu Code Bitmask DP (TSP) chuẩn C++\n\n- **Dòng 4 (`dp[1][0] = 0`):** `1` ở hệ nhị phân là `...0001` — chỉ bật bit `0` (đã thăm đỉnh `0`), các trạng thái còn lại đặt `INF`.\n- **Dòng 5 (`for (int mask = 1; ...)`):** Duyệt `mask` tăng dần luôn đảm bảo mọi tập con nhỏ hơn đã tính xong trước vì `mask | (1 << v) > mask`!\n- **Dòng 14–15:** Đừng quên bước **khép chu trình về đỉnh `0`**: `dp[(1<<n)-1][u] + w[u][0]`!",
+              "contentMd": "### Giải phẫu Code Bitmask DP (TSP) chuẩn C++\n\n- **Dòng 14 (`dp[1][0] = 0`):** `1` ở hệ nhị phân là `001₂` — tức mới chỉ thăm đỉnh `0` với chi phí `0`.\n- **Dòng 15 (`for (int mask = 1; ...)`):** Duyệt `mask` tăng dần luôn đảm bảo mọi tập con nhỏ hơn đã tính xong trước vì `mask | (1 << v) > mask`!\n- **Dòng 26–27:** Đừng quên bước **khép chu trình về đỉnh `0`**: `dp[(1 << n) - 1][u] + w[u][0]`!",
               "stage": {
                 "mode": "code",
                 "code": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int n;\n    cin >> n;\n    vector<vector<int>> w(n, vector<int>(n));\n    for (int i = 0; i < n; ++i)\n        for (int j = 0; j < n; ++j) cin >> w[i][j];\n    const int INF = 1e9;\n    vector<vector<int>> dp(1 << n, vector<int>(n, INF));\n    dp[1][0] = 0;\n    for (int mask = 1; mask < (1 << n); ++mask) {\n        for (int u = 0; u < n; ++u) {\n            if (!(mask & (1 << u)) || dp[mask][u] == INF) continue;\n            for (int v = 0; v < n; ++v) {\n                if (mask & (1 << v)) continue;\n                int nmask = mask | (1 << v);\n                dp[nmask][v] = min(dp[nmask][v], dp[mask][u] + w[u][v]);\n            }\n        }\n    }\n    int ans = INF;\n    for (int u = 1; u < n; ++u)\n        ans = min(ans, dp[(1 << n) - 1][u] + w[u][0]);\n    cout << ans << \"\\n\";\n    return 0;\n}\n",
@@ -802,7 +802,7 @@
             {
               "type": "code_runner",
               "title": "🔮 Đoán kết quả (Predict)",
-              "contentMd": "### Câu hỏi dự đoán\n\nTrong C++, độ ưu tiên của toán tử `<<` và `&` rất dễ gây bẫy nếu quên ngoặc!\nXét dòng lệnh `int x = 1 << 2 + 1;` và kiểm tra `bool ok = (5 & (1 << 2));` vs `5 & 1 << 2`.\nChạy đoạn code bên trái (`int m = 13; // 1101` và đếm `__builtin_popcount(m)`) — kết quả in ra là gì?\n\n- **A)** `3 1` (có 3 bit bật; bit 2 đang bật)\n- **B)** `2 0`\n- **C)** `4 1`\n\nNhấn **Run** để kiểm tra ngay các phép toán bit!",
+              "contentMd": "### Câu hỏi dự đoán\n\nTrong C++, độ ưu tiên của toán tử `<<` và `&` rất dễ gây bẫy nếu quên ngoặc!\nXét đoạn code bên trái (`int mask = 13; // Nhi phan: 1101`) — chương trình in ra `__builtin_popcount(mask)` và bit thứ 2 `(mask >> 2) & 1`. Kết quả là gì?\n\n- **A)** `3 1` (có 3 bit bật; bit 2 đang bật)\n- **B)** `2 0`\n- **C)** `4 1`\n\nNhấn **Run** để kiểm tra ngay các phép toán bit!",
               "stage": {
                 "mode": "predict",
                 "code": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int mask = 13; // Nhi phan: 1101\n    int cnt = __builtin_popcount(mask);\n    int has2 = (mask >> 2) & 1;\n    cout << cnt << \" \" << has2 << \"\\n\";\n    return 0;\n}\n",
@@ -995,7 +995,7 @@
           "slug": "interval-dp-tren-doan",
           "order": 5,
           "title": "Bài 5: Interval DP (DP trên đoạn) — Gộp đá và nhân chuỗi ma trận",
-          "estimatedMinutes": 25,
+          "estimatedMinutes": 35,
           "objectives": [
             "Nắm vững mô hình **Interval DP (`dp[L][R]`)**: bài toán trên đoạn `[L..R]` được tách tại điểm `k` thành hai đoạn con `[L..k]` và `[k+1..R]`.",
             "Hiểu tại sao bắt buộc phải tính theo **độ dài đoạn `len` tăng dần** từ `2` tới `N` (hoặc `L` giảm dần, `R` tăng dần).",
@@ -1018,7 +1018,7 @@
             {
               "type": "concept",
               "title": "📖 Thứ tự tính theo độ dài len tăng dần & Nhân ma trận",
-              "contentMd": "### 1. Quy tắc vàng về thứ tự vòng lặp\n\nVì `dp[L][R]` cần đọc `dp[L][k]` (độ dài ngắn hơn, bên **trái**) và `dp[k+1][R]` (độ dài ngắn hơn, bên **dưới**), bạn **KHÔNG** thể viết `for L = 0..n-1; for R = L..n-1`!\n- Cách chuẩn mực nhất: cho **`len` chạy từ `2` tới `N`**, sau đó `L` chạy từ `0` tới `N - len` và `R = L + len - 1`.\n\n### 2. Ánh xạ sang Nhân chuỗi ma trận (Matrix Chain)\n\nCho $N$ ma trận, ma trận `i` kích thước `d[i] x d[i+1]`. Tách đoạn `[L..R]` tại `k`: chi phí nhân hai ma trận kết quả là **`d[L] * d[k + 1] * d[R + 1]`** — y hệt khung code của Gộp đá!",
+              "contentMd": "### 1. Quy tắc vàng về thứ tự vòng lặp\n\nVì `dp[L][R]` cần đọc `dp[L][k]` (độ dài ngắn hơn, bên **trái**) và `dp[k+1][R]` (độ dài ngắn hơn, bên **dưới**), bạn **KHÔNG** thể viết `for L = 0..n-1; for R = L..n-1`!\n- Cách chuẩn mực nhất: cho **`len` chạy từ `2` tới `N`**, sau đó `L` chạy từ `0` tới `N - len` và `R = L + len - 1`.\n\n### 2. Ánh xạ sang Nhân chuỗi ma trận (Matrix Chain)\n\nCho $N$ ma trận, ma trận `i` kích thước `d[i] x d[i+1]`. Tách đoạn `[L..R]` tại `k`: chi phí nhân hai ma trận kết quả là **`d[L] * d[k + 1] * d[R + 1]`** — y hệt khung code của Gộp đá!\n\n### 📌 Ôn nhanh Phép nhân ma trận (cho bài `MCM`)\nĐể nhân hai ma trận kích thước $p \\times q$ và $q \\times r$:\n- Kết quả có kích thước $p \\times r$ với $C[i][j] = \\sum_{k=0}^{q-1} A[i][k] \\cdot B[k][j]$.\n- **Chi phí số phép nhân vô hướng:** $p \\cdot q \\cdot r$. Vì vậy nhân chuỗi ma trận `((A*B)*C)` vs `(A*(B*C))` có cùng kết quả nhưng số phép nhân khác xa nhau!\n\n### Chạy tay từng bước: Gộp đá `a = [4, 2, 1, 3]` (`dp[L][R] = min(dp[L][k] + dp[k+1][R]) + sum(L..R)`)\n| Độ dài `len` | Đoạn `[L, R]` | `sum(L..R)` | Thử cắt `k` | `dp[L][R]` |\n|:---:|:---:|:---:|:---|:---:|\n| `2` | `[0,1]`, `[1,2]`, `[2,3]` | `6`, `3`, `4` | chỉ 1 cách cắt | `6`, `3`, `4` |\n| `3` | `[0,2]` (`4,2,1`) | `7` | `k=0: 0+3+7=10`; `k=1: 6+0+7=13` | **`10`** |\n| `3` | `[1,3]` (`2,1,3`) | `6` | `k=1: 0+4+6=10`; `k=2: 3+0+6=9` | **`9`** |\n| `4` | `[0,3]` (`4,2,1,3`) | `10` | `k=0: 0+9+10=19`; `k=1: 6+4+10=20`; `k=2: 10+0+10=20` | **`19`** |",
               "stage": {
                 "mode": "viz",
                 "kind": "dp_table",
@@ -1033,7 +1033,7 @@
             {
               "type": "code_runner",
               "title": "🔬 Giải phẫu Code C++",
-              "contentMd": "### Giải phẫu Code Interval DP (Gộp đá) C++\n\n- **Dòng 6–8:** Tiền xử lý mảng cộng dồn `pref[]` để tính `sum(L..R) = pref[R + 1] - pref[L]` trong $O(1)$.\n- **Dòng 10–12:** Vòng `len = 2..n` bảo đảm mọi đoạn con `[L..k]` và `[k+1..R]` đều đã tính xong từ các `len` nhỏ hơn.\n- **Dòng 14–16:** Thử mọi điểm cắt `k` từ `L` đến `R - 1`, lấy `min` và cộng chi phí gộp `s`. Độ phức tạp: $O(N^3)$.",
+              "contentMd": "### Giải phẫu Code Interval DP (Gộp đá) C++\n\n- **Dòng 9–13:** Tiền xử lý mảng cộng dồn `pref[]` để tính `sum(L..R) = pref[R + 1] - pref[L]` trong $O(1)$.\n- **Dòng 15–17:** Vòng `len = 2..n` tăng dần đảm bảo hai đoạn con `[L, k]` và `[k+1, R]` luôn có độ dài nhỏ hơn nên đã được tính xong.\n- **Dòng 20–22:** Thử mọi điểm cắt `k` từ `L` đến `R - 1`, lấy `min` và cộng chi phí gộp `s`.",
               "stage": {
                 "mode": "code",
                 "code": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int n;\n    cin >> n;\n    vector<long long> a(n), pref(n + 1, 0);\n    for (int i = 0; i < n; ++i) {\n        cin >> a[i];\n        pref[i + 1] = pref[i] + a[i];\n    }\n    vector<vector<long long>> dp(n, vector<long long>(n, 0));\n    for (int len = 2; len <= n; ++len) {\n        for (int L = 0; L + len - 1 < n; ++L) {\n            int R = L + len - 1;\n            dp[L][R] = 4e18;\n            long long s = pref[R + 1] - pref[L];\n            for (int k = L; k < R; ++k) {\n                dp[L][R] = min(dp[L][R], dp[L][k] + dp[k + 1][R] + s);\n            }\n        }\n    }\n    cout << dp[0][n - 1] << \"\\n\";\n    return 0;\n}\n",
@@ -1237,7 +1237,7 @@
           "slug": "tree-dp-tren-cay",
           "order": 6,
           "title": "Bài 6: Tree DP (DP trên cây) — Đường kính cây và tập độc lập lớn nhất",
-          "estimatedMinutes": 25,
+          "estimatedMinutes": 35,
           "objectives": [
             "Hiểu tư duy **Tree DP (Quy hoạch động trên cây)**: tính kết quả cho cây con `u` bằng cách gom lời giải từ các con `v` theo thứ tự **post-order DFS**.",
             "Cài đặt chuẩn hàm `dfs(int u, int p)` truyền đỉnh cha `p` để tránh đi ngược lại (`if (v == p) continue;`).",
@@ -1260,7 +1260,7 @@
             {
               "type": "concept",
               "title": "📖 Hai mẫu Tree DP kinh điển: Tập độc lập & Đường kính cây",
-              "contentMd": "### 1. Tập độc lập lớn nhất (`dp[u][0/1]`)\n\n- Nếu **chọn `u`** (`dp[u][1]`): mọi con trực tiếp `v` **BẮT BUỘC phải bỏ** $\\rightarrow$ `dp[u][1] = 1 + sum(dp[v][0])`.\n- Nếu **bỏ `u`** (`dp[u][0]`): mỗi con `v` được tự do chọn hoặc bỏ $\\rightarrow$ `dp[u][0] = sum(max(dp[v][0], dp[v][1]))`.\n\n### 2. Đường kính cây bằng Tree DP (`h1, h2`)\n\nVới mỗi đỉnh `u`, gọi `h[u]` là đường đi sâu nhất từ `u` đi xuống một lá trong cây con của `u`. Khi duyệt qua từng con `v`:\n- Đường đi dài nhất **đi qua đỉnh cao nhất là `u`** bằng tổng 2 nhánh sâu nhất đi xuống hai con khác nhau: **`diam = max(diam, h[u] + (h[v] + 1))`**, sau đó cập nhật `h[u] = max(h[u], h[v] + 1)`!",
+              "contentMd": "### 1. Tập độc lập lớn nhất (`dp[u][0/1]`)\n\n- Nếu **chọn `u`** (`dp[u][1]`): mọi con trực tiếp `v` **BẮT BUỘC phải bỏ** $\\rightarrow$ `dp[u][1] = 1 + sum(dp[v][0])`.\n- Nếu **bỏ `u`** (`dp[u][0]`): mỗi con `v` được tự do chọn hoặc bỏ $\\rightarrow$ `dp[u][0] = sum(max(dp[v][0], dp[v][1]))`.\n\n### 2. Đường kính cây bằng Tree DP (`h1, h2`)\n\nVới mỗi đỉnh `u`, gọi `h[u]` là đường đi sâu nhất từ `u` đi xuống một lá trong cây con của `u`. Khi duyệt qua từng con `v`:\n- Đường đi dài nhất **đi qua đỉnh cao nhất là `u`** bằng tổng 2 nhánh sâu nhất đi xuống hai con khác nhau: **`diam = max(diam, h[u] + (h[v] + 1))`**, sau đó cập nhật `h[u] = max(h[u], h[v] + 1)`!\n\n### Chạy tay từng bước: Tập độc lập lớn nhất trên cây đường thẳng `1 - 2 - 3 - 4` (gốc `1`)\n| Thứ tự post-order `u` | Con `v` | `dp[u][0]` (không chọn `u`) | `dp[u][1]` (chọn `u`) |\n|:---:|:---:|:---:|:---:|\n| `4` (lá) | — | `0` | `1` |\n| `3` | `4` | `max(0,1) = 1` | `1 + 0 = 1` |\n| `2` | `3` | `max(1,1) = 1` | `1 + 1 = 2` |\n| `1` (gốc) | `2` | `max(1,2) = 2` | `1 + 1 = 2` |\nKết quả: `max(dp[1][0], dp[1][1]) = 2` (chọn `{1, 3}`, `{1, 4}` hoặc `{2, 4}`).",
               "stage": {
                 "mode": "viz",
                 "kind": "graph_dp",
@@ -1275,7 +1275,7 @@
             {
               "type": "code_runner",
               "title": "🔬 Giải phẫu Code C++",
-              "contentMd": "### Giải phẫu Code Tree DP chuẩn C++\n\n- **Dòng 5 (`if (v == p) continue;`):** Trên cây không có chu trình, chỉ cần chặn không đi ngược về cha `p` là đủ, không cần mảng `vis[]`.\n- **Dòng 6 (`dfs(v, u);`):** Phải gọi đệ quy **TRƯỚC** khi đọc `dp[v][0]` và `dp[v][1]` (Post-order!).\n- **Dòng 7–8:** Cập nhật cả hai trạng thái `dp[u][0]` và `dp[u][1]`; cuối cùng kết quả nằm tại gốc `max(dp[1][0], dp[1][1])`.",
+              "contentMd": "### Giải phẫu Code Tree DP chuẩn C++\n\n- **Dòng 11 (`if (v == p) continue;`):** Trên cây không có chu trình, chỉ cần chặn không đi ngược về cha `p` là đủ, không cần mảng `vis[]`.\n- **Dòng 12 (`dfs(v, u);`):** Phải gọi đệ quy **TRƯỚC** khi đọc `dp[v][0]` và `dp[v][1]` (Post-order!).\n- **Dòng 13–14:** Cập nhật cả hai trạng thái `dp[u][0]` và `dp[u][1]`; cuối cùng kết quả nằm tại gốc `max(dp[1][0], dp[1][1])`.",
               "stage": {
                 "mode": "code",
                 "code": "#include <bits/stdc++.h>\nusing namespace std;\n\nvector<vector<int>> adj;\nvector<array<long long, 2>> dp;\n\nvoid dfs(int u, int p) {\n    dp[u][0] = 0;\n    dp[u][1] = 1;\n    for (int v : adj[u]) {\n        if (v == p) continue;\n        dfs(v, u);\n        dp[u][0] += max(dp[v][0], dp[v][1]);\n        dp[u][1] += dp[v][0];\n    }\n}\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int n; cin >> n;\n    adj.assign(n + 1, {});\n    dp.assign(n + 1, {0, 0});\n    for (int i = 0; i < n - 1; ++i) {\n        int u, v; cin >> u >> v;\n        adj[u].push_back(v);\n        adj[v].push_back(u);\n    }\n    dfs(1, 0);\n    cout << max(dp[1][0], dp[1][1]) << \"\\n\";\n    return 0;\n}\n",
@@ -1291,7 +1291,7 @@
               "contentMd": "### Câu hỏi dự đoán\n\nXét cây 4 đỉnh dạng đường thẳng `1 - 2 - 3 - 4` (gốc tại `1`). Với hàm tính **Đường kính cây bằng Tree DP**:\nMỗi đỉnh trả về chiều cao `h[u]` (tính bằng số cạnh sâu nhất xuống lá). Khi chạy tới gốc `1`, biến toàn cục `diam` thu được giá trị bằng bao nhiêu?\n\n- **A)** `3` (đường đi `1 - 2 - 3 - 4` gồm 3 cạnh)\n- **B)** `4` (tổng 4 đỉnh)\n- **C)** `2`\n\nNhấn **Run** để xem cơ chế cập nhật `diam = max(diam, h[u] + h[v] + 1)`!",
               "stage": {
                 "mode": "predict",
-                "code": "#include <bits/stdc++.h>\nusing namespace std;\n\nvector<vector<int>> adj = {{}, {2, 3}, {1, 4, 5}, {1, 6}, {2}, {2}, {3}};\nint diam = 0;\n\nint dfs(int u, int p) {\n    int h1 = 0;\n    for (int v : adj[u]) if (v != p) {\n        int hv = dfs(v, u) + 1;\n        diam = max(diam, h1 + hv);\n        h1 = max(h1, hv);\n    }\n    return h1;\n}\n\nint main() {\n    dfs(1, 0);\n    cout << diam << \"\\n\";\n    return 0;\n}\n",
+                "code": "#include <bits/stdc++.h>\nusing namespace std;\n\nvector<vector<int>> adj = {{}, {2}, {1, 3}, {2, 4}, {3}};\nint diam = 0;\n\nint dfs(int u, int p) {\n    int h1 = 0;\n    for (int v : adj[u]) if (v != p) {\n        int hv = dfs(v, u) + 1;\n        diam = max(diam, h1 + hv);\n        h1 = max(h1, hv);\n    }\n    return h1;\n}\n\nint main() {\n    dfs(1, 0);\n    cout << diam << \"\\n\";\n    return 0;\n}\n",
                 "stdin": "",
                 "revealAfterRun": true
               }
@@ -1346,7 +1346,7 @@
             {
               "type": "summary",
               "title": "Thực Hành & Tổng Kết Chương 1",
-              "contentMd": "### 🎉 Chúc mừng bạn hoàn thành Chương 1: Quy Hoạch Động Trung Cấp & Nâng Cao!\n\nBạn vừa đi trọn vẹn **6 kỹ thuật DP cực kỳ mạnh mẽ** trong lập trình thi đấu:\n- **Bài 1:** LIS $O(N \\log N)$ với `tail[]` + `lower_bound`.\n- **Bài 2:** LCS & Edit Distance trên bảng 2D hai xâu.\n- **Bài 3:** Grid DP có chướng ngại vật `'#'` & nén mảng 1D.\n- **Bài 4:** Bitmask DP cho tập con $N \\le 20$ (TSP & Gán việc).\n- **Bài 5:** Interval DP `dp[L][R]` duyệt theo `len = 2..N`.\n- **Bài 6:** Tree DP post-order `dfs(u, p)` từ lá lên gốc.\n\n**Chương 2 tiếp theo:** Ta sẽ tiến vào **Cây và Đồ thị nâng cao** (LCA, Binary Lifting, Đường đi Euler trên cây, Thành phần liên thông mạnh SCC)!",
+              "contentMd": "### 🎉 Chúc mừng bạn hoàn thành Chương 1: Quy Hoạch Động Trung Cấp & Nâng Cao!\n\nBạn vừa đi trọn vẹn **6 kỹ thuật DP cực kỳ mạnh mẽ** trong lập trình thi đấu:\n- **Bài 1:** LIS $O(N \\log N)$ với `tail[]` + `lower_bound`.\n- **Bài 2:** LCS & Edit Distance trên bảng 2D hai xâu.\n- **Bài 3:** Grid DP có chướng ngại vật `'#'` & nén mảng 1D.\n- **Bài 4:** Bitmask DP cho tập con $N \\le 20$ (TSP & Gán việc).\n- **Bài 5:** Interval DP `dp[L][R]` duyệt theo `len = 2..N`.\n- **Bài 6:** Tree DP post-order `dfs(u, p)` từ lá lên gốc.\n\n**Chương 2 tiếp theo:** Ta sẽ tiến vào **Cây và Đồ thị nâng cao** (**Euler Tour trải phẳng cây**, **LCA Binary Lifting**, **Tarjan Khớp & Cầu**, **SCC + Đồ thị cô đặc**, và **Đường đi/Chu trình Euler — Hierholzer**)!",
               "keyPoints": [
                 "Tree DP tính post-order: gọi dfs(v, u) xong mới gộp vào dp[u].",
                 "Truyền cha p (if (v == p) continue;) để tránh đi ngược trên cây.",
@@ -1475,6 +1475,13 @@
             "durationSeconds": 251
           }
         }
+      ],
+      "summary": "Nâng cấp tư duy Quy hoạch động từ cơ bản lên trung/cao cấp: tối ưu LIS về O(N log N), bảng 2D cho LCS/Edit Distance, DP lưới có vật cản, Bitmask DP (N ≤ 20), Interval DP theo độ dài đoạn và Tree DP post-order.",
+      "outcomes": [
+        "Tối ưu hóa dãy con tăng dài nhất bằng mảng tail[] + lower_bound và nắm vững các biến thể LCS / Edit Distance / Grid DP.",
+        "Biểu diễn tập con bằng bitmask (N ≤ 20) để giải TSP và bài toán gán việc.",
+        "Thiết kế đúng thứ tự chuyển trạng thái cho Interval DP (len tăng dần) và Tree DP (post-order từ lá lên gốc).",
+        "Biết cách truy vết kết quả DP và xử lý biên/tràn số (MOD, INF)."
       ]
     },
     {
@@ -1486,7 +1493,7 @@
           "slug": "euler-tour-trai-phang-cay",
           "order": 1,
           "title": "Bài 1: Euler Tour (Trải phẳng cây) kết hợp BIT và Segment Tree",
-          "estimatedMinutes": 25,
+          "estimatedMinutes": 30,
           "objectives": [
             "Hiểu cách DFS biến cây phân nhánh thành mảng 1 chiều liên tiếp qua cặp dấu thời gian `tin[u]` và `tout[u]`.",
             "Chứng minh mỗi cây con gốc `u` tương ứng chính xác với đoạn chỉ số `[tin[u], tout[u]]` trên mảng Euler.",
@@ -1497,7 +1504,7 @@
             {
               "type": "text",
               "title": "🎯 Đặt vấn đề: Khi cây cần Segment Tree / BIT",
-              "contentMd": "### Tại sao cần trải phẳng cây?\n\nBIT và Segment Tree cực mạnh trên **mảng 1 chiều** (truy vấn đoạn và cập nhật điểm/đoạn trong $O(\\log N)$). Nhưng bài toán cho một **cây $N$ đỉnh** ($N \\le 2 \\cdot 10^5$) với $Q$ truy vấn:\n- Đổi giá trị đỉnh `s` thành `x`.\n- Tính **tổng giá trị toàn bộ cây con gốc `s`**.\n\nNếu mỗi truy vấn lại chạy DFS duyệt cây con, độ phức tạp là $O(N \\cdot Q)$ — chắc chắn **TLE**!\n\n### Phép màu Euler Tour\nKhi DFS đi qua từng đỉnh, mỗi cây con gốc `u` được duyệt trọn vẹn từ lúc vào `tin[u]` đến lúc thoát `tout[u]`. Vậy toàn bộ cây con `u` nằm gọn trên **một đoạn liên tiếp `[tin[u], tout[u]]`** của mảng 1 chiều!\n\nBấm **Run** để thử nghiệm Euler Tour + BIT trên cây 5 đỉnh.",
+              "contentMd": "### 🌉 Kết nối từ khóa *CTDL & Đồ thị*\nBài học này ghép trực tiếp hai mảnh ghép bạn đã học ở khóa trước: **mảng thời gian vào/ra `tin[u], tout[u]`** (Chương 2 — Bài 2) và **Fenwick Tree / Segment Tree** (Chương 4). Lưu ý phân biệt: *Euler Tour* (trải phẳng cây, Bài 1 này) khác hoàn toàn với *Đường đi / Chu trình Euler* (đi qua mỗi cạnh đúng 1 lần, Bài 5)!\n\n### Tại sao cần trải phẳng cây?\n\nBIT và Segment Tree cực mạnh trên **mảng 1 chiều** (truy vấn đoạn và cập nhật điểm/đoạn trong $O(\\log N)$). Nhưng bài toán cho một **cây $N$ đỉnh** ($N \\le 2 \\cdot 10^5$) với $Q$ truy vấn:\n- Đổi giá trị đỉnh `s` thành `x`.\n- Tính **tổng giá trị toàn bộ cây con gốc `s`**.\n\nNếu mỗi truy vấn lại chạy DFS duyệt cây con, độ phức tạp là $O(N \\cdot Q)$ — chắc chắn **TLE**!\n\n### Phép màu Euler Tour\nKhi DFS đi qua từng đỉnh, mỗi cây con gốc `u` được duyệt trọn vẹn từ lúc vào `tin[u]` đến lúc thoát `tout[u]`. Vậy toàn bộ cây con `u` nằm gọn trên **một đoạn liên tiếp `[tin[u], tout[u]]`** của mảng 1 chiều!\n\nBấm **Run** để thử nghiệm Euler Tour + BIT trên cây 5 đỉnh.",
               "stage": {
                 "mode": "code",
                 "code": "#include <bits/stdc++.h>\nusing namespace std;\n\nconst int MAXN = 200005;\nvector<int> adj[MAXN];\nint tin[MAXN], tout[MAXN], timer = 0;\nlong long val[MAXN], bit[MAXN];\nint n;\n\nvoid add(int i, long long delta) {\n    for (; i <= n; i += i & -i) bit[i] += delta;\n}\nlong long sumPrefix(int i) {\n    long long res = 0;\n    for (; i > 0; i -= i & -i) res += bit[i];\n    return res;\n}\nvoid dfs(int u, int p) {\n    tin[u] = ++timer;\n    for (int v : adj[u]) if (v != p) dfs(v, u);\n    tout[u] = timer;\n}\nint main() {\n    n = 5;\n    adj[1]={2,3}; adj[2]={1,4,5}; adj[3]={1}; adj[4]={2}; adj[5]={2};\n    long long initV[6] = {0, 4, 2, 5, 3, 1};\n    dfs(1, 0);\n    for (int i = 1; i <= n; ++i) { val[i] = initV[i]; add(tin[i], val[i]); }\n    cout << sumPrefix(tout[2]) - sumPrefix(tin[2] - 1) << \"\\n\";\n    return 0;\n}\n",
@@ -1509,7 +1516,7 @@
             {
               "type": "concept",
               "title": "📖 Nguyên lý [tin[u], tout[u]] & Hai biến thể Euler Tour",
-              "contentMd": "### 1. Biến thể 1: Lưu đỉnh khi vào (`tout[u] = timer` không tăng khi ra)\n- Khi vừa vào `u`: `tin[u] = ++timer; euler[timer] = u;`\n- Duyệt hết các con `v != p`.\n- Khi thoát `u`: `tout[u] = timer;` *(giữ nguyên giá trị `timer` cuối cùng trong cây con `u`)!*\n- **Ưu điểm:** Kích thước mảng đúng bằng $N$. Tổng cây con `u` là truy vấn đoạn `[tin[u], tout[u]]` trên BIT/Segment Tree!\n\n### 2. Biến thể 2: Đánh dấu vào + ra (`++timer` cả hai lúc, dài $2N$)\n- Đặt `+val[u]` ở `tin[u]` và `-val[u]` ở `tout[u] + 1` (hoặc `tin` và `tout` trong mảng $2N$).\n- Khi cộng dồn tiền tố `prefixSum(tin[u])`, mọi cây con không chứa `u` đều tự triệt tiêu `+val - val = 0`, chỉ còn lại **tổng đường đi từ gốc `1` tới `u`**!\n- Nhờ vậy, cập nhật cả cây con `u` chỉ tốn $O(\\log N)$ và hỏi đường đi từ gốc tới `u` cũng $O(\\log N)$!",
+              "contentMd": "### 1. Biến thể 1: Lưu đỉnh khi vào (`tout[u] = timer` không tăng khi ra)\n- Khi vừa vào `u`: `tin[u] = ++timer; euler[timer] = u;`\n- Duyệt hết các con `v != p`.\n- Khi thoát `u`: `tout[u] = timer;` *(giữ nguyên giá trị `timer` cuối cùng trong cây con `u`)!*\n- **Ưu điểm:** Kích thước mảng đúng bằng $N$. Tổng cây con `u` là truy vấn đoạn `[tin[u], tout[u]]` trên BIT/Segment Tree!\n\n### 2. Biến thể 2: Đánh dấu vào + ra (`++timer` cả hai lúc, dài $2N$)\n- Đặt `+val[u]` ở `tin[u]` và `-val[u]` ở `tout[u] + 1` (hoặc `tin` và `tout` trong mảng $2N$).\n- Khi cộng dồn tiền tố `prefixSum(tin[u])`, mọi cây con không chứa `u` đều tự triệt tiêu `+val - val = 0`, chỉ còn lại **tổng đường đi từ gốc `1` tới `u`**!\n- Nhờ vậy, cập nhật cả cây con `u` chỉ tốn $O(\\log N)$ và hỏi đường đi từ gốc tới `u` cũng $O(\\log N)$!\n\n### Chạy tay từng bước: Trải phẳng cây `1-2, 1-3, 2-4, 2-5` (`val = [0, 4, 2, 5, 3, 1]`)\n| Đỉnh `u` | `tin[u]` | `tout[u]` | Đoạn cây con `[tin, tout]` | Các đỉnh thuộc cây con | Tổng ban đầu |\n|:---:|:---:|:---:|:---:|:---|:---:|\n| `1` | `1` | `5` | `[1, 5]` | `{1, 2, 4, 5, 3}` | `15` |\n| `2` | `2` | `4` | `[2, 4]` | `{2, 4, 5}` | `6` |\n| `4` | `3` | `3` | `[3, 3]` | `{4}` | `3` |\n| `5` | `4` | `4` | `[4, 4]` | `{5}` | `1` |\n| `3` | `5` | `5` | `[5, 5]` | `{3}` | `5` |",
               "stage": {
                 "mode": "viz",
                 "kind": "euler_tour_viz",
@@ -1524,12 +1531,12 @@
             {
               "type": "code_runner",
               "title": "🔬 Giải phẫu Code Euler Tour + Fenwick Tree",
-              "contentMd": "### Giải phẫu code chuẩn Subtree Queries (CSES 1137)\n\n- **Dòng 1–6:** Hàm `dfs(u, p)` gán `tin[u] = ++timer` và `tout[u] = timer` với `v != p` để không đi ngược về cha.\n- **Dòng 8–12:** Hàm `add` và `query` của Fenwick Tree luôn đánh chỉ số theo **`tin[u]`**, tuyệt đối không dùng trực tiếp chỉ số đỉnh `u`.\n- **Dòng 14–16:** Khi cập nhật `val[u]` thành `x`, ta tính hiệu `diff = x - val[u]`, gán `val[u] = x` và gọi `add(tin[u], diff)`. Tổng cây con `u` bằng `pref(tout[u]) - pref(tin[u] - 1)`.",
+              "contentMd": "### Giải phẫu code chuẩn Subtree Queries (CSES 1137)\n\n- **Dòng 10–17:** Hàm `add` và `sumPrefix` của Fenwick Tree luôn đánh chỉ số theo **`tin[u]`**, tuyệt đối không dùng trực tiếp chỉ số đỉnh `u`.\n- **Dòng 18–22 (`updateNode`):** Khi cập nhật `val[u]` thành `x`, ta tính hiệu `diff = x - val[u]`, gán `val[u] = x` và gọi `add(tin[u], diff)`.\n- **Dòng 23–27 (`dfs`):** Hàm `dfs(u, p)` gán `tin[u] = ++timer` và `tout[u] = timer` với `v != p` để không đi ngược về cha.",
               "stage": {
                 "mode": "code",
-                "code": "#include <bits/stdc++.h>\nusing namespace std;\n\nconst int MAXN = 200005;\nvector<int> adj[MAXN];\nint tin[MAXN], tout[MAXN], timer = 0;\nlong long val[MAXN], bit[MAXN];\nint n;\n\nvoid add(int i, long long delta) {\n    for (; i <= n; i += i & -i) bit[i] += delta;\n}\nlong long sumPrefix(int i) {\n    long long res = 0;\n    for (; i > 0; i -= i & -i) res += bit[i];\n    return res;\n}\nvoid dfs(int u, int p) {\n    tin[u] = ++timer;\n    for (int v : adj[u]) if (v != p) dfs(v, u);\n    tout[u] = timer;\n}\nint main() {\n    n = 5;\n    adj[1]={2,3}; adj[2]={1,4,5}; adj[3]={1}; adj[4]={2}; adj[5]={2};\n    long long initV[6] = {0, 4, 2, 5, 3, 1};\n    dfs(1, 0);\n    for (int i = 1; i <= n; ++i) { val[i] = initV[i]; add(tin[i], val[i]); }\n    cout << sumPrefix(tout[2]) - sumPrefix(tin[2] - 1) << \"\\n\";\n    return 0;\n}\n",
+                "code": "#include <bits/stdc++.h>\nusing namespace std;\n\nconst int MAXN = 200005;\nvector<int> adj[MAXN];\nint tin[MAXN], tout[MAXN], timer = 0;\nlong long val[MAXN], bit[MAXN];\nint n;\n\nvoid add(int i, long long delta) {\n    for (; i <= n; i += i & -i) bit[i] += delta;\n}\nlong long sumPrefix(int i) {\n    long long res = 0;\n    for (; i > 0; i -= i & -i) res += bit[i];\n    return res;\n}\nvoid updateNode(int u, long long x) {\n    long long diff = x - val[u];\n    val[u] = x;\n    add(tin[u], diff);\n}\nvoid dfs(int u, int p) {\n    tin[u] = ++timer;\n    for (int v : adj[u]) if (v != p) dfs(v, u);\n    tout[u] = timer;\n}\nint main() {\n    n = 5;\n    adj[1]={2,3}; adj[2]={1,4,5}; adj[3]={1}; adj[4]={2}; adj[5]={2};\n    long long initV[6] = {0, 4, 2, 5, 3, 1};\n    dfs(1, 0);\n    for (int i = 1; i <= n; ++i) { val[i] = initV[i]; add(tin[i], val[i]); }\n    cout << sumPrefix(tout[2]) - sumPrefix(tin[2] - 1) << \"\\n\";\n    updateNode(4, 10);\n    cout << sumPrefix(tout[2]) - sumPrefix(tin[2] - 1) << \"\\n\";\n    return 0;\n}",
                 "stdin": "",
-                "expectedOutput": "6\n",
+                "expectedOutput": "6\n13\n",
                 "editable": false,
                 "label": "Code chuẩn C++17"
               }
@@ -1669,18 +1676,61 @@
                 ],
                 "source": "manual"
               }
+            ],
+            "core": [
+              {
+                "slug": "euler-tour-subtree-add-core",
+                "level": "core",
+                "title": "SUBTREEADD — Cộng cả cây con và Truy vấn giá trị đỉnh",
+                "estimatedMinutes": 25,
+                "statement": "# SUBTREEADD — Cộng cả cây con và Truy vấn giá trị đỉnh\n\nCho cây $N$ đỉnh gốc $1$, mỗi đỉnh $i$ ban đầu có giá trị $a_i$. Thực hiện $Q$ truy vấn:\n- `1 u x`: **cộng thêm** `x` vào giá trị của **mọi đỉnh trong cây con gốc `u`**.\n- `2 u`: in giá trị hiện tại của đỉnh `u`.\n\n*Gợi ý:* Trải phẳng cây bằng Euler Tour → cây con `u` là đoạn `[tin[u], tout[u]]`. Kết hợp **mảng hiệu trên BIT (Difference BIT)** giống hệt `BIT2` ở khóa CTDL & Đồ thị!",
+                "inputFormat": "Dòng 1: $N, Q$ ($1 \\le N, Q \\le 2 \\cdot 10^5$). Dòng 2: $a_1..a_N$. $N-1$ dòng tiếp là cạnh cây. $Q$ dòng cuối là truy vấn (`1 u x` hoặc `2 u`).",
+                "outputFormat": "Với mỗi truy vấn loại 2, in giá trị hiện tại của đỉnh `u` trên một dòng.",
+                "constraints": [
+                  "1 <= N, Q <= 2e5",
+                  "|a_i|, |x| <= 10^9"
+                ],
+                "sampleTests": [
+                  {
+                    "input": "5 4\n4 2 5 3 1\n1 2\n1 3\n2 4\n2 5\n2 4\n1 2 10\n2 4\n2 3\n",
+                    "output": "3\n13\n5\n"
+                  }
+                ],
+                "starterCode": "#include <bits/stdc++.h>\nusing namespace std;\n// TODO: Euler Tour [tin[u], tout[u]] + Difference BIT (add range [tin[u], tout[u]] +x)\nint main() { return 0; }\n",
+                "hints": [
+                  "Để cộng `x` cho cả đoạn `[l, r]` trên BIT: gọi `add(l, x)` và `add(r + 1, -x)`.",
+                  "Giá trị cộng thêm tại đỉnh `u` là `pref(tin[u])`; tổng kết quả là `val[u] + pref(tin[u])`."
+                ],
+                "solution": {
+                  "code": "#include <bits/stdc++.h>\nusing namespace std;\nint n, q, timer = 0;\nvector<vector<int>> adj;\nvector<int> tin, tout;\nvector<long long> val, bit;\nvoid add(int i, long long d) { for (; i <= n; i += i & -i) bit[i] += d; }\nlong long pref(int i) { long long s = 0; for (; i > 0; i -= i & -i) s += bit[i]; return s; }\nvoid dfs(int u, int p) {\n    tin[u] = ++timer;\n    for (int v : adj[u]) if (v != p) dfs(v, u);\n    tout[u] = timer;\n}\nint main() {\n    ios::sync_with_stdio(false); cin.tie(nullptr);\n    cin >> n >> q;\n    adj.assign(n + 1, {}); tin.assign(n + 1, 0); tout.assign(n + 1, 0);\n    val.assign(n + 1, 0); bit.assign(n + 2, 0);\n    for (int i = 1; i <= n; ++i) cin >> val[i];\n    for (int i = 0; i < n - 1; ++i) { int u, v; cin >> u >> v; adj[u].push_back(v); adj[v].push_back(u); }\n    dfs(1, 0);\n    while (q--) {\n        int t; cin >> t;\n        if (t == 1) {\n            int u; long long x; cin >> u >> x;\n            add(tin[u], x); add(tout[u] + 1, -x);\n        } else {\n            int u; cin >> u;\n            cout << val[u] + pref(tin[u]) << \"\\n\";\n        }\n    }\n    return 0;\n}\n",
+                  "explanation": "Cộng cả cây con gốc u tương ứng cộng trên đoạn [tin[u], tout[u]] bằng Difference BIT; truy vấn giá trị tại u chỉ mất O(log N)."
+                },
+                "tags": [
+                  "euler-tour",
+                  "fenwick-tree",
+                  "difference-array",
+                  "tree"
+                ],
+                "source": "manual"
+              }
             ]
           },
           "video": {
             "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/thuat-toan-nang-cao/07-euler-tour-trai-phang-cay.mp4",
             "durationSeconds": 297
-          }
+          },
+          "checklist": [
+            "Hiểu vì sao cây con gốc `u` trải phẳng thành đúng đoạn liên tiếp `[tin[u], tout[u]]`.",
+            "Luôn đánh chỉ số Fenwick Tree / Segment Tree theo `tin[u]` thay vì số hiệu đỉnh `u`.",
+            "Biết dùng Difference BIT trên `[tin[u], tout[u]]` cho cập nhật cộng cả cây con và hỏi giá trị đỉnh/đường đi.",
+            "Hoàn thành 3 bài tập `SUBTREESUM`, `SUBTREESET` và `PATHQUERY`."
+          ]
         },
         {
           "slug": "lca-binary-lifting",
           "order": 2,
           "title": "Bài 2: Tổ tiên chung gần nhất (LCA) bằng Binary Lifting O(log N)",
-          "estimatedMinutes": 25,
+          "estimatedMinutes": 35,
           "objectives": [
             "Hiểu khái niệm Tổ tiên chung gần nhất (LCA) và lý do leo từng cha một tốn $O(N)$ quá chậm.",
             "Xây dựng bảng nhảy nhị phân `up[u][k]` (tổ tiên thứ $2^k$ của `u`) bằng công thức DP `up[u][k] = up[up[u][k-1]][k-1]` trong $O(N \\log N)$.",
@@ -1691,7 +1741,7 @@
             {
               "type": "text",
               "title": "🎯 Đặt vấn đề: Tìm Tổ tiên chung gần nhất & Khoảng cách trên cây",
-              "contentMd": "### Tại sao cần LCA?\n\nTrên một cây $N$ đỉnh ($N \\le 2 \\cdot 10^5$), ta thường gặp $Q$ truy vấn hỏi:\n- **Tổ tiên chung gần nhất** `lca(u, v)` (nút sâu nhất vừa là tổ tiên của `u` vừa là tổ tiên của `v`).\n- **Khoảng cách giữa `u` và `v`:** `dist(u, v) = h[u] + h[v] - 2 * h[lca(u, v)]`.\n\nNếu cho `u` và `v` leo từng cha một (`u = par[u]`), khi cây suy biến thành đường thẳng dài $2 \\cdot 10^5$, $Q$ truy vấn sẽ tốn $O(N \\cdot Q)$ — chắc chắn **TLE**!\n\n### Ý tưởng Binary Lifting (Nâng nhị phân)\nMọi số nguyên bất kỳ đều tách thành tổng các lũy thừa $2^k$! Thay vì leo từng bước `1`, ta lưu trước bảng nhảy `up[u][k]` = **tổ tiên cách `u` đúng $2^k$ bước** để nhảy từ $u, v$ lên `lca(u, v)` chỉ trong **$le 20$ bước** ($O(\\log N)$)!\n\nBấm **Run** để chạy Binary Lifting trên cây 7 đỉnh.",
+              "contentMd": "### Tại sao cần LCA?\n\nTrên một cây $N$ đỉnh ($N \\le 2 \\cdot 10^5$), ta thường gặp $Q$ truy vấn hỏi:\n- **Tổ tiên chung gần nhất** `lca(u, v)` (nút sâu nhất vừa là tổ tiên của `u` vừa là tổ tiên của `v`).\n- **Khoảng cách giữa `u` và `v`:** `dist(u, v) = h[u] + h[v] - 2 * h[lca(u, v)]`.\n\nNếu cho `u` và `v` leo từng cha một (`u = par[u]`), khi cây suy biến thành đường thẳng dài $2 \\cdot 10^5$, $Q$ truy vấn sẽ tốn $O(N \\cdot Q)$ — chắc chắn **TLE**!\n\n### Ý tưởng Binary Lifting (Nâng nhị phân)\nMọi số nguyên bất kỳ đều tách thành tổng các lũy thừa $2^k$! Thay vì leo từng bước `1`, ta lưu trước bảng nhảy `up[u][k]` = **tổ tiên cách `u` đúng $2^k$ bước** để nhảy từ $u, v$ lên `lca(u, v)` chỉ trong **$\\le 20$ bước** ($O(\\log N)$)!\n\nBấm **Run** để chạy Binary Lifting trên cây 7 đỉnh.",
               "stage": {
                 "mode": "code",
                 "code": "#include <bits/stdc++.h>\nusing namespace std;\n\nconst int MAXN = 200005, LOG = 18;\nvector<int> adj[MAXN];\nint up[MAXN][LOG], h[MAXN];\n\nvoid dfs(int u, int p) {\n    up[u][0] = p;\n    for (int k = 1; k < LOG; ++k)\n        up[u][k] = up[up[u][k - 1]][k - 1];\n    for (int v : adj[u]) if (v != p) {\n        h[v] = h[u] + 1;\n        dfs(v, u);\n    }\n}\nint lca(int u, int v) {\n    if (h[u] < h[v]) swap(u, v);\n    int diff = h[u] - h[v];\n    for (int k = LOG - 1; k >= 0; --k)\n        if ((diff >> k) & 1) u = up[u][k];\n    if (u == v) return u;\n    for (int k = LOG - 1; k >= 0; --k)\n        if (up[u][k] != up[v][k])\n            u = up[u][k], v = up[v][k];\n    return up[u][0];\n}\nint main() {\n    adj[1]={2}; adj[2]={1,3,4}; adj[3]={2,5}; adj[4]={2,6}; adj[5]={3,7}; adj[6]={4}; adj[7]={5};\n    dfs(1, 0);\n    cout << lca(7, 6) << \" \" << (h[7] + h[6] - 2 * h[lca(7, 6)]) << \"\\n\";\n    return 0;\n}\n",
@@ -1703,7 +1753,7 @@
             {
               "type": "concept",
               "title": "📖 Bảng nhảy up[u][k] & 2 pha tìm LCA",
-              "contentMd": "### 1. Dựng bảng nhảy `up[u][k]` trong `dfs(u, p)`\n- `up[u][0] = p` (nhảy $2^0 = 1$ bước là cha trực tiếp).\n- Muốn nhảy $2^k$ bước = nhảy $2^{k-1}$ bước lên tới `w = up[u][k-1]`, rồi từ `w` nhảy tiếp $2^{k-1}$ bước nữa:\n  $$\\text{up}[u][k] = \\text{up}[\\text{up}[u][k-1]][k-1]$$\n- *Mẹo cực quan trọng:* Nếu quy ước `up[0][k] = 0` (gốc `1` có cha giả là `0`), mọi cú nhảy vượt gốc đều an toàn rơi về `0`!\n\n### 2. Hai pha tìm `lca(u, v)`\n- **Pha 1 (Cân bằng độ sâu):** Đổi chỗ để `h[u] >= h[v]`, rồi nâng `u` lên đúng `diff = h[u] - h[v]` bước dựa theo các bit `1` của `diff`. Nếu `u == v` $\\rightarrow$ `v` chính là LCA, trả về luôn!\n- **Pha 2 (Nhảy đồng thời từ `LOG - 1` về `0`):** Nếu `up[u][k] != up[v][k]` thì nhảy cả hai (`u = up[u][k]; v = up[v][k]`). Kết thúc vòng lặp, `u` và `v` nằm **ngay dưới LCA 1 bước** $\\rightarrow$ trả về `up[u][0]`!",
+              "contentMd": "### 1. Dựng bảng nhảy `up[u][k]` trong `dfs(u, p)`\n- `up[u][0] = p` (nhảy $2^0 = 1$ bước là cha trực tiếp).\n- Muốn nhảy $2^k$ bước = nhảy $2^{k-1}$ bước lên tới `w = up[u][k-1]`, rồi từ `w` nhảy tiếp $2^{k-1}$ bước nữa:\n  $$\\text{up}[u][k] = \\text{up}[\\text{up}[u][k-1]][k-1]$$\n- *Mẹo cực quan trọng:* Nếu quy ước `up[0][k] = 0` (gốc `1` có cha giả là `0`), mọi cú nhảy vượt gốc đều an toàn rơi về `0`!\n\n### 2. Hai pha tìm `lca(u, v)`\n- **Pha 1 (Cân bằng độ sâu):** Đổi chỗ để `h[u] >= h[v]`, rồi nâng `u` lên đúng `diff = h[u] - h[v]` bước dựa theo các bit `1` của `diff`. Nếu `u == v` $\\rightarrow$ `v` chính là LCA, trả về luôn!\n- **Pha 2 (Nhảy đồng thời từ `LOG - 1` về `0`):** Nếu `up[u][k] != up[v][k]` thì nhảy cả hai (`u = up[u][k]; v = up[v][k]`). Kết thúc vòng lặp, `u` và `v` nằm **ngay dưới LCA 1 bước** $\\rightarrow$ trả về `up[u][0]`!\n\n### Chạy tay từng bước: Tìm `lca(7, 6)` trên cây `1-2, 2-3, 2-4, 3-5, 5-7, 4-6`\nĐộ sâu: `h[1]=0, h[2]=1, h[3]=h[4]=2, h[5]=h[6]=3, h[7]=4`.\n| Pha | Thao tác | `u` | `v` | Giải thích |\n|:---:|:---|:---:|:---:|:---|\n| Cân bằng độ sâu | `diff = h[7]-h[6] = 1` (`2^0`) | `7 → up[7][0] = 5` | `6` | Hai đỉnh cùng độ sâu `h=3` |\n| Kiểm tra trùng | `u == v`? | `5` | `6` | Khác nhau → sang Pha 2 |\n| Pha 2 (`k = 1`) | `up[5][1]=2 == up[6][1]=2` | `5` | `6` | Trùng rồi → không nhảy! |\n| Pha 2 (`k = 0`) | `up[5][0]=3 != up[6][0]=4` | `5 → 3` | `6 → 4` | Đứng ngay dưới LCA |\n| Kết quả | Trả về `up[u][0]` | — | — | **`lca(7, 6) = 2`**, `dist = 4+3-2*1 = 5` |",
               "stage": {
                 "mode": "viz",
                 "kind": "lca_viz",
@@ -1718,7 +1768,7 @@
             {
               "type": "code_runner",
               "title": "🔬 Giải phẫu Code Binary Lifting chuẩn C++17",
-              "contentMd": "### Giải phẫu bảng nhảy và hàm `lca(u, v)`\n\n- **Dòng 1–6 (`dfs`):** Gán `up[u][0] = p`, rồi tính `up[u][k]` trước khi gọi đệ quy xuống con `v` để đảm bảo tổ tiên của `v` đã có đầy đủ bảng nhảy.\n- **Dòng 8–12 (Pha 1):** Nhảy `diff` bước bằng phép kiểm tra bit `(diff >> k) & 1`. Nhớ chốt `if (u == v) return u;` ngay sau khi cân bằng độ sâu!\n- **Dòng 13–16 (Pha 2):** Duyệt `k` **giảm dần** từ `LOG - 1` về `0`. Chỉ nhảy khi `up[u][k] != up[v][k]` để dừng sát ngay bên dưới LCA.",
+              "contentMd": "### Giải phẫu bảng nhảy và hàm `lca(u, v)`\n\n- **Dòng 8–16 (`dfs`):** Gán `up[u][0] = p`, rồi tính `up[u][k]` trước khi gọi đệ quy xuống con `v` để đảm bảo tổ tiên của `v` đã có đầy đủ bảng nhảy.\n- **Dòng 18–22 (Pha 1):** Nhảy `diff` bước bằng phép kiểm tra bit `(diff >> k) & 1`. Nhớ chốt `if (u == v) return u;` ngay sau khi cân bằng độ sâu!\n- **Dòng 23–26 (Pha 2):** Duyệt `k` **giảm dần** từ `LOG - 1` về `0`.",
               "stage": {
                 "mode": "code",
                 "code": "#include <bits/stdc++.h>\nusing namespace std;\n\nconst int MAXN = 200005, LOG = 18;\nvector<int> adj[MAXN];\nint up[MAXN][LOG], h[MAXN];\n\nvoid dfs(int u, int p) {\n    up[u][0] = p;\n    for (int k = 1; k < LOG; ++k)\n        up[u][k] = up[up[u][k - 1]][k - 1];\n    for (int v : adj[u]) if (v != p) {\n        h[v] = h[u] + 1;\n        dfs(v, u);\n    }\n}\nint lca(int u, int v) {\n    if (h[u] < h[v]) swap(u, v);\n    int diff = h[u] - h[v];\n    for (int k = LOG - 1; k >= 0; --k)\n        if ((diff >> k) & 1) u = up[u][k];\n    if (u == v) return u;\n    for (int k = LOG - 1; k >= 0; --k)\n        if (up[u][k] != up[v][k])\n            u = up[u][k], v = up[v][k];\n    return up[u][0];\n}\nint main() {\n    adj[1]={2}; adj[2]={1,3,4}; adj[3]={2,5}; adj[4]={2,6}; adj[5]={3,7}; adj[6]={4}; adj[7]={5};\n    dfs(1, 0);\n    cout << lca(7, 6) << \" \" << (h[7] + h[6] - 2 * h[lca(7, 6)]) << \"\\n\";\n    return 0;\n}\n",
@@ -1855,18 +1905,60 @@
                 ],
                 "source": "manual"
               }
+            ],
+            "core": [
+              {
+                "slug": "lca-kth-ancestor-core",
+                "level": "core",
+                "title": "KTHANCESTOR — Tổ tiên thứ K của đỉnh (CSES Company Queries I)",
+                "estimatedMinutes": 25,
+                "statement": "# KTHANCESTOR — Tổ tiên thứ K của đỉnh\n\nCho cây $N$ đỉnh gốc $1$ và $Q$ truy vấn. Mỗi truy vấn cho hai số `u, k`: hãy tìm **tổ tiên cách đỉnh `u` đúng `k` bước** đi lên gốc. Nếu không tồn tại (đi vượt khỏi gốc `1`), in `-1`.",
+                "inputFormat": "Dòng 1: $N, Q$ ($1 \\le N, Q \\le 2 \\cdot 10^5$). $N-1$ dòng tiếp là cạnh của cây vô hướng. $Q$ dòng cuối mỗi dòng gồm `u, k` ($1 \\le u \\le N, 0 \\le k \\le N$).",
+                "outputFormat": "Với mỗi truy vấn, in chỉ số tổ tiên thứ `k` của `u`, hoặc `-1` nếu không tồn tại.",
+                "constraints": [
+                  "1 <= N, Q <= 2e5",
+                  "0 <= k <= N"
+                ],
+                "sampleTests": [
+                  {
+                    "input": "5 4\n1 2\n1 3\n3 4\n3 5\n4 1\n4 2\n4 3\n2 0\n",
+                    "output": "3\n1\n-1\n2\n"
+                  }
+                ],
+                "starterCode": "#include <bits/stdc++.h>\nusing namespace std;\n// TODO: Dựng bảng nhảy up[u][j] rồi nhảy theo các bit bật của k\nint main() { return 0; }\n",
+                "hints": [
+                  "Khởi tạo `up[u][0] = p` (với gốc `1` có `p = 0`). Mọi `up[0][j]` đều bằng `0`.",
+                  "Duyệt bit `j` từ `0` đến `LOG - 1`: nếu `(k >> j) & 1` thì `u = up[u][j]`. Cuối cùng nếu `u == 0` in `-1`."
+                ],
+                "solution": {
+                  "code": "#include <bits/stdc++.h>\nusing namespace std;\nconst int MAXN = 200005, LOG = 18;\nvector<int> adj[MAXN];\nint up[MAXN][LOG];\nvoid dfs(int u, int p) {\n    up[u][0] = p;\n    for (int j = 1; j < LOG; ++j)\n        up[u][j] = up[up[u][j - 1]][j - 1];\n    for (int v : adj[u]) if (v != p) dfs(v, u);\n}\nint main() {\n    ios::sync_with_stdio(false); cin.tie(nullptr);\n    int n, q; cin >> n >> q;\n    for (int i = 0; i < n - 1; ++i) {\n        int u, v; cin >> u >> v;\n        adj[u].push_back(v); adj[v].push_back(u);\n    }\n    dfs(1, 0);\n    while (q--) {\n        int u, k; cin >> u >> k;\n        for (int j = 0; j < LOG && u; ++j)\n            if ((k >> j) & 1) u = up[u][j];\n        cout << (u == 0 ? -1 : u) << \"\\n\";\n    }\n    return 0;\n}\n",
+                  "explanation": "Phân tích k thành tổng các lũy thừa của 2 rồi nhảy theo bảng up[u][j] trong O(log N) mỗi truy vấn."
+                },
+                "tags": [
+                  "lca",
+                  "binary-lifting",
+                  "tree"
+                ],
+                "source": "manual"
+              }
             ]
           },
           "video": {
             "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/thuat-toan-nang-cao/08-lca-binary-lifting.mp4",
             "durationSeconds": 266
-          }
+          },
+          "checklist": [
+            "Xây dựng đúng bảng `up[u][k] = up[up[u][k-1]][k-1]` trong hàm `dfs(u, p)`.",
+            "Tìm tổ tiên thứ $K$ bằng phân tích bit `(k >> j) & 1` và xử lý biên khi nhảy quá gốc.",
+            "Cài đặt chuẩn 2 pha của `lca(u, v)` và công thức khoảng cách `h[u] + h[v] - 2 * h[lca(u, v)]`.",
+            "Hoàn thành 3 bài tập `LCAQUERY`, `KTHANCESTOR` và `DISTQUERY`."
+          ]
         },
         {
           "slug": "tarjan-khop-va-cau",
           "order": 3,
           "title": "Bài 3: Thuật toán Tarjan tìm Khớp và Cầu trên đồ thị vô hướng",
-          "estimatedMinutes": 25,
+          "estimatedMinutes": 35,
           "objectives": [
             "Phân biệt Khớp (Articulation Point) và Cầu (Bridge) — hai điểm yếu cấu trúc làm tăng số thành phần liên thông khi bị xóa.",
             "Hiểu chính xác định nghĩa `tin[u]` và `low[u]` trên cây khung DFS vô hướng với cạnh ngược (back-edge).",
@@ -1889,7 +1981,7 @@
             {
               "type": "concept",
               "title": "📖 Ý nghĩa tin[u], low[u] & Công thức Khớp - Cầu",
-              "contentMd": "### 1. Hai giá trị cốt lõi `tin[u]` và `low[u]`\n- `tin[u]`: thời điểm đầu tiên DFS bước vào `u`.\n- `low[u]`: giá trị `tin` **nhỏ nhất** trong cây con gốc `u` hoặc chạm tới được bằng **1 cạnh ngược** từ cây con `u`.\n  - Khi gặp **cạnh ngược `(u, v)`** (`v != p` và `tin[v] != 0`): `low[u] = min(low[u], tin[v])` *(dùng `tin[v]`, KHÔNG dùng `low[v]`!)*\n  - Khi xong **cạnh cây `(u, v)`**: `low[u] = min(low[u], low[v])`.\n\n### 2. Điều kiện nhận diện Cầu & Khớp\n- **Cạnh `(u, v)` là Cầu $\\iff$ `low[v] > tin[u]`** *(nhánh `v` không có bất kỳ lối thoát nào vòng lên `u` hoặc tổ tiên của `u`)*.\n- **Đỉnh `u` là Khớp khi thỏa 1 trong 2 điều kiện:**\n  1. `u` **không phải gốc DFS (`p != 0`)** và có ít nhất 1 con `v` thỏa **`low[v] >= tin[u]`**.\n  2. `u` **là gốc DFS (`p == 0`)** và có **từ 2 con trực tiếp trở lên trên cây DFS** (`children > 1`).",
+              "contentMd": "### 1. Hai giá trị cốt lõi `tin[u]` và `low[u]`\n- `tin[u]`: thời điểm đầu tiên DFS bước vào `u`.\n- `low[u]`: giá trị `tin` **nhỏ nhất** trong cây con gốc `u` hoặc chạm tới được bằng **1 cạnh ngược** từ cây con `u`.\n  - Khi gặp **cạnh ngược `(u, v)`** (`v != p` và `tin[v] != 0`): `low[u] = min(low[u], tin[v])` *(dùng `tin[v]`, KHÔNG dùng `low[v]`!)*\n  - Khi xong **cạnh cây `(u, v)`**: `low[u] = min(low[u], low[v])`.\n\n### 2. Điều kiện nhận diện Cầu & Khớp\n- **Cạnh `(u, v)` là Cầu $\\iff$ `low[v] > tin[u]`** *(nhánh `v` không có bất kỳ lối thoát nào vòng lên `u` hoặc tổ tiên của `u`)*.\n- **Đỉnh `u` là Khớp khi thỏa 1 trong 2 điều kiện:**\n  1. `u` **không phải gốc DFS (`p != 0`)** và có ít nhất 1 con `v` thỏa **`low[v] >= tin[u]`**.\n  2. `u` **là gốc DFS (`p == 0`)** và có **từ 2 con trực tiếp trở lên trên cây DFS** (`children > 1`).\n\n### Chạy tay từng bước: Tarjan Khớp & Cầu trên đồ thị `1-2-3-1` nối đuôi `3-4-5` (gốc `1`)\n| Đỉnh `u` | `tin[u]` | `low[u]` cuối | Sự kiện quan trọng | Khớp / Cầu phát hiện |\n|:---:|:---:|:---:|:---|:---|\n| `1` | `1` | `1` | `children = 1` (chỉ có nhánh `2`) | Không phải khớp |\n| `2` | `2` | `1` | Nhờ cạnh ngược `3→1`, `low[3]=1` kéo `low[2]=1` | Không khớp |\n| `3` | `3` | `1` | Con `4` có `low[4]=4 > tin[3]=3` | **Cầu `(3,4)`**, **Khớp `3`** |\n| `4` | `4` | `4` | Con `5` có `low[5]=5 > tin[4]=4` | **Cầu `(4,5)`**, **Khớp `4`** |\n| `5` | `5` | `5` | Lá | — |",
               "stage": {
                 "mode": "viz",
                 "kind": "tarjan_bc_viz",
@@ -1904,7 +1996,7 @@
             {
               "type": "code_runner",
               "title": "🔬 Giải phẫu Code Tarjan Khớp & Cầu",
-              "contentMd": "### Giải phẫu hàm `dfs(u, p)` chuẩn thi đấu\n\n- **Dòng 2:** Khởi tạo `tin[u] = low[u] = ++timer;` và biến đếm số con trên cây DFS `ch = 0;`.\n- **Dòng 4 (`if (v == p) continue;`):** Bỏ qua đúng **cạnh đi lên cha**. *(Lưu ý: nếu đồ thị có cạnh song song/đa cạnh, phải dùng biến đếm `parentEdgeSkipped` hoặc chỉ số cạnh `edgeId != parentEdge`!)*. \n- **Dòng 5 (Back-edge):** `low[u] = min(low[u], tin[v]);`.\n- **Dòng 8–10:** Kiểm tra `low[v] > tin[u]` cho Cầu, và `p && low[v] >= tin[u]` cho Khớp không phải gốc. Dùng mảng `cut[u] = 1` để tránh đếm trùng 1 đỉnh khớp nhiều lần!\n- **Dòng 12:** Riêng gốc DFS (`p == 0`) chỉ là Khớp khi `ch > 1`.",
+              "contentMd": "### Giải phẫu hàm `dfs(u, p)` chuẩn thi đấu\n\n- **Dòng 9–10:** Khởi tạo `tin[u] = low[u] = ++timer;` và biến đếm số con trên cây DFS `children = 0;`.\n- **Dòng 12 (`if (v == p) continue;`):** Bỏ qua đúng **cạnh đi lên cha** (trên đa đồ thị cần bỏ qua theo `edgeId`!).\n- **Dòng 14 (Back-edge):** `low[u] = min(low[u], tin[v]);` — dùng `tin[v]`, không dùng `low[v]`!\n- **Dòng 19–20:** Kiểm tra `low[v] > tin[u]` cho Cầu, và `p != 0 && low[v] >= tin[u]` cho Khớp không phải gốc. Dùng mảng `cut[u] = 1` để tránh đếm trùng 1 đỉnh khớp nhiều lần!\n- **Dòng 23:** Riêng gốc DFS (`p == 0`) chỉ là Khớp khi `children > 1`.",
               "stage": {
                 "mode": "code",
                 "code": "#include <bits/stdc++.h>\nusing namespace std;\n\nvector<vector<int>> adj;\nvector<int> tin, low, cut;\nint timer = 0, bridges = 0;\n\nvoid dfs(int u, int p) {\n    tin[u] = low[u] = ++timer;\n    int children = 0;\n    for (int v : adj[u]) {\n        if (v == p) continue;\n        if (tin[v]) {\n            low[u] = min(low[u], tin[v]);\n        } else {\n            dfs(v, u);\n            children++;\n            low[u] = min(low[u], low[v]);\n            if (low[v] > tin[u]) bridges++;\n            if (p != 0 && low[v] >= tin[u]) cut[u] = 1;\n        }\n    }\n    if (p == 0 && children > 1) cut[u] = 1;\n}\nint main() {\n    int n = 5;\n    adj = {{},{2,3},{1,3},{1,2,4},{3,5},{4}};\n    tin.assign(n + 1, 0); low.assign(n + 1, 0); cut.assign(n + 1, 0);\n    for (int i = 1; i <= n; ++i) if (!tin[i]) dfs(i, 0);\n    int cntCut = accumulate(cut.begin(), cut.end(), 0);\n    cout << cntCut << \" \" << bridges << \"\\n\";\n    return 0;\n}\n",
@@ -2050,18 +2142,65 @@
                 ],
                 "source": "manual"
               }
+            ],
+            "core": [
+              {
+                "slug": "tarjan-list-bridges-core",
+                "level": "core",
+                "title": "LISTBRIDGES — Liệt kê toàn bộ Cạnh cầu theo thứ tự từ điển",
+                "estimatedMinutes": 25,
+                "statement": "# LISTBRIDGES — Liệt kê toàn bộ Cạnh cầu\n\nCho đơn đồ thị vô hướng gồm $N$ đỉnh và $M$ cạnh (có thể không liên thông). Hãy tìm và **in ra tất cả các cạnh cầu** theo dạng `(u, v)` với `u < v`, sắp xếp tăng dần theo thứ tự từ điển. Nếu đồ thị không có cạnh cầu nào, in `NONE`.",
+                "inputFormat": "Dòng 1: $N, M$ ($1 \\le N \\le 10^5, 0 \\le M \\le 2 \\cdot 10^5$). $M$ dòng tiếp mỗi dòng gồm `u, v`.",
+                "outputFormat": "Dòng 1: số lượng cạnh cầu `K`. Nếu `K > 0`, in `K` dòng sau mỗi dòng `u v` (`u < v`) tăng dần; nếu `K == 0`, in `NONE`.",
+                "constraints": [
+                  "1 <= N <= 1e5",
+                  "0 <= M <= 2e5",
+                  "Không có khuyên hay cạnh song song"
+                ],
+                "sampleTests": [
+                  {
+                    "input": "5 5\n1 2\n2 3\n3 1\n3 4\n4 5\n",
+                    "output": "2\n3 4\n4 5\n"
+                  },
+                  {
+                    "input": "3 3\n1 2\n2 3\n3 1\n",
+                    "output": "NONE\n"
+                  }
+                ],
+                "starterCode": "#include <bits/stdc++.h>\nusing namespace std;\n// TODO: Tarjan tìm tất cả cạnh (u, v) có low[v] > tin[u], chuẩn hóa u < v rồi sort\nint main() { return 0; }\n",
+                "hints": [
+                  "Nhớ duyệt vòng `for (int i = 1; i <= n; ++i) if (!tin[i]) dfs(i, 0);` để không bỏ sót thành phần liên thông rời.",
+                  "Khi `low[v] > tin[u]`, đẩy `{min(u, v), max(u, v)}` vào `vector<pair<int,int>> bridges`."
+                ],
+                "solution": {
+                  "code": "#include <bits/stdc++.h>\nusing namespace std;\nvector<vector<int>> adj;\nvector<int> tin, low;\nvector<pair<int, int>> bridges;\nint timer = 0;\nvoid dfs(int u, int p) {\n    tin[u] = low[u] = ++timer;\n    for (int v : adj[u]) {\n        if (v == p) continue;\n        if (tin[v]) {\n            low[u] = min(low[u], tin[v]);\n        } else {\n            dfs(v, u);\n            low[u] = min(low[u], low[v]);\n            if (low[v] > tin[u])\n                bridges.push_back({min(u, v), max(u, v)});\n        }\n    }\n}\nint main() {\n    ios::sync_with_stdio(false); cin.tie(nullptr);\n    int n, m; cin >> n >> m;\n    adj.assign(n + 1, {}); tin.assign(n + 1, 0); low.assign(n + 1, 0);\n    for (int i = 0; i < m; ++i) {\n        int u, v; cin >> u >> v;\n        adj[u].push_back(v); adj[v].push_back(u);\n    }\n    for (int i = 1; i <= n; ++i) if (!tin[i]) dfs(i, 0);\n    if (bridges.empty()) { cout << \"NONE\\n\"; return 0; }\n    sort(bridges.begin(), bridges.end());\n    cout << bridges.size() << \"\\n\";\n    for (auto [u, v] : bridges) cout << u << \" \" << v << \"\\n\";\n    return 0;\n}\n",
+                  "explanation": "Chạy Tarjan DFS trên mọi thành phần liên thông, thu thập các cạnh thỏa low[v] > tin[u], chuẩn hóa u < v và sắp xếp."
+                },
+                "tags": [
+                  "tarjan",
+                  "bridges",
+                  "dfs"
+                ],
+                "source": "manual"
+              }
             ]
           },
           "video": {
             "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/thuat-toan-nang-cao/09-tarjan-khop-va-cau.mp4",
             "durationSeconds": 285
-          }
+          },
+          "checklist": [
+            "Phân biệt rõ ý nghĩa `tin[u]` và `low[u]` trên cây DFS của đồ thị vô hướng.",
+            "Nhớ đúng điều kiện Cầu (`low[v] > tin[u]`), Khớp thường (`low[v] >= tin[u]`) và gốc (`children > 1`).",
+            "Xử lý đa đồ thị có cạnh song song bằng cách bỏ qua đúng **chỉ số cạnh cha `edgeId`** thay vì `v == p`.",
+            "Hoàn thành 3 bài tập `GRAPH_BC`, `LISTBRIDGES` và `MULTIBRIDGE`."
+          ]
         },
         {
           "slug": "scc-thanh-phan-lien-thong-manh",
           "order": 4,
           "title": "Bài 4: Thành phần liên thông mạnh (SCC) — Tarjan và đồ thị cô đặc",
-          "estimatedMinutes": 25,
+          "estimatedMinutes": 35,
           "objectives": [
             "Hiểu định nghĩa Thành phần liên thông mạnh (SCC) trên đồ thị có hướng: mọi cặp đỉnh trong SCC đều đi tới được nhau.",
             "Nắm cơ chế Stack tích cực (`stk`, `inStk[v]`) của thuật toán Tarjan SCC và điều kiện bóc cụm `low[u] == tin[u]` trong $O(N + M)$.",
@@ -2084,7 +2223,7 @@
             {
               "type": "concept",
               "title": "📖 Tarjan SCC: Vì sao cần inStk[v] và low[u] == tin[u]?",
-              "contentMd": "### 1. Điểm khác biệt sống còn so với đồ thị vô hướng: `inStk[v]`\nTrên đồ thị **có hướng**, khi đỉnh `u` nhìn thấy một đỉnh `v` đã thăm (`tin[v] != 0`), có **2 khả năng**:\n- **`inStk[v] == 1` (`v` còn nằm trong Stack hiện tại):** `v` đang cùng thuộc cây nhánh đang mở (tổ tiên hoặc anh em có đường lên chung) $\\rightarrow$ cập nhật `low[u] = min(low[u], tin[v])`.\n- **`inStk[v] == 0` (`v` đã bị pop thành SCC trước đó):** Đây là **cạnh chéo sang một SCC cũ đã đóng**! Từ `v` không thể quay về `u` được nữa $\\rightarrow$ **TUYỆT ĐỐI BỎ QUA**, không được cập nhật `low[u]`!\n\n### 2. Bóc tách SCC khi `low[u] == tin[u]`\nKhi thoát `dfs(u)`, nếu `low[u] == tin[u]` chứng tỏ toàn bộ nhánh dưới `u` **không có đường nào vòng lên tổ tiên của `u`**. Vậy `u` là **gốc của một SCC** — ta pop liên tiếp từ `stk` cho tới khi gặp `u`, gán cùng ID `comp[v] = sccCnt`!\n*Thứ tự SCC sinh ra bởi Tarjan tự động là thứ tự Tô-pô ngược (chỉ số lớn hơn đi tới chỉ số nhỏ hơn)!*",
+              "contentMd": "### 1. Điểm khác biệt sống còn so với đồ thị vô hướng: `inStk[v]`\nTrên đồ thị **có hướng**, khi đỉnh `u` nhìn thấy một đỉnh `v` đã thăm (`tin[v] != 0`), có **2 khả năng**:\n- **`inStk[v] == 1` (`v` còn nằm trong Stack hiện tại):** `v` đang cùng thuộc cây nhánh đang mở (tổ tiên hoặc anh em có đường lên chung) $\\rightarrow$ cập nhật `low[u] = min(low[u], tin[v])`.\n- **`inStk[v] == 0` (`v` đã bị pop thành SCC trước đó):** Đây là **cạnh chéo sang một SCC cũ đã đóng**! Từ `v` không thể quay về `u` được nữa $\\rightarrow$ **TUYỆT ĐỐI BỎ QUA**, không được cập nhật `low[u]`!\n\n### 2. Bóc tách SCC khi `low[u] == tin[u]`\nKhi thoát `dfs(u)`, nếu `low[u] == tin[u]` chứng tỏ toàn bộ nhánh dưới `u` **không có đường nào vòng lên tổ tiên của `u`**. Vậy `u` là **gốc của một SCC** — ta pop liên tiếp từ `stk` cho tới khi gặp `u`, gán cùng ID `comp[v] = sccCnt`!\n*Thứ tự SCC sinh ra bởi Tarjan tự động là thứ tự Tô-pô ngược (chỉ số lớn hơn đi tới chỉ số nhỏ hơn)!*\n\n### Chạy tay từng bước: Tarjan SCC trên `1→2, 2→3, 3→1, 2→4, 4→5, 5→4`\n| Bước | Đỉnh `u` | `tin[u]` | Stack `stk` | `low[u]` sau duyệt | SCC pop ra khi `low[u]==tin[u]` |\n|:---:|:---:|:---:|:---|:---:|:---|\n| 1 | `1→2→3` | `1,2,3` | `[1,2,3]` | cạnh ngược `3→1` → `low[3]=1` | *(chưa pop)* |\n| 2 | từ `2` sang `4→5` | `4,5` | `[1,2,3,4,5]` | `5→4` → `low[5]=4`, `low[4]=4` | **`SCC #1 = {5, 4}`** (`inStk=0`) |\n| 3 | về `2`, `1` | — | `[1,2,3]` | `low[2]=1`, `low[1]=1` | **`SCC #2 = {3, 2, 1}`** |",
               "stage": {
                 "mode": "viz",
                 "kind": "tarjan_scc_viz",
@@ -2099,12 +2238,12 @@
             {
               "type": "code_runner",
               "title": "🔬 Giải phẫu Code Tarjan SCC & Dựng DAG cô đặc",
-              "contentMd": "### Giải phẫu code Tarjan SCC + Condensation DAG\n\n- **Dòng 2–3:** Đánh dấu `tin[u] = low[u] = ++timer`, đẩy `u` vào `stk` và đặt `inStk[u] = 1`.\n- **Dòng 5–9:** Nếu `!tin[v]` thì đệ quy rồi kéo `low[u] = min(low[u], low[v])`. Ngược lại, **chỉ khi `inStk[v]` đúng** mới cập nhật `low[u] = min(low[u], tin[v])`.\n- **Dòng 11–18:** Khi `low[u] == tin[u]`, pop từng đỉnh khỏi `stk` đến khi gặp `u`, nhớ **tắt `inStk[v] = 0`** và gán `comp[v] = sccCnt`.\n- **Dựng DAG cô đặc:** Sau DFS, với mỗi cạnh gốc `u -> v`, nếu `comp[u] != comp[v]` thì thêm cạnh `comp[u] -> comp[v]` vào DAG!",
+              "contentMd": "### Giải phẫu code Tarjan SCC + Condensation DAG\n\n- **Dòng 10–11:** Đánh dấu `tin[u] = low[u] = ++timer`, đẩy `u` vào `stk` và đặt `inStk[u] = 1`.\n- **Dòng 13–18:** Nếu `!tin[v]` thì đệ quy rồi kéo `low[u] = min(low[u], low[v])`; ngược lại nếu `inStk[v]` thì cập nhật `low[u] = min(low[u], tin[v])`.\n- **Dòng 20–27:** Khi `low[u] == tin[u]`, pop từng đỉnh khỏi `stk` đến khi gặp `u`, nhớ **tắt `inStk[v] = 0`** và gán `comp[v] = sccCnt`.\n- **Dòng 36–39 (Condensation DAG):** Gom mọi cạnh nối giữa hai SCC khác nhau (`comp[u] != comp[v]`) vào đồ thị cô đặc `dag[]` (thêm `sort + unique` nếu cần bỏ cạnh trùng).",
               "stage": {
                 "mode": "code",
-                "code": "#include <bits/stdc++.h>\nusing namespace std;\n\nvector<vector<int>> adj;\nvector<int> tin, low, inStk, comp;\nstack<int> stk;\nint timer = 0, sccCnt = 0;\n\nvoid dfs(int u) {\n    tin[u] = low[u] = ++timer;\n    stk.push(u); inStk[u] = 1;\n    for (int v : adj[u]) {\n        if (!tin[v]) {\n            dfs(v);\n            low[u] = min(low[u], low[v]);\n        } else if (inStk[v]) {\n            low[u] = min(low[u], tin[v]);\n        }\n    }\n    if (low[u] == tin[u]) {\n        sccCnt++;\n        while (true) {\n            int v = stk.top(); stk.pop();\n            inStk[v] = 0; comp[v] = sccCnt;\n            if (v == u) break;\n        }\n    }\n}\nint main() {\n    int n = 5;\n    adj = {{}, {2}, {3, 4}, {1}, {5}, {4}};\n    tin.assign(n + 1, 0); low.assign(n + 1, 0);\n    inStk.assign(n + 1, 0); comp.assign(n + 1, 0);\n    for (int i = 1; i <= n; ++i) if (!tin[i]) dfs(i);\n    cout << sccCnt << \"\\n\";\n    for (int i = 1; i <= n; ++i) cout << comp[i] << \" \";\n    return 0;\n}\n",
+                "code": "#include <bits/stdc++.h>\nusing namespace std;\n\nvector<vector<int>> adj;\nvector<int> tin, low, inStk, comp;\nstack<int> stk;\nint timer = 0, sccCnt = 0;\n\nvoid dfs(int u) {\n    tin[u] = low[u] = ++timer;\n    stk.push(u); inStk[u] = 1;\n    for (int v : adj[u]) {\n        if (!tin[v]) {\n            dfs(v);\n            low[u] = min(low[u], low[v]);\n        } else if (inStk[v]) {\n            low[u] = min(low[u], tin[v]);\n        }\n    }\n    if (low[u] == tin[u]) {\n        sccCnt++;\n        while (true) {\n            int v = stk.top(); stk.pop();\n            inStk[v] = 0; comp[v] = sccCnt;\n            if (v == u) break;\n        }\n    }\n}\nint main() {\n    int n = 5;\n    adj = {{}, {2}, {3, 4}, {1}, {5}, {4}};\n    tin.assign(n + 1, 0); low.assign(n + 1, 0);\n    inStk.assign(n + 1, 0); comp.assign(n + 1, 0);\n    for (int i = 1; i <= n; ++i) if (!tin[i]) dfs(i);\n    // Dựng đồ thị cô đặc (Condensation DAG)\n    vector<vector<int>> dag(sccCnt + 1);\n    for (int u = 1; u <= n; ++u)\n        for (int v : adj[u])\n            if (comp[u] != comp[v]) dag[comp[u]].push_back(comp[v]);\n    cout << sccCnt << \"\\n\";\n    for (int i = 1; i <= n; ++i) cout << comp[i] << \" \";\n    cout << \"\\nDAG edges from SCC \" << comp[2] << \": \" << dag[comp[2]].size() << \"\\n\";\n    return 0;\n}",
                 "stdin": "",
-                "expectedOutput": "2\n2 2 2 1 1 \n",
+                "expectedOutput": "2\n2 2 2 1 1 \nDAG edges from SCC 2: 1\n",
                 "editable": false,
                 "label": "Code chuẩn C++17"
               }
@@ -2244,18 +2383,64 @@
                 ],
                 "source": "manual"
               }
+            ],
+            "core": [
+              {
+                "slug": "scc-condense-edges-core",
+                "level": "core",
+                "title": "CONDENSE_EDGES — Số đỉnh và số cạnh phân biệt của Đồ thị cô đặc (DAG)",
+                "estimatedMinutes": 25,
+                "statement": "# CONDENSE_EDGES — Xây dựng Đồ thị cô đặc (Condensation DAG)\n\nCho đồ thị có hướng $N$ đỉnh, $M$ cạnh. Sau khi nén mỗi thành phần liên thông mạnh (SCC) thành **một siêu đỉnh**, hãy in ra:\n1. Số siêu đỉnh `C` (chính là số SCC).\n2. Số cạnh có hướng **phân biệt** giữa hai siêu đỉnh khác nhau trong đồ thị cô đặc (bỏ cạnh tự khuyên `comp[u] == comp[v]` và loại trùng cạnh song song).",
+                "inputFormat": "Dòng 1: $N, M$ ($1 \\le N \\le 10^5, 0 \\le M \\le 2 \\cdot 10^5$). $M$ dòng tiếp mỗi dòng gồm `u, v` (cạnh có hướng `u -> v`).",
+                "outputFormat": "In một dòng gồm 2 số nguyên: `C E_dag`.",
+                "constraints": [
+                  "1 <= N <= 1e5",
+                  "0 <= M <= 2e5"
+                ],
+                "sampleTests": [
+                  {
+                    "input": "5 6\n1 2\n2 3\n3 1\n2 4\n4 5\n5 4\n",
+                    "output": "2 1\n"
+                  },
+                  {
+                    "input": "5 7\n1 2\n2 3\n3 1\n2 4\n3 4\n4 5\n5 4\n",
+                    "output": "2 1\n"
+                  }
+                ],
+                "starterCode": "#include <bits/stdc++.h>\nusing namespace std;\n// TODO: Tarjan SCC gán comp[u], sau đó gom cạnh (comp[u], comp[v]) với comp[u] != comp[v] và loại trùng\nint main() { return 0; }\n",
+                "hints": [
+                  "Lưu mọi cặp `(comp[u], comp[v])` với `comp[u] != comp[v]` vào `vector<pair<int,int>> dagEdges`.",
+                  "Dùng `sort` + `erase(unique(...))` (từ khóa CTDL & Đồ thị) để đếm chính xác số cạnh phân biệt trong $O(M \\log M)$."
+                ],
+                "solution": {
+                  "code": "#include <bits/stdc++.h>\nusing namespace std;\nvector<vector<int>> adj;\nvector<int> tin, low, inStk, comp;\nstack<int> stk;\nint timer = 0, sccCnt = 0;\nvoid dfs(int u) {\n    tin[u] = low[u] = ++timer;\n    stk.push(u); inStk[u] = 1;\n    for (int v : adj[u]) {\n        if (!tin[v]) { dfs(v); low[u] = min(low[u], low[v]); }\n        else if (inStk[v]) low[u] = min(low[u], tin[v]);\n    }\n    if (low[u] == tin[u]) {\n        sccCnt++;\n        while (true) {\n            int v = stk.top(); stk.pop();\n            inStk[v] = 0; comp[v] = sccCnt;\n            if (v == u) break;\n        }\n    }\n}\nint main() {\n    ios::sync_with_stdio(false); cin.tie(nullptr);\n    int n, m; cin >> n >> m;\n    adj.assign(n + 1, {}); tin.assign(n + 1, 0); low.assign(n + 1, 0);\n    inStk.assign(n + 1, 0); comp.assign(n + 1, 0);\n    vector<pair<int, int>> edges(m);\n    for (int i = 0; i < m; ++i) {\n        cin >> edges[i].first >> edges[i].second;\n        adj[edges[i].first].push_back(edges[i].second);\n    }\n    for (int i = 1; i <= n; ++i) if (!tin[i]) dfs(i);\n    vector<pair<int, int>> dagEdges;\n    for (auto [u, v] : edges)\n        if (comp[u] != comp[v]) dagEdges.push_back({comp[u], comp[v]});\n    sort(dagEdges.begin(), dagEdges.end());\n    dagEdges.erase(unique(dagEdges.begin(), dagEdges.end()), dagEdges.end());\n    cout << sccCnt << \" \" << dagEdges.size() << \"\\n\";\n    return 0;\n}\n",
+                  "explanation": "Tìm SCC bằng Tarjan rồi ánh xạ mỗi cạnh (u, v) sang (comp[u], comp[v]), lọc bỏ tự khuyên và loại trùng bằng sort + unique."
+                },
+                "tags": [
+                  "scc",
+                  "tarjan",
+                  "condensation-dag"
+                ],
+                "source": "manual"
+              }
             ]
           },
           "video": {
             "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/thuat-toan-nang-cao/10-scc-thanh-phan-lien-thong-manh.mp4",
             "durationSeconds": 298
-          }
+          },
+          "checklist": [
+            "Giải thích được vì sao Tarjan SCC bắt buộc kiểm tra `inStk[v]` (khác với `tin[v]` ở đồ thị vô hướng).",
+            "Pop đúng toàn bộ SCC và tắt `inStk[v] = 0` khi gặp `low[u] == tin[u]`.",
+            "Dựng thành công đồ thị cô đặc (Condensation DAG) không trùng cạnh và chạy DP trên DAG.",
+            "Hoàn thành 3 bài tập `KINGDOMS`, `CONDENSE_EDGES` và `COINCOLLECT`."
+          ]
         },
         {
           "slug": "duong-di-va-chu-trinh-euler",
           "order": 5,
           "title": "Bài 5: Đường đi và Chu trình Euler — Thuật toán Hierholzer",
-          "estimatedMinutes": 25,
+          "estimatedMinutes": 35,
           "objectives": [
             "Phân biệt Đường đi Euler (qua mỗi cạnh đúng 1 lần) và Chu trình Euler (điểm đầu trùng điểm cuối).",
             "Thuộc lòng điều kiện cần và đủ tồn tại Đường đi / Chu trình Euler cho cả đồ thị **vô hướng** lẫn **có hướng**.",
@@ -2278,7 +2463,7 @@
             {
               "type": "concept",
               "title": "📖 Thuật toán Hierholzer & Bí quyết con trỏ ptr[u] O(N + M)",
-              "contentMd": "### 1. Vì sao không dừng khi gặp lại đỉnh xuất phát?\nNếu bạn đi một vòng quay về đỉnh `1` nhưng `1` vẫn còn cạnh chưa đi (như nhánh `1-3-5-1`), đường đi lúc đầu chưa thể kết thúc! Thuật toán **Hierholzer** chỉ ghi đỉnh `u` vào kết quả `circuit` **khi `u` đã hết sạch cạnh chưa dùng** (khi bị bế tắc và pop khỏi Stack). Các vòng lặp phụ dọc đường sẽ tự động được **chèn khít vào giữa** khi đảo ngược `circuit` ở bước cuối!\n\n### 2. Tại sao dùng `ptr[u]` + `stack<int>` thay vì duyệt lại `adj[u]`?\n- Nếu mỗi lần vào `u` lại quét `for (auto e : adj[u])` từ đầu, một đỉnh bậc cao (như sao $M = 2 \\cdot 10^5$ cạnh) sẽ bị duyệt lại $O(M)$ lần $\\rightarrow$ tổng thành **$O(M^2)$ (TLE)**!\n- Dùng con trỏ **`ptr[u]`** chỉ tiến tới không lùi đảm bảo mỗi cạnh chỉ xét tối đa $O(1)$ lần.\n- Dùng **`stack<int>`** thay đệ quy giúp tránh tràn Call Stack khi đồ thị có $M = 2 \\cdot 10^5$ cạnh!",
+              "contentMd": "### 1. Vì sao không dừng khi gặp lại đỉnh xuất phát?\nNếu bạn đi một vòng quay về đỉnh `1` nhưng `1` vẫn còn cạnh chưa đi (như nhánh `1-3-5-1`), đường đi lúc đầu chưa thể kết thúc! Thuật toán **Hierholzer** chỉ ghi đỉnh `u` vào kết quả `circuit` **khi `u` đã hết sạch cạnh chưa dùng** (khi bị bế tắc và pop khỏi Stack). Các vòng lặp phụ dọc đường sẽ tự động được **chèn khít vào giữa** khi đảo ngược `circuit` ở bước cuối!\n\n### 2. Tại sao dùng `ptr[u]` + `stack<int>` thay vì duyệt lại `adj[u]`?\n- Nếu mỗi lần vào `u` lại quét `for (auto e : adj[u])` từ đầu, một đỉnh bậc cao (như sao $M = 2 \\cdot 10^5$ cạnh) sẽ bị duyệt lại $O(M)$ lần $\\rightarrow$ tổng thành **$O(M^2)$ (TLE)**!\n- Dùng con trỏ **`ptr[u]`** chỉ tiến tới không lùi đảm bảo mỗi cạnh chỉ xét tối đa $O(1)$ lần.\n- Dùng **`stack<int>`** thay đệ quy giúp tránh tràn Call Stack khi đồ thị có $M = 2 \\cdot 10^5$ cạnh!\n\n### Chạy tay từng bước: Hierholzer trên 2 tam giác chung đỉnh `1` (`1-2-4-1` và `1-3-5-1`)\n| Bước | Đỉnh `stk.top()` | Hành động | `stk` | `circuit` (ngược) |\n|:---:|:---:|:---|:---:|:---:|\n| 1 | `1` | Đi `1→2→4→1` (hết cạnh của `1-2-4`) | `[1,2,4,1]` | `[]` |\n| 2 | `1` | Đi tiếp nhánh `1→3→5→1` | `[1,2,4,1,3,5,1]` | `[]` |\n| 3 | `1,5,3,1,4,2,1` | Mọi đỉnh đều hết cạnh chưa dùng → rút dần vào `circuit` | `[]` | `[1,5,3,1,4,2,1]` |\n| 4 | — | `circuit.size() == 7 == m+1` → `reverse` | — | **`[1,2,4,1,3,5,1]`** |",
               "stage": {
                 "mode": "viz",
                 "kind": "hierholzer_viz",
@@ -2293,10 +2478,10 @@
             {
               "type": "code_runner",
               "title": "🔬 Giải phẫu Code Hierholzer chuẩn C++17",
-              "contentMd": "### Giải phẫu code tìm Chu trình Euler (Vô hướng)\n\n- **Dòng 1–4:** Kiểm tra bậc mọi đỉnh `adj[u].size() % 2 == 0`. Nếu có bất kỳ đỉnh nào bậc lẻ $\\rightarrow$ `IMPOSSIBLE` ngay!\n- **Dòng 7–14:** Vòng lặp Hierholzer dùng `stack<int> stk` và con trỏ `ptr[u]`. Trước khi lấy cạnh, lướt qua mọi cạnh đã đánh dấu `used[id]`.\n- **Dòng 15:** Kiểm tra **`(int)circuit.size() == m + 1`**! Điều kiện này cực gọn để phát hiện trường hợp **đồ thị có 2 thành phần chứa cạnh rời rạc** (tất cả bậc đều chẵn nhưng không thể đi 1 mạch hết mọi cạnh!).\n- **Dòng 16:** Đảo ngược `circuit` (`reverse`) trước khi in!",
+              "contentMd": "### Giải phẫu code tìm Chu trình Euler (Vô hướng)\n\n- **Dòng 12–13:** Kiểm tra bậc mọi đỉnh `adj[u].size() % 2 == 0`. Nếu có bất kỳ đỉnh nào bậc lẻ $\\rightarrow$ `IMPOSSIBLE` ngay!\n- **Dòng 17–26:** Vòng lặp Hierholzer dùng `stack<int> stk` và con trỏ `ptr[u]` để mỗi cạnh chỉ được duyệt đúng 1 lần ($O(N + M)$).\n- **Dòng 27:** Kiểm tra **`(int)circuit.size() != m + 1`** để bắt trường hợp đồ thị bị tách nhiều thành phần rời chứa cạnh!\n- **Dòng 28:** Đảo ngược `circuit` (`reverse`) trước khi in!",
               "stage": {
                 "mode": "code",
-                "code": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n = 5, m = 6;\n    vector<vector<pair<int,int>>> adj(n + 1);\n    vector<pair<int,int>> es = {{1,2},{2,4},{4,1},{1,3},{3,5},{5,1}};\n    for (int i = 0; i < m; ++i) {\n        adj[es[i].first].push_back({es[i].second, i});\n        adj[es[i].second].push_back({es[i].first, i});\n    }\n    vector<int> ptr(n + 1, 0), used(m, 0), circuit;\n    stack<int> stk;\n    stk.push(1);\n    while (!stk.empty()) {\n        int u = stk.top();\n        while (ptr[u] < (int)adj[u].size() && used[adj[u][ptr[u]].second]) ptr[u]++;\n        if (ptr[u] < (int)adj[u].size()) {\n            auto [v, id] = adj[u][ptr[u]++];\n            used[id] = 1; stk.push(v);\n        } else {\n            circuit.push_back(u); stk.pop();\n        }\n    }\n    reverse(circuit.begin(), circuit.end());\n    for (int x : circuit) cout << x << \" \";\n    return 0;\n}\n",
+                "code": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n = 5, m = 6;\n    vector<vector<pair<int,int>>> adj(n + 1);\n    vector<pair<int,int>> es = {{1,2},{2,4},{4,1},{1,3},{3,5},{5,1}};\n    for (int i = 0; i < m; ++i) {\n        adj[es[i].first].push_back({es[i].second, i});\n        adj[es[i].second].push_back({es[i].first, i});\n    }\n    for (int u = 1; u <= n; ++u)\n        if (adj[u].size() % 2 == 1) { cout << \"IMPOSSIBLE\\n\"; return 0; }\n    vector<int> ptr(n + 1, 0), used(m, 0), circuit;\n    stack<int> stk;\n    stk.push(1);\n    while (!stk.empty()) {\n        int u = stk.top();\n        while (ptr[u] < (int)adj[u].size() && used[adj[u][ptr[u]].second]) ptr[u]++;\n        if (ptr[u] < (int)adj[u].size()) {\n            auto [v, id] = adj[u][ptr[u]++];\n            used[id] = 1; stk.push(v);\n        } else {\n            circuit.push_back(u); stk.pop();\n        }\n    }\n    if ((int)circuit.size() != m + 1) { cout << \"IMPOSSIBLE\\n\"; return 0; }\n    reverse(circuit.begin(), circuit.end());\n    for (int x : circuit) cout << x << \" \";\n    return 0;\n}",
                 "stdin": "",
                 "expectedOutput": "1 2 4 1 3 5 1 \n",
                 "editable": false,
@@ -2306,7 +2491,7 @@
             {
               "type": "code_runner",
               "title": "🔮 Đoán kết quả (Predict)",
-              "contentMd": "### Câu hỏi dự đoán\n\nCho đồ thị vô hướng 5 đỉnh gồm **2 tam giác rời nhau**: `1-2-3-1` và `4-5`... à không, `1-2-3-1` và tam giác `4-5-6-4` (6 đỉnh, 6 cạnh, mọi đỉnh đều có `deg = 2` chẵn!).\nKhi ta kiểm tra bậc mọi đỉnh đều chẵn rồi chạy Hierholzer từ đỉnh `1`, **`circuit.size()`** thu được bằng bao nhiêu (trước khi đối chiếu với `m + 1 = 7`)?\n\n- **A)** `7` (đi được hết cả 6 cạnh)\n- **B)** `4` (chỉ đi hết tam giác `1-2-3-1`, bỏ sót cụm `4-5-6` nên `circuit.size() != m + 1` $\\rightarrow$ `IMPOSSIBLE`!)\n- **C)** `6`\n\nNhấn **Run** để xác nhận tầm quan trọng của bước kiểm tra `circuit.size() == m + 1`!",
+              "contentMd": "### Câu hỏi dự đoán\n\nCho đồ thị vô hướng 6 đỉnh gồm **2 tam giác rời nhau**: `1-2-3-1` và `4-5-6-4` (6 đỉnh, 6 cạnh, mọi đỉnh đều có `deg = 2` chẵn!).\nKhi ta kiểm tra bậc mọi đỉnh đều chẵn rồi chạy Hierholzer từ đỉnh `1`, **`circuit.size()`** thu được bằng bao nhiêu (trước khi đối chiếu với `m + 1 = 7`)?\n\n- **A)** `7` (đi được hết cả 6 cạnh)\n- **B)** `4` (chỉ đi hết tam giác `1-2-3-1`, bỏ sót cụm `4-5-6` nên `circuit.size() != m + 1` $\\rightarrow$ `IMPOSSIBLE`!)\n- **C)** `6`\n\nNhấn **Run** để xác nhận tầm quan trọng của bước kiểm tra `circuit.size() == m + 1`!",
               "stage": {
                 "mode": "predict",
                 "code": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int n = 6, m = 6;\n    vector<vector<pair<int,int>>> adj(n + 1);\n    vector<pair<int,int>> es={{1,2},{2,3},{3,1},{4,5},{5,6},{6,4}};\n    for(int i=0;i<m;++i){ adj[es[i].first].push_back({es[i].second,i}); adj[es[i].second].push_back({es[i].first,i}); }\n    vector<int> ptr(n+1,0), used(m,0), circuit; stack<int> stk; stk.push(1);\n    while(!stk.empty()){\n        int u=stk.top();\n        while(ptr[u]<(int)adj[u].size()&&used[adj[u][ptr[u]].second]) ptr[u]++;\n        if(ptr[u]<(int)adj[u].size()){ auto[v,id]=adj[u][ptr[u]++]; used[id]=1; stk.push(v); }\n        else { circuit.push_back(u); stk.pop(); }\n    }\n    cout << circuit.size() << \" (need \" << m + 1 << \")\\n\";\n}\n",
@@ -2438,13 +2623,66 @@
                 ],
                 "source": "manual"
               }
+            ],
+            "core": [
+              {
+                "slug": "euler-path-undirected-core",
+                "level": "core",
+                "title": "EULER_PATH_UNDIR — Đường đi Euler trên đồ thị vô hướng",
+                "estimatedMinutes": 25,
+                "statement": "# EULER_PATH_UNDIR — Đường đi Euler trên đồ thị vô hướng\n\nCho đồ thị vô hướng gồm $N$ đỉnh, $M$ cạnh ($M \\ge 1$). Hãy tìm **một đường đi Euler** (đi qua **mỗi cạnh đúng 1 lần**, đỉnh có thể lặp lại). Nếu không tồn tại đường đi Euler (lưu ý: đồ thị có thể có cạnh bị cô lập ở thành phần khác!), in `IMPOSSIBLE`.",
+                "inputFormat": "Dòng 1: $N, M$ ($1 \\le N \\le 10^5, 1 \\le M \\le 2 \\cdot 10^5$). $M$ dòng tiếp mỗi dòng gồm `u, v`.",
+                "outputFormat": "Nếu tồn tại, in `M + 1` đỉnh trên một dòng biểu diễn đường đi Euler hợp lệ; ngược lại in `IMPOSSIBLE`.",
+                "constraints": [
+                  "1 <= N <= 1e5",
+                  "1 <= M <= 2e5"
+                ],
+                "sampleTests": [
+                  {
+                    "input": "4 4\n1 2\n2 3\n3 4\n4 2\n",
+                    "output": "1 2 3 4 2\n"
+                  },
+                  {
+                    "input": "4 4\n1 2\n2 3\n1 3\n3 4\n",
+                    "output": "3 2 1 3 4\n"
+                  }
+                ],
+                "starterCode": "#include <bits/stdc++.h>\nusing namespace std;\n// TODO: Đếm đỉnh bậc lẻ (chỉ hợp lệ khi 0 hoặc 2), chọn start rồi chạy Hierholzer và kiểm tra circuit.size() == m + 1\nint main() { return 0; }\n",
+                "hints": [
+                  "Nếu có đúng `2` đỉnh bậc lẻ: bắt buộc xuất phát từ một trong hai đỉnh bậc lẻ đó (nếu `0` đỉnh bậc lẻ, xuất phát từ một đỉnh bất kỳ có `deg > 0`).",
+                  "Nếu số đỉnh bậc lẻ khác `0` và `2` → in `IMPOSSIBLE` ngay. Sau Hierholzer, bắt buộc kiểm tra `(int)circuit.size() == m + 1`."
+                ],
+                "solution": {
+                  "code": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    ios::sync_with_stdio(false); cin.tie(nullptr);\n    int n, m; cin >> n >> m;\n    vector<vector<pair<int, int>>> adj(n + 1);\n    for (int i = 0; i < m; ++i) {\n        int u, v; cin >> u >> v;\n        adj[u].push_back({v, i});\n        adj[v].push_back({u, i});\n    }\n    vector<int> odd;\n    int start = -1;\n    for (int i = 1; i <= n; ++i) {\n        if (!adj[i].empty() && start == -1) start = i;\n        if (adj[i].size() % 2 == 1) odd.push_back(i);\n    }\n    if (odd.size() != 0 && odd.size() != 2) { cout << \"IMPOSSIBLE\\n\"; return 0; }\n    if (odd.size() == 2) start = odd[0];\n    vector<int> ptr(n + 1, 0), used(m, 0), path;\n    stack<int> stk;\n    stk.push(start);\n    while (!stk.empty()) {\n        int u = stk.top();\n        while (ptr[u] < (int)adj[u].size() && used[adj[u][ptr[u]].second]) ptr[u]++;\n        if (ptr[u] < (int)adj[u].size()) {\n            auto [v, id] = adj[u][ptr[u]++];\n            used[id] = 1; stk.push(v);\n        } else {\n            path.push_back(u); stk.pop();\n        }\n    }\n    if ((int)path.size() != m + 1) { cout << \"IMPOSSIBLE\\n\"; return 0; }\n    reverse(path.begin(), path.end());\n    for (int i = 0; i < (int)path.size(); ++i)\n        cout << path[i] << (i + 1 == (int)path.size() ? \"\\n\" : \" \");\n    return 0;\n}\n",
+                  "explanation": "Đường đi Euler vô hướng tồn tại khi có 0 hoặc 2 đỉnh bậc lẻ và toàn bộ cạnh nằm chung 1 thành phần liên thông (kiểm tra path.size() == m + 1)."
+                },
+                "tags": [
+                  "euler-path",
+                  "hierholzer",
+                  "graph"
+                ],
+                "source": "manual"
+              }
             ]
           },
           "video": {
             "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/thuat-toan-nang-cao/11-duong-di-va-chu-trinh-euler.mp4",
             "durationSeconds": 296
-          }
+          },
+          "checklist": [
+            "Nắm vững điều kiện cần & đủ về bậc cho chu trình/đường đi Euler cả vô hướng lẫn có hướng.",
+            "Dùng con trỏ `ptr[u]` để Hierholzer chạy đúng $O(N + M)$ không bị TLE $O(M^2)$.",
+            "Luôn kiểm tra `circuit.size() == m + 1` và `reverse(circuit)` trước khi in kết quả.",
+            "Hoàn thành 3 bài tập `MAILDEV`, `EULER_PATH_UNDIR` và `TELEPATH`."
+          ]
         }
+      ],
+      "summary": "Chinh phục 5 kỹ thuật kinh điển trên Cây và Đồ thị nâng cao: Euler Tour trải phẳng cây kết hợp BIT/Segment Tree, LCA bằng Binary Lifting, Tarjan tìm Khớp & Cầu, Tarjan SCC + đồ thị cô đặc DAG, và thuật toán Hierholzer cho đường đi/chu trình Euler.",
+      "outcomes": [
+        "Kết nối kiến thức tin/tout và BIT từ khóa CTDL & Đồ thị để trả lời truy vấn cây con và đường đi từ gốc trong O(log N).",
+        "Dựng bảng nhảy up[u][k] để tìm tổ tiên thứ K, LCA và khoảng cách giữa hai đỉnh trên cây trong O(log N).",
+        "Cài đặt chính xác Tarjan tìm Khớp/Cầu (đồ thị vô hướng, đa đồ thị) và SCC + Condensation DAG (đồ thị có hướng).",
+        "Phân biệt rõ Euler Tour (trải phẳng cây) với đường đi/chu trình Euler (Hierholzer) và luôn kiểm tra điều kiện bậc + circuit.size() == m + 1."
       ]
     },
     {
@@ -2456,7 +2694,7 @@
           "slug": "rolling-hash-bam-xau",
           "order": 1,
           "title": "Bài 1: Polynomial Rolling Hash và Double Hash so sánh xâu con O(1)",
-          "estimatedMinutes": 25,
+          "estimatedMinutes": 30,
           "objectives": [
             "Hiểu cách ánh xạ xâu ký tự thành số nguyên lớn trong hệ cơ số $B$ theo modulo nguyên tố $M$.",
             "Xây dựng mảng băm tiền tố `H[i]` và lũy thừa `powB[i]` để tính mã băm đoạn con `S[l..r]` trong $O(1)$.",
@@ -2479,7 +2717,7 @@
             {
               "type": "concept",
               "title": "📖 Công thức Tiền tố Hash & Kỹ thuật Double Hash",
-              "contentMd": "### 1. Mảng tiền tố Hash `H[i]`\n\nĐịnh nghĩa `H[0] = 0` và với $i = 1..N$ (đánh số 1-indexed trên xâu):\n$$H[i] = (H[i - 1] \\cdot B + \\text{val}(S[i])) \\bmod M$$\nTrong đó `val(c) = c - 'a' + 1` (tuyệt đối **không** gán `'a' -> 0` vì khi đó `\"a\"` và `\"aa\"` đều có hash bằng `0`!).\n\n### 2. Công thức trích đoạn `getHash(l, r)` trong $O(1)$\n\n$$\\text{hash}(S[l..r]) = \\left(H[r] - H[l - 1] \\cdot B^{r - l + 1}\\right) \\bmod M$$\nChuẩn bị sẵn mảng `powB[k] = B^k mod M`, mọi truy vấn so sánh 2 xâu con bất kỳ chỉ tốn vài phép tính $O(1)$!\n\n### 3. Double Hash chống đụng độ (Collision)\n\nTheo nghịch lý ngày sinh (Birthday Paradox), nếu dùng 1 modulo $M \\approx 10^9$ mà có $10^5$ xâu con, xác suất 2 xâu khác nhau trùng mã băm là rất đáng kể (và dễ bị test chủ ý hack!).\nGiải pháp chuẩn thi đấu: dùng **2 bộ `(B1, M1)` và `(B2, M2)`** độc lập (ví dụ `M1 = 10^9 + 7`, `M2 = 10^9 + 9`, `B1 = 311`, `B2 = 313`), lưu hash thành `pair<ll, ll>` — xác suất đụng độ giảm xuống dưới $10^{-18}$!",
+              "contentMd": "### 1. Mảng tiền tố Hash `H[i]`\n\nĐịnh nghĩa `H[0] = 0` và với $i = 1..N$ (đánh số 1-indexed trên xâu):\n$$H[i] = (H[i - 1] \\cdot B + \\text{val}(S[i])) \\bmod M$$\nTrong đó `val(c) = c - 'a' + 1` (tuyệt đối **không** gán `'a' -> 0` vì khi đó `\"a\"` và `\"aa\"` đều có hash bằng `0`!).\n\n### 2. Công thức trích đoạn `getHash(l, r)` trong $O(1)$\n\n$$\\text{hash}(S[l..r]) = \\left(H[r] - H[l - 1] \\cdot B^{r - l + 1}\\right) \\bmod M$$\nChuẩn bị sẵn mảng `powB[k] = B^k mod M`, mọi truy vấn so sánh 2 xâu con bất kỳ chỉ tốn vài phép tính $O(1)$!\n\n### 3. Double Hash chống đụng độ (Collision)\n\nTheo nghịch lý ngày sinh (Birthday Paradox), nếu dùng 1 modulo $M \\approx 10^9$ mà có $10^5$ xâu con, xác suất 2 xâu khác nhau trùng mã băm là rất đáng kể (và dễ bị test chủ ý hack!).\nGiải pháp chuẩn thi đấu: dùng **2 bộ `(B1, M1)` và `(B2, M2)`** độc lập (ví dụ `M1 = 10^9 + 7`, `M2 = 10^9 + 9`, `B1 = 311`, `B2 = 313`), lưu hash thành `pair<ll, ll>` — xác suất đụng độ giảm xuống dưới $10^{-18}$!\n\n### 📦 Mini-box: Xử lý modulo âm khi trừ Hash\nTrong C++, phép `%` giữ dấu của số bị chia (`-5 % 7 == -5` thay vì `2`!). Vì vậy khi tính `getHash(l, r)` luôn chuẩn hóa:\n```cpp\nlong long h = (H[r] - H[l - 1] * powB[r - l + 1]) % M;\nif (h < 0) h += M; // tương đương (x % M + M) % M\n```\n\n### Chạy tay từng bước: Tiền tố Hash của `S = \"aba\"` với `B = 31, M = 10^9 + 7` (`a→1, b→2`)\n| `i` | Ký tự `S[i]` (`val`) | Công thức `H[i] = (H[i-1]*31 + val) % M` | `H[i]` | `powB[i]` |\n|:---:|:---:|:---|:---:|:---:|\n| 0 | — | Khởi tạo | `0` | `1` |\n| 1 | `'a'` (`1`) | `0 * 31 + 1` | `1` | `31` |\n| 2 | `'b'` (`2`) | `1 * 31 + 2` | `33` | `961` |\n| 3 | `'a'` (`1`) | `33 * 31 + 1` | `1024` | `29791` |\n\nKiểm tra `getHash(3, 3)` (xâu `\"a\"`): `H[3] - H[2]*powB[1] = 1024 - 33*31 = 1024 - 1023 = 1 == getHash(1, 1)`!",
               "stage": {
                 "mode": "viz",
                 "kind": "array_hash",
@@ -2680,13 +2918,19 @@
           "video": {
             "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/thuat-toan-nang-cao/12-rolling-hash-bam-xau.mp4",
             "durationSeconds": 278
-          }
+          },
+          "checklist": [
+            "Ánh xạ ký tự từ `1` (`c - 'a' + 1`), không bao giờ từ `0`.",
+            "Dùng `(x % M + M) % M` khi trừ tiền tố hash để tránh kết quả âm trong C++.",
+            "Áp dụng Double Hash (2 modulo hoặc 2 base) để loại bỏ nguy cơ va chạm test anti-hash.",
+            "Hoàn thành 3 bài tập `HASHMATCH`, `PALINHASH` và `LONGESTDUP`."
+          ]
         },
         {
           "slug": "kmp-va-ham-tien-to",
           "order": 2,
           "title": "Bài 2: Thuật toán KMP và mảng tiền tố (Prefix Function)",
-          "estimatedMinutes": 25,
+          "estimatedMinutes": 35,
           "objectives": [
             "Hiểu chính xác định nghĩa hàm tiền tố `pi[i]`: độ dài tiền tố thực sự dài nhất cũng là hậu tố của `S[0..i]`.",
             "Chứng minh vì sao phép nhảy lùi `j = pi[j - 1]` giữ tổng số bước lùi trong toàn thuật toán ở mức $O(N)$.",
@@ -2709,7 +2953,7 @@
             {
               "type": "concept",
               "title": "📖 Bản chất Prefix Function pi[i] & Nhảy lùi j = pi[j - 1]",
-              "contentMd": "### 1. Định nghĩa `pi[i]` (Longest Proper Prefix-Suffix — LPS)\n\n`pi[i]` là độ dài lớn nhất $k < i + 1$ sao cho tiền tố `S[0..k-1]` bằng đúng hậu tố `S[i-k+1..i]`.\nVí dụ với `S = \"aabaaab\"`:\n- `pi[0] = 0` (quy ước, tiền tố phải **ngắn hơn** độ dài đang xét)\n- `pi[4] = 2` vì `\"aabaa\"` có `\"aa\"` đầu bằng `\"aa\"` cuối\n- `pi[6] = 3` vì `\"aabaaab\"` có `\"aab\"` đầu bằng `\"aab\"` cuối\n\n### 2. Tại sao nhảy `j = pi[j - 1]` lại đúng và đạt $O(N)$?\n\nKhi đang có độ dài khớp `j = pi[i - 1]` nhưng `S[i] != S[j]`: ta cần tìm một độ dài $k < j$ tiếp theo sao cho `S[0..k-1]` cũng là hậu tố của `S[0..j-1]` (để nó tự động khớp với đoạn ngay trước `i`). Độ dài lớn nhất như vậy chính là `pi[j - 1]`!\n- Mỗi vòng `for` làm `j` tăng tối đa `1` (tổng cộng tăng tối đa $N$ lần).\n- Mỗi lần `while` chạy `j = pi[j - 1]`, giá trị `j` giảm đi **ít nhất `1`** mà `j >= 0` luôn đúng $\\rightarrow$ toàn bộ vòng `while` cộng dồn chỉ chạy tối đa $N$ lần $\\rightarrow$ **tổng thời gian $O(N)$!**",
+              "contentMd": "### 1. Định nghĩa `pi[i]` (Longest Proper Prefix-Suffix — LPS)\n\n`pi[i]` là độ dài lớn nhất $k < i + 1$ sao cho tiền tố `S[0..k-1]` bằng đúng hậu tố `S[i-k+1..i]`.\nVí dụ với `S = \"aabaaab\"`:\n- `pi[0] = 0` (quy ước, tiền tố phải **ngắn hơn** độ dài đang xét)\n- `pi[4] = 2` vì `\"aabaa\"` có `\"aa\"` đầu bằng `\"aa\"` cuối\n- `pi[6] = 3` vì `\"aabaaab\"` có `\"aab\"` đầu bằng `\"aab\"` cuối\n\n### 2. Tại sao nhảy `j = pi[j - 1]` lại đúng và đạt $O(N)$?\n\nKhi đang có độ dài khớp `j = pi[i - 1]` nhưng `S[i] != S[j]`: ta cần tìm một độ dài $k < j$ tiếp theo sao cho `S[0..k-1]` cũng là hậu tố của `S[0..j-1]` (để nó tự động khớp với đoạn ngay trước `i`). Độ dài lớn nhất như vậy chính là `pi[j - 1]`!\n- Mỗi vòng `for` làm `j` tăng tối đa `1` (tổng cộng tăng tối đa $N$ lần).\n- Mỗi lần `while` chạy `j = pi[j - 1]`, giá trị `j` giảm đi **ít nhất `1`** mà `j >= 0` luôn đúng $\\rightarrow$ toàn bộ vòng `while` cộng dồn chỉ chạy tối đa $N$ lần $\\rightarrow$ **tổng thời gian $O(N)$!**\n\n### Chạy tay từng bước: Xây mảng `pi[]` cho xâu `S = \"ababa\"`\n| `i` | `S[i]` | So sánh với `S[j]` (trước bước) | Nhảy lùi `j = pi[j-1]` | `pi[i]` | `j` sau bước |\n|:---:|:---:|:---|:---|:---:|:---:|\n| 0 | `'a'` | — (khởi tạo) | — | `0` | `0` |\n| 1 | `'b'` | `S[1]='b' != S[0]='a'` | `j = 0` | `0` | `0` |\n| 2 | `'a'` | `S[2]='a' == S[0]='a'` | — (`j++`) | `1` | `1` |\n| 3 | `'b'` | `S[3]='b' == S[1]='b'` | — (`j++`) | `2` | `2` |\n| 4 | `'a'` | `S[4]='a' == S[2]='a'` | — (`j++`) | `3` | `3` |",
               "stage": {
                 "mode": "viz",
                 "kind": "array_kmp",
@@ -2911,13 +3155,19 @@
           "video": {
             "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/thuat-toan-nang-cao/13-kmp-va-ham-tien-to.mp4",
             "durationSeconds": 282
-          }
+          },
+          "checklist": [
+            "Hiểu đúng định nghĩa `pi[i]` là độ dài proper border dài nhất của tiền tố `S[0..i]`.",
+            "Cài đặt chính xác vòng nhảy lùi `while (j > 0 && s[i] != s[j]) j = pi[j - 1];`.",
+            "Ứng dụng `pi[]` để tìm vị trí khớp mẫu, chu kỳ nhỏ nhất và liệt kê tất cả border.",
+            "Hoàn thành 3 bài tập `KMPPOS`, `PERIODKMP` và `ALLBORDERS`."
+          ]
         },
         {
           "slug": "z-algorithm",
           "order": 3,
           "title": "Bài 3: Z-Algorithm — So khớp mẫu tuyến tính O(N + M)",
-          "estimatedMinutes": 25,
+          "estimatedMinutes": 30,
           "objectives": [
             "Hiểu chính xác định nghĩa mảng Z (`z[i]`): độ dài tiền tố chung dài nhất (LCP) của `S` và hậu tố `S[i..]`.",
             "Nắm vững khái niệm **Z-box `[L, R]`** — đoạn khớp với tiền tố có biên phải `R` lớn nhất từng gặp.",
@@ -2940,7 +3190,7 @@
             {
               "type": "concept",
               "title": "📖 Cửa sổ Z-box [L, R] và Tái sử dụng O(N)",
-              "contentMd": "### 1. Z-box `[L, R]` là gì?\n\nTrong quá trình duyệt `i` từ `1` tới `N - 1`, ta duy trì đoạn `[L, R]` (với $L \\ge 1$) có biên phải `R` **lớn nhất** từng được biết sao cho **`S[L..R] == S[0..R - L]`**.\n\n### 2. Hai trường hợp khi xét vị trí `i`\n\n- **Nếu `i <= R` (nằm trong Z-box):** Vì `S[L..R]` giống hệt `S[0..R - L]`, nên đoạn từ `i` đến `R` giống hệt đoạn bắt đầu tại `k = i - L`! Do đó ta được phép gán ngay **`z[i] = min(R - i + 1, z[i - L])`** hoàn toàn miễn phí trong $O(1)$!\n  - Tại sao phải chặn `min` với `R - i + 1`? Vì ngoài vị trí `R` trở đi ta **chưa hề biết** `S` có còn giống đầu xâu nữa hay không!\n- **Mở rộng tiếp:** Sau khi khởi tạo `z[i]`, ta chạy `while (i + z[i] < n && s[z[i]] == s[i + z[i]]) ++z[i];`. Nếu mở vượt qua `R` (`i + z[i] - 1 > R`), cập nhật lại `L = i, R = i + z[i] - 1`.\n\n**Độ phức tạp $O(N)$:** Mỗi lần vòng `while` lặp thành công và tăng `z[i]` vượt `R`, con trỏ `R` lại tiến sang phải ít nhất `1` bước. Vì `R` không bao giờ lùi và tối đa bằng `N - 1`, tổng số phép so sánh ký tự tối đa là $2N$!",
+              "contentMd": "### 1. Z-box `[L, R]` là gì?\n\nTrong quá trình duyệt `i` từ `1` tới `N - 1`, ta duy trì đoạn `[L, R]` (với $L \\ge 1$) có biên phải `R` **lớn nhất** từng được biết sao cho **`S[L..R] == S[0..R - L]`**.\n\n### 2. Hai trường hợp khi xét vị trí `i`\n\n- **Nếu `i <= R` (nằm trong Z-box):** Vì `S[L..R]` giống hệt `S[0..R - L]`, nên đoạn từ `i` đến `R` giống hệt đoạn bắt đầu tại `k = i - L`! Do đó ta được phép gán ngay **`z[i] = min(R - i + 1, z[i - L])`** hoàn toàn miễn phí trong $O(1)$!\n  - Tại sao phải chặn `min` với `R - i + 1`? Vì ngoài vị trí `R` trở đi ta **chưa hề biết** `S` có còn giống đầu xâu nữa hay không!\n- **Mở rộng tiếp:** Sau khi khởi tạo `z[i]`, ta chạy `while (i + z[i] < n && s[z[i]] == s[i + z[i]]) ++z[i];`. Nếu mở vượt qua `R` (`i + z[i] - 1 > R`), cập nhật lại `L = i, R = i + z[i] - 1`.\n\n**Độ phức tạp $O(N)$:** Mỗi lần vòng `while` lặp thành công và tăng `z[i]` vượt `R`, con trỏ `R` lại tiến sang phải ít nhất `1` bước. Vì `R` không bao giờ lùi và tối đa bằng `N - 1`, tổng số phép so sánh ký tự tối đa là $2N$!\n\n### Chạy tay từng bước: Xây mảng `Z[]` cho xâu `S = \"aabaa\"` (`n = 5`)\n| `i` | Trong Z-box `[L, R]`? | Khởi tạo `z[i]` | Mở rộng ký tự | `z[i]` cuối | Z-box `[L, R]` mới |\n|:---:|:---:|:---:|:---|:---:|:---:|\n| 1 | `1 > R=0` | `0` | `S[1]=='a'==S[0]`, `S[2]=='b'!='a'` | `1` | `[1, 1]` |\n| 2 | `2 > R=1` | `0` | `S[2]=='b'!='a'` | `0` | `[1, 1]` |\n| 3 | `3 > R=1` | `0` | `S[3..4]==\"aa\"==S[0..1]` | `2` | `[3, 4]` |\n| 4 | `4 <= R=4` (`i-L=1`) | `min(1, z[1]) = 1` | hết xâu | `1` | `[3, 4]` |",
               "stage": {
                 "mode": "viz",
                 "kind": "array_z",
@@ -3022,7 +3272,6 @@
               }
             },
             {
-              "id": "summary",
               "type": "summary",
               "title": "📝 Tổng kết Z-Algorithm & Bước sang Trie",
               "contentMd": "### Tóm tắt Bài 3 Chương 3\n\n- **`z[i]`** là LCP của toàn bộ xâu `S` và hậu tố `S[i..]`, tính trong $O(N)$ nhờ Z-box `[L, R]`.\n- Công thức tái sử dụng cốt lõi: `z[i] = min(R - i + 1, z[i - L])` khi `i <= R`.\n- So khớp `P` trong `T` dùng `S = P + '#' + T`: mỗi `z[i] == |P|` báo vị trí **bắt đầu** `i - |P| - 1`.\n- Tìm Period cực dễ: `i + z[i] == n`!\n\n**Bài tiếp theo:** Khi bài toán không chỉ có 1 mẫu `P` mà có **hàng chục nghìn từ điển** cần tra cứu và đếm tiền tố cùng lúc, ta sẽ xây dựng cấu trúc **Trie (Cây tiền tố)**!",
@@ -3142,13 +3391,19 @@
           "video": {
             "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/thuat-toan-nang-cao/14-z-algorithm.mp4",
             "durationSeconds": 293
-          }
+          },
+          "checklist": [
+            "Giải thích được Z-box `[L, R]` và công thức tái sử dụng `z[i] = min(R - i + 1, z[i - L])`.",
+            "So khớp mẫu bằng cách ghép `S = P + '#' + T` và đọc các vị trí có `z[i] == |P|`.",
+            "Tìm các độ dài chu kỳ xâu qua điều kiện `i + z[i] == n`.",
+            "Hoàn thành 3 bài tập `ZARRAY`, `ZSEARCH` và `ZPERIOD`."
+          ]
         },
         {
           "slug": "trie-cay-tien-to",
           "order": 4,
           "title": "Bài 4: Trie (Cây tiền tố) — Quản lý từ điển và đếm tiền tố",
-          "estimatedMinutes": 25,
+          "estimatedMinutes": 30,
           "objectives": [
             "Hiểu cấu trúc cây **Trie (Prefix Tree)**: mỗi cạnh ứng với một ký tự, dùng chung phần tiền tố giống nhau.",
             "Cài đặt Trie bằng **mảng tĩnh `nxt[MAXN][26]`** nhanh và an toàn bộ nhớ thay vì cấp phát con trỏ rời rạc.",
@@ -3171,7 +3426,7 @@
             {
               "type": "concept",
               "title": "📖 Cấu tạo Nút Trie: nxt[][26], cnt[] và ed[]",
-              "contentMd": "### 1. Cài đặt bằng mảng tĩnh (Chuẩn thi đấu C++)\n\nThay vì tạo `struct Node { Node* child[26]; }` và gọi `new` hàng trăm nghìn lần (chậm và dễ MLE/memory leak), ta dùng 3 mảng tĩnh đánh số nút từ `1` (`tot = 1` là gốc `*`):\n- `int nxt[MAXN][26]`: `nxt[u][c]` là chỉ số nút con khi đi theo ký tự `'a' + c` (`0` nghĩa là chưa có nhánh).\n- `int cnt[MAXN]`: tổng số từ trong từ điển **đi qua** (tức nhận đường đi từ gốc tới `u` làm tiền tố).\n- `int ed[MAXN]`: số từ **kết thúc trọn vẹn** ngay tại nút `u`.\n\n### 2. Phân biệt `cnt[u]` và `ed[u]`\n\nGiả sử ta chèn `\"cat\"`, `\"car\"`, `\"cab\"`:\n- Tại nút `'a'` (đường đi `\"ca\"`): `cnt = 3, ed = 0` $\\rightarrow$ có 3 từ bắt đầu bằng `\"ca\"`, nhưng bản thân `\"ca\"` **không phải** một từ trong từ điển!\n- Tại nút `'t'` (đường đi `\"cat\"`): `cnt = 1, ed = 1` $\\rightarrow$ có 1 từ là `\"cat\"`.\n\n### 3. Giới hạn bộ nhớ `MAXN`\n\nNếu tổng độ dài tất cả các từ đầu vào là $\\sum |S| \\le 5 \\cdot 10^5$, ta cần đặt `MAXN = 500005`. Bộ nhớ tốn $5 \\cdot 10^5 \\times 26 \\times 4 \\approx 52$ MB — rất vừa vặn trong giới hạn 256 MB!",
+              "contentMd": "### 1. Cài đặt bằng mảng tĩnh (Chuẩn thi đấu C++)\n\nThay vì tạo `struct Node { Node* child[26]; }` và gọi `new` hàng trăm nghìn lần (chậm và dễ MLE/memory leak), ta dùng 3 mảng tĩnh đánh số nút từ `1` (`tot = 1` là gốc `*`):\n- `int nxt[MAXN][26]`: `nxt[u][c]` là chỉ số nút con khi đi theo ký tự `'a' + c` (`0` nghĩa là chưa có nhánh).\n- `int cnt[MAXN]`: tổng số từ trong từ điển **đi qua** (tức nhận đường đi từ gốc tới `u` làm tiền tố).\n- `int ed[MAXN]`: số từ **kết thúc trọn vẹn** ngay tại nút `u`.\n\n### 2. Phân biệt `cnt[u]` và `ed[u]`\n\nGiả sử ta chèn `\"cat\"`, `\"car\"`, `\"cab\"`:\n- Tại nút `'a'` (đường đi `\"ca\"`): `cnt = 3, ed = 0` $\\rightarrow$ có 3 từ bắt đầu bằng `\"ca\"`, nhưng bản thân `\"ca\"` **không phải** một từ trong từ điển!\n- Tại nút `'t'` (đường đi `\"cat\"`): `cnt = 1, ed = 1` $\\rightarrow$ có 1 từ là `\"cat\"`.\n\n### 3. Giới hạn bộ nhớ `MAXN`\n\nNếu tổng độ dài tất cả các từ đầu vào là $\\sum |S| \\le 5 \\cdot 10^5$, ta cần đặt `MAXN = 500005`. Bộ nhớ tốn $5 \\cdot 10^5 \\times 26 \\times 4 \\approx 52$ MB — rất vừa vặn trong giới hạn 256 MB!\n\n### Chạy tay từng bước: Chèn `\"an\"`, `\"anh\"`, `\"ai\"` vào Trie (gốc `0`)\n| Từ chèn | Đường đi nút | Nút mới tạo | `cnt` cập nhật | `ed` đánh dấu |\n|:---|:---|:---|:---|:---|\n| `\"an\"` | `0 --a--> 1 --n--> 2` | `1 ('a'), 2 ('n')` | `cnt[1]=1, cnt[2]=1` | `ed[2]=1` |\n| `\"anh\"` | `0 --a--> 1 --n--> 2 --h--> 3` | `3 ('h')` | `cnt[1]=2, cnt[2]=2, cnt[3]=1` | `ed[3]=1` |\n| `\"ai\"` | `0 --a--> 1 --i--> 4` | `4 ('i')` | `cnt[1]=3, cnt[4]=1` | `ed[4]=1` |\n\nHỏi tiền tố `\"an\"` → `cnt[2] = 2` (`\"an\"`, `\"anh\"`). Hỏi từ trọn vẹn `\"an\"` → `ed[2] = 1`.",
               "stage": {
                 "mode": "viz",
                 "kind": "graph_trie",
@@ -3372,13 +3627,19 @@
           "video": {
             "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/thuat-toan-nang-cao/15-trie-cay-tien-to.mp4",
             "durationSeconds": 278
-          }
+          },
+          "checklist": [
+            "Thiết kế nút Trie với `nxt[26]`, biến đếm tiền tố `cnt` và biến đếm kết thúc từ `ed`.",
+            "Phân biệt đúng tìm từ trọn vẹn (`ed > 0`) và đếm tiền tố (`cnt`).",
+            "Hỗ trợ thêm/xóa xâu an toàn bằng cách cập nhật `cnt--` và `ed--` dọc theo đường đi.",
+            "Hoàn thành 3 bài tập `TRIEDICT`, `TRIEPREFIX` và `SHORTESTUNIQ`."
+          ]
         },
         {
           "slug": "binary-trie-xor-lon-nhat",
           "order": 5,
           "title": "Bài 5: Binary Trie — Tìm cặp số có phép XOR lớn nhất",
-          "estimatedMinutes": 25,
+          "estimatedMinutes": 35,
           "objectives": [
             "Hiểu cách biểu diễn mỗi số nguyên không âm thành chuỗi 30 bit từ cao xuống thấp (MSB $\\rightarrow$ LSB) trên **Binary Trie**.",
             "Chứng minh chiến lược **tham lam chọn nhánh bit đối nghịch `bit ^ 1`** từ bit cao nhất luôn cho giá trị XOR cực đại.",
@@ -3401,7 +3662,7 @@
             {
               "type": "concept",
               "title": "📖 Chiến lược Tham lam Từ Bit Cao (MSB) Xuống Thấp (LSB)",
-              "contentMd": "### 1. Vì sao tham lam chọn bit đối nghịch `bit ^ 1` luôn đúng?\n\nTrong hệ nhị phân, trọng số của bit $b$ là $2^b$, mà:\n$$2^b > 2^{b-1} + 2^{b-2} + \\dots + 2^0 = 2^b - 1$$\nĐiều đó có nghĩa là **bật được 1 bit cao hơn luôn thắng toàn bộ các bit thấp hơn cộng lại**! Vì phép XOR cho kết quả `1` khi hai bit khác nhau (`0 ^ 1 = 1`), tại mỗi tầng từ bit cao nhất (`b = 29`) xuống thấp (`b = 0`):\n- Nếu bit thứ `b` của `x` là `bit`, ta **tham lam tìm nhánh `want = bit ^ 1`**.\n- Nếu nhánh `want` tồn tại (và `cnt[nxt[u][want]] > 0`), ta đi sang đó và cộng `1 << b` vào đáp án!\n- Ngược lại bắt buộc phải đi theo nhánh `bit` (nhận `0` ở vị trí `b`).\n\n### 2. Tổng bộ nhớ của Binary Trie\n\nMỗi số nguyên $A \\le 10^9 < 2^{30}$ chỉ tạo thêm tối đa **30 nút** trên cây (tổng bộ nhớ tối đa $30 \\cdot N$ nút, mỗi nút chỉ có 2 con `nxt[MAXN][2]`), hoàn toàn không cần tới $2^{30}$ nút!\n\n### 3. Mở rộng: Dãy con có tổng XOR lớn nhất\n\nĐặt $P[i] = a_1 \\oplus a_2 \\oplus \\dots \\oplus a_i$ (với $P[0] = 0$). Tổng XOR đoạn $[L..R]$ là **`P[R] ^ P[L - 1]`**! Vậy bài toán quy về: khi xét $P[R]$, chèn các $P[0..R-1]$ vào Binary Trie và truy vấn `maxXor(P[R])`!",
+              "contentMd": "### 1. Vì sao tham lam chọn bit đối nghịch `bit ^ 1` luôn đúng?\n\nTrong hệ nhị phân, trọng số của bit $b$ là $2^b$, mà:\n$$2^b > 2^{b-1} + 2^{b-2} + \\dots + 2^0 = 2^b - 1$$\nĐiều đó có nghĩa là **bật được 1 bit cao hơn luôn thắng toàn bộ các bit thấp hơn cộng lại**! Vì phép XOR cho kết quả `1` khi hai bit khác nhau (`0 ^ 1 = 1`), tại mỗi tầng từ bit cao nhất (`b = 29`) xuống thấp (`b = 0`):\n- Nếu bit thứ `b` của `x` là `bit`, ta **tham lam tìm nhánh `want = bit ^ 1`**.\n- Nếu nhánh `want` tồn tại (và `cnt[nxt[u][want]] > 0`), ta đi sang đó và cộng `1 << b` vào đáp án!\n- Ngược lại bắt buộc phải đi theo nhánh `bit` (nhận `0` ở vị trí `b`).\n\n### 2. Tổng bộ nhớ của Binary Trie\n\nMỗi số nguyên $A \\le 10^9 < 2^{30}$ chỉ tạo thêm tối đa **30 nút** trên cây (tổng bộ nhớ tối đa $30 \\cdot N$ nút, mỗi nút chỉ có 2 con `nxt[MAXN][2]`), hoàn toàn không cần tới $2^{30}$ nút!\n\n### 3. Mở rộng: Dãy con có tổng XOR lớn nhất\n\nĐặt $P[i] = a_1 \\oplus a_2 \\oplus \\dots \\oplus a_i$ (với $P[0] = 0$). Tổng XOR đoạn $[L..R]$ là **`P[R] ^ P[L - 1]`**! Vậy bài toán quy về: khi xét $P[R]$, chèn các $P[0..R-1]$ vào Binary Trie và truy vấn `maxXor(P[R])`!\n\n### Chạy tay từng bước: Tìm số XOR lớn nhất với `x = 5 (101₂)` trong tập `{3 (011₂), 6 (110₂), 7 (111₂)}`\n| Bit `b` (MSB → LSB) | Bit của `x` | Bit mong muốn `want = 1-b` | Có nhánh `want`? | Lựa chọn | Bit XOR nhận được |\n|:---:|:---:|:---:|:---:|:---:|:---:|\n| `2` | `1` | `0` | Có (đi tới `3 = 011₂`) | đi `0` | **`1`** (`4`) |\n| `1` | `0` | `1` | Có (`3` có bit 1 là `1`) | đi `1` | **`1`** (`2`) |\n| `0` | `1` | `0` | Không (chỉ có `1`) | đi `1` | `0` (`0`) |\nKết quả: `5 ^ 3 = 110₂ = 6` (lớn hơn `5^6=3` và `5^7=2`).",
               "stage": {
                 "mode": "viz",
                 "kind": "graph_binary_trie",
@@ -3606,8 +3867,20 @@
           "video": {
             "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/thuat-toan-nang-cao/16-binary-trie-xor-lon-nhat.mp4",
             "durationSeconds": 278
-          }
+          },
+          "checklist": [
+            "Duyệt bit từ cao xuống thấp (MSB → LSB) và ưu tiên đi nhánh ngược bit `1 - b`.",
+            "Chuyển bài toán dãy con có tổng XOR lớn nhất về cặp `pref[r] ^ pref[l]` (nhớ chèn `0` trước).",
+            "Hỗ trợ xóa động an toàn bằng cách kiểm tra `cnt[child] > 0` khi đi nhánh ngược.",
+            "Hoàn thành 3 bài tập `MAXXOR2`, `MAXXORSUB` và `XORDYNAMIC`."
+          ]
         }
+      ],
+      "summary": "Làm chủ bộ 5 thuật toán Xâu chuẩn thi đấu: Polynomial Rolling Hash & Double Hash (so sánh O(1)), KMP & Prefix Function, Z-Algorithm (Z-box), Trie quản lý từ điển và Binary Trie tìm Max XOR.",
+      "outcomes": [
+        "So sánh xâu con O(1) an toàn chống va chạm bằng Double Hash và chuẩn hóa modulo âm (x % M + M) % M.",
+        "Xây dựng mảng tiền tố pi[i] (KMP) và mảng Z[i] (Z-Algorithm) trong O(N) để so khớp mẫu và tìm chu kỳ xâu.",
+        "Cài đặt Trie chữ cái cho bài toán từ điển/tiền tố động và Binary Trie duyệt từ MSB xuống LSB để tối ưu XOR."
       ]
     },
     {
@@ -3642,7 +3915,7 @@
             {
               "type": "concept",
               "title": "📖 Ý tưởng & Chạy tay từng bước",
-              "contentMd": "### 1. Biểu diễn nhị phân & Bình phương liên tiếp\n\nMỗi bit thứ $k$ của $b$ ứng với thừa số $a^{2^k}$:\n- Ở mỗi bước, biến `a` đang giữ đúng giá trị $a^{2^k} \\bmod M$.\n- Nếu bit cuối của `b` là **`1`** (`b & 1`), ta nhân dồn `res = res * a % M`.\n- Dù bit là `0` hay `1`, ta luôn cập nhật `a = a * a % M` để nâng bậc từ $a^{2^k}$ lên $a^{2^{k+1}}$, rồi dịch phải `b >>= 1`.\n\n### 2. Chạy tay $3^{13} \\bmod 1000$\n\n| Bước | `b` (nhị phân) | `b & 1` | Cập nhật `res` | `a` tiếp theo |\n|:---:|:---:|:---:|:---|:---|\n| 0 | `13` (`1101`) | `1` | `res = 1 * 3 = 3` | `3² = 9` |\n| 1 | `6` (`110`) | `0` | *(giữ nguyên `3`)* | `9² = 81` |\n| 2 | `3` (`11`) | `1` | `res = 3 * 81 = 243` | `81² % 1000 = 561` |\n| 3 | `1` (`1`) | `1` | `res = 243 * 561 % 1000 = 323` | `561² % 1000 = 721` |\n\n### 3. Khi Modulo $M > 3 \\cdot 10^9$\nNếu $M \\le 10^{18}$, tích `res * a` có thể vượt $9 \\cdot 10^{18}$ (tràn `long long`). Khi đó dùng `(__int128)res * a % m` (trên hệ thống 64-bit GCC/Clang) hoặc hàm nhân nhị phân `mulMod(a, b, m)` trong $O(\\log b)$.",
+              "contentMd": "### 1. Biểu diễn nhị phân & Bình phương liên tiếp\n\nMỗi bit thứ $k$ của $b$ ứng với thừa số $a^{2^k}$:\n- Ở mỗi bước, biến `a` đang giữ đúng giá trị $a^{2^k} \\bmod M$.\n- Nếu bit cuối của `b` là **`1`** (`b & 1`), ta nhân dồn `res = res * a % M`.\n- Dù bit là `0` hay `1`, ta luôn cập nhật `a = a * a % M` để nâng bậc từ $a^{2^k}$ lên $a^{2^{k+1}}$, rồi dịch phải `b >>= 1`.\n\n### 2. Chạy tay $3^{13} \\bmod 1000$\n\n| Bước | `b` (nhị phân) | `b & 1` | Cập nhật `res` | `a` tiếp theo |\n|:---:|:---:|:---:|:---|:---|\n| 0 | `13` (`1101`) | `1` | `res = 1 * 3 = 3` | `3² = 9` |\n| 1 | `6` (`110`) | `0` | *(giữ nguyên `3`)* | `9² = 81` |\n| 2 | `3` (`11`) | `1` | `res = 3 * 81 = 243` | `81² % 1000 = 561` |\n| 3 | `1` (`1`) | `1` | `res = 243 * 561 % 1000 = 323` | `561² % 1000 = 721` |\n\n### 3. Khi Modulo $M > 3 \\cdot 10^9$\nNếu $M \\le 10^{18}$, tích `res * a` có thể vượt $9 \\cdot 10^{18}$ (tràn `long long`). Khi đó dùng `(__int128)res * a % m` (trên hệ thống 64-bit GCC/Clang) hoặc hàm nhân nhị phân `mulMod(a, b, m)` trong $O(\\log b)$.\n\n### 📦 Mini-note: Hạ số mũ theo định lý Fermat nhỏ (cho bài Core `POWTOWER`)\nKhi `p` là **số nguyên tố** và `a` không chia hết cho `p`, ta có $a^{p - 1} \\equiv 1 \\pmod p$ (chi tiết ở **Bài 2: Nghịch đảo Modulo**).\nVì vậy để tính lũy thừa tầng $a^{b^c} \\bmod p$:\n1. Tính số mũ trước theo modulo **`p - 1`**: `e = binpow(b, c, p - 1)`.\n2. Trả về **`binpow(a, e, p)`**! (Lưu ý biên: nếu `a % p == 0`, trả về `0` nếu `b > 0` hoặc `c == 0 → 1`.)",
               "stage": {
                 "mode": "viz",
                 "kind": "dp",
@@ -3656,7 +3929,7 @@
             {
               "type": "code_anatomy",
               "title": "🔬 Giải phẫu Code Binary Exponentiation",
-              "contentMd": "### Giải phẫu hàm `binpow(a, b, m)` chuẩn thi đấu\n\n- **Dòng 5:** `ll res = 1 % m;` xử lý chính xác cả biên `m = 1, b = 0` (trả về `0` thay vì `1`).\n- **Dòng 6:** `a %= m;` rút gọn ngay cơ số lớn (ví dụ $a = 10^{18}$) để phép nhân `a * a` không bị tràn `long long` ngay bước đầu.\n- **Dòng 7–10:** Vòng lặp `while (b > 0)` thực hiện nhân kết quả khi `b & 1`, bình phương `a`, và dịch bit `b >>= 1`.",
+              "contentMd": "### Giải phẫu hàm `binpow(a, b, m)` chuẩn thi đấu\n\n- **Dòng 6:** `ll res = 1 % m;` xử lý chính xác cả biên `m = 1, b = 0` (trả về `0` thay vì `1`).\n- **Dòng 7:** `a %= m;` rút gọn ngay cơ số lớn (ví dụ $a = 10^{18}$) để phép nhân `a * a` không bị tràn `long long` ngay bước đầu.\n- **Dòng 8–12:** Vòng lặp `while (b > 0)` thực hiện nhân kết quả khi `b & 1`, bình phương `a`, và dịch bit `b >>= 1`.",
               "stage": {
                 "mode": "code",
                 "code": "#include <bits/stdc++.h>\nusing namespace std;\nusing ll = long long;\n\nll binpow(ll a, ll b, ll m) {\n    ll res = 1 % m;\n    a %= m;\n    while (b > 0) {\n        if (b & 1) res = res * a % m;\n        a = a * a % m;\n        b >>= 1;\n    }\n    return res;\n}\nint main() {\n    cout << binpow(3, 13, 1000) << \"\\n\";\n}\n",
@@ -3849,13 +4122,19 @@
           "video": {
             "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/thuat-toan-nang-cao/17-luy-thua-nhi-phan-modulo.mp4",
             "durationSeconds": 294
-          }
+          },
+          "checklist": [
+            "Cài đặt `binpow(a, b, m)` không tràn số với `res = 1 % m` và `a %= m`.",
+            "Áp dụng định lý Fermat nhỏ hạ số mũ mod `(p - 1)` để tính lũy thừa tầng `a^(b^c) mod p`.",
+            "Dùng `__int128` (hoặc nhân Ấn Độ) khi modulo lớn tới $10^{18}$.",
+            "Hoàn thành 3 bài tập `MODPOW`, `POWTOWER` và `BIGMODPOW`."
+          ]
         },
         {
           "slug": "nghich-dao-modulo-fermat-euclid",
           "order": 2,
           "title": "Bài 2: Nghịch đảo Modulo — Fermat nhỏ và Euclid mở rộng",
-          "estimatedMinutes": 25,
+          "estimatedMinutes": 30,
           "objectives": [
             "Hiểu vì sao không thể chia trực tiếp trong đồng dư và khái niệm nghịch đảo modulo $a \\cdot x \\equiv 1 \\pmod M$.",
             "Vận dụng Định lý Fermat nhỏ $a^{-1} \\equiv a^{p-2} \\pmod p$ khi $p$ là số nguyên tố và $p \\nmid a$.",
@@ -3878,7 +4157,7 @@
             {
               "type": "concept",
               "title": "📖 Hai Vũ Khí: Fermat Nhỏ vs Euclid Mở Rộng",
-              "contentMd": "### 1. Định lý Fermat nhỏ (Khi $M = p$ là số nguyên tố)\n\nNếu $p$ là số nguyên tố và $a \\not\\equiv 0 \\pmod p$ thì:\n$$a^{p-1} \\equiv 1 \\pmod p \\implies a^{-1} \\equiv a^{p-2} \\pmod p$$\nChỉ cần gọi `binpow(a, p - 2, p)` trong $O(\\log p)$! Cực ngắn và sạch cho mọi bài lấy dư $10^9+7$ hay $998244353$.\n\n### 2. Thuật toán Euclid mở rộng (Mọi $M$ bất kỳ có $\\gcd(a, M) = 1$)\n\nKhi $M$ là **hợp số** (ví dụ $M = 10^9$ hoặc $M = 10$), Fermat nhỏ **SAI hoàn toàn**! Lúc này ta giải phương trình Diophante:\n$$a \\cdot x + M \\cdot y = \\gcd(a, M)$$\n- Nếu $\\gcd(a, M) \\neq 1$: **không tồn tại** nghịch đảo modulo!\n- Nếu $\\gcd(a, M) = 1$: lấy `a * x ≡ 1 (mod M)`, suy ra $a^{-1} = (x \\bmod M + M) \\bmod M$.\n\n### 3. Công thức quay lui của `extgcd(a, b)`\nTừ nghiệm con $b \\cdot x_1 + (a \\bmod b) \\cdot y_1 = g$, thay $a \\bmod b = a - \\lfloor a/b \\rfloor b$:\n$$b x_1 + (a - \\lfloor a/b \\rfloor b) y_1 = a \\cdot y_1 + b \\cdot (x_1 - \\lfloor a/b \\rfloor y_1) = g$$\nVậy: **`x = y1`**, **`y = x1 - (a / b) * y1`**!",
+              "contentMd": "### 1. Định lý Fermat nhỏ (Khi $M = p$ là số nguyên tố)\n\nNếu $p$ là số nguyên tố và $a \\not\\equiv 0 \\pmod p$ thì:\n$$a^{p-1} \\equiv 1 \\pmod p \\implies a^{-1} \\equiv a^{p-2} \\pmod p$$\nChỉ cần gọi `binpow(a, p - 2, p)` trong $O(\\log p)$! Cực ngắn và sạch cho mọi bài lấy dư $10^9+7$ hay $998244353$.\n\n### 2. Thuật toán Euclid mở rộng (Mọi $M$ bất kỳ có $\\gcd(a, M) = 1$)\n\nKhi $M$ là **hợp số** (ví dụ $M = 10^9$ hoặc $M = 10$), Fermat nhỏ **SAI hoàn toàn**! Lúc này ta giải phương trình Diophante:\n$$a \\cdot x + M \\cdot y = \\gcd(a, M)$$\n- Nếu $\\gcd(a, M) \\neq 1$: **không tồn tại** nghịch đảo modulo!\n- Nếu $\\gcd(a, M) = 1$: lấy `a * x ≡ 1 (mod M)`, suy ra $a^{-1} = (x \\bmod M + M) \\bmod M$.\n\n### 3. Công thức quay lui của `extgcd(a, b)`\nTừ nghiệm con $b \\cdot x_1 + (a \\bmod b) \\cdot y_1 = g$, thay $a \\bmod b = a - \\lfloor a/b \\rfloor b$:\n$$b x_1 + (a - \\lfloor a/b \\rfloor b) y_1 = a \\cdot y_1 + b \\cdot (x_1 - \\lfloor a/b \\rfloor y_1) = g$$\nVậy: **`x = y1`**, **`y = x1 - (a / b) * y1`**!\n\n### Chạy tay từng bước: `extgcd(3, 11)` tìm nghịch đảo `3⁻¹ mod 11`\n| Tầng gọi | `(a, b)` | `a / b` | `(x1, y1)` từ tầng con | `(x, y) = (y1, x1 - (a/b)*y1)` |\n|:---:|:---:|:---:|:---:|:---:|\n| 4 (base) | `(1, 0)` | — | — | `(1, 0)` |\n| 3 | `(2, 1)` | `2` | `(1, 0)` | `(0, 1)` |\n| 2 | `(3, 2)` | `1` | `(0, 1)` | `(1, -1)` |\n| 1 | `(11, 3)` | `3` | `(1, -1)` | `(-1, 4)` |\n| 0 (gốc) | `(3, 11)` | `0` | `(-1, 4)` | **`(4, -1)`** |\nChuẩn hóa: `(4 % 11 + 11) % 11 = 4`. Kiểm tra: `3 * 4 = 12 ≡ 1 (mod 11)`!",
               "stage": {
                 "mode": "viz",
                 "kind": "dp",
@@ -3892,12 +4171,12 @@
             {
               "type": "code_anatomy",
               "title": "🔬 Giải Phẫu Code Fermat & Extended Euclid",
-              "contentMd": "### Giải phẫu hai hàm tìm nghịch đảo modulo\n\n- **Dòng 5–9 (`extgcd`):** Đệ quy xuống tới `b == 0` thì trả về `x = 1, y = 0, return a`. Khi quay lui cập nhật `x = y1; y = x1 - (a / b) * y1;`.\n- **Dòng 12–13:** Kiểm tra `g != 1` để phát hiện không tồn tại nghịch đảo; nếu `g == 1`, chuẩn hóa `(x % m + m) % m` để đảm bảo kết quả dương trong `[0, m - 1]`.\n- **Dòng 16:** Nếu `m` nguyên tố (như $10^9 + 7$), chỉ cần `binpow(a, m - 2, m)`.",
+              "contentMd": "### Giải phẫu hai hàm tìm nghịch đảo modulo\n\n- **Dòng 5–9 (`binpow`):** Dùng khi `m` nguyên tố (như $10^9 + 7$), gọi `binpow(a, m - 2, m)` theo định lý Fermat nhỏ.\n- **Dòng 10–16 (`extgcd`):** Đệ quy xuống tới `b == 0` thì trả về `x = 1, y = 0, return a`, rồi truy ngược nghiệm phương trình Bézout `ax + my = g`.\n- **Dòng 17–21 (`modInv`):** Kiểm tra `g != 1` để phát hiện không tồn tại nghịch đảo; nếu `g == 1`, chuẩn hóa `(x % m + m) % m` để đảm bảo kết quả dương trong `[0, m - 1]`.",
               "stage": {
                 "mode": "code",
-                "code": "#include <bits/stdc++.h>\nusing namespace std;\nusing ll = long long;\n\nll extgcd(ll a, ll b, ll &x, ll &y) {\n    if (b == 0) { x = 1; y = 0; return a; }\n    ll x1, y1, g = extgcd(b, a % b, x1, y1);\n    x = y1;\n    y = x1 - (a / b) * y1;\n    return g;\n}\nll modInv(ll a, ll m) {\n    ll x, y, g = extgcd(a, m, x, y);\n    if (g != 1) return -1;\n    return (x % m + m) % m;\n}\nint main() { cout << modInv(3, 11) << \"\\n\"; }\n",
+                "code": "#include <bits/stdc++.h>\nusing namespace std;\nusing ll = long long;\n\nll binpow(ll a, ll b, ll m) {\n    ll res = 1 % m; a %= m;\n    while (b > 0) { if (b & 1) res = res * a % m; a = a * a % m; b >>= 1; }\n    return res;\n}\nll extgcd(ll a, ll b, ll &x, ll &y) {\n    if (b == 0) { x = 1; y = 0; return a; }\n    ll x1, y1, g = extgcd(b, a % b, x1, y1);\n    x = y1;\n    y = x1 - (a / b) * y1;\n    return g;\n}\nll modInv(ll a, ll m) {\n    ll x, y, g = extgcd(a, m, x, y);\n    if (g != 1) return -1;\n    return (x % m + m) % m;\n}\nint main() {\n    cout << modInv(3, 11) << \" \" << binpow(3, 11 - 2, 11) << \"\\n\";\n}",
                 "stdin": "",
-                "expectedOutput": "4\n",
+                "expectedOutput": "4 4\n",
                 "editable": false,
                 "highlightLines": [
                   6,
@@ -4094,13 +4373,19 @@
           "video": {
             "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/thuat-toan-nang-cao/18-nghich-dao-modulo-fermat-euclid.mp4",
             "durationSeconds": 312
-          }
+          },
+          "checklist": [
+            "Chọn đúng phương pháp: Fermat nhỏ (`binpow(a, p-2, p)`) khi `p` nguyên tố, `extgcd` khi `gcd(a, m) = 1`.",
+            "Chuẩn hóa nghiệm âm từ `extgcd` bằng `(x % m + m) % m`.",
+            "Kiểm tra điều kiện tồn tại nghiệm `g | c` khi giải phương trình đồng dư tổng quát `ax ≡ c (mod m)`.",
+            "Hoàn thành 3 bài tập `MODINV_PRIME`, `EXTGCD_INV` và `LINEAR_CONG`."
+          ]
         },
         {
           "slug": "to-hop-modulo-va-bao-ham-loai-tru",
           "order": 3,
           "title": "Bài 3: Tổ hợp nCr mod p và Nguyên lý Bao hàm – Loại trừ",
-          "estimatedMinutes": 25,
+          "estimatedMinutes": 35,
           "objectives": [
             "Tiền xử lý mảng giai thừa `fact[]` và nghịch đảo giai thừa `invFact[]` chỉ bằng **1 lần `binpow`** trong $O(N + \\log p)$.",
             "Trả lời mọi truy vấn tổ hợp $C(n, k) \\bmod p$ trong **$O(1)$** và xử lý đúng trường hợp biên $k < 0$ hoặc $k > n$.",
@@ -4114,16 +4399,16 @@
               "contentMd": "### Khi có $10^5$ truy vấn $C(n, k) \\bmod (10^9 + 7)$\n\nNếu mỗi truy vấn đều tính $n! \\cdot (k!)^{-1} \\cdot ((n-k)!)^{-1}$ bằng `binpow` hay vòng lặp, độ phức tạp sẽ là $O(Q \\cdot N)$ hoặc $O(Q \\log p)$.\n\n**Bí quyết vàng:** Dùng đúng **1 lần `binpow`** cho `invFact[N]`, sau đó nhân ngược về `0` bằng công thức:\n$$\\text{invFact}[i] = \\text{invFact}[i+1] \\cdot (i+1) \\bmod p$$\nNhờ vậy, toàn bộ tiền xử lý mất $O(N + \\log p)$ và mỗi truy vấn $C(n, k) \\bmod p$ chỉ mất **$O(1)$**!\n\nCùng với đó, **Nguyên lý Bao hàm – Loại trừ (PIE)** giúp ta đếm kích thước hợp nhiều tập giao nhau bằng quy tắc đan dấu `+ lẻ, - chẵn`.\n\nNhấn **Run** để tính $C(100000, 50000) \\bmod (10^9+7)$ và đếm số chia hết cho 2, 3 hoặc 5 trong $[1..30]$!",
               "stage": {
                 "mode": "code",
-                "code": "#include <bits/stdc++.h>\nusing namespace std;\nusing ll = long long;\nconst ll MOD = 1000000007;\n\nll binpow(ll a, ll b) {\n    ll r = 1; a %= MOD;\n    while (b > 0) { if (b & 1) r = r * a % MOD; a = a * a % MOD; b >>= 1; }\n    return r;\n}\n\nint main() {\n    const int N = 100000;\n    vector<ll> fact(N + 1, 1), invF(N + 1, 1);\n    for (int i = 1; i <= N; ++i) fact[i] = fact[i - 1] * i % MOD;\n    invF[N] = binpow(fact[N], MOD - 2);\n    for (int i = N - 1; i >= 0; --i) invF[i] = invF[i + 1] * (i + 1) % MOD;\n    auto nCr = [&](int n, int k) -> ll {\n        if (k < 0 || k > n) return 0;\n        return fact[n] * invF[k] % MOD * invF[n - k] % MOD;\n    };\n    cout << \"C(100000, 50000) = \" << nCr(100000, 50000) << \"\\n\";\n    return 0;\n}\n",
+                "code": "#include <bits/stdc++.h>\nusing namespace std;\nusing ll = long long;\nconst ll MOD = 1000000007;\n\nll binpow(ll a, ll b) {\n    ll r = 1; a %= MOD;\n    while (b > 0) { if (b & 1) r = r * a % MOD; a = a * a % MOD; b >>= 1; }\n    return r;\n}\nll countMultiplesPIE(ll X, const vector<ll>& d) {\n    int k = d.size(); ll ans = 0;\n    for (int mask = 1; mask < (1 << k); ++mask) {\n        ll l = 1; int bits = 0;\n        for (int i = 0; i < k; ++i) if ((mask >> i) & 1) {\n            bits++; ll g = gcd(l, d[i]);\n            if (l / g > X / d[i]) { l = X + 1; break; }\n            l = l / g * d[i];\n        }\n        if (l <= X) ans += (bits % 2 ? 1 : -1) * (X / l);\n    }\n    return ans;\n}\nint main() {\n    const int N = 100000;\n    vector<ll> fact(N + 1, 1), invF(N + 1, 1);\n    for (int i = 1; i <= N; ++i) fact[i] = fact[i - 1] * i % MOD;\n    invF[N] = binpow(fact[N], MOD - 2);\n    for (int i = N - 1; i >= 0; --i) invF[i] = invF[i + 1] * (i + 1) % MOD;\n    auto nCr = [&](int n, int k) -> ll {\n        if (k < 0 || k > n) return 0;\n        return fact[n] * invF[k] % MOD * invF[n - k] % MOD;\n    };\n    cout << \"C(100000, 50000) = \" << nCr(100000, 50000) << \"\\n\";\n    cout << \"Multiples of {2,3,5} in [1..30] = \" << countMultiplesPIE(30, {2, 3, 5}) << \"\\n\";\n    return 0;\n}",
                 "stdin": "",
-                "expectedOutput": "C(100000, 50000) = 149033233\n",
+                "expectedOutput": "C(100000, 50000) = 149033233\nMultiples of {2,3,5} in [1..30] = 22\n",
                 "editable": false
               }
             },
             {
               "type": "concept",
               "title": "📖 Tổ Hợp O(1) & Nguyên Lý Bao Hàm – Loại Trừ",
-              "contentMd": "### 1. Mẹo nhân ngược `invFact[]` chỉ với 1 lần `binpow`\n\nVì $(i!)^{-1} = ((i+1)!)^{-1} \\cdot (i+1)$, ta chỉ cần tính `invFact[N] = binpow(fact[N], MOD - 2)` đúng 1 lần, rồi chạy vòng lặp lùi `i = N - 1` xuống `0`.\n- Tiền xử lý: $O(N + \\log(\\text{MOD}))$.\n- Mỗi truy vấn `nCr(n, k)`: trả `0` nếu `k < 0 || k > n`, ngược lại trả `fact[n] * invF[k] % MOD * invF[n - k] % MOD` trong **$O(1)$**!\n\n### 2. Nguyên lý Bao hàm – Loại trừ (Inclusion-Exclusion)\n\nCho $K$ tập hợp $A_1, A_2, \\dots, A_K$ (thường $K \\le 20$). Muốn đếm số phần tử thuộc **ít nhất một tập** $|A_1 \\cup \\dots \\cup A_K|$:\n$$\\sum_{i} |A_i| - \\sum_{i < j} |A_i \\cap A_j| + \\sum_{i < j < t} |A_i \\cap A_j \\cap A_t| - \\dots$$\n\nDùng bitmask `mask` từ `1` tới `(1 << K) - 1`:\n- Nếu số bit `1` của `mask` là **lẻ** $\\rightarrow$ **cộng (+)** kích thước phần giao.\n- Nếu số bit `1` của `mask` là **chẵn** $\\rightarrow$ **trừ (-)** kích thước phần giao.",
+              "contentMd": "### 1. Mẹo nhân ngược `invFact[]` chỉ với 1 lần `binpow`\n\nVì $(i!)^{-1} = ((i+1)!)^{-1} \\cdot (i+1)$, ta chỉ cần tính `invFact[N] = binpow(fact[N], MOD - 2)` đúng 1 lần, rồi chạy vòng lặp lùi `i = N - 1` xuống `0`.\n- Tiền xử lý: $O(N + \\log(\\text{MOD}))$.\n- Mỗi truy vấn `nCr(n, k)`: trả `0` nếu `k < 0 || k > n`, ngược lại trả `fact[n] * invF[k] % MOD * invF[n - k] % MOD` trong **$O(1)$**!\n\n### 2. Nguyên lý Bao hàm – Loại trừ (Inclusion-Exclusion)\n\nCho $K$ tập hợp $A_1, A_2, \\dots, A_K$ (thường $K \\le 20$). Muốn đếm số phần tử thuộc **ít nhất một tập** $|A_1 \\cup \\dots \\cup A_K|$:\n$$\\sum_{i} |A_i| - \\sum_{i < j} |A_i \\cap A_j| + \\sum_{i < j < t} |A_i \\cap A_j \\cap A_t| - \\dots$$\n\nDùng bitmask `mask` từ `1` tới `(1 << K) - 1`:\n- Nếu số bit `1` của `mask` là **lẻ** $\\rightarrow$ **cộng (+)** kích thước phần giao.\n- Nếu số bit `1` của `mask` là **chẵn** $\\rightarrow$ **trừ (-)** kích thước phần giao.\n\n### 3. Chia kẹo Euler (Stars & Bars — nền tảng cho bài Challenge `BOUNDED_SUM`)\nSố cách chia $S$ chiếc kẹo giống nhau cho $K$ em bé ($x_1 + x_2 + \\dots + x_K = S,\\ x_i \\ge 0$) là:\n$$C(S + K - 1,\\ K - 1)$$\nNếu mỗi em có giới hạn **tối đa `lim` chiếc** ($0 \\le x_i \\le \\text{lim}$), ta dùng **Bao hàm – Loại trừ (PIE)**:\n- Chọn tập con `j` em vi phạm ($x_i \\ge \\text{lim} + 1$) → phát trước cho mỗi em này `lim + 1` kẹo.\n- Số cách còn lại là $C(S - j(\\text{lim} + 1) + K - 1,\\ K - 1)$, cộng nếu `j` chẵn, trừ nếu `j` lẻ!\n\n### Chạy tay từng bước: Đếm số trong `[1..30]` chia hết cho ít nhất một số thuộc `{2, 3, 5}` (Bitmask PIE)\n| `mask` | Tập ước chọn | `lcm` | `⌊30 / lcm⌋` | Dấu (`bits` lẻ `+`, chẵn `-`) | Đóng góp |\n|:---:|:---:|:---:|:---:|:---:|:---:|\n| `001` | `{2}` | `2` | `15` | `+` | `+15` |\n| `010` | `{3}` | `3` | `10` | `+` | `+10` |\n| `100` | `{5}` | `5` | `6` | `+` | `+6` |\n| `011` | `{2, 3}` | `6` | `5` | `-` | `-5` |\n| `101` | `{2, 5}` | `10` | `3` | `-` | `-3` |\n| `110` | `{3, 5}` | `15` | `2` | `-` | `-2` |\n| `111` | `{2, 3, 5}` | `30` | `1` | `+` | `+1` |\nTổng cộng: `15 + 10 + 6 - 5 - 3 - 2 + 1 = 22` số!",
               "stage": {
                 "mode": "viz",
                 "kind": "dp",
@@ -4137,12 +4422,12 @@
             {
               "type": "code_anatomy",
               "title": "🔬 Giải Phẫu Code nCr O(1) & Bitmask PIE",
-              "contentMd": "### Giải phẫu hai mẫu code kinh điển\n\n- **Dòng 6–8:** Xây dựng `fact[]` xuôi và `invF[]` ngược chỉ tốn đúng 1 lần gọi `binpow`.\n- **Dòng 10–12 (`nCr`):** Kiểm tra ngay biên `k < 0 || k > n` trước khi truy cập `fact[n - k]`.\n- **Dòng 14–18 (PIE):** Với mỗi `mask` khác 0, tính bội chung nhỏ nhất `lcm` của các số được chọn (nhớ chặn tràn `if (l > X / g) { l = X + 1; break; }`), rồi cộng hoặc trừ `X / l` theo tính chẵn lẻ số bit!",
+              "contentMd": "### Giải phẫu hai mẫu code kinh điển\n\n- **Dòng 11–23 (Bitmask PIE):** Với mỗi `mask` khác 0, tính bội chung nhỏ nhất `l` của các số được chọn (chặn tràn bằng `if (l / g > X / d[i])`), rồi cộng/trừ `X / l` theo tính chẵn lẻ số bit `bits % 2`.\n- **Dòng 26–29:** Xây dựng `fact[]` xuôi và `invF[]` ngược chỉ tốn đúng 1 lần gọi `binpow`.\n- **Dòng 30–33 (`nCr`):** Kiểm tra ngay biên `k < 0 || k > n` trước khi truy cập `fact[n - k]`.",
               "stage": {
                 "mode": "code",
-                "code": "#include <bits/stdc++.h>\nusing namespace std;\nusing ll = long long;\nconst ll MOD = 1000000007;\n\nll binpow(ll a, ll b) {\n    ll r = 1; a %= MOD;\n    while (b > 0) { if (b & 1) r = r * a % MOD; a = a * a % MOD; b >>= 1; }\n    return r;\n}\n\nint main() {\n    const int N = 100000;\n    vector<ll> fact(N + 1, 1), invF(N + 1, 1);\n    for (int i = 1; i <= N; ++i) fact[i] = fact[i - 1] * i % MOD;\n    invF[N] = binpow(fact[N], MOD - 2);\n    for (int i = N - 1; i >= 0; --i) invF[i] = invF[i + 1] * (i + 1) % MOD;\n    auto nCr = [&](int n, int k) -> ll {\n        if (k < 0 || k > n) return 0;\n        return fact[n] * invF[k] % MOD * invF[n - k] % MOD;\n    };\n    cout << \"C(100000, 50000) = \" << nCr(100000, 50000) << \"\\n\";\n    return 0;\n}\n",
+                "code": "#include <bits/stdc++.h>\nusing namespace std;\nusing ll = long long;\nconst ll MOD = 1000000007;\n\nll binpow(ll a, ll b) {\n    ll r = 1; a %= MOD;\n    while (b > 0) { if (b & 1) r = r * a % MOD; a = a * a % MOD; b >>= 1; }\n    return r;\n}\nll countMultiplesPIE(ll X, const vector<ll>& d) {\n    int k = d.size(); ll ans = 0;\n    for (int mask = 1; mask < (1 << k); ++mask) {\n        ll l = 1; int bits = 0;\n        for (int i = 0; i < k; ++i) if ((mask >> i) & 1) {\n            bits++; ll g = gcd(l, d[i]);\n            if (l / g > X / d[i]) { l = X + 1; break; }\n            l = l / g * d[i];\n        }\n        if (l <= X) ans += (bits % 2 ? 1 : -1) * (X / l);\n    }\n    return ans;\n}\nint main() {\n    const int N = 100000;\n    vector<ll> fact(N + 1, 1), invF(N + 1, 1);\n    for (int i = 1; i <= N; ++i) fact[i] = fact[i - 1] * i % MOD;\n    invF[N] = binpow(fact[N], MOD - 2);\n    for (int i = N - 1; i >= 0; --i) invF[i] = invF[i + 1] * (i + 1) % MOD;\n    auto nCr = [&](int n, int k) -> ll {\n        if (k < 0 || k > n) return 0;\n        return fact[n] * invF[k] % MOD * invF[n - k] % MOD;\n    };\n    cout << \"C(100000, 50000) = \" << nCr(100000, 50000) << \"\\n\";\n    cout << \"Multiples of {2,3,5} in [1..30] = \" << countMultiplesPIE(30, {2, 3, 5}) << \"\\n\";\n    return 0;\n}",
                 "stdin": "",
-                "expectedOutput": "C(100000, 50000) = 149033233\n",
+                "expectedOutput": "C(100000, 50000) = 149033233\nMultiples of {2,3,5} in [1..30] = 22\n",
                 "editable": false,
                 "label": "Code chuẩn C++17"
               }
@@ -4321,13 +4606,19 @@
           "video": {
             "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/thuat-toan-nang-cao/19-to-hop-modulo-va-bao-ham-loai-tru.mp4",
             "durationSeconds": 299
-          }
+          },
+          "checklist": [
+            "Tiền xử lý `fact[]` và `invF[]` trong $O(N + \\log p)$ chỉ bằng 1 lần gọi `binpow`.",
+            "Áp dụng công thức chia kẹo Euler (Stars & Bars): $C(S + K - 1, K - 1)$.",
+            "Cài đặt Bitmask PIE đan dấu theo tính chẵn lẻ số bit và chặn tràn khi tính `lcm`.",
+            "Hoàn thành 3 bài tập `NCR_QUERIES`, `PIE_MULTIPLES` và `BOUNDED_SUM`."
+          ]
         },
         {
           "slug": "nhan-ma-tran-matrix-exponentiation",
           "order": 4,
           "title": "Bài 4: Nhân ma trận (Matrix Exponentiation) giải dãy truy hồi N ≤ 10¹⁸",
-          "estimatedMinutes": 25,
+          "estimatedMinutes": 35,
           "objectives": [
             "Biến đổi một hệ thức truy hồi tuyến tính bất kỳ thành phép nhân ma trận chuyển trạng thái $S_n = T^{n-1} \\cdot S_1$.",
             "Cài đặt thành thạo phép nhân ma trận `mul(A, B)` và lũy thừa nhị phân ma trận `matPow(T, e)` trong $O(k^3 \\log N)$.",
@@ -4350,7 +4641,7 @@
             {
               "type": "concept",
               "title": "📖 Cách Dựng Ma Trận Chuyển & Nhảy Lũy Thừa",
-              "contentMd": "### 1. Quy trình 3 bước dựng ma trận chuyển $T$\n1. **Chọn vector trạng thái $S_n$:** Gồm các giá trị cần để tính bước kế tiếp. Với $F(n) = a F(n-1) + b F(n-2) + c$, ta đặt $S_n = [F(n), F(n-1), 1]^T$.\n2. **Viết hàng của $T$ để $T \\cdot S_{n-1} = S_n$:**\n   - Hàng 0 tính $F(n) = a F(n-1) + b F(n-2) + c \\cdot 1 \\rightarrow [a, b, c]$.\n   - Hàng 1 giữ $F(n-1) = 1\\cdot F(n-1) + 0 + 0 \\rightarrow [1, 0, 0]$.\n   - Hàng 2 giữ hằng số $1 \\rightarrow [0, 0, 1]$.\n3. **Nhảy $N-1$ bước:** $S_N = T^{N-1} \\cdot S_1$ bằng `matPow(T, N - 1)`!\n\n### 2. Chú ý tối ưu vòng lặp `i - k - j`\nTrong phép nhân ma trận `mul(A, B)`, đặt thứ tự vòng lặp **`i -> k -> j`** thay vì `i -> j -> k` giúp:\n- Bỏ qua nhánh `if (A[i][k] == 0) continue;` khi ma trận thưa.\n- Truy cập liên tiếp bộ nhớ theo hàng (`C[i][j]` và `B[k][j]`), thân thiện cache CPU hơn hẳn!",
+              "contentMd": "### 1. Quy trình 3 bước dựng ma trận chuyển $T$\n1. **Chọn vector trạng thái $S_n$:** Gồm các giá trị cần để tính bước kế tiếp. Với $F(n) = a F(n-1) + b F(n-2) + c$, ta đặt $S_n = [F(n), F(n-1), 1]^T$.\n2. **Viết hàng của $T$ để $T \\cdot S_{n-1} = S_n$:**\n   - Hàng 0 tính $F(n) = a F(n-1) + b F(n-2) + c \\cdot 1 \\rightarrow [a, b, c]$.\n   - Hàng 1 giữ $F(n-1) = 1\\cdot F(n-1) + 0 + 0 \\rightarrow [1, 0, 0]$.\n   - Hàng 2 giữ hằng số $1 \\rightarrow [0, 0, 1]$.\n3. **Nhảy $N-1$ bước:** $S_N = T^{N-1} \\cdot S_1$ bằng `matPow(T, N - 1)`!\n\n### 2. Chú ý tối ưu vòng lặp `i - k - j`\nTrong phép nhân ma trận `mul(A, B)`, đặt thứ tự vòng lặp **`i -> k -> j`** thay vì `i -> j -> k` giúp:\n- Bỏ qua nhánh `if (A[i][k] == 0) continue;` khi ma trận thưa.\n- Truy cập liên tiếp bộ nhớ theo hàng (`C[i][j]` và `B[k][j]`), thân thiện cache CPU hơn hẳn!\n\n### 📌 Ôn nhanh Phép nhân ma trận\nVới hai ma trận vuông $k \\times k$, $C = A \\times B$ được tính bởi $C[i][j] = \\sum_{t=0}^{k-1} A[i][t] \\cdot B[t][j]$. **Ma trận đơn vị $I$** có đường chéo bằng `1`, còn lại bằng `0` ($A \\times I = I \\times A = A$).\n\n### Chạy tay từng bước: Tính $F_5$ bằng ma trận chuyển $T = \\begin{pmatrix}1 & 1\\\\1 & 0\\end{pmatrix}$, số mũ `e = 4 = 100₂`\n| Bước | `e` (nhị phân) | `e & 1` | `res` sau bước | `T` (bình phương) |\n|:---:|:---:|:---:|:---:|:---:|\n| 0 | `4 (100₂)` | — | `[[1,0],[0,1]]` | `[[1,1],[1,0]]` |\n| 1 | `4 (100₂)` | `0` | `[[1,0],[0,1]]` | `T² = [[2,1],[1,1]]` |\n| 2 | `2 (10₂)` | `0` | `[[1,0],[0,1]]` | `T⁴ = [[5,3],[3,2]]` |\n| 3 | `1 (1₂)` | `1` | **`[[5,3],[3,2]]`** → `F_5 = 5` | — |",
               "stage": {
                 "mode": "viz",
                 "kind": "dp",
@@ -4364,10 +4655,10 @@
             {
               "type": "code_anatomy",
               "title": "🔬 Giải Phẫu Code Nhân & Lũy Thừa Ma Trận",
-              "contentMd": "### Giải phẫu template Matrix Exponentiation tổng quát $k \\times k$\n\n- **Dòng 5–12 (`mul`):** Khởi tạo ma trận toàn 0, duyệt `i -> k -> j` (tốt cho CPU cache), cộng dồn và `% MOD` ngay ở vòng trong để không tràn 64-bit.\n- **Dòng 14–16 (`matPow`):** Bắt đầu từ **ma trận đơn vị `I`** (`res[i][i] = 1`, không phải ma trận 0!).\n- **Dòng 17–21:** Lũy thừa nhị phân y hệt Bài 1 nhưng thay phép `*` số nguyên bằng hàm `mul` ma trận.",
+              "contentMd": "### Giải phẫu template Matrix Exponentiation tổng quát $k \\times k$\n\n- **Dòng 7–15 (`mul`):** Khởi tạo ma trận toàn 0, duyệt `i -> k -> j` (tốt cho CPU cache), cộng dồn và `% MOD` ngay ở vòng trong để không tràn 64-bit.\n- **Dòng 16–19 (`matPow`):** Bắt đầu từ **ma trận đơn vị `I`** (`res[i][i] = 1`, không phải ma trận 0!).\n- **Dòng 20–24:** Lũy thừa nhị phân y hệt Bài 1 nhưng thay phép `*` số nguyên bằng hàm `mul` ma trận.",
               "stage": {
                 "mode": "code",
-                "code": "#include <bits/stdc++.h>\nusing namespace std;\nusing ll = long long;\nusing Mat = array<array<ll, 2>, 2>;\nconst ll MOD = 1000000007;\n\nMat mul(const Mat &A, const Mat &B) {\n    Mat C = {{{0,0},{0,0}}};\n    for (int i = 0; i < 2; ++i)\n        for (int k = 0; k < 2; ++k)\n            for (int j = 0; j < 2; ++j)\n                C[i][j] = (C[i][j] + A[i][k] * B[k][j]) % MOD;\n    return C;\n}\n\nint main() {\n    ll n = 1000000000000000000LL;\n    Mat res = {{{1,0},{0,1}}}, T = {{{1,1},{1,0}}};\n    ll e = n - 1;\n    while (e > 0) {\n        if (e & 1) res = mul(res, T);\n        T = mul(T, T); e >>= 1;\n    }\n    cout << res[0][0] << \"\\n\";\n    return 0;\n}\n",
+                "code": "#include <bits/stdc++.h>\nusing namespace std;\nusing ll = long long;\nusing Mat = vector<vector<ll>>;\nconst ll MOD = 1000000007;\n\nMat mul(const Mat &A, const Mat &B) {\n    int n = A.size();\n    Mat C(n, vector<ll>(n, 0));\n    for (int i = 0; i < n; ++i)\n        for (int k = 0; k < n; ++k)\n            for (int j = 0; j < n; ++j)\n                C[i][j] = (C[i][j] + A[i][k] * B[k][j]) % MOD;\n    return C;\n}\nMat matPow(Mat T, ll e) {\n    int n = T.size();\n    Mat res(n, vector<ll>(n, 0));\n    for (int i = 0; i < n; ++i) res[i][i] = 1;\n    while (e > 0) {\n        if (e & 1) res = mul(res, T);\n        T = mul(T, T); e >>= 1;\n    }\n    return res;\n}\nint main() {\n    ll n = 1000000000000000000LL;\n    Mat T = {{1, 1}, {1, 0}};\n    cout << matPow(T, n - 1)[0][0] << \"\\n\";\n    return 0;\n}",
                 "stdin": "",
                 "expectedOutput": "209783453\n",
                 "editable": false,
@@ -4548,13 +4839,19 @@
           "video": {
             "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/thuat-toan-nang-cao/20-nhan-ma-tran-matrix-exponentiation.mp4",
             "durationSeconds": 293
-          }
+          },
+          "checklist": [
+            "Ôn vững phép nhân ma trận và biết chuyển dãy truy hồi tuyến tính sang ma trận chuyển `T`.",
+            "Viết chuẩn hàm `mul` (thứ tự `i -> k -> j`, `% MOD` vòng trong) và `matPow` khởi tạo ma trận đơn vị `I`.",
+            "Mở rộng thêm cột hằng số `1` vào vector trạng thái hoặc lũy thừa ma trận kề đếm đường đi dài `K`.",
+            "Hoàn thành 3 bài tập `FIBO18`, `REC_CONST` và `GRAPH_PATHS_K`."
+          ]
         },
         {
           "slug": "meet-in-the-middle",
           "order": 5,
           "title": "Bài 5: Kỹ thuật Meet-in-the-Middle — Chia đôi không gian trạng thái N ≤ 40",
-          "estimatedMinutes": 25,
+          "estimatedMinutes": 30,
           "objectives": [
             "Nhận diện dấu hiệu bài toán dùng **Meet-in-the-Middle**: $N \\le 40$ (hoặc $44$) nhưng giá trị tổng $S, W \\le 10^{12}$ nên DP $O(NW)$ không chạy được.",
             "Chia đôi tập $N$ phần tử thành hai nửa $\\le N/2$, sinh toàn bộ $2^{N/2}$ trạng thái mỗi nửa.",
@@ -4565,7 +4862,7 @@
             {
               "type": "text",
               "title": "🎯 Kết nối & Đặt vấn đề",
-              "contentMd": "### Khi $N = 40$ nhưng $S$ tới $10^{12}$ — Cả Vét cạn lẫn DP đều bất lực!\n\nBài toán kinh điển: cho $N \\le 40$ số nguyên ($a_i \\le 10^9$). Đếm số tập con có tổng đúng bằng $S$ (hoặc tổng lớn nhất $\\le S$).\n- **Quay lui vét cạn $O(2^N)$:** $2^{40} \\approx 1.1 \\times 10^{12}$ phép tính $\\rightarrow$ **TLE** chắc chắn!\n- **DP Knapsack $O(N \\cdot S)$:** $S$ lên tới $10^{11}$ $\\rightarrow$ **TLE và MLE** tức thì!\n\n**Ý tưởng đột phá (Meet-in-the-Middle):** Cắt mảng làm **2 nửa** có kích thước $\\approx 20$:\n- Nửa trái có tối đa $2^{20} \\approx 10^6$ tổng tập con `L`.\n- Nửa phải có tối đa $2^{20} \\approx 10^6$ tổng tập con `R`.\n- Sắp xếp `R`, rồi với mỗi `x` thuộc `L`, dùng **Binary Search (`equal_range`)** tìm `S - x` trong `R`!\n\nTổng số phép tính rút từ $10^{12}$ xuống chỉ còn vài triệu — chạy dưới **0.1 giây**!\n\nNhấn **Run** để chứng kiến Meet-in-the-Middle giải quyết gọn gàng ví dụ `a = {2, 3, 4, 5}, S = 7`.",
+              "contentMd": "### 🧭 Vì sao Meet-in-the-Middle nằm ở Chương 4?\nDù không dùng số học modulo, **Meet-in-the-Middle** là kỹ thuật tối ưu hóa cổ điển để khép lại khóa học: nó giải bài toán chia đôi không gian trạng thái ($O(2^N) \\to O(N \\cdot 2^{N/2})$) khi cả vét cạn lẫn DP đều bất lực.\n\n### Khi $N = 40$ nhưng $S$ tới $10^{12}$ — Cả Vét cạn lẫn DP đều bất lực!\n\nBài toán kinh điển: cho $N \\le 40$ số nguyên ($a_i \\le 10^9$). Đếm số tập con có tổng đúng bằng $S$ (hoặc tổng lớn nhất $\\le S$).\n- **Quay lui vét cạn $O(2^N)$:** $2^{40} \\approx 1.1 \\times 10^{12}$ phép tính $\\rightarrow$ **TLE** chắc chắn!\n- **DP Knapsack $O(N \\cdot S)$:** $S$ lên tới $10^{11}$ $\\rightarrow$ **TLE và MLE** tức thì!\n\n**Ý tưởng đột phá (Meet-in-the-Middle):** Cắt mảng làm **2 nửa** có kích thước $\\approx 20$:\n- Nửa trái có tối đa $2^{20} \\approx 10^6$ tổng tập con `L`.\n- Nửa phải có tối đa $2^{20} \\approx 10^6$ tổng tập con `R`.\n- Sắp xếp `R`, rồi với mỗi `x` thuộc `L`, dùng **Binary Search (`equal_range`)** tìm `S - x` trong `R`!\n\nTổng số phép tính rút từ $10^{12}$ xuống chỉ còn vài triệu — chạy dưới **0.1 giây**!\n\nNhấn **Run** để chứng kiến Meet-in-the-Middle giải quyết gọn gàng ví dụ `a = {2, 3, 4, 5}, S = 7`.",
               "stage": {
                 "mode": "code",
                 "code": "#include <bits/stdc++.h>\nusing namespace std;\nusing ll = long long;\n\nvoid gen(int i, int end, ll sum, const vector<ll>& a, vector<ll>& out) {\n    if (i == end) { out.push_back(sum); return; }\n    gen(i + 1, end, sum, a, out);\n    gen(i + 1, end, sum + a[i], a, out);\n}\n\nint main() {\n    vector<ll> a = {2, 3, 4, 5};\n    int n = a.size(); ll S = 7;\n    vector<ll> L, R;\n    gen(0, n / 2, 0, a, L);\n    gen(n / 2, n, 0, a, R);\n    sort(R.begin(), R.end());\n    ll ans = 0;\n    for (ll x : L) {\n        auto [lo, hi] = equal_range(R.begin(), R.end(), S - x);\n        ans += hi - lo;\n    }\n    cout << ans << \"\\n\";\n    return 0;\n}\n",
@@ -4577,7 +4874,7 @@
             {
               "type": "concept",
               "title": "📖 Chiến Lược Chia Đôi & Ghép Đôi Ở Giữa",
-              "contentMd": "### 1. Khi nào nghĩ ngay tới Meet-in-the-Middle?\nHễ gặp bài toán có **$N$ nằm trong khoảng $30 \\dots 44$**:\n- Quá lớn cho $O(2^N)$ ($2^{40} \\approx 10^{12}$).\n- Nhưng chia đôi thành $N/2 \\le 22$ thì $2^{20} \\approx 10^6$ hoàn toàn vừa vặn trong 1 giây và vài chục MB RAM!\n\n### 2. Quy trình 3 bước Meet-in-the-Middle\n1. **Chia đôi rạch ròi:** Nửa trái `[0 .. n/2 - 1]`, nửa phải `[n/2 .. n - 1]`. Gọi `gen(0, n/2, ...)` và `gen(n/2, n, ...)` (lưu ý `i == end` là điểm dừng, không bị trùng phần tử ở giữa!).\n2. **Sắp xếp nửa phải `R`:** `sort(R.begin(), R.end());` mất $O(2^{N/2} \\log 2^{N/2}) = O(N \\cdot 2^{N/2})$.\n3. **Gặp nhau ở giữa (Meet in the middle):** Với mỗi `x` thuộc `L`:\n   - **Đếm tổng `== S`:** Dùng `equal_range(R.begin(), R.end(), S - x)` cộng `hi - lo` vào `ans`.\n   - **Tìm tổng lớn nhất `<= S`:** Nếu `x <= S`, dùng `upper_bound(R.begin(), R.end(), S - x)` rồi lùi 1 bước (`prev(it)`).",
+              "contentMd": "### 1. Khi nào nghĩ ngay tới Meet-in-the-Middle?\nHễ gặp bài toán có **$N$ nằm trong khoảng $30 \\dots 44$**:\n- Quá lớn cho $O(2^N)$ ($2^{40} \\approx 10^{12}$).\n- Nhưng chia đôi thành $N/2 \\le 22$ thì $2^{20} \\approx 10^6$ hoàn toàn vừa vặn trong 1 giây và vài chục MB RAM!\n\n### 2. Quy trình 3 bước Meet-in-the-Middle\n1. **Chia đôi rạch ròi:** Nửa trái `[0 .. n/2 - 1]`, nửa phải `[n/2 .. n - 1]`. Gọi `gen(0, n/2, ...)` và `gen(n/2, n, ...)` (lưu ý `i == end` là điểm dừng, không bị trùng phần tử ở giữa!).\n2. **Sắp xếp nửa phải `R`:** `sort(R.begin(), R.end());` mất $O(2^{N/2} \\log 2^{N/2}) = O(N \\cdot 2^{N/2})$.\n3. **Gặp nhau ở giữa (Meet in the middle):** Với mỗi `x` thuộc `L`:\n   - **Đếm tổng `== S`:** Dùng `equal_range(R.begin(), R.end(), S - x)` cộng `hi - lo` vào `ans`.\n   - **Tìm tổng lớn nhất `<= S`:** Nếu `x <= S`, dùng `upper_bound(R.begin(), R.end(), S - x)` rồi lùi 1 bước (`prev(it)`).\n\n### Chạy tay từng bước: `a = [2, 3, 4, 5]`, `S = 7` (chia `L_arr = [2, 3]`, `R_arr = [4, 5]`)\n- Tổng tập con nửa trái: `L = [0, 2, 3, 5]`\n- Tổng tập con nửa phải (sau `sort`): `R = [0, 4, 5, 9]`\n\n| `x` trong `L` | Cần tìm `S - x` trong `R` | Số lần xuất hiện (`hi - lo`) | Cặp tập con tương ứng |\n|:---:|:---:|:---:|:---|\n| `0` | `7` | `0` | — |\n| `2` | `5` | `1` | `{2} + {5}` |\n| `3` | `4` | `1` | `{3} + {4}` |\n| `5` | `2` | `0` | — |\n**Tổng đáp án = `2`**.",
               "stage": {
                 "mode": "viz",
                 "kind": "dp",
@@ -4591,7 +4888,7 @@
             {
               "type": "code_anatomy",
               "title": "🔬 Giải Phẫu Code Meet-in-the-Middle Chuẩn C++17",
-              "contentMd": "### Giải phẫu code đếm tập con có tổng bằng $S$ ($N \\le 40$)\n\n- **Dòng 4–8 (`gen`):** Sinh nhị phân không lấy / lấy từng phần tử trong nửa `[i, end)`. Có thể đặt `L.reserve(1 << (n / 2))` để tránh cấp phát lại bộ nhớ.\n- **Dòng 12–13:** Chia đoạn `[0, n/2)` và `[n/2, n)` kín khít, không bỏ sót và không trùng phần tử `n/2`.\n- **Dòng 16–19:** Với mỗi `x` trong `L`, dùng `equal_range` tìm đoạn `[lo, hi)` các phần tử bằng `S - x` trong `R` — đếm chính xác cả trường hợp `R` có nhiều tổng trùng nhau!",
+              "contentMd": "### Giải phẫu code đếm tập con có tổng bằng $S$ ($N \\le 40$)\n\n- **Dòng 4–8 (`gen`):** Sinh nhị phân không lấy / lấy từng phần tử trong nửa `[i, end)`.\n- **Dòng 13–14:** Chia đoạn `[0, n/2)` và `[n/2, n)` kín khít, không bỏ sót và không trùng phần tử `n/2`.\n- **Dòng 17–20:** Với mỗi `x` trong `L`, dùng `equal_range` tìm đoạn `[lo, hi)` các phần tử bằng `S - x` trong `R` — đếm chính xác cả trường hợp `R` có nhiều tổng trùng nhau!",
               "stage": {
                 "mode": "code",
                 "code": "#include <bits/stdc++.h>\nusing namespace std;\nusing ll = long long;\nvoid gen(int i, int end, ll s, vector<ll>& a, vector<ll>& o) {\n    if (i == end) { o.push_back(s); return; }\n    gen(i + 1, end, s, a, o);\n    gen(i + 1, end, s + a[i], a, o);\n}\nint main() {\n    int n; ll S; cin >> n >> S;\n    vector<ll> a(n); for (ll &x : a) cin >> x;\n    vector<ll> L, R;\n    gen(0, n / 2, 0, a, L);\n    gen(n / 2, n, 0, a, R);\n    sort(R.begin(), R.end());\n    ll ans = 0;\n    for (ll x : L) {\n        auto [lo, hi] = equal_range(R.begin(), R.end(), S - x);\n        ans += hi - lo;\n    } cout << ans << \"\\n\";\n}",
@@ -4661,7 +4958,7 @@
             {
               "type": "summary",
               "title": "📝 Tổng kết khóa Thuật Toán Nâng Cao & Lộ trình tiếp theo",
-              "contentMd": "### 🎉 Chúc mừng bạn đã hoàn thành trọn vẹn khóa \"Thuật Toán Nâng Cao\"!\n\nBạn đã chinh phục trọn vẹn **4 Chương (21 bài học)** đỉnh cao của Lập trình thi đấu C++:\n- **Chương 1 (DP Trung & Cao cấp):** LIS $O(N \\log N)$, LCS & Edit Distance, DP Lưới, Bitmask DP, Interval DP, Tree DP.\n- **Chương 2 (Cây & Đồ thị nâng cao):** Euler Tour, LCA Binary Lifting, Tarjan Khớp/Cầu, SCC, Chu trình Euler.\n- **Chương 3 (Thuật toán Xâu):** Rolling Hash, KMP, Z-Algorithm, Trie, Binary Trie XOR.\n- **Chương 4 (Toán học & Tối ưu):** Binary Exponentiation, Nghịch đảo Modulo (Fermat & Extended Euclid), nCr O(1) & PIE, Nhân ma trận $N \\le 10^{18}$, Meet-in-the-Middle $N \\le 40$.\n\n### 🧭 Lộ trình chinh phục tiếp theo\n1. **Thực chiến trên CSES / VNOJ / Codeforces Div.2–Div.1:** Luyện thuần thục các bài `Mathematics` và `Dynamic Programming` trên CSES.\n2. **Cấu trúc dữ liệu & Tối ưu cấp cao:** Segment Tree với Lazy Propagation, Heavy-Light Decomposition (HLD), Centroid Decomposition.\n3. **Luồng cực đại & Toán nâng cao:** Max Flow / Min Cost Max Flow, FFT/NTT và Hình học tính toán (Convex Hull).",
+              "contentMd": "### 🎉 Chúc mừng bạn đã hoàn thành trọn vẹn khóa \"Thuật Toán Nâng Cao\"!\n\nBạn đã chinh phục trọn vẹn **4 Chương (21 bài học)** đỉnh cao của Lập trình thi đấu C++:\n- **Chương 1 (DP Trung & Cao cấp):** LIS $O(N \\log N)$, LCS & Edit Distance, DP Lưới, Bitmask DP, Interval DP, Tree DP.\n- **Chương 2 (Cây & Đồ thị nâng cao):** Euler Tour, LCA Binary Lifting, Tarjan Khớp/Cầu, SCC, Chu trình Euler.\n- **Chương 3 (Thuật toán Xâu):** Rolling Hash, KMP, Z-Algorithm, Trie, Binary Trie XOR.\n- **Chương 4 (Toán học & Tối ưu):** Binary Exponentiation, Nghịch đảo Modulo (Fermat & Extended Euclid), nCr O(1) & PIE, Nhân ma trận $N \\le 10^{18}$, Meet-in-the-Middle $N \\le 40$.\n\n### 🧭 Lộ trình chinh phục tiếp theo\n1. **Thực chiến trên CSES / VNOJ / Codeforces Div.2–Div.1:** Luyện thuần thục các bài `Mathematics` và `Dynamic Programming` trên CSES.\n2. **Cấu trúc dữ liệu & Tối ưu cấp cao:** Heavy-Light Decomposition (HLD), Centroid Decomposition, Persistent Segment Tree và các kỹ thuật DP Optimizations (CHT, DnC DP, Knuth).\n3. **Luồng cực đại & Toán nâng cao:** Max Flow / Min Cost Max Flow, FFT/NTT và Hình học tính toán (Convex Hull).",
               "keyPoints": [
                 "Gặp N <= 40 và tổng/trọng số tới 10^12 -> nghĩ ngay tới Meet-in-the-Middle.",
                 "Chia nửa mở [0, n/2) và [n/2, n) để sinh 2^(N/2) tổng mỗi bên không trùng lặp.",
@@ -4781,8 +5078,21 @@
           "video": {
             "url": "https://pub-09e1243cec2b46a4afb3becdfda31601.r2.dev/lesson-videos/thuat-toan-nang-cao/21-meet-in-the-middle.mp4",
             "durationSeconds": 295
-          }
+          },
+          "checklist": [
+            "Nhận diện bài toán dạng `N ≤ 40` với tổng/trọng số cực lớn cần chia đôi thành hai nửa `N/2`.",
+            "Sinh kín khít hai đoạn nửa mở `[0, n/2)` và `[n/2, n)` không trùng lặp.",
+            "Ghép kết quả bằng `equal_range` (đếm `== S`), `upper_bound` (max `≤ S`) hoặc `lower_bound(M - x)` (max mod `M`).",
+            "Hoàn thành 3 bài tập `MITM_COUNT`, `MITM_MAXSUM` và `MITM_MODMAX`."
+          ]
         }
+      ],
+      "summary": "Tổng hợp các vũ khí Toán học và kỹ thuật tối ưu chia đôi không gian: lũy thừa nhị phân (kèm Fermat hạ mũ), nghịch đảo modulo (Fermat & Extended Euclid), tổ hợp nCr O(1) kèm Stars & Bars & Bao hàm – Loại trừ (PIE), nhân ma trận cho N ≤ 10^18 và Meet-in-the-Middle cho N ≤ 40.",
+      "outcomes": [
+        "Tính lũy thừa a^b mod m và lũy thừa tầng a^(b^c) mod p trong O(log b).",
+        "Tìm nghịch đảo modulo bằng Fermat nhỏ (p nguyên tố) hoặc Euclid mở rộng (gcd(a, m) = 1).",
+        "Tiền xử lý fact[]/invF[] để trả lời nCr O(1), giải bài chia kẹo Euler (Stars & Bars) và đếm bằng Bitmask PIE.",
+        "Chuyển dãy truy hồi tuyến tính sang Matrix Exponentiation (N ≤ 10^18) và giải bài tập con N ≤ 40 bằng Meet-in-the-Middle."
       ]
     }
   ]

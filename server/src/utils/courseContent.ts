@@ -61,6 +61,7 @@ function getContentCandidates(slug: string): string[] {
 function normalizeFold(value?: string | null): string {
   return (value || "")
     .toLowerCase()
+    .replace(/đ/g, "d")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
 }

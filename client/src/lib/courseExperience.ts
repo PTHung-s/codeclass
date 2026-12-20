@@ -11,6 +11,7 @@ export function stripCourseMetaMarkers(description?: string | null): string {
 export function normalizeText(value?: string | null) {
   return (value || "")
     .toLowerCase()
+    .replace(/đ/g, "d")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
 }
@@ -115,8 +116,118 @@ export function languageForCourse(course?: { title?: string | null; description?
   ) {
     return "cpp";
   }
-  if (isPythonBasicCourse(course)) return "python";
+  if (isPythonBasicCourse(course) || isAlgorithmCourse(course)) return "python";
   return null;
+}
+
+export interface CourseTrackMeta {
+  slug: string | null;
+  order: number;
+  track: "python" | "cpp-cp" | "other";
+  trackLabel: string;
+  languageLabel: string | null;
+  levelLabel: string | null;
+  levelTone: "emerald" | "sky" | "amber" | "violet" | "slate";
+  prerequisiteLabel: string;
+  nextCourseSlug: string | null;
+  nextCourseTitle: string | null;
+}
+
+export const COURSE_TRACK_META_LIST: Array<CourseTrackMeta & { slug: string }> = [
+  {
+    slug: "python-co-ban",
+    order: 1,
+    track: "python",
+    trackLabel: "Nhánh Python",
+    languageLabel: "Python",
+    levelLabel: "Cơ bản",
+    levelTone: "emerald",
+    prerequisiteLabel: "Người mới bắt đầu",
+    nextCourseSlug: "tu-duy-thuat-toan-co-ban",
+    nextCourseTitle: "Tư Duy Thuật Toán Cơ Bản",
+  },
+  {
+    slug: "tu-duy-thuat-toan-co-ban",
+    order: 2,
+    track: "python",
+    trackLabel: "Nhánh Python",
+    languageLabel: "Python",
+    levelLabel: "Nền tảng thuật toán",
+    levelTone: "sky",
+    prerequisiteLabel: "Sau: Python Cơ Bản",
+    nextCourseSlug: "cpp-co-ban",
+    nextCourseTitle: "C++ Cơ Bản (chuyển sang thi đấu)",
+  },
+  {
+    slug: "cpp-co-ban",
+    order: 3,
+    track: "cpp-cp",
+    trackLabel: "Nhánh C++ Thi Đấu",
+    languageLabel: "C++17",
+    levelLabel: "Cơ bản",
+    levelTone: "emerald",
+    prerequisiteLabel: "Người mới bắt đầu",
+    nextCourseSlug: "lap-trinh-thi-dau-nhap-mon",
+    nextCourseTitle: "Lập trình thi đấu nhập môn",
+  },
+  {
+    slug: "lap-trinh-thi-dau-nhap-mon",
+    order: 4,
+    track: "cpp-cp",
+    trackLabel: "Nhánh C++ Thi Đấu",
+    languageLabel: "C++17",
+    levelLabel: "Nhập môn thi đấu",
+    levelTone: "sky",
+    prerequisiteLabel: "Sau: C++ Cơ Bản",
+    nextCourseSlug: "cau-truc-du-lieu-va-do-thi",
+    nextCourseTitle: "Cấu Trúc Dữ Liệu & Đồ Thị",
+  },
+  {
+    slug: "cau-truc-du-lieu-va-do-thi",
+    order: 5,
+    track: "cpp-cp",
+    trackLabel: "Nhánh C++ Thi Đấu",
+    languageLabel: "C++17",
+    levelLabel: "Trung cấp",
+    levelTone: "amber",
+    prerequisiteLabel: "Sau: LTTĐ Nhập Môn",
+    nextCourseSlug: "thuat-toan-nang-cao",
+    nextCourseTitle: "Thuật Toán Nâng Cao",
+  },
+  {
+    slug: "thuat-toan-nang-cao",
+    order: 6,
+    track: "cpp-cp",
+    trackLabel: "Nhánh C++ Thi Đấu",
+    languageLabel: "C++17",
+    levelLabel: "Nâng cao",
+    levelTone: "violet",
+    prerequisiteLabel: "Sau: CTDL & Đồ Thị",
+    nextCourseSlug: null,
+    nextCourseTitle: null,
+  },
+];
+
+const TRACK_META_BY_SLUG = new Map(COURSE_TRACK_META_LIST.map((m) => [m.slug, m]));
+
+export function getCourseTrackMeta(
+  course?: { title?: string | null; description?: string | null } | null,
+): CourseTrackMeta {
+  const slug = getStructuredCourseSlug(course);
+  const found = slug ? TRACK_META_BY_SLUG.get(slug) : undefined;
+  if (found) return found;
+  return {
+    slug: null,
+    order: 99,
+    track: "other",
+    trackLabel: "Khóa học lớp",
+    languageLabel: null,
+    levelLabel: null,
+    levelTone: "slate",
+    prerequisiteLabel: "Theo hướng dẫn giáo viên",
+    nextCourseSlug: null,
+    nextCourseTitle: null,
+  };
 }
 
 export function getAlgorithmVisualizationKind(title?: string | null) {

@@ -11,6 +11,27 @@ function validCourseStatus(status: unknown): status is "draft" | "active" | "arc
   return typeof status === "string" && COURSE_STATUSES.has(status);
 }
 
+function normalizeFold(value?: string | null): string {
+  return (value || "")
+    .toLowerCase()
+    .replace(/đ/g, "d")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+}
+
+function canonicalCourseOrder(course: { title: string; description?: string | null }): number {
+  const title = normalizeFold(course.title);
+  const desc = normalizeFold(course.description);
+  const marker = `${title} ${desc}`;
+  if (marker.includes("course-type:dsa-graph") || (title.includes("cau truc du lieu") && title.includes("do thi"))) return 5;
+  if (marker.includes("course-type:advanced-algo") || title.includes("thuat toan nang cao")) return 6;
+  if (title.includes("python") || marker.includes("course-type:python-basic")) return 1;
+  if (title.includes("c++") || title.includes("cpp") || marker.includes("course-type:cpp-basic")) return 3;
+  if (title.includes("thuat toan") || title.includes("tu duy") || marker.includes("course-type:algorithm")) return 2;
+  if (marker.includes("course-type:competitive") || title.includes("lap trinh thi dau")) return 4;
+  return 99;
+}
+
 router.get("/", authenticate, async (req: Request, res: Response) => {
   try {
     const { role } = req.user!;
@@ -30,20 +51,27 @@ router.get("/", authenticate, async (req: Request, res: Response) => {
       where.title = { contains: search };
     }
 
-    const courses = await prisma.course.findMany({
+    const rawCourses = await prisma.course.findMany({
       where,
       include: {
         owner: { select: { id: true, fullName: true, email: true } },
       },
       orderBy: { createdAt: "desc" },
-      ...pg.clause,
+    });
+
+    const sortedCourses = [...rawCourses].sort((a, b) => {
+      const oa = canonicalCourseOrder(a);
+      const ob = canonicalCourseOrder(b);
+      if (oa !== ob) return oa - ob;
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     });
 
     if (pg.hasPagination) {
-      const total = await prisma.course.count({ where });
-      res.json(pg.envelope("courses", courses, total));
+      const start = pg.clause.skip ?? 0;
+      const take = pg.clause.take ?? sortedCourses.length;
+      res.json(pg.envelope("courses", sortedCourses.slice(start, start + take), sortedCourses.length));
     } else {
-      res.json(courses);
+      res.json(sortedCourses);
     }
   } catch {
     res.status(500).json({ error: "Failed to fetch courses" });
