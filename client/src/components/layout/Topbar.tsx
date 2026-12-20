@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef, useEffect } from "react";
+import { lazy, Suspense, useState, useMemo, useRef, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { useAuthContext } from "../../contexts/AuthContext";
@@ -18,21 +18,15 @@ import {
   Gamepad2,
   Menu,
   MonitorPlay,
-  Moon,
-  Snowflake,
   Sparkles,
-  Sun,
   Trophy,
   Users,
 } from "lucide-react";
-import { APP_THEMES, nextAppTheme, useDarkMode } from "../../hooks/useDarkMode";
 import { useNotifications } from "../../hooks/useNotifications";
 import { usePresence, type PresenceStudent } from "../../hooks/usePresence";
 import { useMaterialLibrary } from "../../pages/materials/materialLibrary";
 import { useVideoLibrary } from "../../pages/materials/learningVideos";
 import { getRememberedRouteUrl } from "../../lib/navigationState";
-import NotificationDropdown from "../ui/NotificationDropdown";
-import ProfileDropdown from "../profile/ProfileDropdown";
 import GlobalSearch from "../ui/GlobalSearch";
 import { StudentName } from "../ui/StudentName";
 import { TopbarMascotAvatar } from "../mascot/TopbarMascotAvatar";
@@ -41,6 +35,10 @@ import { UserAvatar } from "../mascot/UserAvatar";
 import { WinterHeaderDecor } from "../seasonal/WinterHeaderDecor";
 import { cn } from "../../lib/utils";
 import api from "../../lib/api";
+
+// Lazy-load dropdown panels so heavy wardrobe/notification UI is downloaded only when opened.
+const NotificationDropdown = lazy(() => import("../ui/NotificationDropdown"));
+const ProfileDropdown = lazy(() => import("../profile/ProfileDropdown"));
 
 interface BreadcrumbItem {
   label: string;
@@ -193,8 +191,7 @@ export default function Topbar({
   const topbarSlot = useTopbarSlot();
   const { unreadCount } = useNotifications();
   const { setPlacingSnack } = useMascot();
-  const { serverConfig, isWinter, showDecorations, userPref, cycleUserPref } = useSeasonalTheme();
-  const { theme, cycleTheme } = useDarkMode();
+  const { isWinter, showDecorations } = useSeasonalTheme();
   const navigate = useNavigate();
   const location = useLocation();
   const [notifOpen, setNotifOpen] = useState(false);
@@ -684,61 +681,6 @@ export default function Topbar({
           </Link>
         )}
 
-        {/* One-click seasonal Winter/Christmas toggle when admin enables it */}
-        {serverConfig.activeTheme === "winter_christmas" && (
-          <button
-            type="button"
-            onClick={cycleUserPref}
-            aria-label={
-              userPref === "auto"
-                ? "Lễ hội: Đầy đủ (bấm để tắt tuyết)"
-                : userPref === "minimal"
-                  ? "Lễ hội: Tĩnh (bấm để tắt)"
-                  : "Lễ hội: Đang tắt (bấm để bật)"
-            }
-            title={
-              userPref === "auto"
-                ? "Mùa đông: Đầy đủ hiệu ứng (bấm để tắt tuyết rơi)"
-                : userPref === "minimal"
-                  ? "Mùa đông: Tĩnh không tuyết (bấm để tắt hẳn)"
-                  : "Đang tắt giao diện mùa đông (bấm để bật lại)"
-            }
-            className={cn(
-              "inline-flex size-8 items-center justify-center rounded-[7px] transition-colors hover:bg-muted active:scale-95",
-              userPref === "auto"
-                ? "text-sky-600 dark:text-sky-300"
-                : userPref === "minimal"
-                  ? "text-primary"
-                  : "text-muted-foreground/60 hover:text-foreground",
-            )}
-          >
-            <Snowflake className={cn("size-4", userPref === "off" && "opacity-55")} />
-          </button>
-        )}
-
-        {/* One-click theme cycler: light -> dark -> warm */}
-        {(() => {
-          const currentLabel = APP_THEMES.find((t) => t.id === theme)?.label ?? "Sáng";
-          const nextLabel = APP_THEMES.find((t) => t.id === nextAppTheme(theme))?.label ?? "Tối";
-          return (
-            <button
-              type="button"
-              onClick={cycleTheme}
-              aria-label={`Giao diện ${currentLabel}, bấm để chuyển sang ${nextLabel}`}
-              title={`Giao diện: ${currentLabel} (bấm để chuyển sang ${nextLabel})`}
-              className="inline-flex size-8 items-center justify-center rounded-[7px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:scale-95"
-            >
-              {theme === "dark" ? (
-                <Moon className="size-4" />
-              ) : theme === "warm" ? (
-                <BookOpen className="size-4" />
-              ) : (
-                <Sun className="size-4" />
-              )}
-            </button>
-          );
-        })()}
-
         {/* Quick Mochi snack tray (click or drag to drop onto the page) */}
         <TopbarSnackButton
           onOpen={() => {
@@ -767,10 +709,14 @@ export default function Topbar({
               </span>
             )}
           </button>
-          <NotificationDropdown open={notifOpen} onClose={() => setNotifOpen(false)} />
+          {notifOpen && (
+            <Suspense fallback={null}>
+              <NotificationDropdown open={notifOpen} onClose={() => setNotifOpen(false)} />
+            </Suspense>
+          )}
         </div>
 
-        {/* Profile avatar + menu (includes Mochi wardrobe, Settings & Logout) */}
+        {/* Profile avatar + menu (includes Theme/Winter toggles, Mochi wardrobe, Settings & Logout) */}
         <div className="relative ml-1.5 flex items-center overflow-visible">
           <TopbarMascotAvatar
             unreadCount={unreadCount}
@@ -782,7 +728,11 @@ export default function Topbar({
               setProfileOpen((v) => !v);
             }}
           />
-          <ProfileDropdown open={profileOpen} onClose={() => setProfileOpen(false)} />
+          {profileOpen && (
+            <Suspense fallback={null}>
+              <ProfileDropdown open={profileOpen} onClose={() => setProfileOpen(false)} />
+            </Suspense>
+          )}
         </div>
       </div>
     </header>

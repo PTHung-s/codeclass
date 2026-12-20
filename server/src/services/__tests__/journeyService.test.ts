@@ -199,15 +199,22 @@ assert.equal(Math.round((ref.getTime() - resolvePeriodStart("30d", ref)!.getTime
 assert.equal(Math.round((ref.getTime() - resolvePeriodStart("90d", ref)!.getTime()) / 86400000), 90);
 assert.equal(resolvePeriodStart("year", ref)!.toISOString(), "2025-12-31T17:00:00.000Z");
 
-// ── buildAuthorshipBreakdown ──
+// ── buildAuthorshipBreakdown (aligned with codeAuthorship.ts penalty formula) ──
 const auth = buildAuthorshipBreakdown([
   { verdict: "authentic", suspicionScore: 5 },
-  { verdict: "watch", suspicionScore: 30 },
-  { verdict: "suspected_copy", suspicionScore: 80 },
-  { verdict: "suspected_ai", suspicionScore: 85 },
+  { verdict: "watch", suspicionScore: 30 }, // -4
+  { verdict: "suspected_copy", suspicionScore: 80 }, // -round(80*0.22)=-18
+  { verdict: "suspected_ai", suspicionScore: 85 }, // -round(85*0.22)=-19
 ]);
 assert.equal(auth.total, 4);
 assert.equal(auth.cleanRate, 50);
-assert.equal(auth.authenticityScore, 50);
+assert.equal(auth.authenticityScore, 59); // 100 - (4 + 18 + 19)
+
+const authOverrides = buildAuthorshipBreakdown([
+  { verdict: "suspected_copy", suspicionScore: 90, teacherStatus: "confirmed_authentic" }, // 0 penalty
+  { verdict: "watch", suspicionScore: 40, teacherStatus: "dismissed" }, // 0 penalty
+  { verdict: "authentic", suspicionScore: 10, teacherStatus: "confirmed_cheating" }, // -18 penalty
+]);
+assert.equal(authOverrides.authenticityScore, 82);
 
 console.log("journeyService tests passed!");

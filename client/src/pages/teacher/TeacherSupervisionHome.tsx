@@ -4,20 +4,18 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
   ArrowRight,
-  BookOpen,
   CalendarCheck2,
   CheckCircle2,
   Clock,
   Code2,
   Compass,
-  Eye,
   Flame,
   Loader2,
   Pin,
   Plus,
-  Radar,
   RefreshCw,
   Search,
+  ScanSearch,
   Send,
   ShieldAlert,
   Sparkles,
@@ -43,6 +41,7 @@ import StudentAvatar from "../../components/ui/StudentAvatar";
 import { Skeleton } from "../../components/ui/skeleton";
 import {
   batchGenerateDailyPlans,
+  batchScanClassAuthorship,
   CATEGORY_LABELS,
   deleteStudentDailyPlanItem,
   fetchStudentDossier,
@@ -338,6 +337,7 @@ export default function TeacherSupervisionHome() {
   const [classGroupId, setClassGroupId] = useState("");
   const [sortBy, setSortBy] = useState("risk");
   const [batchBusy, setBatchBusy] = useState(false);
+  const [scanBusy, setScanBusy] = useState(false);
   const [quickStudent, setQuickStudent] = useState<SupervisionStudentRow | null>(null);
 
   const overviewQuery = useQuery({
@@ -390,6 +390,25 @@ export default function TeacherSupervisionHome() {
     }
   };
 
+  const handleBatchScanAuthorship = async () => {
+    setScanBusy(true);
+    try {
+      const res = await batchScanClassAuthorship({
+        courseId: courseId || undefined,
+        classGroupId: classGroupId || undefined,
+        limit: 30,
+      });
+      toast.success({
+        title: `Đã quét AI/Copy cho ${res.scanned}/${res.total} học sinh (${res.flaggedTotal} bài nghi vấn).`,
+      });
+      await queryClient.invalidateQueries({ queryKey: ["supervision-overview"] });
+    } catch {
+      toast.error({ title: "Không thể quét AI/Copy toàn lớp." });
+    } finally {
+      setScanBusy(false);
+    }
+  };
+
   return (
     <div className="space-y-5 pb-20">
       <TopbarMeta>
@@ -406,23 +425,16 @@ export default function TeacherSupervisionHome() {
           <span className="hidden md:inline">Tổng quan & So sánh lớp</span>
           <span className="md:hidden">Hành trình</span>
         </Link>
+        <Button size="sm" variant="outline" onClick={() => void handleBatchScanAuthorship()} disabled={scanBusy}>
+          {scanBusy ? <Loader2 className="mr-1.5 size-3.5 animate-spin" /> : <ScanSearch className="mr-1.5 size-3.5" />}
+          <span className="hidden sm:inline">Quét AI/Copy lớp</span>
+          <span className="sm:hidden">Quét AI</span>
+        </Button>
         <Button size="sm" onClick={() => void handleBatchGenerate()} disabled={batchBusy}>
           {batchBusy ? <Loader2 className="mr-1.5 size-3.5 animate-spin" /> : <Wand2 className="mr-1.5 size-3.5" />}
           <span className="hidden sm:inline">Tạo lộ trình cả lớp</span>
           <span className="sm:hidden">Tạo LP</span>
         </Button>
-        <Link to="/teacher/skill-heatmap" className={buttonVariants({ variant: "outline", size: "sm" })}>
-          <Radar className="size-3.5 sm:mr-1.5" />
-          <span className="hidden md:inline">Bản đồ kỹ năng</span>
-        </Link>
-        <Link to="/monitor" className={buttonVariants({ variant: "outline", size: "sm" })}>
-          <Eye className="size-3.5 sm:mr-1.5" />
-          <span className="hidden md:inline">Giám sát live</span>
-        </Link>
-        <Link to="/courses" className={buttonVariants({ variant: "ghost", size: "sm" })}>
-          <BookOpen className="size-3.5 sm:mr-1.5" />
-          <span className="hidden lg:inline">Khóa học</span>
-        </Link>
       </TopbarActions>
 
       {/* Festive Winter / Christmas Welcome Strip */}

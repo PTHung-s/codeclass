@@ -2,7 +2,6 @@ import { lazy, Suspense, type ComponentType } from "react";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "./hooks/useAuth";
 import { AuthContext } from "./contexts/AuthContext";
-import Layout from "./components/layout/Layout";
 import Login from "./pages/auth/Login";
 import Register from "./pages/auth/Register";
 import { JSX } from "react";
@@ -27,6 +26,7 @@ function lazyRetry<T extends ComponentType<any>>(importFn: () => Promise<{ defau
 }
 
 // Heavy / infrequently visited pages — code-split out of the initial bundle.
+const Layout = lazyRetry(() => import("./components/layout/Layout"));
 const Dashboard = lazyRetry(() => import("./pages/dashboard/Dashboard"));
 const CourseList = lazyRetry(() => import("./pages/courses/CourseList"));
 const MaterialList = lazyRetry(() => import("./pages/materials/MaterialList"));

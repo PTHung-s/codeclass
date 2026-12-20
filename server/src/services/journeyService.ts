@@ -689,21 +689,35 @@ function formatHourRange(hour: number | null): string {
 }
 
 export function buildAuthorshipBreakdown(
-  audits: Array<{ verdict: string; suspicionScore: number }>,
+  audits: Array<{ verdict: string; suspicionScore: number; teacherStatus?: string | null }>,
   fallbackScore = 100,
 ): AuthorshipBreakdown {
   let authentic = 0;
   let watch = 0;
   let suspectedCopy = 0;
   let suspectedAi = 0;
-  let scoreSum = 0;
   for (const a of audits) {
     if (a.verdict === "authentic") authentic += 1;
     else if (a.verdict === "watch") watch += 1;
     else if (a.verdict === "suspected_copy") suspectedCopy += 1;
     else if (a.verdict === "suspected_ai") suspectedAi += 1;
-    scoreSum += Math.max(0, Math.min(100, 100 - (a.suspicionScore || 0)));
   }
+
+  // Exact same penalty-weighted authenticity formula as codeAuthorship.ts (over the latest 50 audits)
+  let penaltySum = 0;
+  for (const a of audits.slice(0, 50)) {
+    const teacherStatus = a.teacherStatus || "pending";
+    const isResolvedClean = teacherStatus === "confirmed_authentic" || teacherStatus === "dismissed";
+    const isFlagged =
+      teacherStatus === "confirmed_cheating" ||
+      ((a.verdict === "suspected_ai" || a.verdict === "suspected_copy") && !isResolvedClean);
+    if (isFlagged) {
+      penaltySum += teacherStatus === "confirmed_cheating" ? 18 : Math.round((a.suspicionScore || 0) * 0.22);
+    } else if (a.verdict === "watch" && !isResolvedClean) {
+      penaltySum += 4;
+    }
+  }
+
   const total = audits.length;
   return {
     total,
@@ -712,7 +726,7 @@ export function buildAuthorshipBreakdown(
     suspectedCopy,
     suspectedAi,
     cleanRate: total > 0 ? safePct(authentic + watch, total) : 100,
-    authenticityScore: total > 0 ? Math.round(scoreSum / total) : clamp(fallbackScore),
+    authenticityScore: total > 0 ? clamp(100 - Math.min(85, penaltySum)) : clamp(fallbackScore),
   };
 }
 
@@ -888,6 +902,7 @@ export async function getStudentJourney(
         suspicionScore: true,
         peerSimilarity: true,
         reasonsJson: true,
+        teacherStatus: true,
         submittedAt: true,
       },
       orderBy: { submittedAt: "desc" },
@@ -1939,7 +1954,8 @@ export async function getTeacherJourneyOverview(opts: {
     }),
     prisma.codeAuthorshipAudit.findMany({
       where: { studentId: { in: studentIds }, ...(createdAtFilter ? { submittedAt: createdAtFilter } : {}) },
-      select: { studentId: true, verdict: true, suspicionScore: true },
+      select: { studentId: true, verdict: true, suspicionScore: true, teacherStatus: true },
+      orderBy: { submittedAt: "desc" },
     }),
     prisma.debugArenaPlayer.findMany({
       where: { userId: { in: studentIds }, ...(createdAtFilter ? { joinedAt: createdAtFilter } : {}) },
@@ -2364,7 +2380,15 @@ export async function getTeacherJourneyOverview(opts: {
 
   const cohortAttCounted = cohortAtt.present + cohortAtt.late + cohortAtt.absent;
   const classAttendanceRate = cohortAttCounted > 0 ? safePct(cohortAtt.present + cohortAtt.late, cohortAttCounted) : null;
-  const cohortAuth = buildAuthorshipBreakdown(authorshipAudits);
+  const cohortAuthBase = buildAuthorshipBreakdown(authorshipAudits);
+  const auditedRows = rows.filter((r) => (auditsByUser.get(r.id)?.length ?? 0) > 0);
+  const cohortAuth: AuthorshipBreakdown = {
+    ...cohortAuthBase,
+    authenticityScore:
+      auditedRows.length > 0
+        ? Math.round(auditedRows.reduce((acc, r) => acc + r.authenticityScore, 0) / auditedRows.length)
+        : 100,
+  };
 
   const hardestProblems = [...problemAgg.entries()]
     .filter(([, p]) => p.total >= 2)

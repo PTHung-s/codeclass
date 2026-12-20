@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from "react";
+import { lazy, Suspense, useState, useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 import { Link, matchPath, Outlet, useLocation, useNavigationType } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { Presentation, X } from "lucide-react";
@@ -6,14 +6,10 @@ import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
 // AIChatWidget tạm ẩn toàn bộ — học sinh exploit để nhờ AI giải bài.
 // import AIChatWidget from "../chat/AIChatWidget";
-import PeerChatWidget from "../chat/PeerChatWidget";
 import RecordingIndicator from "../monitor/RecordingIndicator";
 import ToastContainer from "../ui/ToastContainer";
 import { ErrorBoundary } from "../ui/ErrorBoundary";
 import FloatingRewardContainer from "../ui/FloatingRewardContainer";
-import PerfOverlay from "../ui/PerfOverlay";
-import HonourOverlay from "../honour/HonourOverlay";
-import ShieldFixAnnouncement from "../announcements/ShieldFixAnnouncement";
 import useBalanceRewards from "../../hooks/useBalanceRewards";
 import { useKeyboardShortcuts } from "../../hooks/useKeyboardShortcuts";
 import { useTimeTracker } from "../../hooks/useTimeTracker";
@@ -22,10 +18,22 @@ import { useSessionRecorder } from "../../hooks/useSessionRecorder";
 import { useAuthContext } from "../../contexts/AuthContext";
 import { TopbarSlotProvider } from "../../contexts/TopbarSlotContext";
 import { MascotProvider } from "../../contexts/MascotContext";
-import { MascotStageOverlay } from "../mascot/MascotStageOverlay";
-import { WinterSnowOverlay } from "../seasonal/WinterSnowOverlay";
-import { WinterViewportDecor } from "../seasonal/WinterViewportDecor";
 import { socketSubscribe } from "../../lib/socket";
+
+// Lazy-load heavy shell overlays/widgets out of the main layout bundle.
+const PeerChatWidget = lazy(() => import("../chat/PeerChatWidget"));
+const PerfOverlay = lazy(() => import("../ui/PerfOverlay"));
+const HonourOverlay = lazy(() => import("../honour/HonourOverlay"));
+const ShieldFixAnnouncement = lazy(() => import("../announcements/ShieldFixAnnouncement"));
+const MascotStageOverlay = lazy(() =>
+  import("../mascot/MascotStageOverlay").then((m) => ({ default: m.MascotStageOverlay })),
+);
+const WinterSnowOverlay = lazy(() =>
+  import("../seasonal/WinterSnowOverlay").then((m) => ({ default: m.WinterSnowOverlay })),
+);
+const WinterViewportDecor = lazy(() =>
+  import("../seasonal/WinterViewportDecor").then((m) => ({ default: m.WinterViewportDecor })),
+);
 import {
   getSavedScrollPosition,
   recordRouteVisit,
@@ -267,7 +275,9 @@ export default function Layout() {
 
         <TopbarSlotProvider topbarHiddenOnDesktop={compactNavigation}>
         <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
-          <WinterViewportDecor />
+          <Suspense fallback={null}>
+            <WinterViewportDecor />
+          </Suspense>
           <div className={compactNavigation ? "shrink-0 lg:hidden" : "contents"}>
             <Topbar onToggleMobileSidebar={toggleMobileSidebar} />
           </div>
@@ -303,17 +313,27 @@ export default function Layout() {
         </TopbarSlotProvider>
 
         {/* AIChatWidget đã ẩn — học sinh exploit */}
-        {!isJourney && <PeerChatWidget compactLauncher={compactNavigation || isArenaGame} />}
+        {!isJourney && (
+          <Suspense fallback={null}>
+            <PeerChatWidget compactLauncher={compactNavigation || isArenaGame} />
+          </Suspense>
+        )}
         <ToastContainer />
         <WhiteboardLiveBanner currentPath={location.pathname} />
         <FloatingRewardContainer />
-        <PerfOverlay />
-        <HonourOverlay />
-        {/* Thông báo một lần về sửa lỗi Khiên bảo vệ chuỗi */}
-        <ShieldFixAnnouncement />
+        <Suspense fallback={null}>
+          <PerfOverlay />
+          <HonourOverlay />
+          {/* Thông báo toàn cục — mặc định tắt trong systemSettings.ts, admin có thể bật lại */}
+          <ShieldFixAnnouncement />
+        </Suspense>
       </div>
-      <WinterSnowOverlay />
-      <MascotStageOverlay hidden={isRobotRoom || isArenaGame || isWhiteboardRoom || isAchievements || isJourney || isProjectStudio || isProjectsHub} />
+      <Suspense fallback={null}>
+        <WinterSnowOverlay />
+        {!(isRobotRoom || isArenaGame || isWhiteboardRoom || isAchievements || isJourney || isProjectStudio || isProjectsHub) && (
+          <MascotStageOverlay hidden={false} />
+        )}
+      </Suspense>
     </MascotProvider>
   );
 }

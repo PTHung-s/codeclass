@@ -25,6 +25,7 @@ import {
   runDeepForensicAnalysis,
   scanStudentAuthorshipHistory,
 } from "../services/codeAuthorship";
+import { isDecisionAiAvailable } from "../services/jevDecisionClient";
 
 const router = Router();
 const VALID_SKILL_IDS = new Set(SKILL_SEEDS.map((s) => s.skillId));
@@ -211,6 +212,82 @@ router.post("/batch-generate-plans", async (req: Request, res: Response) => {
   } catch (err) {
     console.error("[supervision] batch-generate error:", err);
     res.status(500).json({ error: "Không tạo được lộ trình hàng loạt." });
+  }
+});
+
+// ── POST /api/supervision/batch-scan-authorship ──
+router.post("/batch-scan-authorship", async (req: Request, res: Response) => {
+  try {
+    const parsed = z
+      .object({
+        courseId: z.string().optional(),
+        classGroupId: z.string().optional(),
+        limit: z.number().int().min(10).max(50).optional(),
+      })
+      .safeParse(req.body || {});
+    if (!parsed.success) {
+      res.status(400).json({ error: "Tham số không hợp lệ." });
+      return;
+    }
+
+    const limit = parsed.data.limit ?? 30;
+    const exclusions = await prisma.studentRosterExclusion.findMany({ select: { studentId: true } });
+    const excludedIds = new Set(exclusions.map((e) => e.studentId));
+    let allowedIds: Set<string> | null = null;
+    if (parsed.data.courseId) {
+      const m = await prisma.courseMember.findMany({
+        where: { courseId: parsed.data.courseId, status: "active" },
+        select: { userId: true },
+      });
+      allowedIds = new Set(m.map((x) => x.userId));
+    }
+    if (parsed.data.classGroupId) {
+      const m = await prisma.classGroupMember.findMany({
+        where: { classGroupId: parsed.data.classGroupId, status: "active" },
+        select: { userId: true },
+      });
+      const gs = new Set(m.map((x) => x.userId));
+      allowedIds = allowedIds ? new Set([...allowedIds].filter((id) => gs.has(id))) : gs;
+    }
+
+    const students = await prisma.user.findMany({
+      where: {
+        role: "student",
+        status: "active",
+        ...(allowedIds ? { id: { in: [...allowedIds] } } : {}),
+      },
+      select: { id: true },
+    });
+    const targets = students.filter((s) => !excludedIds.has(s.id));
+    const jevAvailable = await isDecisionAiAvailable();
+
+    let scanned = 0;
+    let failed = 0;
+    let flaggedTotal = 0;
+    const BATCH = 2;
+    for (let i = 0; i < targets.length; i += BATCH) {
+      await Promise.all(
+        targets.slice(i, i + BATCH).map(async (st) => {
+          try {
+            const prof = await analyzeStudentProfile(st.id, {
+              forceLlm: false,
+              trigger: "teacher_batch_jev_scan",
+              authorshipLimit: limit,
+            });
+            scanned += 1;
+            flaggedTotal += prof.profile?.flaggedSubmissionCount ?? 0;
+          } catch (err) {
+            failed += 1;
+            console.error("[supervision] batch authorship scan failed:", st.id, err);
+          }
+        }),
+      );
+    }
+
+    res.json({ scanned, failed, total: targets.length, flaggedTotal, jevAvailable });
+  } catch (err) {
+    console.error("[supervision] batch-scan-authorship error:", err);
+    res.status(500).json({ error: "Không thể quét AI/Copy hàng loạt." });
   }
 });
 

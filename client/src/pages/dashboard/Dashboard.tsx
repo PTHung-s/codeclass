@@ -10,8 +10,6 @@ import {
   ChevronDown,
   ChevronRight,
   ClipboardCheck,
-  ClipboardList,
-  Code,
   Coins,
   Flame,
   Gift,
@@ -20,7 +18,6 @@ import {
   Minus,
   Radar,
   Search,
-  Terminal,
   TrendingDown,
   TrendingUp,
   Trophy,
@@ -209,40 +206,8 @@ function StudentDashboard() {
           <SkillProfileSection userId={user?.id || ""} />
         </div>
 
-        {/* Right: Quick Launch + Compact Leaderboard */}
+        {/* Right: Pending Work + Compact Leaderboard */}
         <div className="space-y-4 lg:col-span-4">
-          {/* Quick Launch */}
-          <Card>
-            <CardContent className="p-3">
-              <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                Truy cập nhanh
-              </p>
-              <div className="grid grid-cols-3 gap-1.5">
-                <Link
-                  to="/code-lab"
-                  className="flex flex-col items-center gap-1 rounded-lg border border-border bg-background/70 px-2 py-2 text-center text-xs font-medium text-foreground transition-colors hover:bg-muted"
-                >
-                  <Terminal className="size-4 text-primary" />
-                  <span>Code Lab</span>
-                </Link>
-                <Link
-                  to="/problems"
-                  className="flex flex-col items-center gap-1 rounded-lg border border-border bg-background/70 px-2 py-2 text-center text-xs font-medium text-foreground transition-colors hover:bg-muted"
-                >
-                  <Code className="size-4 text-emerald-600 dark:text-emerald-400" />
-                  <span>Luyện tập</span>
-                </Link>
-                <Link
-                  to="/exams"
-                  className="flex flex-col items-center gap-1 rounded-lg border border-border bg-background/70 px-2 py-2 text-center text-xs font-medium text-foreground transition-colors hover:bg-muted"
-                >
-                  <ClipboardList className="size-4 text-amber-600 dark:text-amber-400" />
-                  <span>Phòng thi</span>
-                </Link>
-              </div>
-            </CardContent>
-          </Card>
-
           {/* Pending Assignments & Open Exams */}
           {(pendingAssignments.length > 0 || activeExams.length > 0) && (
             <Card>

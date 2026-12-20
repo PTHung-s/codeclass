@@ -458,7 +458,7 @@ async function syncDetectedWeaknessTags(
 
 export async function analyzeStudentProfile(
   studentId: string,
-  options: { forceLlm?: boolean; trigger?: string } = {},
+  options: { forceLlm?: boolean; trigger?: string; authorshipLimit?: number } = {},
 ) {
   const now = new Date();
   const fourteenDaysAgo = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000);
@@ -576,7 +576,8 @@ export async function analyzeStudentProfile(
 
   await syncDetectedWeaknessTags(studentId, mergedMisconceptions);
 
-  const authorshipResult = await scanStudentAuthorshipHistory(studentId, 25).catch(() => ({
+  const authorshipLimit = Math.max(5, Math.min(50, options.authorshipLimit ?? 25));
+  const authorshipResult = await scanStudentAuthorshipHistory(studentId, authorshipLimit).catch(() => ({
     authenticityScore: existingProfile?.authenticityScore ?? 100,
     flaggedSubmissionCount: existingProfile?.flaggedSubmissionCount ?? 0,
     baseline: null as StudentBaselineFingerprint | null,

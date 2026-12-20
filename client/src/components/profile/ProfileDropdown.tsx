@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuthContext } from "../../contexts/AuthContext";
 import { useMascot } from "../../contexts/MascotContext";
+import { useSeasonalTheme } from "../../contexts/SeasonalThemeContext";
+import { APP_THEMES, useDarkMode } from "../../hooks/useDarkMode";
 import { isStaff } from "../../lib/roles";
 import {
   X,
@@ -20,6 +22,10 @@ import {
   ChevronUp,
   Heart,
   RotateCcw,
+  Snowflake,
+  Sun,
+  Moon,
+  BookOpen,
   Zap,
 } from "lucide-react";
 import { cn, getAnimalAvatarUrl, getAvatarBgColor } from "../../lib/utils";
@@ -125,6 +131,8 @@ export default function ProfileDropdown({ open, onClose }: ProfileDropdownProps)
     trigger,
   } = useMascot();
   const staff = isStaff(user?.role);
+  const { theme, setTheme } = useDarkMode();
+  const { serverConfig, userPref, setUserPref } = useSeasonalTheme();
   const modeOptions = staff ? STAFF_MODE_OPTIONS : STUDENT_MODE_OPTIONS;
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -1207,7 +1215,62 @@ export default function ProfileDropdown({ open, onClose }: ProfileDropdownProps)
         </button>
       )}
 
-      <div className="mt-3 flex items-center gap-1.5 border-t border-border pt-2.5">
+      {/* Compact Theme & Seasonal Controls (moved out of Topbar to declutter header) */}
+      <div className="mt-3 space-y-2 border-t border-border pt-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] font-medium text-muted-foreground">Giao diện</span>
+          <div className="flex items-center rounded-lg border border-border bg-muted/40 p-0.5">
+            {APP_THEMES.map((opt) => {
+              const Icon = opt.id === "dark" ? Moon : opt.id === "warm" ? BookOpen : Sun;
+              const active = theme === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setTheme(opt.id)}
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors",
+                    active ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <Icon className="size-3" />
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        {serverConfig.activeTheme === "winter_christmas" && (
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+              <Snowflake className="size-3 text-sky-500" /> Mùa đông
+            </span>
+            <div className="flex items-center rounded-lg border border-border bg-muted/40 p-0.5">
+              {(
+                [
+                  { id: "auto", label: "Đầy đủ" },
+                  { id: "minimal", label: "Tĩnh" },
+                  { id: "off", label: "Tắt" },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setUserPref(opt.id)}
+                  className={cn(
+                    "rounded-md px-2 py-1 text-[11px] font-medium transition-colors",
+                    userPref === opt.id ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="mt-2.5 flex items-center gap-1.5 border-t border-border pt-2.5">
         <button
           type="button"
           onClick={() => {

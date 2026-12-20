@@ -605,6 +605,21 @@ export async function scanStudentAuthorship(studentId: string) {
   return data;
 }
 
+export async function batchScanClassAuthorship(payload?: {
+  courseId?: string;
+  classGroupId?: string;
+  limit?: number;
+}) {
+  const { data } = await api.post<{
+    scanned: number;
+    failed: number;
+    total: number;
+    flaggedTotal: number;
+    jevAvailable: boolean;
+  }>("/supervision/batch-scan-authorship", payload || {});
+  return data;
+}
+
 export async function runAuthorshipForensic(auditId: string) {
   const { data } = await api.post<{ audit: CodeAuthorshipAuditDTO; forensic: ForensicReportDTO }>(
     `/supervision/authorship/${auditId}/forensic`,

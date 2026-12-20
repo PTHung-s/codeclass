@@ -137,11 +137,11 @@ export type AnnouncementConfig = {
 };
 
 const DEFAULT_ANNOUNCEMENT: AnnouncementConfig = {
-  enabled: true,
-  mode: "once",
+  enabled: false,
+  mode: "never",
   timesPerDay: 1,
-  title: "Khiên bảo vệ chuỗi đã được khôi phục",
-  body: "Trước đây, Khiên bảo vệ chuỗi (streak freeze) được kích hoạt chưa đúng cách, khiến nhiều học viên bị mất chuỗi ngày học dù vẫn còn khiên trong kho.\n\nToàn bộ chuỗi bị mất do lỗi này đã được khôi phục lại đầy đủ. Từ thời điểm này, khiên sẽ tự động hoạt động đúng như thiết kế.\n\nBạn chỉ cần đăng nhập lại là chuỗi đã được cập nhật, vui lòng xác nhận để tiếp tục.",
+  title: "Thông báo hệ thống",
+  body: "",
 };
 
 export function parseAnnouncement(raw: string | null | undefined): AnnouncementConfig {

@@ -38,8 +38,6 @@ import {
   Radar,
   Settings as SettingsIcon,
   SlidersHorizontal,
-  Sparkles,
-  Swords,
   Tag,
   Terminal,
   Trophy,
@@ -66,6 +64,15 @@ function navLinkEndsAtBase(to: string, pathname: string) {
   return to === "/dashboard" || (to === "/materials" && /^\/materials\/videos(?:\/|$)/.test(pathname));
 }
 
+function isGamesSubroute(pathname: string) {
+  return /^\/(?:arena|quiz-arena|code-duel|robot-arena)(?:\/|$)/.test(pathname);
+}
+
+function isLinkActive(to: string, pathname: string) {
+  if (to === "/games" && isGamesSubroute(pathname)) return true;
+  return navLinkEndsAtBase(to, pathname) ? pathname === to : pathname.startsWith(to);
+}
+
 const teacherLinks: LinkItem[] = [
   { to: "/dashboard", icon: LayoutDashboard, label: "Bảng tin", pinned: true },
   { to: "/journey", icon: Compass, label: "Hành trình", pinned: true },
@@ -89,9 +96,6 @@ const teacherLinks: LinkItem[] = [
   { to: "/admin/content", icon: FileEdit, label: "Quản lý nội dung" },
   { to: "/admin/quiz-bank", icon: Database, label: "Quiz Bank" },
   { to: "/games", icon: Gamepad2, label: "Sảnh trò chơi", pinned: true },
-  { to: "/arena", icon: Gamepad2, label: "Debug Arena" },
-  { to: "/quiz-arena", icon: Sparkles, label: "Quiz Arena" },
-  { to: "/code-duel", icon: Swords, label: "Code Duel" },
   { to: "/leaderboard", icon: Trophy, label: "Bảng xếp hạng", pinned: true },
   { to: "/achievements", icon: Award, label: "Thành tích", pinned: true },
   { to: "/bug-reports", icon: Bug, label: "Báo cáo lỗi" },
@@ -119,9 +123,6 @@ const studentLinks: LinkItem[] = [
   { to: "/exams", icon: ClipboardList, label: "Phòng thi", pinned: true },
   { to: "/my-attendance", icon: CalendarCheck, label: "Điểm danh", pinned: true },
   { to: "/games", icon: Gamepad2, label: "Sảnh trò chơi", pinned: true },
-  { to: "/arena", icon: Gamepad2, label: "Debug Arena" },
-  { to: "/quiz-arena", icon: Sparkles, label: "Quiz Arena" },
-  { to: "/code-duel", icon: Swords, label: "Code Duel" },
   { to: "/leaderboard", icon: Trophy, label: "Bảng xếp hạng", pinned: true },
   { to: "/achievements", icon: Award, label: "Thành tích", pinned: true },
   { to: "/bug-reports", icon: Bug, label: "Báo cáo lỗi" },
@@ -153,9 +154,6 @@ const adminLinks: LinkItem[] = [
   { to: "/admin/quiz-bank", icon: Database, label: "Quiz Bank" },
   { to: "/admin/skill-tags", icon: Tag, label: "Duyệt tag kỹ năng" },
   { to: "/games", icon: Gamepad2, label: "Sảnh trò chơi", pinned: true },
-  { to: "/arena", icon: Gamepad2, label: "Debug Arena" },
-  { to: "/quiz-arena", icon: Sparkles, label: "Quiz Arena" },
-  { to: "/code-duel", icon: Swords, label: "Code Duel" },
   { to: "/leaderboard", icon: Trophy, label: "Bảng xếp hạng", pinned: true },
   { to: "/achievements", icon: Award, label: "Thành tích", pinned: true },
   { to: "/bug-reports", icon: Bug, label: "Báo cáo lỗi" },
@@ -173,25 +171,24 @@ const navigationSections = [
     id: "learning",
     label: "Học tập",
     collapsible: true,
-    routes: ["/courses", lessonNotesLink.to, "/assignments", "/my-assignments", "/code-lab", "/projects", "/problems", "/materials", videoLibraryLink.to, "/checklist", "/meet", whiteboardLink.to],
+    routes: ["/courses", "/assignments", "/my-assignments", "/problems", videoLibraryLink.to, "/code-lab", "/projects"],
   },
   {
     id: "classroom",
-    label: "Lớp học & Quản lý",
+    label: "Lớp học",
     collapsible: true,
-    routes: ["/exams", "/attendance", "/my-attendance", "/monitor", "/teacher/skill-heatmap", "/tuition", "/admin/content", "/admin/quiz-bank", "/admin/skill-tags"],
+    routes: ["/exams", "/attendance", "/my-attendance", whiteboardLink.to, "/meet", "/checklist", "/materials", lessonNotesLink.to, "/monitor", "/teacher/skill-heatmap", "/tuition"],
   },
-  { id: "arena", label: "Đấu trường", collapsible: true, routes: ["/arena", "/quiz-arena", "/code-duel"] },
-  { id: "community", label: "Cộng đồng", collapsible: true, routes: ["/leaderboard", "/achievements", "/bug-reports"] },
+  { id: "arena", label: "Thi đấu & Cộng đồng", collapsible: true, routes: ["/games", "/leaderboard", "/achievements"] },
   {
     id: "system",
-    label: "Tài khoản & Hệ thống",
+    label: "Quản trị & Hệ thống",
     collapsible: true,
-    routes: ["/tokens", "/gamification-settings", "/admin", "/admin/ai-tools", "/admin/server", "/settings"],
+    routes: ["/admin/content", "/admin/quiz-bank", "/admin/skill-tags", "/tokens", "/bug-reports", "/gamification-settings", "/admin", "/admin/ai-tools", "/admin/server", "/settings"],
   },
 ];
 
-const COLLAPSED_SECTIONS_KEY = "codeclass.sidebarSections.v1";
+const COLLAPSED_SECTIONS_KEY = "codeclass.sidebarSections.v2";
 const SPRING = { type: "spring", stiffness: 420, damping: 34 } as const;
 
 interface SidebarProps {
@@ -276,9 +273,9 @@ function ExpandedSidebar({
   const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>(() => {
     try {
       const raw = localStorage.getItem(COLLAPSED_SECTIONS_KEY);
-      return raw ? JSON.parse(raw) : {};
+      return raw ? JSON.parse(raw) : { system: true };
     } catch {
-      return {};
+      return { system: true };
     }
   });
 
@@ -349,11 +346,7 @@ function ExpandedSidebar({
           const sectionLinks = links.filter((link) => section.routes.includes(link.to));
           if (sectionLinks.length === 0) return null;
 
-          const hasActiveRoute = sectionLinks.some((link) =>
-            navLinkEndsAtBase(link.to, location.pathname)
-              ? location.pathname === link.to
-              : location.pathname.startsWith(link.to),
-          );
+          const hasActiveRoute = sectionLinks.some((link) => isLinkActive(link.to, location.pathname));
           const isClosed = section.collapsible && collapsedSections[section.id] && !hasActiveRoute;
 
           return (
@@ -382,24 +375,26 @@ function ExpandedSidebar({
                     transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
                     className="space-y-0.5 overflow-hidden"
                   >
-                    {sectionLinks.map((link) => (
+                    {sectionLinks.map((link) => {
+                      const active = isLinkActive(link.to, location.pathname);
+                      return (
                       <NavLink
                         key={link.to}
                         to={link.to}
                         end={navLinkEndsAtBase(link.to, location.pathname)}
                         onClick={onCloseMobile}
-                        className={({ isActive }) =>
+                        className={() =>
                           cn(
                             "relative flex items-center justify-between rounded-[7px] px-2 py-1.5 text-[13px] transition-colors duration-150",
-                            isActive
+                            active
                               ? "font-medium text-foreground"
                               : "font-normal text-muted-foreground hover:bg-muted/60 hover:text-foreground",
                           )
                         }
                       >
-                        {({ isActive }) => (
+                        {() => (
                           <>
-                            {isActive &&
+                            {active &&
                               (animated ? (
                                 <motion.span
                                   layoutId="sidebar-nav-active"
@@ -410,7 +405,7 @@ function ExpandedSidebar({
                                 <span className="absolute inset-0 rounded-[7px] bg-sidebar-accent" />
                               ))}
                             <span className="relative z-10 flex min-w-0 items-center gap-2">
-                              <link.icon className={cn("size-4 shrink-0", isActive ? "text-primary" : "opacity-80")} />
+                              <link.icon className={cn("size-4 shrink-0", active ? "text-primary" : "opacity-80")} />
                               <span className="truncate">{link.label}</span>
                             </span>
                             {link.badgeKey === "pendingAttendance" && pendingAttendanceCount > 0 && (
@@ -427,80 +422,81 @@ function ExpandedSidebar({
                           </>
                         )}
                       </NavLink>
-                    ))}
+                      );
+                    })}
                   </motion.div>
                 )}
               </AnimatePresence>
             </section>
           );
         })}
+
+        {isWinter && showDecorations && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none relative mt-3 mb-1 h-[84px] shrink-0 overflow-hidden rounded-xl border border-primary/20 shadow-sm select-none"
+          >
+            {/* Hand-painted winter village sky backdrop */}
+            <img
+              src="/winter/winter-backdrop.webp"
+              alt=""
+              loading="lazy"
+              decoding="async"
+              className="absolute inset-0 h-full w-full object-cover object-bottom opacity-85 dark:opacity-65"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-white/55 via-sky-50/15 to-slate-900/20 dark:from-[#0f1f30]/80 dark:via-[#142a40]/30 dark:to-[#09131f]/55" />
+
+            {/* Tiny festive badge */}
+            <div className="absolute inset-x-0 top-1.5 flex justify-center">
+              <span className="rounded-full bg-white/80 px-2 py-0.5 text-[9px] font-bold leading-normal tracking-wide text-rose-700 shadow-sm backdrop-blur-[2px] dark:bg-slate-900/75 dark:text-amber-300">
+                Merry Christmas ✦
+              </span>
+            </div>
+
+            {/* Continuous snow ridge along the base */}
+            <div className="absolute inset-x-0 bottom-0 h-3 rounded-t-[100%] bg-gradient-to-t from-white via-sky-50 to-white/80 dark:from-slate-200/85 dark:via-sky-100/70 dark:to-sky-200/45" />
+
+            {/* Full-width village props — zero empty gap */}
+            <div className="absolute inset-x-0 bottom-[2px] flex items-end justify-between px-1">
+              <img
+                src="/winter/sprites/christmas-tree.webp"
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="h-[54px] w-auto shrink-0 object-contain drop-shadow-sm"
+              />
+              <img
+                src="/winter/sprites/gift-pile.webp"
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="-ml-2 h-[28px] w-auto shrink-0 object-contain drop-shadow-sm"
+              />
+              <img
+                src="/winter/sprites/gingerbread-house.webp"
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="-mx-1 h-[42px] w-auto shrink-0 object-contain drop-shadow-sm"
+              />
+              <img
+                src="/winter/sprites/reindeer-cute.webp"
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="-mr-1 h-[38px] w-auto shrink-0 object-contain drop-shadow-sm"
+              />
+              <img
+                src="/winter/sprites/snowman-mochi.webp"
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="h-[46px] w-auto shrink-0 object-contain drop-shadow-sm"
+              />
+            </div>
+          </div>
+        )}
       </nav>
-
-      {isWinter && showDecorations && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none relative mx-2.5 mb-1.5 h-[84px] shrink-0 overflow-hidden rounded-xl border border-primary/20 shadow-sm select-none"
-        >
-          {/* Hand-painted winter village sky backdrop */}
-          <img
-            src="/winter/winter-backdrop.webp"
-            alt=""
-            loading="lazy"
-            decoding="async"
-            className="absolute inset-0 h-full w-full object-cover object-bottom opacity-85 dark:opacity-65"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-white/55 via-sky-50/15 to-slate-900/20 dark:from-[#0f1f30]/80 dark:via-[#142a40]/30 dark:to-[#09131f]/55" />
-
-          {/* Tiny festive badge */}
-          <div className="absolute inset-x-0 top-1.5 flex justify-center">
-            <span className="rounded-full bg-white/80 px-2 py-0.5 text-[9px] font-bold leading-normal tracking-wide text-rose-700 shadow-sm backdrop-blur-[2px] dark:bg-slate-900/75 dark:text-amber-300">
-              Merry Christmas ✦
-            </span>
-          </div>
-
-          {/* Continuous snow ridge along the base */}
-          <div className="absolute inset-x-0 bottom-0 h-3 rounded-t-[100%] bg-gradient-to-t from-white via-sky-50 to-white/80 dark:from-slate-200/85 dark:via-sky-100/70 dark:to-sky-200/45" />
-
-          {/* Full-width village props — zero empty gap */}
-          <div className="absolute inset-x-0 bottom-[2px] flex items-end justify-between px-1">
-            <img
-              src="/winter/sprites/christmas-tree.webp"
-              alt=""
-              loading="lazy"
-              decoding="async"
-              className="h-[54px] w-auto shrink-0 object-contain drop-shadow-sm"
-            />
-            <img
-              src="/winter/sprites/gift-pile.webp"
-              alt=""
-              loading="lazy"
-              decoding="async"
-              className="-ml-2 h-[28px] w-auto shrink-0 object-contain drop-shadow-sm"
-            />
-            <img
-              src="/winter/sprites/gingerbread-house.webp"
-              alt=""
-              loading="lazy"
-              decoding="async"
-              className="-mx-1 h-[42px] w-auto shrink-0 object-contain drop-shadow-sm"
-            />
-            <img
-              src="/winter/sprites/reindeer-cute.webp"
-              alt=""
-              loading="lazy"
-              decoding="async"
-              className="-mr-1 h-[38px] w-auto shrink-0 object-contain drop-shadow-sm"
-            />
-            <img
-              src="/winter/sprites/snowman-mochi.webp"
-              alt=""
-              loading="lazy"
-              decoding="async"
-              className="h-[46px] w-auto shrink-0 object-contain drop-shadow-sm"
-            />
-          </div>
-        </div>
-      )}
 
       <UserBlock user={user} />
     </aside>
@@ -524,9 +520,7 @@ function CollapsedRail({
 
   // Only show pinned links + currently active route so the rail stays clean & uncluttered
   const visibleLinks = links.filter(
-    (link) =>
-      link.pinned ||
-      (navLinkEndsAtBase(link.to, location.pathname) ? location.pathname === link.to : location.pathname.startsWith(link.to)),
+    (link) => link.pinned || isLinkActive(link.to, location.pathname),
   );
 
   return (
@@ -564,22 +558,24 @@ function CollapsedRail({
       </div>
 
       <nav className="scrollbar-none no-scrollbar flex flex-1 flex-col items-center gap-1.5 overflow-y-auto px-1.5 py-1">
-        {visibleLinks.map((link) => (
+        {visibleLinks.map((link) => {
+          const active = isLinkActive(link.to, location.pathname);
+          return (
           <NavLink
             key={link.to}
             to={link.to}
             end={navLinkEndsAtBase(link.to, location.pathname)}
             title={link.label}
-            className={({ isActive }) =>
+            className={() =>
               cn(
                 "relative flex size-9 items-center justify-center rounded-[8px] transition-colors duration-150",
-                isActive ? "text-primary" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
+                active ? "text-primary" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
               )
             }
           >
-            {({ isActive }) => (
+            {() => (
               <>
-                {isActive && (
+                {active && (
                   <motion.span
                     layoutId="rail-nav-active"
                     className="absolute inset-0 rounded-[8px] bg-sidebar-accent"
@@ -596,7 +592,8 @@ function CollapsedRail({
               </>
             )}
           </NavLink>
-        ))}
+          );
+        })}
       </nav>
     </aside>
   );
