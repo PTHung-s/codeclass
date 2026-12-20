@@ -44,10 +44,10 @@ interface DuelRow {
 }
 
 const GAME_COVERS: Record<string, string> = {
-  "Đấu trường robot": "/games/robot-arena.webp",
-  "Debug Arena": "/games/debug-arena.webp",
-  "Quiz Arena": "/games/quiz-arena.webp",
-  "Code Duel": "/games/code-duel.webp",
+  "Đấu trường robot": "/games/robot-arena.webp?v=2",
+  "Debug Arena": "/games/debug-arena.webp?v=2",
+  "Quiz Arena": "/games/quiz-arena.webp?v=2",
+  "Code Duel": "/games/code-duel.webp?v=2",
 };
 
 export default function GameHub() {
@@ -172,7 +172,7 @@ export default function GameHub() {
       category: "Lập trình Robot",
       modeTag: "Block & C++",
       subtitle: "Lập trình điều khiển robot chiến đấu, vượt chướng ngại và hạ đối thủ.",
-      cover: "/games/robot-arena.webp",
+      cover: "/games/robot-arena.webp?v=2",
       icon: Bot,
       iconBadge: "bg-teal-500/90 text-white shadow-[0_4px_14px_rgba(20,184,166,0.45)]",
       accentRing: "hover:border-teal-500/50",
@@ -185,7 +185,7 @@ export default function GameHub() {
       category: "Săn Bug tốc độ",
       modeTag: "Tốc độ",
       subtitle: "Phát hiện lỗi ẩn và sửa code thần tốc để leo bảng điểm trực tiếp.",
-      cover: "/games/debug-arena.webp",
+      cover: "/games/debug-arena.webp?v=2",
       icon: Gamepad2,
       iconBadge: "bg-sky-500/90 text-white shadow-[0_4px_14px_rgba(14,165,233,0.45)]",
       accentRing: "hover:border-sky-500/50",
@@ -198,7 +198,7 @@ export default function GameHub() {
       category: "Đấu trắc nghiệm",
       modeTag: "Nhiều người",
       subtitle: "Bấm chuông tranh tốc độ, trả lời chuẩn xác cùng cả lớp theo thời gian thực.",
-      cover: "/games/quiz-arena.webp",
+      cover: "/games/quiz-arena.webp?v=2",
       icon: Sparkles,
       iconBadge: "bg-indigo-500/90 text-white shadow-[0_4px_14px_rgba(99,102,241,0.45)]",
       accentRing: "hover:border-indigo-500/50",
@@ -211,7 +211,7 @@ export default function GameHub() {
       category: "Đối kháng 1v1",
       modeTag: "1v1 · Xếp hạng",
       subtitle: "So tài giải thuật trực tiếp với bạn bè — nộp đúng nhanh nhất để chiến thắng.",
-      cover: "/games/code-duel.webp",
+      cover: "/games/code-duel.webp?v=2",
       icon: Swords,
       iconBadge: "bg-rose-500/90 text-white shadow-[0_4px_14px_rgba(244,63,94,0.45)]",
       accentRing: "hover:border-rose-500/50",
