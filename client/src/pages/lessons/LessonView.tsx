@@ -456,7 +456,7 @@ export default function LessonView() {
  }
 
  return (
- <div className="course-reader mx-auto max-w-5xl px-4 py-5 pb-14 sm:px-6 lg:px-8">
+ <div className="course-reader mx-auto max-w-4xl px-4 py-5 pb-14 sm:px-6 lg:px-8">
  {/* Global scroll progress bar */}
  <div className="fixed top-0 left-0 right-0 z-50 h-[3px] bg-muted">
  <div
@@ -485,15 +485,8 @@ export default function LessonView() {
  </div>
  )}
 
- <div className={hasToc ? "lg:grid lg:grid-cols-[minmax(0,1fr)_220px] lg:gap-7" : ""}>
  <div className="w-full min-w-0">
  <div className="mb-5">
- {hasToc && (
- <select className="mb-3 h-8 max-w-full rounded-md border bg-card px-2 text-sm lg:hidden" aria-label="Mục lục" value={activeTocId} onChange={e => scrollToHeading(e.target.value)}>
- <option value="">Mục lục</option>
- {tocItems.map(item => <option key={item.id} value={item.id}>{item.text}</option>)}
- </select>
- )}
  {/* Module + status */}
  <div className="flex items-center gap-2 text-xs mb-2.5">
  <span className="flex items-center gap-1.5 text-muted-foreground">
@@ -690,36 +683,6 @@ export default function LessonView() {
  </div>
  )}
  </div>
- </div>
-
- {/* Sticky desktop Table of Contents */}
- {hasToc && (
- <aside className="hidden lg:block">
- <div className="sticky top-6 rounded-xl border border-border bg-card/85 p-4 shadow-sm backdrop-blur-sm">
- <p className="mb-2.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
- Mục lục
- </p>
- <nav className="space-y-1">
- {tocItems.map((item) => (
- <button
- key={item.id}
- type="button"
- onClick={() => scrollToHeading(item.id)}
- className={`block w-full rounded-md px-2 py-1 text-left text-xs leading-snug transition-colors ${
- item.level === 3 ? "pl-4" : ""
- } ${
- activeTocId === item.id
- ? "bg-primary/10 font-semibold text-primary"
- : "text-muted-foreground hover:bg-muted hover:text-foreground"
- }`}
- >
- <span className="line-clamp-2">{item.text}</span>
- </button>
- ))}
- </nav>
- </div>
- </aside>
- )}
  </div>
 
  {/* Bottom navigation */}

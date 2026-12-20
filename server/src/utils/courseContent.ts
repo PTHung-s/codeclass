@@ -4,6 +4,7 @@ import path from "path";
 // ── Types ──
 
 interface JsonLesson {
+  legacyTitle?: string;
   title: string;
   order: number;
   slug: string;
@@ -139,6 +140,7 @@ function buildMap(courseId: string, slug: string): Map<string, string[]> | null 
     for (const lesson of mod.lessons) {
       if (lesson.objectives && lesson.objectives.length > 0) {
         map.set(normalizeTitle(lesson.title), lesson.objectives);
+        if (lesson.legacyTitle) map.set(normalizeTitle(lesson.legacyTitle), lesson.objectives);
       }
     }
   }

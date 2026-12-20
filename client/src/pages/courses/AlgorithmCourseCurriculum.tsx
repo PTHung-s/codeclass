@@ -20,7 +20,7 @@ import { Badge } from "../../components/ui/badge";
 import { Progress } from "../../components/ui/progress";
 import api from "../../lib/api";
 import { getCourseTrackMeta, getStructuredCourseKind, getStructuredCourseSlug, normalizeText } from "../../lib/courseExperience";
-import { useStructuredCourseContent } from "../../hooks/useAlgorithmCourseContent";
+import { useLessonTitles, useStructuredCourseContent } from "../../hooks/useAlgorithmCourseContent";
 
 interface ModuleItem {
   id: string;
@@ -88,6 +88,7 @@ export default function AlgorithmCourseCurriculum({
   }, [modules, lessonsMap]);
 
   const { data: structuredContent } = useStructuredCourseContent(course, !!course);
+  const lessonTitle = useLessonTitles(structuredContent);
   const { data: allCourses = [] } = useQuery<any[]>({
     queryKey: ["courses", "all-for-next"],
     queryFn: () => api.get("/courses", { params: { status: "active" } }).then((r) => (Array.isArray(r.data) ? r.data : r.data?.courses || [])),
@@ -174,7 +175,7 @@ export default function AlgorithmCourseCurriculum({
                 </p>
                 <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">
-                    <h3 className="truncate text-lg font-bold text-foreground">{nextLesson.title}</h3>
+                    <h3 className="truncate text-lg font-bold text-foreground">{lessonTitle(nextLesson.title)}</h3>
                     <p className="mt-1 truncate text-sm text-muted-foreground">{nextLesson.moduleTitle}</p>
                   </div>
                   <Button
@@ -300,7 +301,7 @@ export default function AlgorithmCourseCurriculum({
                           </span>
                           <span className="min-w-0 flex-1">
                             <span className={`block truncate text-sm font-semibold ${locked ? "" : "text-foreground group-hover:text-primary dark:text-foreground"}`}>
-                              {lesson.title}
+                              {lessonTitle(lesson.title)}
                             </span>
                           </span>
                           {lesson.hasQuiz && !locked && (

@@ -16,7 +16,8 @@
         {
           "slug": "vector-pair-tuple-va-custom-comparator",
           "order": 1,
-          "title": "Bài 1: Vector, Pair, Tuple và Custom Comparator nhiều tiêu chí",
+          "title": "Sắp xếp theo nhiều tiêu chí với vector, pair và tuple",
+          "legacyTitle": "Bài 1: Vector, Pair, Tuple và Custom Comparator nhiều tiêu chí",
           "estimatedMinutes": 25,
           "objectives": [
             "Sử dụng thành thạo `vector`, `pair`, `tuple`, `struct` và Structured Binding `auto [a, b]` trong C++17.",
@@ -255,7 +256,8 @@
         {
           "slug": "stack-va-monotonic-stack",
           "order": 2,
-          "title": "Bài 2: Stack và Ngăn xếp đơn điệu (Monotonic Stack)",
+          "title": "Ngăn xếp và ngăn xếp đơn điệu",
+          "legacyTitle": "Bài 2: Stack và Ngăn xếp đơn điệu (Monotonic Stack)",
           "estimatedMinutes": 30,
           "objectives": [
             "Nắm vững cơ chế LIFO của `std::stack` (`push`, `pop`, `top`, `empty`) và các bài toán kinh điển như kiểm tra dấu ngoặc.",
@@ -496,7 +498,8 @@
         {
           "slug": "queue-deque-va-sliding-window-maximum",
           "order": 3,
-          "title": "Bài 3: Queue, Deque và Min/Max cửa sổ trượt O(N)",
+          "title": "Tìm giá trị lớn nhất và nhỏ nhất trong cửa sổ trượt với deque",
+          "legacyTitle": "Bài 3: Queue, Deque và Min/Max cửa sổ trượt O(N)",
           "estimatedMinutes": 30,
           "objectives": [
             "Hiểu cơ chế FIFO của `std::queue` và khả năng thêm/xóa 2 đầu $O(1)$ của `std::deque`.",
@@ -730,7 +733,8 @@
         {
           "slug": "priority-queue-heap-va-tham-lam-dong",
           "order": 4,
-          "title": "Bài 4: Priority Queue (Heap) — Trộn K dãy và tìm trung vị động",
+          "title": "Trộn k dãy và tìm trung vị bằng hàng đợi ưu tiên",
+          "legacyTitle": "Bài 4: Priority Queue (Heap) — Trộn K dãy và tìm trung vị động",
           "estimatedMinutes": 30,
           "objectives": [
             "Hiểu cấu trúc Hàng đợi ưu tiên (`std::priority_queue`) với `push/pop` trong $O(\\log N)$ và `top` trong $O(1)$.",
@@ -970,7 +974,8 @@
         {
           "slug": "set-map-va-nen-toa-do",
           "order": 5,
-          "title": "Bài 5: Set, Multiset, Map và Kỹ thuật nén tọa độ",
+          "title": "Nén tọa độ với set, multiset và map",
+          "legacyTitle": "Bài 5: Set, Multiset, Map và Kỹ thuật nén tọa độ",
           "estimatedMinutes": 25,
           "objectives": [
             "Sử dụng thành thạo `set`, `multiset`, `map` (cây đỏ-đen $O(\\log N)$) và phân biệt với `unordered_map`.",
@@ -1206,7 +1211,8 @@
         {
           "slug": "dsu-union-find",
           "order": 6,
-          "title": "Bài 6: DSU (Disjoint Set Union) — Nén đường và gộp theo kích thước",
+          "title": "Gộp các tập hợp rời nhau với DSU",
+          "legacyTitle": "Bài 6: DSU (Disjoint Set Union) — Nén đường và gộp theo kích thước",
           "estimatedMinutes": 30,
           "objectives": [
             "Hiểu mô hình Tập hợp rời nhau (Disjoint Set Union — DSU) biểu diễn các nhóm qua mảng cha `par[]` và kích thước `sz[]`.",
@@ -1448,7 +1454,8 @@
         {
           "slug": "bieu-dien-do-thi-va-luoi",
           "order": 1,
-          "title": "Bài 1: Biểu diễn đồ thị (Danh sách kề, Ma trận kề) và Đồ thị lưới",
+          "title": "Biểu diễn đồ thị bằng danh sách kề, ma trận kề và lưới",
+          "legacyTitle": "Bài 1: Biểu diễn đồ thị (Danh sách kề, Ma trận kề) và Đồ thị lưới",
           "estimatedMinutes": 25,
           "objectives": [
             "Phân biệt đồ thị vô hướng, có hướng, có trọng số và cách tính bậc đỉnh.",
@@ -1685,7 +1692,8 @@
         {
           "slug": "dfs-duyet-theo-chieu-sau",
           "order": 2,
-          "title": "Bài 2: DFS (Duyệt theo chiều sâu) — Thành phần liên thông và thứ tự vào/ra",
+          "title": "Duyệt theo chiều sâu (DFS) và tìm thành phần liên thông",
+          "legacyTitle": "Bài 2: DFS (Duyệt theo chiều sâu) — Thành phần liên thông và thứ tự vào/ra",
           "estimatedMinutes": 30,
           "objectives": [
             "Hiểu nguyên lý đi sâu hết mức rồi quay lui (backtrack) của thuật toán DFS trên Call Stack.",
@@ -1919,7 +1927,8 @@
         {
           "slug": "bfs-duong-di-ngan-nhat-khong-trong-so",
           "order": 3,
-          "title": "Bài 3: BFS (Duyệt theo chiều rộng) — Đường đi ngắn nhất & Multi-source BFS",
+          "title": "Tìm đường đi ngắn nhất bằng BFS từ một hoặc nhiều nguồn",
+          "legacyTitle": "Bài 3: BFS (Duyệt theo chiều rộng) — Đường đi ngắn nhất & Multi-source BFS",
           "estimatedMinutes": 30,
           "objectives": [
             "Hiểu nguyên lý loang sóng đồng tâm theo từng lớp khoảng cách bằng `queue<int>` trong BFS.",
@@ -2152,7 +2161,8 @@
         {
           "slug": "0-1-bfs-voi-deque",
           "order": 4,
-          "title": "Bài 4: 0-1 BFS với Deque cho đồ thị trọng số 0 và 1",
+          "title": "BFS 0–1 trên đồ thị có trọng số 0 và 1",
+          "legacyTitle": "Bài 4: 0-1 BFS với Deque cho đồ thị trọng số 0 và 1",
           "estimatedMinutes": 30,
           "objectives": [
             "Hiểu vì sao BFS thường bị sai khi đồ thị có cả cạnh trọng số `0` và `1`.",
@@ -2387,7 +2397,8 @@
         {
           "slug": "phat-hien-chu-trinh-va-do-thi-hai-phia",
           "order": 5,
-          "title": "Bài 5: Phát hiện chu trình và kiểm tra đồ thị hai phía (Bipartite)",
+          "title": "Phát hiện chu trình và kiểm tra đồ thị hai phía",
+          "legacyTitle": "Bài 5: Phát hiện chu trình và kiểm tra đồ thị hai phía (Bipartite)",
           "estimatedMinutes": 30,
           "objectives": [
             "Phát hiện chu trình trên **đồ thị vô hướng** bằng DFS với tham số đỉnh cha `parent` (`v != parent`).",
@@ -2623,7 +2634,8 @@
         {
           "slug": "topological-sort-va-dp-tren-dag",
           "order": 6,
-          "title": "Bài 6: Sắp xếp Topo (Kahn BFS & DFS) và ứng dụng DP trên DAG",
+          "title": "Sắp xếp tô pô và quy hoạch động trên đồ thị không chu trình có hướng",
+          "legacyTitle": "Bài 6: Sắp xếp Topo (Kahn BFS & DFS) và ứng dụng DP trên DAG",
           "estimatedMinutes": 30,
           "objectives": [
             "Hiểu khái niệm **DAG** (Directed Acyclic Graph) và **Thứ tự Topo** (với mọi cung `u -> v`, `u` luôn đứng trước `v`).",
@@ -2890,7 +2902,8 @@
         {
           "slug": "thuat-toan-dijkstra",
           "order": 1,
-          "title": "Bài 1: Thuật toán Dijkstra với Priority Queue và truy vết đường đi",
+          "title": "Tìm và truy vết đường đi ngắn nhất với Dijkstra",
+          "legacyTitle": "Bài 1: Thuật toán Dijkstra với Priority Queue và truy vết đường đi",
           "estimatedMinutes": 30,
           "objectives": [
             "Hiểu bài toán đường đi ngắn nhất từ một nguồn (SSSP) trên đồ thị có trọng số không âm ($w \\ge 0$).",
@@ -3143,7 +3156,8 @@
         {
           "slug": "bellman-ford-va-chu-trinh-am",
           "order": 2,
-          "title": "Bài 2: Bellman-Ford — Xử lý cạnh âm và phát hiện chu trình âm",
+          "title": "Phát hiện chu trình âm với Bellman–Ford",
+          "legacyTitle": "Bài 2: Bellman-Ford — Xử lý cạnh âm và phát hiện chu trình âm",
           "estimatedMinutes": 30,
           "objectives": [
             "Hiểu giới hạn của Dijkstra với cạnh trọng số âm và cơ chế nới cạnh lặp $N - 1$ lượt của Bellman-Ford.",
@@ -3402,7 +3416,8 @@
         {
           "slug": "floyd-warshall-moi-cap-dinh",
           "order": 3,
-          "title": "Bài 3: Floyd-Warshall — Đường đi ngắn nhất mọi cặp đỉnh O(V³)",
+          "title": "Tìm đường đi ngắn nhất giữa mọi cặp đỉnh với Floyd–Warshall",
+          "legacyTitle": "Bài 3: Floyd-Warshall — Đường đi ngắn nhất mọi cặp đỉnh O(V³)",
           "estimatedMinutes": 25,
           "objectives": [
             "Hiểu bài toán đường đi ngắn nhất mọi cặp đỉnh (All-Pairs Shortest Path) và quy hoạch động Floyd-Warshall $O(V^3)$.",
@@ -3660,7 +3675,8 @@
         {
           "slug": "cay-khung-nho-nhat-kruskal",
           "order": 4,
-          "title": "Bài 4: Cây khung nhỏ nhất (MST) với thuật toán Kruskal và DSU",
+          "title": "Tìm cây khung nhỏ nhất với Kruskal và DSU",
+          "legacyTitle": "Bài 4: Cây khung nhỏ nhất (MST) với thuật toán Kruskal và DSU",
           "estimatedMinutes": 30,
           "objectives": [
             "Hiểu định nghĩa Cây khung (Spanning Tree) và Cây khung nhỏ nhất (Minimum Spanning Tree — MST) trên đồ thị vô hướng có trọng số.",
@@ -3914,7 +3930,8 @@
         {
           "slug": "cay-khung-nho-nhat-prim",
           "order": 5,
-          "title": "Bài 5: Thuật toán Prim và so sánh Kruskal vs Prim",
+          "title": "Thuật toán Prim khác Kruskal như thế nào?",
+          "legacyTitle": "Bài 5: Thuật toán Prim và so sánh Kruskal vs Prim",
           "estimatedMinutes": 25,
           "objectives": [
             "Hiểu tư duy mở rộng lát cắt (Cut Property) của thuật toán Prim xuất phát từ một đỉnh gốc.",
@@ -4188,7 +4205,8 @@
         {
           "slug": "sparse-table-rmq",
           "order": 1,
-          "title": "Bài 1: Sparse Table (RMQ) — Truy vấn Min/Max/GCD tĩnh trong O(1)",
+          "title": "Truy vấn đoạn trên mảng tĩnh với Sparse Table",
+          "legacyTitle": "Bài 1: Sparse Table (RMQ) — Truy vấn Min/Max/GCD tĩnh trong O(1)",
           "estimatedMinutes": 30,
           "objectives": [
             "Hiểu bản chất Sparse Table `st[k][i]` lưu kết quả đoạn $[i, i + 2^k - 1]$ dài $2^k$ với tiền xử lý $O(N \\log N)$.",
@@ -4425,7 +4443,8 @@
         {
           "slug": "fenwick-tree-bit",
           "order": 2,
-          "title": "Bài 2: Fenwick Tree (BIT) — Cập nhật điểm và tổng tiền tố O(log N)",
+          "title": "Cập nhật phần tử và tính tổng tiền tố với cây Fenwick",
+          "legacyTitle": "Bài 2: Fenwick Tree (BIT) — Cập nhật điểm và tổng tiền tố O(log N)",
           "estimatedMinutes": 30,
           "objectives": [
             "Hiểu bản chất bit thấp nhất `i & -i` (LSB) và đoạn mà mỗi ô `bit[i]` quản lý: `[i - (i & -i) + 1, i]`.",
@@ -4666,7 +4685,8 @@
         {
           "slug": "dem-nghich-the-voi-bit-va-merge-sort",
           "order": 3,
-          "title": "Bài 3: Đếm cặp nghịch thế (Inversion Count) bằng BIT và Merge Sort",
+          "title": "Đếm cặp nghịch thế bằng cây Fenwick và sắp xếp trộn",
+          "legacyTitle": "Bài 3: Đếm cặp nghịch thế (Inversion Count) bằng BIT và Merge Sort",
           "estimatedMinutes": 30,
           "objectives": [
             "Hiểu định nghĩa cặp nghịch thế $(i < j, a_i > a_j)$ và vì sao hai vòng `for` $O(N^2)$ bị TLE khi $N \\le 10^5$.",
@@ -4900,7 +4920,8 @@
         {
           "slug": "segment-tree-co-ban",
           "order": 4,
-          "title": "Bài 4: Segment Tree cơ bản — Xây cây, cập nhật điểm và truy vấn đoạn",
+          "title": "Xây dựng cây phân đoạn để cập nhật và truy vấn",
+          "legacyTitle": "Bài 4: Segment Tree cơ bản — Xây cây, cập nhật điểm và truy vấn đoạn",
           "estimatedMinutes": 35,
           "objectives": [
             "Hiểu cấu trúc cây nhị phân đầy đủ của Segment Tree: nút `id` quản lý `[l, r]`, hai con `2*id` (`[l, mid]`) và `2*id + 1` (`[mid+1, r]`).",
@@ -5144,7 +5165,8 @@
         {
           "slug": "segment-tree-lazy-propagation",
           "order": 5,
-          "title": "Bài 5: Segment Tree Lazy Propagation — Cập nhật cả đoạn O(log N)",
+          "title": "Cập nhật đoạn bằng kỹ thuật lan truyền lười",
+          "legacyTitle": "Bài 5: Segment Tree Lazy Propagation — Cập nhật cả đoạn O(log N)",
           "estimatedMinutes": 35,
           "objectives": [
             "Hiểu vì sao cập nhật cả đoạn `[u, v]` bằng cách gọi point update từng phần tử tốn $O(N \\log N)$ và gây TLE.",

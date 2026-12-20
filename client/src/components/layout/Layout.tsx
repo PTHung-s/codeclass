@@ -294,7 +294,7 @@ export default function Layout() {
           >
             <motion.div
               key={location.pathname}
-              className={isFullBleedPage ? "h-full" : undefined}
+              className={isFullBleedPage || isLesson ? "h-full" : undefined}
               initial={reduceMotion || isFullBleedPage || isAchievements || isLesson || isJourney ? { opacity: 0 } : { opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: reduceMotion ? 0.08 : 0.16, ease: [0.22, 1, 0.36, 1] }}

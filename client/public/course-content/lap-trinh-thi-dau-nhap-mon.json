@@ -23,7 +23,8 @@
         {
           "slug": "bai-1.1-n-p-b-i-u-ti-n",
           "order": 1,
-          "title": "Bài 1: Nộp bài đầu tiên — Input, Output và máy chấm",
+          "title": "Nộp bài đầu tiên trên hệ thống chấm tự động",
+          "legacyTitle": "Bài 1: Nộp bài đầu tiên — Input, Output và máy chấm",
           "estimatedMinutes": 25,
           "objectives": [
             "Đọc hiểu 3 thành phần cốt lõi của một đề lập trình thi đấu: Input, Output và Constraints.",
@@ -282,7 +283,8 @@
         {
           "slug": "bai-1.2-nh-p-xu-t-file",
           "order": 2,
-          "title": "Bài 2: Nhập xuất qua tệp (freopen) trong phòng thi",
+          "title": "Đọc và ghi tệp với freopen",
+          "legacyTitle": "Bài 2: Nhập xuất qua tệp (freopen) trong phòng thi",
           "estimatedMinutes": 25,
           "objectives": [
             "Nhận biết khi nào đề bài yêu cầu đọc/ghi tệp (.INP / .OUT) và khi nào dùng bàn phím/màn hình.",
@@ -545,7 +547,8 @@
         {
           "slug": "bai-1.3-c-r-ng-bu-c-ch-n-ki-u-d-li-u",
           "order": 3,
-          "title": "Bài 3: Đọc ràng buộc — chọn đúng kiểu dữ liệu (int vs long long)",
+          "title": "Chọn int hay long long theo giới hạn dữ liệu",
+          "legacyTitle": "Bài 3: Đọc ràng buộc — chọn đúng kiểu dữ liệu (int vs long long)",
           "estimatedMinutes": 25,
           "objectives": [
             "Thuộc ngưỡng an toàn của kiểu int (~2.14 * 10^9) và long long (~9.22 * 10^18).",
@@ -821,7 +824,8 @@
         {
           "slug": "bai-1.4-nh-n-r-ng-bu-c-o-n-l-i-gi-i",
           "order": 4,
-          "title": "Bài 4: Nhìn ràng buộc N — ước lượng độ phức tạp và chọn thuật toán",
+          "title": "Chọn thuật toán theo kích thước dữ liệu",
+          "legacyTitle": "Bài 4: Nhìn ràng buộc N — ước lượng độ phức tạp và chọn thuật toán",
           "estimatedMinutes": 25,
           "objectives": [
             "Nắm quy tắc vàng ~10^8 phép tính mỗi giây của máy chấm C++.",
@@ -1099,7 +1103,8 @@
         {
           "slug": "bai-2-1-duyet-tong-dem",
           "order": 1,
-          "title": "Bài 1: Duyệt mảng, tính tổng và đếm phần tử",
+          "title": "Duyệt mảng để tính tổng và đếm phần tử",
+          "legacyTitle": "Bài 1: Duyệt mảng, tính tổng và đếm phần tử",
           "estimatedMinutes": 25,
           "objectives": [
             "Duyệt mảng một chiều một lượt O(N) để tính nhiều tổng và biến đếm cùng lúc.",
@@ -1366,7 +1371,8 @@
         {
           "slug": "bai-2-2-tim-max-vi-tri",
           "order": 2,
-          "title": "Bài 2: Tìm giá trị lớn nhất, nhỏ nhất và vị trí",
+          "title": "Tìm giá trị lớn nhất, nhỏ nhất và vị trí của chúng",
+          "legacyTitle": "Bài 2: Tìm giá trị lớn nhất, nhỏ nhất và vị trí",
           "estimatedMinutes": 25,
           "objectives": [
             "Tìm giá trị lớn nhất (max) và nhỏ nhất (min) của dãy trong một lượt O(N).",
@@ -1639,7 +1645,8 @@
         {
           "slug": "bai-2-3-mang-dem",
           "order": 3,
-          "title": "Bài 3: Mảng đánh dấu và mảng tần suất (Frequency Array)",
+          "title": "Mảng đánh dấu và mảng tần suất",
+          "legacyTitle": "Bài 3: Mảng đánh dấu và mảng tần suất (Frequency Array)",
           "estimatedMinutes": 25,
           "objectives": [
             "Hiểu nguyên lý dùng chính giá trị phần tử làm chỉ số của mảng (Direct Addressing).",
@@ -1907,7 +1914,8 @@
         {
           "slug": "bai-2-4-phan-tu-nhieu-nhat",
           "order": 4,
-          "title": "Bài 4: Tìm phần tử xuất hiện nhiều nhất trong dãy",
+          "title": "Tìm phần tử xuất hiện nhiều nhất",
+          "legacyTitle": "Bài 4: Tìm phần tử xuất hiện nhiều nhất trong dãy",
           "estimatedMinutes": 25,
           "objectives": [
             "Kết hợp hai kỹ thuật đã học: lập mảng tần suất freq[] (Bài 3) + tìm max kèm chỉ số (Bài 2).",
@@ -2174,7 +2182,8 @@
         {
           "slug": "bai-2-5-mo-phong",
           "order": 5,
-          "title": "Bài 5: Kỹ thuật mô phỏng theo từng bước đề bài",
+          "title": "Mô phỏng từng bước theo đề bài",
+          "legacyTitle": "Bài 5: Kỹ thuật mô phỏng theo từng bước đề bài",
           "estimatedMinutes": 25,
           "objectives": [
             "Hiểu bản chất kỹ thuật mô phỏng (Simulation): lưu trạng thái hiện tại và cập nhật đúng từng bước theo luật đề.",
@@ -2454,7 +2463,8 @@
         {
           "slug": "bai-3.1-s-p-x-p-c-b-n",
           "order": 1,
-          "title": "Bài 1: Sắp xếp cơ bản với std::sort",
+          "title": "Sắp xếp với std::sort",
+          "legacyTitle": "Bài 1: Sắp xếp cơ bản với std::sort",
           "estimatedMinutes": 25,
           "objectives": [
             "Sử dụng thành thạo std::sort cho cả vector (a.begin(), a.end()) lẫn mảng C (a, a + n và a + 1, a + n + 1).",
@@ -2720,7 +2730,8 @@
         {
           "slug": "bai-3.2-sau-khi-sort-min-max-m-gi-tr-kh-c-nhau",
           "order": 2,
-          "title": "Bài 2: Bài toán sau khi sắp xếp — min, max và đếm giá trị phân biệt",
+          "title": "Tìm cực trị và đếm giá trị phân biệt sau khi sắp xếp",
+          "legacyTitle": "Bài 2: Bài toán sau khi sắp xếp — min, max và đếm giá trị phân biệt",
           "estimatedMinutes": 25,
           "objectives": [
             "Khai thác cấu trúc dãy đã sắp xếp: min = a[0], max = a[n - 1], các giá trị bằng nhau đứng liền kề.",
@@ -2985,7 +2996,8 @@
         {
           "slug": "bai-3.3-t-m-c-p-c-t-ng-b-ng-x-brute-force",
           "order": 3,
-          "title": "Bài 3: Tìm cặp có tổng bằng X — cách vét cạn O(N²)",
+          "title": "Vét cạn để tìm cặp số có tổng bằng x",
+          "legacyTitle": "Bài 3: Tìm cặp có tổng bằng X — cách vét cạn O(N²)",
           "estimatedMinutes": 25,
           "objectives": [
             "Hiểu mô hình duyệt mọi cặp chỉ số (i, j) với 0 <= i < j < n bằng hai vòng for lồng nhau.",
@@ -3255,7 +3267,8 @@
         {
           "slug": "bai-3.4-sort-t-m-c-p-nhanh-h-n",
           "order": 4,
-          "title": "Bài 4: Tối ưu tìm cặp bằng sắp xếp — hướng tới O(N log N)",
+          "title": "Tìm cặp số có tổng bằng x sau khi sắp xếp",
+          "legacyTitle": "Bài 4: Tối ưu tìm cặp bằng sắp xếp — hướng tới O(N log N)",
           "estimatedMinutes": 25,
           "objectives": [
             "Hiểu nguyên lý Hai con trỏ hai đầu (l = 0, r = n - 1) trên dãy đã sắp xếp để tìm cặp tổng bằng X trong O(N).",
@@ -3529,7 +3542,8 @@
         {
           "slug": "bai-3.5-hai-con-tr-hai-u-t-m-c-p-c-hi-u-b-ng-x",
           "order": 5,
-          "title": "Bài 5: Hai con trỏ cùng chiều — tìm cặp có hiệu bằng X",
+          "title": "Dùng hai con trỏ tìm cặp số có hiệu bằng x",
+          "legacyTitle": "Bài 5: Hai con trỏ cùng chiều — tìm cặp có hiệu bằng X",
           "estimatedMinutes": 25,
           "objectives": [
             "Phân biệt hai mô hình con trỏ trên dãy đã sắp xếp: đi ngược chiều từ hai đầu (cho tổng) và đi cùng chiều (cho hiệu a[r] - a[l] = X).",
@@ -3821,7 +3835,8 @@
         {
           "slug": "bai-4-1-prefix-sum-1d",
           "order": 1,
-          "title": "Bài 1: Mảng cộng dồn 1 chiều (Prefix Sum 1D)",
+          "title": "Tính tổng đoạn bằng mảng cộng dồn",
+          "legacyTitle": "Bài 1: Mảng cộng dồn 1 chiều (Prefix Sum 1D)",
           "estimatedMinutes": 20,
           "objectives": [
             "Hiểu lý do cách duyệt vét cạn O(N · Q) bị TLE khi N, Q ≤ 2×10⁵",
@@ -4116,7 +4131,8 @@
         {
           "slug": "bai-4-2-prefix-dem-dieu-kien",
           "order": 2,
-          "title": "Bài 2: Prefix Sum đếm phần tử thỏa điều kiện trên đoạn [L, R]",
+          "title": "Đếm phần tử thỏa điều kiện trong một đoạn",
+          "legacyTitle": "Bài 2: Prefix Sum đếm phần tử thỏa điều kiện trên đoạn [L, R]",
           "estimatedMinutes": 20,
           "objectives": [
             "Biến đổi mảng cộng dồn từ tính tổng giá trị sang đếm số lượng phần tử thỏa điều kiện",
@@ -4410,7 +4426,8 @@
         {
           "slug": "bai-4-3-mang-hieu",
           "order": 3,
-          "title": "Bài 3: Mảng hiệu (Difference Array) — cập nhật cộng dồn trên đoạn",
+          "title": "Cập nhật đoạn bằng mảng hiệu",
+          "legacyTitle": "Bài 3: Mảng hiệu (Difference Array) — cập nhật cộng dồn trên đoạn",
           "estimatedMinutes": 20,
           "objectives": [
             "Hiểu bản chất Mảng hiệu là phép toán nghịch đảo của Prefix Sum",
@@ -4686,7 +4703,8 @@
         {
           "slug": "bai-4-4-mang-hieu-prefix",
           "order": 4,
-          "title": "Bài 4: Kết hợp Mảng hiệu và Prefix Sum — tăng hàng loạt rồi truy vấn",
+          "title": "Kết hợp mảng hiệu và mảng cộng dồn",
+          "legacyTitle": "Bài 4: Kết hợp Mảng hiệu và Prefix Sum — tăng hàng loạt rồi truy vấn",
           "estimatedMinutes": 20,
           "objectives": [
             "Phân tách bài toán hỗn hợp thành hai pha rõ ràng: pha cập nhật (Mảng hiệu) và pha truy vấn (Prefix Sum)",
@@ -4965,7 +4983,8 @@
         {
           "slug": "bai-4-5-prefix-sum-2d",
           "order": 5,
-          "title": "Bài 5: Mảng cộng dồn 2 chiều (Prefix Sum 2D) trên lưới ô vuông",
+          "title": "Tính tổng hình chữ nhật bằng mảng cộng dồn hai chiều",
+          "legacyTitle": "Bài 5: Mảng cộng dồn 2 chiều (Prefix Sum 2D) trên lưới ô vuông",
           "estimatedMinutes": 25,
           "objectives": [
             "Hiểu định nghĩa `p[i][j]` là tổng hình chữ nhật từ góc `(1, 1)` đến `(i, j)`",
@@ -5255,7 +5274,8 @@
         {
           "slug": "bai-5-1-tim-tuyen-tinh",
           "order": 1,
-          "title": "Bài 1: Tìm kiếm tuyến tính (Linear Search) — nền tảng trước khi chia đôi",
+          "title": "Tìm kiếm tuần tự",
+          "legacyTitle": "Bài 1: Tìm kiếm tuyến tính (Linear Search) — nền tảng trước khi chia đôi",
           "estimatedMinutes": 20,
           "objectives": [
             "Nắm chắc thuật toán Tìm kiếm tuyến tính $O(N)$ để tìm vị trí đầu tiên/cuối cùng hoặc kết luận `-1`",
@@ -5537,7 +5557,8 @@
         {
           "slug": "bai-5-2-binary-search-tu-viet",
           "order": 2,
-          "title": "Bài 2: Tự viết Binary Search (Tìm kiếm nhị phân) chuẩn không lặp vô hạn",
+          "title": "Tự cài đặt tìm kiếm nhị phân",
+          "legacyTitle": "Bài 2: Tự viết Binary Search (Tìm kiếm nhị phân) chuẩn không lặp vô hạn",
           "estimatedMinutes": 25,
           "objectives": [
             "Hiểu nguyên lý chia đôi không gian tìm kiếm trên dãy đã sắp xếp để đạt độ phức tạp $O(\\log N)$",
@@ -5826,7 +5847,8 @@
         {
           "slug": "bai-5-3-lower-upper-bound",
           "order": 3,
-          "title": "Bài 3: Dùng lower_bound và upper_bound để đếm và tìm kiếm nhanh",
+          "title": "Tìm và đếm với lower_bound và upper_bound",
+          "legacyTitle": "Bài 3: Dùng lower_bound và upper_bound để đếm và tìm kiếm nhanh",
           "estimatedMinutes": 20,
           "objectives": [
             "Phân biệt chính xác `lower_bound` (phần tử đầu tiên `>= x`) và `upper_bound` (phần tử đầu tiên `> x`)",
@@ -6113,7 +6135,8 @@
         {
           "slug": "bai-5-4-binary-search-dap-an",
           "order": 4,
-          "title": "Bài 4: Tìm kiếm nhị phân trên đáp án (Binary Search on Answer)",
+          "title": "Tìm kiếm nhị phân trên đáp án",
+          "legacyTitle": "Bài 4: Tìm kiếm nhị phân trên đáp án (Binary Search on Answer)",
           "estimatedMinutes": 25,
           "objectives": [
             "Nhận diện dấu hiệu bài toán Binary Search trên đáp án: tìm giá trị lớn nhất / nhỏ nhất thỏa mãn một điều kiện có tính đơn điệu",
@@ -6394,7 +6417,8 @@
         {
           "slug": "bai-5-5-bs-tong-hop",
           "order": 5,
-          "title": "Bài 5: Tổng hợp Binary Search — phân biệt dạng bài và luyện giải",
+          "title": "Luyện tập các dạng tìm kiếm nhị phân",
+          "legacyTitle": "Bài 5: Tổng hợp Binary Search — phân biệt dạng bài và luyện giải",
           "estimatedMinutes": 25,
           "objectives": [
             "Phân biệt rành mạch 3 dạng Binary Search: Tìm trong mảng (Bài 2), Đếm bằng STL (Bài 3), và Binary Search trên đáp án Max/Min (Bài 4–5)",
@@ -6691,7 +6715,8 @@
         {
           "slug": "bai-6.1-two-pointers-c-ng-chi-u-o-n-li-n-ti-p",
           "order": 1,
-          "title": "Bài 1: Hai con trỏ cùng chiều — tìm đoạn liên tiếp ngắn nhất/dài nhất",
+          "title": "Tìm đoạn ngắn nhất hoặc dài nhất bằng hai con trỏ",
+          "legacyTitle": "Bài 1: Hai con trỏ cùng chiều — tìm đoạn liên tiếp ngắn nhất/dài nhất",
           "estimatedMinutes": 25,
           "objectives": [
             "Phân biệt Hai con trỏ hai đầu (Chương 3 — tìm cặp trên dãy đã sort) và Hai con trỏ cùng chiều (Chương 6 — xử lý đoạn con liên tiếp)",
@@ -6980,7 +7005,8 @@
         {
           "slug": "bai-6.2-sliding-window-duy-tr-t-ng",
           "order": 2,
-          "title": "Bài 2: Cửa sổ trượt cố định (Sliding Window) — duy trì tổng k phần tử",
+          "title": "Tính tổng k phần tử liên tiếp bằng cửa sổ trượt",
+          "legacyTitle": "Bài 2: Cửa sổ trượt cố định (Sliding Window) — duy trì tổng k phần tử",
           "estimatedMinutes": 20,
           "objectives": [
             "Hiểu cơ chế Cửa sổ trượt kích thước cố định `k`: mỗi bước trượt chỉ thêm 1 phần tử mới vào và bỏ 1 phần tử cũ ra trong $O(1)$",
@@ -7268,7 +7294,8 @@
         {
           "slug": "bai-6.3-c-a-s-duy-tr-m-s-lo-i-trong-o-n",
           "order": 3,
-          "title": "Bài 3: Cửa sổ trượt duy trì bảng đếm — đếm số loại phần tử",
+          "title": "Đếm giá trị phân biệt trong cửa sổ trượt",
+          "legacyTitle": "Bài 3: Cửa sổ trượt duy trì bảng đếm — đếm số loại phần tử",
           "estimatedMinutes": 25,
           "objectives": [
             "Kết hợp Cửa sổ trượt với Mảng tần suất `dem[v]` (Chương 2) để theo dõi số lượng giá trị phân biệt trong $O(1)$ mỗi lần thêm/bớt",
@@ -7555,7 +7582,8 @@
         {
           "slug": "bai-6.4-c-a-s-kh-ng-tr-ng-l-p",
           "order": 4,
-          "title": "Bài 4: Cửa sổ không trùng lặp — tìm đoạn con dài nhất mọi phần tử khác nhau",
+          "title": "Tìm đoạn dài nhất không có phần tử trùng nhau",
+          "legacyTitle": "Bài 4: Cửa sổ không trùng lặp — tìm đoạn con dài nhất mọi phần tử khác nhau",
           "estimatedMinutes": 20,
           "objectives": [
             "Hiểu bài toán tìm đoạn con liên tiếp dài nhất không có phần tử nào xuất hiện quá 1 lần",
@@ -7842,7 +7870,8 @@
         {
           "slug": "bai-6.5-m-o-n-con",
           "order": 5,
-          "title": "Bài 5: Đếm số lượng đoạn con thỏa điều kiện bằng Hai con trỏ",
+          "title": "Đếm đoạn con thỏa điều kiện bằng hai con trỏ",
+          "legacyTitle": "Bài 5: Đếm số lượng đoạn con thỏa điều kiện bằng Hai con trỏ",
           "estimatedMinutes": 25,
           "objectives": [
             "Hiểu tư duy cố định đầu phải `r` và đếm mọi đoạn con hợp lệ kết thúc tại `r`",
@@ -8144,7 +8173,8 @@
         {
           "slug": "bai-7-1-de-quy-co-ban",
           "order": 1,
-          "title": "Bài 1: Đệ quy cơ bản — bài toán cơ sở và lời gọi chính mình",
+          "title": "Lời gọi đệ quy và trường hợp cơ sở",
+          "legacyTitle": "Bài 1: Đệ quy cơ bản — bài toán cơ sở và lời gọi chính mình",
           "estimatedMinutes": 25,
           "objectives": [
             "Hiểu bản chất đệ quy: tách bài toán lớn thành bài toán con cùng dạng nhưng kích thước nhỏ hơn",
@@ -8424,7 +8454,8 @@
         {
           "slug": "bai-7-2-de-quy-co-nho",
           "order": 2,
-          "title": "Bài 2: Đệ quy có nhớ (Memoization) — tránh tính lại lời giải con",
+          "title": "Đệ quy có nhớ",
+          "legacyTitle": "Bài 2: Đệ quy có nhớ (Memoization) — tránh tính lại lời giải con",
           "estimatedMinutes": 25,
           "objectives": [
             "Nhận diện được hiện tượng bùng nổ cây gọi khi đệ quy tính lại các bài toán con giống nhau",
@@ -8705,7 +8736,8 @@
         {
           "slug": "bai-7-3-sinh-nhi-phan",
           "order": 3,
-          "title": "Bài 3: Quay lui sinh dãy nhị phân độ dài N",
+          "title": "Sinh dãy nhị phân bằng quay lui",
+          "legacyTitle": "Bài 3: Quay lui sinh dãy nhị phân độ dài N",
           "estimatedMinutes": 25,
           "objectives": [
             "Chuyển từ đệ quy tính một con số sang đệ quy duyệt không gian trạng thái (sinh cấu hình)",
@@ -8970,7 +9002,8 @@
         {
           "slug": "bai-7-4-sinh-to-hop",
           "order": 4,
-          "title": "Bài 4: Quay lui sinh tổ hợp chập K của N phần tử",
+          "title": "Sinh tổ hợp bằng quay lui",
+          "legacyTitle": "Bài 4: Quay lui sinh tổ hợp chập K của N phần tử",
           "estimatedMinutes": 25,
           "objectives": [
             "Hiểu quy ước dãy tăng dần giúp mỗi tổ hợp chập K của N phần tử chỉ xuất hiện đúng 1 lần",
@@ -9230,7 +9263,8 @@
         {
           "slug": "bai-7-5-hoan-vi-backtracking",
           "order": 5,
-          "title": "Bài 5: Quay lui sinh hoán vị và kỹ thuật cắt tỉa đơn giản",
+          "title": "Sinh hoán vị và cắt tỉa nhánh tìm kiếm",
+          "legacyTitle": "Bài 5: Quay lui sinh hoán vị và kỹ thuật cắt tỉa đơn giản",
           "estimatedMinutes": 25,
           "objectives": [
             "Hiểu nhịp quay lui kinh điển 3 bước: CHỌN → ĐỆ QUY → BỎ CHỌN (khôi phục trạng thái)",
@@ -9507,7 +9541,8 @@
         {
           "slug": "bai-8.1-s-nh-ph-n-v-to-n-t-bit",
           "order": 1,
-          "title": "Bài 1: Hệ nhị phân và các toán tử thao tác bit (&, |, ^, <<, >>)",
+          "title": "Hệ nhị phân và các phép toán trên bit",
+          "legacyTitle": "Bài 1: Hệ nhị phân và các toán tử thao tác bit (&, |, ^, <<, >>)",
           "estimatedMinutes": 25,
           "objectives": [
             "Đổi qua lại được giữa số thập phân và biểu diễn nhị phân (0b...)",
@@ -9777,7 +9812,8 @@
         {
           "slug": "bai-8.2-bi-u-di-n-t-p-h-p-b-ng-bitmask",
           "order": 2,
-          "title": "Bài 2: Biểu diễn tập hợp bằng một số nguyên (Bitmask)",
+          "title": "Biểu diễn tập hợp bằng mặt nạ bit",
+          "legacyTitle": "Bài 2: Biểu diễn tập hợp bằng một số nguyên (Bitmask)",
           "estimatedMinutes": 25,
           "objectives": [
             "Ánh xạ được giữa tập hợp con của {0..N-1} và một số nguyên mask (Bitmask)",
@@ -10050,7 +10086,8 @@
         {
           "slug": "bai-8.3-duy-t-m-i-t-p-con",
           "order": 3,
-          "title": "Bài 3: Duyệt mọi tập con bằng vòng lặp từ 0 đến 2^N − 1",
+          "title": "Duyệt mọi tập con bằng mặt nạ bit",
+          "legacyTitle": "Bài 3: Duyệt mọi tập con bằng vòng lặp từ 0 đến 2^N − 1",
           "estimatedMinutes": 25,
           "objectives": [
             "Hiểu sự tương ứng 1-1 giữa các số mask từ 0 đến 2^N - 1 và toàn bộ 2^N tập con",
@@ -10322,7 +10359,8 @@
         {
           "slug": "bai-8.4-bitmask-ng-d-ng-chia-nh-m",
           "order": 4,
-          "title": "Bài 4: Ứng dụng Bitmask — bài toán chia nhóm và tổng tập con",
+          "title": "Chia nhóm và tính tổng tập con bằng mặt nạ bit",
+          "legacyTitle": "Bài 4: Ứng dụng Bitmask — bài toán chia nhóm và tổng tập con",
           "estimatedMinutes": 25,
           "objectives": [
             "Mô hình hóa bài toán chia đôi tập hợp (Partition) bằng một bitmask duy nhất",
@@ -10606,7 +10644,8 @@
         {
           "slug": "bai-9-1-liet-ke-uoc",
           "order": 1,
-          "title": "Bài 1: Liệt kê các ước của một số nguyên trong O(√N)",
+          "title": "Liệt kê các ước của một số nguyên",
+          "legacyTitle": "Bài 1: Liệt kê các ước của một số nguyên trong O(√N)",
           "estimatedMinutes": 25,
           "objectives": [
             "Hiểu tính chất ghép cặp ước (i, N/i) giúp giảm độ phức tạp từ O(N) xuống O(√N)",
@@ -10880,7 +10919,8 @@
         {
           "slug": "bai-9-2-dem-tong-uoc",
           "order": 2,
-          "title": "Bài 2: Đếm ước và tính tổng các ước — ứng dụng số học",
+          "title": "Đếm và tính tổng các ước",
+          "legacyTitle": "Bài 2: Đếm ước và tính tổng các ước — ứng dụng số học",
           "estimatedMinutes": 25,
           "objectives": [
             "Tính số lượng ước và tổng các ước của một số N ≤ 10^12 trong O(√N)",
@@ -11154,7 +11194,8 @@
         {
           "slug": "bai-9-3-so-nguyen-to",
           "order": 3,
-          "title": "Bài 3: Kiểm tra số nguyên tố trong O(√N)",
+          "title": "Kiểm tra số nguyên tố bằng cách thử ước",
+          "legacyTitle": "Bài 3: Kiểm tra số nguyên tố trong O(√N)",
           "estimatedMinutes": 25,
           "objectives": [
             "Hiểu định nghĩa chính xác số nguyên tố (số nguyên > 1 chỉ có đúng 2 ước: 1 và chính nó)",
@@ -11417,7 +11458,8 @@
         {
           "slug": "bai-9-4-sang-eratosthenes",
           "order": 4,
-          "title": "Bài 4: Sàng nguyên tố Eratosthenes — lọc nhanh đến N",
+          "title": "Tìm số nguyên tố bằng sàng Eratosthenes",
+          "legacyTitle": "Bài 4: Sàng nguyên tố Eratosthenes — lọc nhanh đến N",
           "estimatedMinutes": 25,
           "objectives": [
             "Hiểu cơ chế gạch bội của Sàng nguyên tố Eratosthenes từ p² (p × p)",
@@ -11688,7 +11730,8 @@
         {
           "slug": "bai-9.5-gcd-lcm-v-euclid",
           "order": 5,
-          "title": "Bài 5: Ước chung lớn nhất (GCD), Bội chung nhỏ nhất (LCM) và thuật toán Euclid",
+          "title": "Tìm ước chung và bội chung với thuật toán Euclid",
+          "legacyTitle": "Bài 5: Ước chung lớn nhất (GCD), Bội chung nhỏ nhất (LCM) và thuật toán Euclid",
           "estimatedMinutes": 25,
           "objectives": [
             "Hiểu bản chất thuật toán Euclid: gcd(a, b) = gcd(b, a % b) chạy trong O(log min(a, b))",
@@ -11974,7 +12017,8 @@
         {
           "slug": "bai-10-1-tu-duy-tham-lam",
           "order": 1,
-          "title": "Bài 1: Tư duy Tham lam (Greedy) — chọn lợi ích cục bộ và khi nào đúng",
+          "title": "Khi nào thuật toán tham lam cho kết quả đúng?",
+          "legacyTitle": "Bài 1: Tư duy Tham lam (Greedy) — chọn lợi ích cục bộ và khi nào đúng",
           "estimatedMinutes": 20,
           "objectives": [
             "Hiểu bản chất tư duy Tham lam (Greedy): chọn quyết định tốt nhất tại mỗi bước mà không quay lui.",
@@ -12244,7 +12288,8 @@
         {
           "slug": "bai-10-2-chon-hoat-dong",
           "order": 2,
-          "title": "Bài 2: Bài toán Chọn hoạt động (Activity Selection) — sắp xếp theo kết thúc",
+          "title": "Chọn nhiều hoạt động nhất mà không trùng lịch",
+          "legacyTitle": "Bài 2: Bài toán Chọn hoạt động (Activity Selection) — sắp xếp theo kết thúc",
           "estimatedMinutes": 20,
           "objectives": [
             "Hiểu mô hình bài toán Chọn hoạt động (Interval Scheduling) và cách biểu diễn đoạn thời gian.",
@@ -12508,7 +12553,8 @@
         {
           "slug": "bai-10-3-ghep-cap",
           "order": 3,
-          "title": "Bài 3: Bài toán Ghép cặp và phân chia tối ưu bằng tham lam",
+          "title": "Ghép cặp và phân chia bằng thuật toán tham lam",
+          "legacyTitle": "Bài 3: Bài toán Ghép cặp và phân chia tối ưu bằng tham lam",
           "estimatedMinutes": 20,
           "objectives": [
             "Kết hợp Tham lam với kỹ thuật Hai con trỏ hai đầu (từ Chương 3) để giải bài toán ghép cặp tối ưu.",
@@ -12779,7 +12825,8 @@
         {
           "slug": "bai-10-4-greedy-tong-hop",
           "order": 4,
-          "title": "Bài 4: Tổng hợp chiến thuật Tham lam — kiểm tra phản ví dụ trước khi code",
+          "title": "Tìm phản ví dụ cho cách chọn tham lam",
+          "legacyTitle": "Bài 4: Tổng hợp chiến thuật Tham lam — kiểm tra phản ví dụ trước khi code",
           "estimatedMinutes": 25,
           "objectives": [
             "Nắm vững quy trình 4 bước xử lý một bài toán nghi ngờ dùng Tham lam.",
@@ -13053,7 +13100,8 @@
         {
           "slug": "bai-11-1-tu-de-quy-sang-bang",
           "order": 1,
-          "title": "Bài 1: Quy hoạch động 1D — chuyển từ đệ quy có nhớ sang bảng DP",
+          "title": "Từ đệ quy có nhớ đến quy hoạch động một chiều",
+          "legacyTitle": "Bài 1: Quy hoạch động 1D — chuyển từ đệ quy có nhớ sang bảng DP",
           "estimatedMinutes": 25,
           "objectives": [
             "Hiểu rõ vì sao cần Quy hoạch động khi Tham lam thất bại (như đổi tiền bộ `{1, 3, 4}` cho $S = 6$).",
@@ -13314,7 +13362,8 @@
         {
           "slug": "bai-11-2-dp-min",
           "order": 2,
-          "title": "Bài 2: Quy hoạch động tìm chi phí nhỏ nhất (DP Min — Leo cầu thang / Đổi tiền)",
+          "title": "Tìm chi phí nhỏ nhất bằng quy hoạch động",
+          "legacyTitle": "Bài 2: Quy hoạch động tìm chi phí nhỏ nhất (DP Min — Leo cầu thang / Đổi tiền)",
           "estimatedMinutes": 25,
           "objectives": [
             "Chuyển đổi từ DP đếm sang DP tối ưu chi phí nhỏ nhất (`min(...)`).",
@@ -13577,7 +13626,8 @@
         {
           "slug": "bai-11.3-dp-m-c-ch",
           "order": 3,
-          "title": "Bài 3: Quy hoạch động đếm số cách — kết hợp cộng modulo 10⁹+7",
+          "title": "Đếm số cách và lấy dư trong quy hoạch động",
+          "legacyTitle": "Bài 3: Quy hoạch động đếm số cách — kết hợp cộng modulo 10⁹+7",
           "estimatedMinutes": 25,
           "objectives": [
             "Thành thạo dạng bài Quy hoạch động đếm số cách với phép cộng modulo $10^9 + 7$.",
@@ -13840,7 +13890,8 @@
         {
           "slug": "bai-11.4-knapsack-0-1-c-b-n",
           "order": 4,
-          "title": "Bài 4: Bài toán Cái túi 0/1 (Knapsack) cơ bản và tối ưu 1 chiều",
+          "title": "Bài toán cái túi 0/1 và cách tiết kiệm bộ nhớ",
+          "legacyTitle": "Bài 4: Bài toán Cái túi 0/1 (Knapsack) cơ bản và tối ưu 1 chiều",
           "estimatedMinutes": 25,
           "objectives": [
             "Hiểu mô hình bài toán Cái túi 0/1 (0/1 Knapsack) và vì sao các chiến lược Tham lam theo giá trị hay tỉ lệ $v_i / w_i$ đều sai.",

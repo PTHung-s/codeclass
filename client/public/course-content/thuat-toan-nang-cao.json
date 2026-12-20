@@ -16,7 +16,8 @@
         {
           "slug": "lis-day-con-tang-dai-nhat",
           "order": 1,
-          "title": "Bài 1: LIS (Dãy con tăng dài nhất) — Từ O(N²) tối ưu xuống O(N log N)",
+          "title": "Dãy con tăng dài nhất (LIS)",
+          "legacyTitle": "Bài 1: LIS (Dãy con tăng dài nhất) — Từ O(N²) tối ưu xuống O(N log N)",
           "estimatedMinutes": 30,
           "objectives": [
             "Hiểu công thức DP cơ bản $O(N^2)$ cho bài toán Dãy con tăng dài nhất (LIS): `dp[i] = max(dp[j] + 1)` với `j < i, a[j] < a[i]`.",
@@ -267,7 +268,8 @@
         {
           "slug": "lcs-va-edit-distance",
           "order": 2,
-          "title": "Bài 2: LCS (Xâu con chung dài nhất) và Khoảng cách biến đổi (Edit Distance)",
+          "title": "Dãy con chung dài nhất (LCS) và khoảng cách chỉnh sửa",
+          "legacyTitle": "Bài 2: LCS (Xâu con chung dài nhất) và Khoảng cách biến đổi (Edit Distance)",
           "estimatedMinutes": 30,
           "objectives": [
             "Xây dựng bảng DP 2 chiều `dp[i][j]` cho bài toán **LCS (Xâu con chung dài nhất)** trong $O(|S| \\cdot |T|)$.",
@@ -509,7 +511,8 @@
         {
           "slug": "dp-tren-luoi-2d",
           "order": 3,
-          "title": "Bài 3: Quy hoạch động trên lưới 2D có chướng ngại vật",
+          "title": "Quy hoạch động trên lưới có chướng ngại vật",
+          "legacyTitle": "Bài 3: Quy hoạch động trên lưới 2D có chướng ngại vật",
           "estimatedMinutes": 25,
           "objectives": [
             "Xây dựng công thức DP trên lưới 2D cho cả 2 dạng: **đếm số đường đi** (modulo $10^9 + 7$) và **tối ưu tổng chi phí**.",
@@ -750,7 +753,8 @@
         {
           "slug": "bitmask-dp-trang-thai",
           "order": 4,
-          "title": "Bài 4: Bitmask DP — Bài toán Người du lịch (TSP) và gán việc",
+          "title": "Quy hoạch động với mặt nạ bit cho bài toán du lịch và phân công",
+          "legacyTitle": "Bài 4: Bitmask DP — Bài toán Người du lịch (TSP) và gán việc",
           "estimatedMinutes": 35,
           "objectives": [
             "Hiểu cách dùng số nguyên `mask` (từ `0` tới `2^N - 1`) để mã hóa một tập con các phần tử khi $N \\le 20$.",
@@ -994,7 +998,8 @@
         {
           "slug": "interval-dp-tren-doan",
           "order": 5,
-          "title": "Bài 5: Interval DP (DP trên đoạn) — Gộp đá và nhân chuỗi ma trận",
+          "title": "Quy hoạch động trên đoạn để gộp đá và nhân chuỗi ma trận",
+          "legacyTitle": "Bài 5: Interval DP (DP trên đoạn) — Gộp đá và nhân chuỗi ma trận",
           "estimatedMinutes": 35,
           "objectives": [
             "Nắm vững mô hình **Interval DP (`dp[L][R]`)**: bài toán trên đoạn `[L..R]` được tách tại điểm `k` thành hai đoạn con `[L..k]` và `[k+1..R]`.",
@@ -1236,7 +1241,8 @@
         {
           "slug": "tree-dp-tren-cay",
           "order": 6,
-          "title": "Bài 6: Tree DP (DP trên cây) — Đường kính cây và tập độc lập lớn nhất",
+          "title": "Quy hoạch động trên cây để tìm đường kính và tập độc lập",
+          "legacyTitle": "Bài 6: Tree DP (DP trên cây) — Đường kính cây và tập độc lập lớn nhất",
           "estimatedMinutes": 35,
           "objectives": [
             "Hiểu tư duy **Tree DP (Quy hoạch động trên cây)**: tính kết quả cho cây con `u` bằng cách gom lời giải từ các con `v` theo thứ tự **post-order DFS**.",
@@ -1492,7 +1498,8 @@
         {
           "slug": "euler-tour-trai-phang-cay",
           "order": 1,
-          "title": "Bài 1: Euler Tour (Trải phẳng cây) kết hợp BIT và Segment Tree",
+          "title": "Trải phẳng cây bằng hành trình Euler",
+          "legacyTitle": "Bài 1: Euler Tour (Trải phẳng cây) kết hợp BIT và Segment Tree",
           "estimatedMinutes": 30,
           "objectives": [
             "Hiểu cách DFS biến cây phân nhánh thành mảng 1 chiều liên tiếp qua cặp dấu thời gian `tin[u]` và `tout[u]`.",
@@ -1729,7 +1736,8 @@
         {
           "slug": "lca-binary-lifting",
           "order": 2,
-          "title": "Bài 2: Tổ tiên chung gần nhất (LCA) bằng Binary Lifting O(log N)",
+          "title": "Tìm tổ tiên chung gần nhất (LCA) bằng kỹ thuật nhảy nhị phân",
+          "legacyTitle": "Bài 2: Tổ tiên chung gần nhất (LCA) bằng Binary Lifting O(log N)",
           "estimatedMinutes": 35,
           "objectives": [
             "Hiểu khái niệm Tổ tiên chung gần nhất (LCA) và lý do leo từng cha một tốn $O(N)$ quá chậm.",
@@ -1957,7 +1965,8 @@
         {
           "slug": "tarjan-khop-va-cau",
           "order": 3,
-          "title": "Bài 3: Thuật toán Tarjan tìm Khớp và Cầu trên đồ thị vô hướng",
+          "title": "Tìm đỉnh khớp và cạnh cầu bằng thuật toán Tarjan",
+          "legacyTitle": "Bài 3: Thuật toán Tarjan tìm Khớp và Cầu trên đồ thị vô hướng",
           "estimatedMinutes": 35,
           "objectives": [
             "Phân biệt Khớp (Articulation Point) và Cầu (Bridge) — hai điểm yếu cấu trúc làm tăng số thành phần liên thông khi bị xóa.",
@@ -2199,7 +2208,8 @@
         {
           "slug": "scc-thanh-phan-lien-thong-manh",
           "order": 4,
-          "title": "Bài 4: Thành phần liên thông mạnh (SCC) — Tarjan và đồ thị cô đặc",
+          "title": "Tìm thành phần liên thông mạnh bằng thuật toán Tarjan",
+          "legacyTitle": "Bài 4: Thành phần liên thông mạnh (SCC) — Tarjan và đồ thị cô đặc",
           "estimatedMinutes": 35,
           "objectives": [
             "Hiểu định nghĩa Thành phần liên thông mạnh (SCC) trên đồ thị có hướng: mọi cặp đỉnh trong SCC đều đi tới được nhau.",
@@ -2439,7 +2449,8 @@
         {
           "slug": "duong-di-va-chu-trinh-euler",
           "order": 5,
-          "title": "Bài 5: Đường đi và Chu trình Euler — Thuật toán Hierholzer",
+          "title": "Tìm đường đi và chu trình Euler với thuật toán Hierholzer",
+          "legacyTitle": "Bài 5: Đường đi và Chu trình Euler — Thuật toán Hierholzer",
           "estimatedMinutes": 35,
           "objectives": [
             "Phân biệt Đường đi Euler (qua mỗi cạnh đúng 1 lần) và Chu trình Euler (điểm đầu trùng điểm cuối).",
@@ -2693,7 +2704,8 @@
         {
           "slug": "rolling-hash-bam-xau",
           "order": 1,
-          "title": "Bài 1: Polynomial Rolling Hash và Double Hash so sánh xâu con O(1)",
+          "title": "So sánh xâu con bằng hàm băm đa thức",
+          "legacyTitle": "Bài 1: Polynomial Rolling Hash và Double Hash so sánh xâu con O(1)",
           "estimatedMinutes": 30,
           "objectives": [
             "Hiểu cách ánh xạ xâu ký tự thành số nguyên lớn trong hệ cơ số $B$ theo modulo nguyên tố $M$.",
@@ -2929,7 +2941,8 @@
         {
           "slug": "kmp-va-ham-tien-to",
           "order": 2,
-          "title": "Bài 2: Thuật toán KMP và mảng tiền tố (Prefix Function)",
+          "title": "Tìm mẫu trong xâu với KMP và hàm tiền tố",
+          "legacyTitle": "Bài 2: Thuật toán KMP và mảng tiền tố (Prefix Function)",
           "estimatedMinutes": 35,
           "objectives": [
             "Hiểu chính xác định nghĩa hàm tiền tố `pi[i]`: độ dài tiền tố thực sự dài nhất cũng là hậu tố của `S[0..i]`.",
@@ -3166,7 +3179,8 @@
         {
           "slug": "z-algorithm",
           "order": 3,
-          "title": "Bài 3: Z-Algorithm — So khớp mẫu tuyến tính O(N + M)",
+          "title": "Tìm mẫu trong xâu bằng thuật toán Z",
+          "legacyTitle": "Bài 3: Z-Algorithm — So khớp mẫu tuyến tính O(N + M)",
           "estimatedMinutes": 30,
           "objectives": [
             "Hiểu chính xác định nghĩa mảng Z (`z[i]`): độ dài tiền tố chung dài nhất (LCP) của `S` và hậu tố `S[i..]`.",
@@ -3402,7 +3416,8 @@
         {
           "slug": "trie-cay-tien-to",
           "order": 4,
-          "title": "Bài 4: Trie (Cây tiền tố) — Quản lý từ điển và đếm tiền tố",
+          "title": "Lưu từ và đếm tiền tố bằng cây Trie",
+          "legacyTitle": "Bài 4: Trie (Cây tiền tố) — Quản lý từ điển và đếm tiền tố",
           "estimatedMinutes": 30,
           "objectives": [
             "Hiểu cấu trúc cây **Trie (Prefix Tree)**: mỗi cạnh ứng với một ký tự, dùng chung phần tiền tố giống nhau.",
@@ -3638,7 +3653,8 @@
         {
           "slug": "binary-trie-xor-lon-nhat",
           "order": 5,
-          "title": "Bài 5: Binary Trie — Tìm cặp số có phép XOR lớn nhất",
+          "title": "Tìm cặp số có XOR lớn nhất bằng Trie nhị phân",
+          "legacyTitle": "Bài 5: Binary Trie — Tìm cặp số có phép XOR lớn nhất",
           "estimatedMinutes": 35,
           "objectives": [
             "Hiểu cách biểu diễn mỗi số nguyên không âm thành chuỗi 30 bit từ cao xuống thấp (MSB $\\rightarrow$ LSB) trên **Binary Trie**.",
@@ -3891,7 +3907,8 @@
         {
           "slug": "luy-thua-nhi-phan-modulo",
           "order": 1,
-          "title": "Bài 1: Lũy thừa nhị phân (Binary Exponentiation) O(log B)",
+          "title": "Tính lũy thừa bằng phương pháp bình phương liên tiếp",
+          "legacyTitle": "Bài 1: Lũy thừa nhị phân (Binary Exponentiation) O(log B)",
           "estimatedMinutes": 25,
           "objectives": [
             "Hiểu bản chất biểu diễn nhị phân của số mũ $b$ để tính $a^b \\bmod M$ trong $O(\\log b)$ thay vì $O(b)$.",
@@ -4133,7 +4150,8 @@
         {
           "slug": "nghich-dao-modulo-fermat-euclid",
           "order": 2,
-          "title": "Bài 2: Nghịch đảo Modulo — Fermat nhỏ và Euclid mở rộng",
+          "title": "Tìm nghịch đảo modulo với Fermat và Euclid mở rộng",
+          "legacyTitle": "Bài 2: Nghịch đảo Modulo — Fermat nhỏ và Euclid mở rộng",
           "estimatedMinutes": 30,
           "objectives": [
             "Hiểu vì sao không thể chia trực tiếp trong đồng dư và khái niệm nghịch đảo modulo $a \\cdot x \\equiv 1 \\pmod M$.",
@@ -4384,7 +4402,8 @@
         {
           "slug": "to-hop-modulo-va-bao-ham-loai-tru",
           "order": 3,
-          "title": "Bài 3: Tổ hợp nCr mod p và Nguyên lý Bao hàm – Loại trừ",
+          "title": "Tính tổ hợp theo modulo và nguyên lý bao hàm – loại trừ",
+          "legacyTitle": "Bài 3: Tổ hợp nCr mod p và Nguyên lý Bao hàm – Loại trừ",
           "estimatedMinutes": 35,
           "objectives": [
             "Tiền xử lý mảng giai thừa `fact[]` và nghịch đảo giai thừa `invFact[]` chỉ bằng **1 lần `binpow`** trong $O(N + \\log p)$.",
@@ -4617,7 +4636,8 @@
         {
           "slug": "nhan-ma-tran-matrix-exponentiation",
           "order": 4,
-          "title": "Bài 4: Nhân ma trận (Matrix Exponentiation) giải dãy truy hồi N ≤ 10¹⁸",
+          "title": "Tính số hạng của dãy truy hồi bằng lũy thừa ma trận",
+          "legacyTitle": "Bài 4: Nhân ma trận (Matrix Exponentiation) giải dãy truy hồi N ≤ 10¹⁸",
           "estimatedMinutes": 35,
           "objectives": [
             "Biến đổi một hệ thức truy hồi tuyến tính bất kỳ thành phép nhân ma trận chuyển trạng thái $S_n = T^{n-1} \\cdot S_1$.",
@@ -4850,7 +4870,8 @@
         {
           "slug": "meet-in-the-middle",
           "order": 5,
-          "title": "Bài 5: Kỹ thuật Meet-in-the-Middle — Chia đôi không gian trạng thái N ≤ 40",
+          "title": "Chia đôi không gian tìm kiếm với Meet in the Middle",
+          "legacyTitle": "Bài 5: Kỹ thuật Meet-in-the-Middle — Chia đôi không gian trạng thái N ≤ 40",
           "estimatedMinutes": 30,
           "objectives": [
             "Nhận diện dấu hiệu bài toán dùng **Meet-in-the-Middle**: $N \\le 40$ (hoặc $44$) nhưng giá trị tổng $S, W \\le 10^{12}$ nên DP $O(NW)$ không chạy được.",

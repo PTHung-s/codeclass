@@ -24,6 +24,7 @@ export interface StructuredModule {
 }
 
 export interface StructuredLesson {
+  legacyTitle?: string;
   slug: string;
   order: number;
   title: string;
@@ -120,6 +121,19 @@ export function useAlgorithmCourseContent(enabled = true) {
   return useCourseContent("tu-duy-thuat-toan-co-ban", enabled);
 }
 
+// Existing records can still use the original lesson titles.
+export function useLessonTitles(content?: CourseContent) {
+  return useMemo(() => {
+    const titles = new Map<string, string>();
+    for (const module of content?.modules || []) {
+      for (const lesson of module.lessons) {
+        if (lesson.legacyTitle) titles.set(comparableLessonTitle(lesson.legacyTitle), lesson.title);
+      }
+    }
+    return (title: string) => titles.get(comparableLessonTitle(title)) ?? title;
+  }, [content]);
+}
+
 export function useStructuredLesson(courseContent: CourseContent | undefined, lesson: any) {
   return useMemo(() => findStructuredLesson(courseContent, lesson), [courseContent, lesson?.title, lesson?.module?.title]);
 }
@@ -127,28 +141,27 @@ export function useStructuredLesson(courseContent: CourseContent | undefined, le
 export function findStructuredLesson(courseContent: CourseContent | undefined, lesson: any) {
   if (!courseContent || !lesson) return null;
   const lessonTitle = comparableLessonTitle(lesson.title);
+  if (!lessonTitle) return null;
   const moduleTitle = normalizeText(lesson.module?.title || "");
+
+  // Prefer exact matches before substring matching, e.g. for nested loops.
+  for (const module of courseContent.modules || []) {
+    const item = module.lessons.find((l) => comparableLessonTitle(l.title) === lessonTitle ||
+      comparableLessonTitle(l.legacyTitle) === lessonTitle);
+    if (item) return { module, lesson: item };
+  }
 
   for (const module of courseContent.modules || []) {
     const moduleMatches = !moduleTitle || normalizeText(module.title).includes(moduleTitle) || moduleTitle.includes(normalizeText(module.title));
     for (const item of module.lessons || []) {
-      const itemTitle = comparableLessonTitle(item.title);
+      const itemTitle = comparableLessonTitle(item.legacyTitle ?? item.title);
       if (itemTitle === lessonTitle || itemTitle.includes(lessonTitle) || lessonTitle.includes(itemTitle)) {
         if (!moduleTitle || moduleMatches) return { module, lesson: item };
       }
     }
   }
 
-  // Pass 2 fallback: match by normalized lesson title even if module title shifted slightly
-  // or match renamed titles sharing the same prefix/core label within the matching module.
-  for (const module of courseContent.modules || []) {
-    for (const item of module.lessons || []) {
-      const itemTitle = comparableLessonTitle(item.title);
-      if (itemTitle === lessonTitle) {
-        return { module, lesson: item };
-      }
-    }
-  }
+  // Match older title variants within the same module.
   if (moduleTitle) {
     const lessonTokens = lessonTitle.split(/\s+/).filter((t) => t.length >= 2);
     let best: { module: StructuredModule; lesson: StructuredLesson; score: number } | null = null;
@@ -156,7 +169,7 @@ export function findStructuredLesson(courseContent: CourseContent | undefined, l
       const moduleMatches = normalizeText(module.title).includes(moduleTitle) || moduleTitle.includes(normalizeText(module.title));
       if (!moduleMatches) continue;
       for (const item of module.lessons || []) {
-        const itemTitle = comparableLessonTitle(item.title);
+        const itemTitle = comparableLessonTitle(item.legacyTitle ?? item.title);
         const itemTokens = new Set(itemTitle.split(/\s+/).filter((t) => t.length >= 2));
         const shared = lessonTokens.filter((t) => itemTokens.has(t)).length;
         const score = shared / Math.max(1, Math.max(lessonTokens.length, itemTokens.size));

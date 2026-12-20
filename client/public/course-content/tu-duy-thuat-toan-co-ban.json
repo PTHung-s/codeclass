@@ -25,7 +25,8 @@
         {
           "slug": "bai-01-doc-de-dung-cach",
           "order": 1,
-          "title": "Bài 1: Đọc Đề Đúng Cách",
+          "title": "Đọc đề và xác định yêu cầu",
+          "legacyTitle": "Bài 1: Đọc Đề Đúng Cách",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -333,7 +334,8 @@
         {
           "slug": "bai-02-phan-tich-input-output",
           "order": 2,
-          "title": "Bài 2: Phân Tích Input/Output",
+          "title": "Phân tích dữ liệu vào và kết quả cần in",
+          "legacyTitle": "Bài 2: Phân Tích Input/Output",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -644,7 +646,8 @@
         {
           "slug": "bai-03-tim-pattern",
           "order": 3,
-          "title": "Bài 3: Tìm Pattern",
+          "title": "Nhận ra quy luật và dạng bài quen thuộc",
+          "legacyTitle": "Bài 3: Tìm Pattern",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -958,7 +961,8 @@
         {
           "slug": "bai-04-viet-thuat-toan-truoc-khi-code",
           "order": 4,
-          "title": "Bài 4: Viết Thuật Toán Trước Khi Code",
+          "title": "Mô tả thuật toán trước khi lập trình",
+          "legacyTitle": "Bài 4: Viết Thuật Toán Trước Khi Code",
           "estimatedMinutes": 30,
           "video": {
             "url": "",
@@ -1272,7 +1276,8 @@
         {
           "slug": "bai-05-uoc-luong-do-phuc-tap",
           "order": 5,
-          "title": "Bài 5: Ước Lượng Độ Phức Tạp Đơn Giản",
+          "title": "Ước lượng độ phức tạp của thuật toán",
+          "legacyTitle": "Bài 5: Ước Lượng Độ Phức Tạp Đơn Giản",
           "estimatedMinutes": 30,
           "video": {
             "url": "",
@@ -1571,7 +1576,8 @@
         {
           "slug": "bai-06-debug-bang-test-nho",
           "order": 6,
-          "title": "Bài 6: Debug Bằng Test Nhỏ",
+          "title": "Tìm lỗi bằng ví dụ nhỏ",
+          "legacyTitle": "Bài 6: Debug Bằng Test Nhỏ",
           "estimatedMinutes": 30,
           "video": {
             "url": "",
@@ -1892,7 +1898,8 @@
         {
           "slug": "bai-01-uoc-va-boi",
           "order": 1,
-          "title": "Bài 1: Ước Và Bội",
+          "title": "Ước và bội của một số",
+          "legacyTitle": "Bài 1: Ước Và Bội",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -2216,7 +2223,8 @@
         {
           "slug": "bai-02-kiem-tra-so-nguyen-to",
           "order": 2,
-          "title": "Bài 2: Kiểm Tra Số Nguyên Tố",
+          "title": "Kiểm tra số nguyên tố",
+          "legacyTitle": "Bài 2: Kiểm Tra Số Nguyên Tố",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -2520,7 +2528,8 @@
         {
           "slug": "bai-03-toi-uu-kiem-tra-nguyen-to-den-can-n",
           "order": 3,
-          "title": "Bài 3: Tối Ưu Kiểm Tra Nguyên Tố Đến Căn n",
+          "title": "Vì sao chỉ cần thử ước đến căn bậc hai của n?",
+          "legacyTitle": "Bài 3: Tối Ưu Kiểm Tra Nguyên Tố Đến Căn n",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -2821,7 +2830,8 @@
         {
           "slug": "bai-04-phan-tich-thua-so-nguyen-to",
           "order": 4,
-          "title": "Bài 4: Phân Tích Thừa Số Nguyên Tố",
+          "title": "Phân tích một số ra thừa số nguyên tố",
+          "legacyTitle": "Bài 4: Phân Tích Thừa Số Nguyên Tố",
           "estimatedMinutes": 30,
           "video": {
             "url": "",
@@ -3125,7 +3135,8 @@
         {
           "slug": "bai-05-gcd-lcm",
           "order": 5,
-          "title": "Bài 5: GCD Và LCM",
+          "title": "Ước chung lớn nhất và bội chung nhỏ nhất",
+          "legacyTitle": "Bài 5: GCD Và LCM",
           "estimatedMinutes": 30,
           "video": {
             "url": "",
@@ -3430,7 +3441,8 @@
         {
           "slug": "bai-06-so-chinh-phuong",
           "order": 6,
-          "title": "Bài 6: Số Chính Phương",
+          "title": "Nhận biết số chính phương",
+          "legacyTitle": "Bài 6: Số Chính Phương",
           "estimatedMinutes": 30,
           "video": {
             "url": "",
@@ -3732,7 +3744,8 @@
         {
           "slug": "bai-07-so-hoan-hao-va-so-dac-biet",
           "order": 7,
-          "title": "Bài 7: Số Hoàn Hảo Và Số Đặc Biệt",
+          "title": "Số hoàn hảo và các số đặc biệt",
+          "legacyTitle": "Bài 7: Số Hoàn Hảo Và Số Đặc Biệt",
           "estimatedMinutes": 30,
           "video": {
             "url": "",
@@ -4054,7 +4067,8 @@
         {
           "slug": "bai-01-y-tuong-tien-xu-ly",
           "order": 1,
-          "title": "Bài 1: Ý Tưởng Tiền Xử Lý",
+          "title": "Khi nào nên xử lý trước dữ liệu?",
+          "legacyTitle": "Bài 1: Ý Tưởng Tiền Xử Lý",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -4359,7 +4373,8 @@
         {
           "slug": "bai-02-sang-eratosthenes",
           "order": 2,
-          "title": "Bài 2: Sàng Eratosthenes",
+          "title": "Tìm số nguyên tố bằng sàng Eratosthenes",
+          "legacyTitle": "Bài 2: Sàng Eratosthenes",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -4644,7 +4659,8 @@
         {
           "slug": "bai-03-dem-so-nguyen-to-trong-doan",
           "order": 3,
-          "title": "Bài 3: Đếm Số Nguyên Tố Trong Đoạn",
+          "title": "Đếm số nguyên tố trong một đoạn",
+          "legacyTitle": "Bài 3: Đếm Số Nguyên Tố Trong Đoạn",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -4932,7 +4948,8 @@
         {
           "slug": "bai-04-mang-danh-dau",
           "order": 4,
-          "title": "Bài 4: Mảng Đánh Dấu",
+          "title": "Đánh dấu phần tử bằng mảng",
+          "legacyTitle": "Bài 4: Mảng Đánh Dấu",
           "estimatedMinutes": 30,
           "video": {
             "url": "",
@@ -5219,7 +5236,8 @@
         {
           "slug": "bai-05-mang-tan-suat",
           "order": 5,
-          "title": "Bài 5: Mảng Tần Suất",
+          "title": "Đếm số lần xuất hiện bằng mảng tần suất",
+          "legacyTitle": "Bài 5: Mảng Tần Suất",
           "estimatedMinutes": 30,
           "video": {
             "url": "",
@@ -5590,7 +5608,8 @@
         {
           "slug": "bai-01-duyet-day",
           "order": 1,
-          "title": "Bài 1: Duyệt Dãy",
+          "title": "Duyệt các phần tử của dãy",
+          "legacyTitle": "Bài 1: Duyệt Dãy",
           "estimatedMinutes": 25,
           "video": {
             "url": "",
@@ -5948,7 +5967,8 @@
         {
           "slug": "bai-02-tim-max-min-co-dieu-kien",
           "order": 2,
-          "title": "Bài 2: Tìm Max/Min Có Điều Kiện",
+          "title": "Tìm giá trị lớn nhất và nhỏ nhất theo điều kiện",
+          "legacyTitle": "Bài 2: Tìm Max/Min Có Điều Kiện",
           "estimatedMinutes": 25,
           "video": {
             "url": "",
@@ -6310,7 +6330,8 @@
         {
           "slug": "bai-03-dem-tong-theo-dieu-kien",
           "order": 3,
-          "title": "Bài 3: Đếm/Tổng Theo Điều Kiện",
+          "title": "Đếm và tính tổng theo điều kiện",
+          "legacyTitle": "Bài 3: Đếm/Tổng Theo Điều Kiện",
           "estimatedMinutes": 25,
           "video": {
             "url": "",
@@ -6687,7 +6708,8 @@
         {
           "slug": "bai-04-mang-cong-don-prefix-sum",
           "order": 4,
-          "title": "Bài 4: Mảng Cộng Dồn (Prefix Sum)",
+          "title": "Xây dựng mảng cộng dồn",
+          "legacyTitle": "Bài 4: Mảng Cộng Dồn (Prefix Sum)",
           "estimatedMinutes": 25,
           "video": {
             "url": "",
@@ -7041,7 +7063,8 @@
         {
           "slug": "bai-05-truy-van-tong-doan",
           "order": 5,
-          "title": "Bài 5: Truy Vấn Tổng Đoạn",
+          "title": "Truy vấn tổng trên nhiều đoạn",
+          "legacyTitle": "Bài 5: Truy Vấn Tổng Đoạn",
           "estimatedMinutes": 30,
           "video": {
             "url": "",
@@ -7397,7 +7420,8 @@
         {
           "slug": "bai-06-hieu-cua-hai-prefix",
           "order": 6,
-          "title": "Bài 6: Hiệu Của Hai Prefix",
+          "title": "Vì sao hiệu hai tổng tiền tố cho ta tổng đoạn?",
+          "legacyTitle": "Bài 6: Hiệu Của Hai Prefix",
           "estimatedMinutes": 30,
           "video": {
             "url": "",
@@ -7780,7 +7804,8 @@
         {
           "slug": "bai-01-chuan-hoa-chuoi",
           "order": 1,
-          "title": "Bài 1: Chuẩn Hóa Chuỗi",
+          "title": "Chuẩn hóa chuỗi",
+          "legacyTitle": "Bài 1: Chuẩn Hóa Chuỗi",
           "estimatedMinutes": 25,
           "video": {
             "url": "",
@@ -8128,7 +8153,8 @@
         {
           "slug": "bai-02-dem-tan-suat-ky-tu",
           "order": 2,
-          "title": "Bài 2: Đếm Tần Suất Ký Tự",
+          "title": "Đếm số lần xuất hiện của từng ký tự",
+          "legacyTitle": "Bài 2: Đếm Tần Suất Ký Tự",
           "estimatedMinutes": 25,
           "video": {
             "url": "",
@@ -8490,7 +8516,8 @@
         {
           "slug": "bai-03-so-sanh-chuoi",
           "order": 3,
-          "title": "Bài 3: So Sánh Chuỗi",
+          "title": "So sánh hai chuỗi",
+          "legacyTitle": "Bài 3: So Sánh Chuỗi",
           "estimatedMinutes": 25,
           "video": {
             "url": "",
@@ -8827,7 +8854,8 @@
         {
           "slug": "bai-04-chuoi-doi-xung",
           "order": 4,
-          "title": "Bài 4: Chuỗi Đối Xứng",
+          "title": "Kiểm tra chuỗi đối xứng",
+          "legacyTitle": "Bài 4: Chuỗi Đối Xứng",
           "estimatedMinutes": 25,
           "video": {
             "url": "",
@@ -9170,7 +9198,8 @@
         {
           "slug": "bai-05-tach-tu",
           "order": 5,
-          "title": "Bài 5: Tách Từ",
+          "title": "Tách từ trong chuỗi",
+          "legacyTitle": "Bài 5: Tách Từ",
           "estimatedMinutes": 25,
           "video": {
             "url": "",
@@ -9517,7 +9546,8 @@
         {
           "slug": "bai-06-ma-hoa-don-gian",
           "order": 6,
-          "title": "Bài 6: Mã Hóa Đơn Giản",
+          "title": "Dịch chuyển ký tự với mã Caesar",
+          "legacyTitle": "Bài 6: Mã Hóa Đơn Giản",
           "estimatedMinutes": 30,
           "video": {
             "url": "",
@@ -9878,7 +9908,8 @@
         {
           "slug": "bai-01-dictionary-la-gi",
           "order": 1,
-          "title": "Bài 1: Dictionary Là Gì?",
+          "title": "Làm quen với từ điển trong Python",
+          "legacyTitle": "Bài 1: Dictionary Là Gì?",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -10213,7 +10244,8 @@
         {
           "slug": "bai-02-khi-nao-dung-dict-thay-list",
           "order": 2,
-          "title": "Bài 2: Khi Nào Dùng Dict Thay List?",
+          "title": "Khi nào nên dùng dict thay cho list?",
+          "legacyTitle": "Bài 2: Khi Nào Dùng Dict Thay List?",
           "estimatedMinutes": 25,
           "video": {
             "url": "",
@@ -10558,7 +10590,8 @@
         {
           "slug": "bai-03-dem-so-lan-xuat-hien",
           "order": 3,
-          "title": "Bài 3: Đếm Số Lần Xuất Hiện",
+          "title": "Đếm số lần xuất hiện bằng từ điển",
+          "legacyTitle": "Bài 3: Đếm Số Lần Xuất Hiện",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -10913,7 +10946,8 @@
         {
           "slug": "bai-04-phan-tu-xuat-hien-nhieu-nhat",
           "order": 4,
-          "title": "Bài 4: Phần Tử Xuất Hiện Nhiều Nhất",
+          "title": "Tìm phần tử xuất hiện nhiều nhất",
+          "legacyTitle": "Bài 4: Phần Tử Xuất Hiện Nhiều Nhất",
           "estimatedMinutes": 30,
           "video": {
             "url": "",
@@ -11254,7 +11288,8 @@
         {
           "slug": "bai-05-gom-nhom-du-lieu",
           "order": 5,
-          "title": "Bài 5: Gom Nhóm Dữ Liệu",
+          "title": "Gom nhóm dữ liệu theo khóa",
+          "legacyTitle": "Bài 5: Gom Nhóm Dữ Liệu",
           "estimatedMinutes": 30,
           "video": {
             "url": "",
@@ -11592,7 +11627,8 @@
         {
           "slug": "bai-06-set-co-ban",
           "order": 6,
-          "title": "Bài 6: Set Cơ Bản",
+          "title": "Làm quen với tập hợp trong Python",
+          "legacyTitle": "Bài 6: Set Cơ Bản",
           "estimatedMinutes": 25,
           "video": {
             "url": "",
@@ -11944,7 +11980,8 @@
         {
           "slug": "bai-01-linear-search",
           "order": 1,
-          "title": "Bài 1: Linear Search -- Duyệt Tuần Tự",
+          "title": "Tìm kiếm tuần tự",
+          "legacyTitle": "Bài 1: Linear Search -- Duyệt Tuần Tự",
           "estimatedMinutes": 30,
           "video": {
             "url": "",
@@ -12314,7 +12351,8 @@
         {
           "slug": "bai-02-binary-search-y-tuong",
           "order": 2,
-          "title": "Bài 2: Binary Search -- Ý Tưởng Chia Đôi",
+          "title": "Tìm kiếm nhị phân",
+          "legacyTitle": "Bài 2: Binary Search -- Ý Tưởng Chia Đôi",
           "estimatedMinutes": 35,
           "video": {
             "url": "",
@@ -12678,7 +12716,8 @@
         {
           "slug": "bai-03-sap-xep-tang-giam",
           "order": 3,
-          "title": "Bài 3: Sắp Xếp Tăng Dần / Giảm Dần",
+          "title": "Sắp xếp tăng dần và giảm dần",
+          "legacyTitle": "Bài 3: Sắp Xếp Tăng Dần / Giảm Dần",
           "estimatedMinutes": 25,
           "video": {
             "url": "",
@@ -13025,7 +13064,8 @@
         {
           "slug": "bai-04-sort-voi-key",
           "order": 4,
-          "title": "Bài 4: Sort Với Key -- Sắp Xếp Theo Tiêu Chí",
+          "title": "Sắp xếp theo tiêu chí với tham số key",
+          "legacyTitle": "Bài 4: Sort Với Key -- Sắp Xếp Theo Tiêu Chí",
           "estimatedMinutes": 25,
           "video": {
             "url": "",
@@ -13367,7 +13407,8 @@
         {
           "slug": "bai-05-bai-toan-chon-top-k",
           "order": 5,
-          "title": "Bài 5: Bài Toán Chọn Top K",
+          "title": "Chọn k phần tử đứng đầu",
+          "legacyTitle": "Bài 5: Bài Toán Chọn Top K",
           "estimatedMinutes": 25,
           "video": {
             "url": "",
@@ -13708,7 +13749,8 @@
         {
           "slug": "bai-06-ung-dung-tim-kiem-trong-bai-thi",
           "order": 6,
-          "title": "Bài 6: Ứng Dụng Tìm Kiếm Trong Bài Thi",
+          "title": "Vận dụng tìm kiếm trong bài thi",
+          "legacyTitle": "Bài 6: Ứng Dụng Tìm Kiếm Trong Bài Thi",
           "estimatedMinutes": 30,
           "video": {
             "url": "",
@@ -14074,7 +14116,8 @@
         {
           "slug": "bai-01-y-tuong-two-pointers",
           "order": 1,
-          "title": "Bài 1: Ý Tưởng Two Pointers",
+          "title": "Kỹ thuật hai con trỏ",
+          "legacyTitle": "Bài 1: Ý Tưởng Two Pointers",
           "estimatedMinutes": 30,
           "video": {
             "url": "",
@@ -14428,7 +14471,8 @@
         {
           "slug": "bai-02-tim-cap-co-tong-bang-k",
           "order": 2,
-          "title": "Bài 2: Tìm Cặp Có Tổng Bằng k",
+          "title": "Tìm cặp số có tổng bằng k",
+          "legacyTitle": "Bài 2: Tìm Cặp Có Tổng Bằng k",
           "estimatedMinutes": 25,
           "video": {
             "url": "",
@@ -14774,7 +14818,8 @@
         {
           "slug": "bai-03-dem-cap",
           "order": 3,
-          "title": "Bài 3: Đếm Cặp",
+          "title": "Đếm cặp bằng hai con trỏ",
+          "legacyTitle": "Bài 3: Đếm Cặp",
           "estimatedMinutes": 30,
           "video": {
             "url": "",
@@ -15122,7 +15167,8 @@
         {
           "slug": "bai-04-sliding-window-co-dinh",
           "order": 4,
-          "title": "Bài 4: Sliding Window Cố Định",
+          "title": "Cửa sổ trượt có độ dài cố định",
+          "legacyTitle": "Bài 4: Sliding Window Cố Định",
           "estimatedMinutes": 25,
           "video": {
             "url": "",
@@ -15467,7 +15513,8 @@
         {
           "slug": "bai-05-sliding-window-bien-doi",
           "order": 5,
-          "title": "Bài 5: Sliding Window Biến Đổi Đơn Giản",
+          "title": "Cửa sổ trượt có độ dài thay đổi",
+          "legacyTitle": "Bài 5: Sliding Window Biến Đổi Đơn Giản",
           "estimatedMinutes": 25,
           "video": {
             "url": "",
@@ -15827,7 +15874,8 @@
         {
           "slug": "bai-06-tim-doan-con-thoa-dieu-kien",
           "order": 6,
-          "title": "Bài 6: Tìm Đoạn Con Thỏa Điều Kiện",
+          "title": "Tìm đoạn con thỏa mãn điều kiện",
+          "legacyTitle": "Bài 6: Tìm Đoạn Con Thỏa Điều Kiện",
           "estimatedMinutes": 25,
           "video": {
             "url": "",
@@ -16191,7 +16239,8 @@
         {
           "slug": "bai-01-de-quy-la-gi",
           "order": 1,
-          "title": "Bài 1: Đệ Quy Là Gì?",
+          "title": "Đệ quy là gì?",
+          "legacyTitle": "Bài 1: Đệ Quy Là Gì?",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -16533,7 +16582,8 @@
         {
           "slug": "bai-02-dieu-kien-dung",
           "order": 2,
-          "title": "Bài 2: Điều Kiện Dừng",
+          "title": "Điều kiện dừng của hàm đệ quy",
+          "legacyTitle": "Bài 2: Điều Kiện Dừng",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -16875,7 +16925,8 @@
         {
           "slug": "bai-03-giai-thua",
           "order": 3,
-          "title": "Bài 3: Giai Thừa",
+          "title": "Tính giai thừa bằng đệ quy",
+          "legacyTitle": "Bài 3: Giai Thừa",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -17216,7 +17267,8 @@
         {
           "slug": "bai-04-fibonacci",
           "order": 4,
-          "title": "Bài 4: Fibonacci",
+          "title": "Tính số Fibonacci bằng đệ quy",
+          "legacyTitle": "Bài 4: Fibonacci",
           "estimatedMinutes": 30,
           "video": {
             "url": "",
@@ -17568,7 +17620,8 @@
         {
           "slug": "bai-05-tong-chu-so-bang-de-quy",
           "order": 5,
-          "title": "Bài 5: Tổng Chữ Số Bằng Đệ Quy",
+          "title": "Tính tổng chữ số bằng đệ quy",
+          "legacyTitle": "Bài 5: Tổng Chữ Số Bằng Đệ Quy",
           "estimatedMinutes": 30,
           "video": {
             "url": "",
@@ -17921,7 +17974,8 @@
         {
           "slug": "bai-06-sinh-day-don-gian",
           "order": 6,
-          "title": "Bài 6: Sinh Dãy Đơn Giản",
+          "title": "Sinh dãy bằng đệ quy",
+          "legacyTitle": "Bài 6: Sinh Dãy Đơn Giản",
           "estimatedMinutes": 30,
           "video": {
             "url": "",
@@ -18282,7 +18336,8 @@
         {
           "slug": "bai-01-cach-phan-loai-bai",
           "order": 1,
-          "title": "Bài 1: Cách Phân Loại Bài",
+          "title": "Phân loại bài trong đề thi",
+          "legacyTitle": "Bài 1: Cách Phân Loại Bài",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -18626,7 +18681,8 @@
         {
           "slug": "bai-02-bai-de-phai-an-diem-nhanh",
           "order": 2,
-          "title": "Bài 2: Bài Dễ Phải Ăn Điểm Nhanh",
+          "title": "Giải nhanh và kiểm tra các bài dễ",
+          "legacyTitle": "Bài 2: Bài Dễ Phải Ăn Điểm Nhanh",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -18965,7 +19021,8 @@
         {
           "slug": "bai-03-khi-nao-bruteforce-du-dung",
           "order": 3,
-          "title": "Bài 3: Khi Nào Brute Force Đủ Dùng",
+          "title": "Khi nào có thể dùng vét cạn?",
+          "legacyTitle": "Bài 3: Khi Nào Brute Force Đủ Dùng",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -19311,7 +19368,8 @@
         {
           "slug": "bai-04-khi-nao-can-toi-uu",
           "order": 4,
-          "title": "Bài 4: Khi Nào Cần Tối Ưu",
+          "title": "Khi nào cần tối ưu thuật toán?",
+          "legacyTitle": "Bài 4: Khi Nào Cần Tối Ưu",
           "estimatedMinutes": 30,
           "video": {
             "url": "",
@@ -19651,7 +19709,8 @@
         {
           "slug": "bai-05-tu-tao-test",
           "order": 5,
-          "title": "Bài 5: Tự Tạo Test",
+          "title": "Tự tạo bộ dữ liệu kiểm thử",
+          "legacyTitle": "Bài 5: Tự Tạo Test",
           "estimatedMinutes": 30,
           "video": {
             "url": "",
@@ -19988,7 +20047,8 @@
         {
           "slug": "bai-06-chua-de-mau",
           "order": 6,
-          "title": "Bài 6: Chữa Đề Mẫu",
+          "title": "Phân tích lời giải đề thi mẫu",
+          "legacyTitle": "Bài 6: Chữa Đề Mẫu",
           "estimatedMinutes": 30,
           "video": {
             "url": "",
@@ -20334,7 +20394,8 @@
         {
           "slug": "contest-01-so-hoc",
           "order": 7,
-          "title": "Contest 1: Số Học",
+          "title": "Bài thi về số học",
+          "legacyTitle": "Contest 1: Số Học",
           "estimatedMinutes": 60,
           "video": {
             "url": "",
@@ -20531,7 +20592,8 @@
         {
           "slug": "contest-02-day-so",
           "order": 8,
-          "title": "Contest 2: Dãy Số",
+          "title": "Bài thi về dãy số",
+          "legacyTitle": "Contest 2: Dãy Số",
           "estimatedMinutes": 60,
           "video": {
             "url": "",
@@ -20725,7 +20787,8 @@
         {
           "slug": "contest-03-chuoi",
           "order": 9,
-          "title": "Contest 3: Chuỗi",
+          "title": "Bài thi về chuỗi",
+          "legacyTitle": "Contest 3: Chuỗi",
           "estimatedMinutes": 60,
           "video": {
             "url": "",
@@ -20911,7 +20974,8 @@
         {
           "slug": "contest-04-tong-hop",
           "order": 10,
-          "title": "Contest 4: Tổng Hợp",
+          "title": "Bài thi tổng hợp",
+          "legacyTitle": "Contest 4: Tổng Hợp",
           "estimatedMinutes": 75,
           "video": {
             "url": "",
@@ -21100,7 +21164,8 @@
         {
           "slug": "contest-cuoi-khoa",
           "order": 11,
-          "title": "Contest Cuối Khóa",
+          "title": "Bài thi cuối khóa",
+          "legacyTitle": "Contest Cuối Khóa",
           "estimatedMinutes": 120,
           "video": {
             "url": "",

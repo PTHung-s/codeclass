@@ -23,7 +23,8 @@
         {
           "slug": "bai-01-chuong-trinh-python-dau-tien",
           "order": 1,
-          "title": "Bài 1: Chương Trình Python Đầu Tiên",
+          "title": "Viết chương trình Python đầu tiên",
+          "legacyTitle": "Bài 1: Chương Trình Python Đầu Tiên",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -315,7 +316,8 @@
         {
           "slug": "bai-02-cach-python-chay-code-tu-tren-xuong-duoi",
           "order": 2,
-          "title": "Bài 2: Cách Python Chạy Code Từ Trên Xuống Dưới",
+          "title": "Python thực hiện các lệnh theo thứ tự nào?",
+          "legacyTitle": "Bài 2: Cách Python Chạy Code Từ Trên Xuống Dưới",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -631,7 +633,8 @@
         {
           "slug": "bai-03-in-du-lieu-voi-print-va-comment",
           "order": 3,
-          "title": "Bài 3: In Dữ Liệu Với print() Và Comment",
+          "title": "In dữ liệu với print() và viết chú thích",
+          "legacyTitle": "Bài 3: In Dữ Liệu Với print() Và Comment",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -959,7 +962,8 @@
         {
           "slug": "bai-04-doc-loi-co-ban-khi-moi-hoc-python",
           "order": 4,
-          "title": "Bài 4: Đọc Lỗi Cơ Bản Khi Mới Học Python",
+          "title": "Cách đọc thông báo lỗi trong Python",
+          "legacyTitle": "Bài 4: Đọc Lỗi Cơ Bản Khi Mới Học Python",
           "estimatedMinutes": 30,
           "video": {
             "url": "",
@@ -1300,7 +1304,8 @@
         {
           "slug": "bai-01-bien-la-gi-va-cach-dat-ten-bien",
           "order": 1,
-          "title": "Bài 1: Biến Là Gì Và Cách Đặt Tên Biến",
+          "title": "Tạo biến và đặt tên biến",
+          "legacyTitle": "Bài 1: Biến Là Gì Và Cách Đặt Tên Biến",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -1622,7 +1627,8 @@
         {
           "slug": "bai-02-kieu-du-lieu-co-ban-int-float-str-bool",
           "order": 2,
-          "title": "Bài 2: Kiểu Dữ Liệu Cơ Bản: int, float, str, bool",
+          "title": "Bốn kiểu dữ liệu cơ bản trong Python",
+          "legacyTitle": "Bài 2: Kiểu Dữ Liệu Cơ Bản: int, float, str, bool",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -1942,7 +1948,8 @@
         {
           "slug": "bai-03-nhap-du-lieu-voi-input",
           "order": 3,
-          "title": "Bài 3: Nhập Dữ Liệu Với input()",
+          "title": "Nhập dữ liệu với input()",
+          "legacyTitle": "Bài 3: Nhập Dữ Liệu Với input()",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -2274,7 +2281,8 @@
         {
           "slug": "bai-04-ep-kieu-du-lieu",
           "order": 4,
-          "title": "Bài 4: Ép Kiểu Dữ Liệu",
+          "title": "Chuyển đổi kiểu dữ liệu",
+          "legacyTitle": "Bài 4: Ép Kiểu Dữ Liệu",
           "estimatedMinutes": 30,
           "video": {
             "url": "",
@@ -2614,7 +2622,8 @@
         {
           "slug": "bai-05-in-ket-qua-dung-format-de-bai",
           "order": 5,
-          "title": "Bài 5: In Kết Quả Đúng Format Đề Bài",
+          "title": "In kết quả đúng định dạng",
+          "legacyTitle": "Bài 5: In Kết Quả Đúng Format Đề Bài",
           "estimatedMinutes": 30,
           "video": {
             "url": "",
@@ -2952,7 +2961,8 @@
         {
           "slug": "bai-01-cong-tru-nhan-chia-trong-python",
           "order": 1,
-          "title": "Bài 1: Cộng, Trừ, Nhân, Chia Trong Python",
+          "title": "Bốn phép tính cơ bản trong Python",
+          "legacyTitle": "Bài 1: Cộng, Trừ, Nhân, Chia Trong Python",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -3273,7 +3283,8 @@
         {
           "slug": "bai-02-chia-lay-nguyen-chia-lay-du-luy-thua",
           "order": 2,
-          "title": "Bài 2: Chia Lấy Nguyên, Chia Lấy Dư, Lũy Thừa",
+          "title": "Chia lấy phần nguyên, chia lấy dư và lũy thừa",
+          "legacyTitle": "Bài 2: Chia Lấy Nguyên, Chia Lấy Dư, Lũy Thừa",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -3601,7 +3612,8 @@
         {
           "slug": "bai-03-thu-tu-uu-tien-trong-bieu-thuc",
           "order": 3,
-          "title": "Bài 3: Thứ Tự Ưu Tiên Trong Biểu Thức",
+          "title": "Thứ tự thực hiện các phép tính",
+          "legacyTitle": "Bài 3: Thứ Tự Ưu Tiên Trong Biểu Thức",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -3923,7 +3935,8 @@
         {
           "slug": "bai-04-ap-dung-cong-thuc-toan-hoc-vao-code",
           "order": 4,
-          "title": "Bài 4: Áp Dụng Công Thức Toán Học Vào Code",
+          "title": "Viết công thức toán học trong Python",
+          "legacyTitle": "Bài 4: Áp Dụng Công Thức Toán Học Vào Code",
           "estimatedMinutes": 30,
           "video": {
             "url": "",
@@ -4273,7 +4286,8 @@
         {
           "slug": "bai-01-dieu-kien-va-phep-so-sanh",
           "order": 1,
-          "title": "Bài 1: Điều Kiện Và Phép So Sánh",
+          "title": "Điều kiện và phép so sánh",
+          "legacyTitle": "Bài 1: Điều Kiện Và Phép So Sánh",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -4634,7 +4648,8 @@
         {
           "slug": "bai-02-cau-lenh-if-va-if-else",
           "order": 2,
-          "title": "Bài 2: Câu Lệnh if Và if-else",
+          "title": "Rẽ nhánh với if và else",
+          "legacyTitle": "Bài 2: Câu Lệnh if Và if-else",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -4991,7 +5006,8 @@
         {
           "slug": "bai-03-nhieu-nhanh-voi-elif",
           "order": 3,
-          "title": "Bài 3: Nhiều Nhánh Với elif",
+          "title": "Xét nhiều trường hợp với elif",
+          "legacyTitle": "Bài 3: Nhiều Nhánh Với elif",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -5352,7 +5368,8 @@
         {
           "slug": "bai-04-ket-hop-dieu-kien-voi-and-or-not",
           "order": 4,
-          "title": "Bài 4: Kết Hợp Điều Kiện Với and, or, not",
+          "title": "Kết hợp điều kiện với and, or và not",
+          "legacyTitle": "Bài 4: Kết Hợp Điều Kiện Với and, or, not",
           "estimatedMinutes": 30,
           "video": {
             "url": "",
@@ -5702,7 +5719,8 @@
         {
           "slug": "bai-05-dieu-kien-long-nhau-va-loi-thuong-gap",
           "order": 5,
-          "title": "Bài 5: Điều Kiện Lồng Nhau Và Lỗi Thường Gặp",
+          "title": "Điều kiện lồng nhau và lỗi thường gặp",
+          "legacyTitle": "Bài 5: Điều Kiện Lồng Nhau Và Lỗi Thường Gặp",
           "estimatedMinutes": 30,
           "video": {
             "url": "",
@@ -6077,7 +6095,8 @@
         {
           "slug": "bai-01-vi-sao-can-vong-lap",
           "order": 1,
-          "title": "Bài 1: Vì Sao Cần Vòng Lặp?",
+          "title": "Vì sao cần vòng lặp?",
+          "legacyTitle": "Bài 1: Vì Sao Cần Vòng Lặp?",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -6403,7 +6422,8 @@
         {
           "slug": "bai-02-vong-lap-for-va-range",
           "order": 2,
-          "title": "Bài 2: Vòng Lặp for Và range()",
+          "title": "Lặp với for và range()",
+          "legacyTitle": "Bài 2: Vòng Lặp for Và range()",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -6753,7 +6773,8 @@
         {
           "slug": "bai-03-tinh-tong-va-dem-bang-vong-lap",
           "order": 3,
-          "title": "Bài 3: Tính Tổng Và Đếm Bằng Vòng Lặp",
+          "title": "Tính tổng và đếm bằng vòng lặp",
+          "legacyTitle": "Bài 3: Tính Tổng Và Đếm Bằng Vòng Lặp",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -7100,7 +7121,8 @@
         {
           "slug": "bai-04-tim-max-min-don-gian",
           "order": 4,
-          "title": "Bài 4: Tìm max/min Đơn Giản",
+          "title": "Tìm giá trị lớn nhất và nhỏ nhất",
+          "legacyTitle": "Bài 4: Tìm max/min Đơn Giản",
           "estimatedMinutes": 30,
           "video": {
             "url": "",
@@ -7453,7 +7475,8 @@
         {
           "slug": "bai-05-vong-lap-while-va-dieu-kien-dung",
           "order": 5,
-          "title": "Bài 5: Vòng Lặp while Và Điều Kiện Dừng",
+          "title": "Vòng lặp while và điều kiện dừng",
+          "legacyTitle": "Bài 5: Vòng Lặp while Và Điều Kiện Dừng",
           "estimatedMinutes": 30,
           "video": {
             "url": "",
@@ -7783,7 +7806,8 @@
         {
           "slug": "bai-06-break-continue-va-loi-vong-lap-vo-han",
           "order": 6,
-          "title": "Bài 6: Break, Continue Và Lỗi Vòng Lặp Vô Hạn",
+          "title": "Điều khiển vòng lặp với break và continue",
+          "legacyTitle": "Bài 6: Break, Continue Và Lỗi Vòng Lặp Vô Hạn",
           "estimatedMinutes": 30,
           "video": {
             "url": "",
@@ -8137,7 +8161,8 @@
         {
           "slug": "bai-01-kiem-tra-chan-le-chia-het",
           "order": 1,
-          "title": "Bài 1: Kiểm Tra Chẵn Lẻ, Chia Hết",
+          "title": "Kiểm tra tính chẵn lẻ và tính chia hết",
+          "legacyTitle": "Bài 1: Kiểm Tra Chẵn Lẻ, Chia Hết",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -8495,7 +8520,8 @@
         {
           "slug": "bai-02-dem-chu-so-cua-mot-so",
           "order": 2,
-          "title": "Bài 2: Đếm Chữ Số Của Một Số",
+          "title": "Đếm chữ số của một số nguyên",
+          "legacyTitle": "Bài 2: Đếm Chữ Số Của Một Số",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -8847,7 +8873,8 @@
         {
           "slug": "bai-03-tinh-tong-chu-so",
           "order": 3,
-          "title": "Bài 3: Tính Tổng Các Chữ Số",
+          "title": "Tính tổng các chữ số",
+          "legacyTitle": "Bài 3: Tính Tổng Các Chữ Số",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -9205,7 +9232,8 @@
         {
           "slug": "bai-04-dao-nguoc-so",
           "order": 4,
-          "title": "Bài 4: Đảo Ngược Số",
+          "title": "Đảo ngược các chữ số",
+          "legacyTitle": "Bài 4: Đảo Ngược Số",
           "estimatedMinutes": 30,
           "video": {
             "url": "",
@@ -9548,7 +9576,8 @@
         {
           "slug": "bai-05-kiem-tra-so-dac-biet-don-gian",
           "order": 5,
-          "title": "Bài 5: Kiểm Tra Số Đặc Biệt Đơn Giản",
+          "title": "Nhận biết số đặc biệt qua các chữ số",
+          "legacyTitle": "Bài 5: Kiểm Tra Số Đặc Biệt Đơn Giản",
           "estimatedMinutes": 30,
           "video": {
             "url": "",
@@ -9922,7 +9951,8 @@
         {
           "slug": "bai-01-chuoi-la-gi-va-chi-so-trong-chuoi",
           "order": 1,
-          "title": "Bài 1: Chuỗi Là Gì Và Chỉ Số Trong Chuỗi",
+          "title": "Truy cập ký tự trong chuỗi bằng chỉ số",
+          "legacyTitle": "Bài 1: Chuỗi Là Gì Và Chỉ Số Trong Chuỗi",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -10279,7 +10309,8 @@
         {
           "slug": "bai-02-duyet-tung-ky-tu-trong-chuoi",
           "order": 2,
-          "title": "Bài 2: Duyệt Từng Ký Tự Trong Chuỗi",
+          "title": "Duyệt từng ký tự trong chuỗi",
+          "legacyTitle": "Bài 2: Duyệt Từng Ký Tự Trong Chuỗi",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -10636,7 +10667,8 @@
         {
           "slug": "bai-03-cat-chuoi-va-noi-chuoi",
           "order": 3,
-          "title": "Bài 3: Cắt Chuỗi Và Nối Chuỗi",
+          "title": "Cắt và nối chuỗi",
+          "legacyTitle": "Bài 3: Cắt Chuỗi Và Nối Chuỗi",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -10990,7 +11022,8 @@
         {
           "slug": "bai-04-chuyen-hoa-chuyen-thuong-kiem-tra-ky-tu",
           "order": 4,
-          "title": "Bài 4: Chuyển Hoa, Chuyển Thường, Kiểm Tra Ký Tự",
+          "title": "Đổi chữ hoa, chữ thường và kiểm tra ký tự",
+          "legacyTitle": "Bài 4: Chuyển Hoa, Chuyển Thường, Kiểm Tra Ký Tự",
           "estimatedMinutes": 30,
           "video": {
             "url": "",
@@ -11352,7 +11385,8 @@
         {
           "slug": "bai-05-dem-va-tim-kiem-ky-tu-trong-chuoi",
           "order": 5,
-          "title": "Bài 5: Đếm Và Tìm Kiếm Ký Tự Trong Chuỗi",
+          "title": "Đếm và tìm ký tự trong chuỗi",
+          "legacyTitle": "Bài 5: Đếm Và Tìm Kiếm Ký Tự Trong Chuỗi",
           "estimatedMinutes": 30,
           "video": {
             "url": "",
@@ -11721,7 +11755,8 @@
         {
           "slug": "bai-01-list-la-gi-va-truy-cap-phan-tu",
           "order": 1,
-          "title": "Bài 1: List Là Gì Và Truy Cập Phần Tử",
+          "title": "Tạo danh sách và truy cập phần tử",
+          "legacyTitle": "Bài 1: List Là Gì Và Truy Cập Phần Tử",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -12074,7 +12109,8 @@
         {
           "slug": "bai-02-duyet-list-bang-vong-lap",
           "order": 2,
-          "title": "Bài 2: Duyệt List Bằng Vòng Lặp",
+          "title": "Duyệt danh sách bằng vòng lặp",
+          "legacyTitle": "Bài 2: Duyệt List Bằng Vòng Lặp",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -12430,7 +12466,8 @@
         {
           "slug": "bai-03-them-sua-xoa-phan-tu",
           "order": 3,
-          "title": "Bài 3: Thêm, Sửa, Xóa Phần Tử Trong List",
+          "title": "Thêm, sửa và xóa phần tử trong danh sách",
+          "legacyTitle": "Bài 3: Thêm, Sửa, Xóa Phần Tử Trong List",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -12787,7 +12824,8 @@
         {
           "slug": "bai-04-tinh-tong-dem-tim-max-min-trong-list",
           "order": 4,
-          "title": "Bài 4: Tính Tổng, Đếm, Tìm Max, Min Trong List",
+          "title": "Thống kê các giá trị trong danh sách",
+          "legacyTitle": "Bài 4: Tính Tổng, Đếm, Tìm Max, Min Trong List",
           "estimatedMinutes": 30,
           "video": {
             "url": "",
@@ -13144,7 +13182,8 @@
         {
           "slug": "bai-05-sap-xep-list-va-bai-toan-ung-dung",
           "order": 5,
-          "title": "Bài 5: Sắp Xếp List Và Bài Toán Ứng Dụng",
+          "title": "Sắp xếp danh sách",
+          "legacyTitle": "Bài 5: Sắp Xếp List Và Bài Toán Ứng Dụng",
           "estimatedMinutes": 30,
           "video": {
             "url": "",
@@ -13514,7 +13553,8 @@
         {
           "slug": "bai-01-vi-sao-can-ham",
           "order": 1,
-          "title": "Bài 1: Vì Sao Cần Hàm?",
+          "title": "Khi nào nên viết hàm?",
+          "legacyTitle": "Bài 1: Vì Sao Cần Hàm?",
           "estimatedMinutes": 25,
           "video": {
             "url": "",
@@ -13814,7 +13854,8 @@
         {
           "slug": "bai-02-tao-ham-voi-def-va-tham-so",
           "order": 2,
-          "title": "Bài 2: Tạo Hàm Với def Và Tham Số",
+          "title": "Định nghĩa hàm có tham số với def",
+          "legacyTitle": "Bài 2: Tạo Hàm Với def Và Tham Số",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -14158,7 +14199,8 @@
         {
           "slug": "bai-03-gia-tri-tra-ve-voi-return",
           "order": 3,
-          "title": "Bài 3: Giá Trị Trả Về Với return",
+          "title": "Trả về kết quả với return",
+          "legacyTitle": "Bài 3: Giá Trị Trả Về Với return",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -14510,7 +14552,8 @@
         {
           "slug": "bai-04-phan-biet-print-va-return",
           "order": 4,
-          "title": "Bài 4: Phân Biệt print Và return",
+          "title": "Phân biệt print() và return",
+          "legacyTitle": "Bài 4: Phân Biệt print Và return",
           "estimatedMinutes": 30,
           "video": {
             "url": "",
@@ -14854,7 +14897,8 @@
         {
           "slug": "bai-05-viet-ham-kiem-tra-dieu-kien-va-tai-su-dung-code",
           "order": 5,
-          "title": "Bài 5: Viết Hàm Kiểm Tra Điều Kiện Và Tái Sử Dụng Code",
+          "title": "Viết hàm kiểm tra điều kiện để dùng lại",
+          "legacyTitle": "Bài 5: Viết Hàm Kiểm Tra Điều Kiện Và Tái Sử Dụng Code",
           "estimatedMinutes": 30,
           "video": {
             "url": "",
@@ -15219,7 +15263,8 @@
         {
           "slug": "bai-01-doc-de-va-xac-dinh-input-output",
           "order": 1,
-          "title": "Bài 1: Đọc Đề Và Xác Định Input/Output",
+          "title": "Đọc đề và xác định dữ liệu vào, ra",
+          "legacyTitle": "Bài 1: Đọc Đề Và Xác Định Input/Output",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -15533,7 +15578,8 @@
         {
           "slug": "bai-02-viet-thuat-toan-truoc-khi-code",
           "order": 2,
-          "title": "Bài 2: Viết Thuật Toán Trước Khi Code",
+          "title": "Mô tả thuật toán trước khi lập trình",
+          "legacyTitle": "Bài 2: Viết Thuật Toán Trước Khi Code",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -15826,7 +15872,8 @@
         {
           "slug": "bai-03-debug-bang-test-nho-va-print",
           "order": 3,
-          "title": "Bài 3: Debug Bằng Test Nhỏ Và print",
+          "title": "Tìm lỗi bằng ví dụ nhỏ và print()",
+          "legacyTitle": "Bài 3: Debug Bằng Test Nhỏ Và print",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -16144,7 +16191,8 @@
         {
           "slug": "bai-04-cac-loi-python-thuong-gap",
           "order": 4,
-          "title": "Bài 4: Các Lỗi Python Thường Gặp",
+          "title": "Các lỗi thường gặp trong Python",
+          "legacyTitle": "Bài 4: Các Lỗi Python Thường Gặp",
           "estimatedMinutes": 30,
           "video": {
             "url": "",
@@ -16440,7 +16488,8 @@
         {
           "slug": "bai-05-viet-code-ro-rang-de-sua",
           "order": 5,
-          "title": "Bài 5: Viết Code Rõ Ràng, Dễ Sửa",
+          "title": "Viết mã dễ đọc và dễ sửa",
+          "legacyTitle": "Bài 5: Viết Code Rõ Ràng, Dễ Sửa",
           "estimatedMinutes": 30,
           "video": {
             "url": "",
@@ -16746,7 +16795,8 @@
         {
           "slug": "bai-01-dang-bai-tinh-toan-cong-thuc",
           "order": 1,
-          "title": "Bài 1: Dạng Bài Tính Toán Công Thức",
+          "title": "Luyện tập tính toán theo công thức",
+          "legacyTitle": "Bài 1: Dạng Bài Tính Toán Công Thức",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -17099,7 +17149,8 @@
         {
           "slug": "bai-02-dang-bai-re-nhanh",
           "order": 2,
-          "title": "Bài 2: Dạng Bài Rẽ Nhánh",
+          "title": "Luyện tập rẽ nhánh",
+          "legacyTitle": "Bài 2: Dạng Bài Rẽ Nhánh",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -17452,7 +17503,8 @@
         {
           "slug": "bai-03-dang-bai-tong-dem-bang-vong-lap",
           "order": 3,
-          "title": "Bài 3: Dạng Bài Tổng - Đếm Bằng Vòng Lặp",
+          "title": "Luyện tập tính tổng và đếm",
+          "legacyTitle": "Bài 3: Dạng Bài Tổng - Đếm Bằng Vòng Lặp",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -17828,7 +17880,8 @@
         {
           "slug": "bai-04-dang-bai-xu-ly-so",
           "order": 4,
-          "title": "Bài 4: Dạng Bài Xử Lý Số",
+          "title": "Luyện tập xử lý chữ số",
+          "legacyTitle": "Bài 4: Dạng Bài Xử Lý Số",
           "estimatedMinutes": 30,
           "video": {
             "url": "",
@@ -18178,7 +18231,8 @@
         {
           "slug": "bai-05-dang-bai-chuoi-va-list",
           "order": 5,
-          "title": "Bài 5: Dạng Bài Chuỗi Và List",
+          "title": "Luyện tập với chuỗi và danh sách",
+          "legacyTitle": "Bài 5: Dạng Bài Chuỗi Và List",
           "estimatedMinutes": 30,
           "video": {
             "url": "",
@@ -18497,7 +18551,8 @@
         {
           "slug": "contest-on-tap-python-co-ban",
           "order": 99,
-          "title": "Contest Ôn Tập: Python Cơ Bản",
+          "title": "Bài thi ôn tập Python cơ bản",
+          "legacyTitle": "Contest Ôn Tập: Python Cơ Bản",
           "estimatedMinutes": 60,
           "video": {
             "url": "",
@@ -18768,7 +18823,8 @@
         {
           "slug": "bai-01-project-may-tinh-diem-trung-binh",
           "order": 1,
-          "title": "Bài 1: Máy Tính Điểm Trung Bình",
+          "title": "Viết chương trình tính điểm trung bình",
+          "legacyTitle": "Bài 1: Máy Tính Điểm Trung Bình",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -19046,7 +19102,8 @@
         {
           "slug": "bai-02-project-game-doan-so",
           "order": 2,
-          "title": "Bài 2: Game Đoán Số",
+          "title": "Làm trò chơi đoán số",
+          "legacyTitle": "Bài 2: Game Đoán Số",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -19325,7 +19382,8 @@
         {
           "slug": "bai-03-project-quiz-trac-nghiem-don-gian",
           "order": 3,
-          "title": "Bài 3: Quiz Trắc Nghiệm Đơn Giản",
+          "title": "Tạo bài trắc nghiệm",
+          "legacyTitle": "Bài 3: Quiz Trắc Nghiệm Đơn Giản",
           "estimatedMinutes": 20,
           "video": {
             "url": "",
@@ -19603,7 +19661,8 @@
         {
           "slug": "bai-04-project-quan-ly-danh-sach-hoc-sinh",
           "order": 4,
-          "title": "Bài 4: Quản Lý Danh Sách Học Sinh",
+          "title": "Quản lý danh sách học sinh",
+          "legacyTitle": "Bài 4: Quản Lý Danh Sách Học Sinh",
           "estimatedMinutes": 30,
           "video": {
             "url": "",
@@ -19876,7 +19935,8 @@
         {
           "slug": "bai-05-project-mini-app-tinh-tien-ban-hang",
           "order": 5,
-          "title": "Bài 5: Mini App Tính Tiền Bán Hàng",
+          "title": "Viết chương trình tính tiền bán hàng",
+          "legacyTitle": "Bài 5: Mini App Tính Tiền Bán Hàng",
           "estimatedMinutes": 30,
           "video": {
             "url": "",
@@ -20146,7 +20206,8 @@
         {
           "slug": "tong-ket-khoa-hoc-va-huong-hoc-tiep-theo",
           "order": 99,
-          "title": "Tổng Kết Khóa Học Và Hướng Học Tiếp Theo",
+          "title": "Ôn tập và chọn hướng học tiếp theo",
+          "legacyTitle": "Tổng Kết Khóa Học Và Hướng Học Tiếp Theo",
           "estimatedMinutes": 20,
           "video": {
             "url": "",

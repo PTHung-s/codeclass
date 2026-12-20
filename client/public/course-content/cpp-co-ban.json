@@ -22,7 +22,8 @@
         {
           "slug": "hello-world---chuong-trinh-dau-tien",
           "order": 1,
-          "title": "Bài 1: Hello World - Chương Trình Đầu Tiên",
+          "title": "Viết chương trình C++ đầu tiên",
+          "legacyTitle": "Bài 1: Hello World - Chương Trình Đầu Tiên",
           "estimatedMinutes": 15,
           "objectives": [
             "Viết và chạy thành công chương trình C++ đầu tiên in ra dòng chữ Hello, World!.",
@@ -301,7 +302,8 @@
         {
           "slug": "cau-truc-mot-chuong-trinh-c",
           "order": 2,
-          "title": "Bài 2: Cấu Trúc Một Chương Trình C++",
+          "title": "Cấu trúc chương trình C++",
+          "legacyTitle": "Bài 2: Cấu Trúc Một Chương Trình C++",
           "estimatedMinutes": 15,
           "objectives": [
             "Giải thích được chức năng của 4 thành phần chính trong một chương trình C++: Header (#include), Namespace, hàm main() và Comments.",
@@ -580,7 +582,8 @@
         {
           "slug": "bien-la-gi",
           "order": 1,
-          "title": "Bài 1: Biến Là Gì?",
+          "title": "Khai báo và sử dụng biến",
+          "legacyTitle": "Bài 1: Biến Là Gì?",
           "estimatedMinutes": 15,
           "objectives": [
             "Hiểu khái niệm biến là vùng nhớ có tên dùng để lưu trữ và tái sử dụng dữ liệu.",
@@ -861,7 +864,8 @@
         {
           "slug": "kieu-so-nguyen",
           "order": 2,
-          "title": "Bài 2: Kiểu Số Nguyên",
+          "title": "Kiểu số nguyên",
+          "legacyTitle": "Bài 2: Kiểu Số Nguyên",
           "estimatedMinutes": 15,
           "objectives": [
             "Phân biệt được kích thước bộ nhớ và phạm vi lưu trữ của short, int, long long và unsigned.",
@@ -1162,7 +1166,8 @@
         {
           "slug": "kieu-so-thuc",
           "order": 3,
-          "title": "Bài 3: Kiểu Số Thực",
+          "title": "Kiểu số thực",
+          "legacyTitle": "Bài 3: Kiểu Số Thực",
           "estimatedMinutes": 15,
           "objectives": [
             "Hiểu số thực là gì và phân biệt được độ chính xác, kích thước của float (4 byte) so với double (8 byte).",
@@ -1438,7 +1443,8 @@
         {
           "slug": "kieu-ky-tu-va-chuoi",
           "order": 4,
-          "title": "Bài 4: Kiểu Ký Tự Và Chuỗi",
+          "title": "Ký tự và chuỗi",
+          "legacyTitle": "Bài 4: Kiểu Ký Tự Và Chuỗi",
           "estimatedMinutes": 15,
           "objectives": [
             "Phân biệt được kiểu char (lưu 1 ký tự duy nhất trong nháy đơn ' ') và kiểu string (lưu chuỗi nhiều ký tự trong nháy kép \" \").",
@@ -1731,7 +1737,8 @@
         {
           "slug": "kieu-bool-va-toan-tu-logic",
           "order": 5,
-          "title": "Bài 5: Kiểu Bool Và Toán Tử Logic",
+          "title": "Kiểu bool và biểu thức logic",
+          "legacyTitle": "Bài 5: Kiểu Bool Và Toán Tử Logic",
           "estimatedMinutes": 15,
           "objectives": [
             "Hiểu kiểu bool chỉ có 2 giá trị true (1) và false (0) dùng để biểu diễn trạng thái đúng/sai.",
@@ -2003,7 +2010,8 @@
         {
           "slug": "xuat-du-lieu-voi-cout",
           "order": 1,
-          "title": "Bài 1: Xuất Dữ Liệu Với cout",
+          "title": "In dữ liệu với cout",
+          "legacyTitle": "Bài 1: Xuất Dữ Liệu Với cout",
           "estimatedMinutes": 15,
           "objectives": [
             "Hiểu cơ chế đẩy dữ liệu của cout và toán tử << (insertion operator).",
@@ -2266,7 +2274,8 @@
         {
           "slug": "nhap-du-lieu-voi-cin",
           "order": 2,
-          "title": "Bài 2: Nhập Dữ Liệu Với cin",
+          "title": "Nhập dữ liệu với cin",
+          "legacyTitle": "Bài 2: Nhập Dữ Liệu Với cin",
           "estimatedMinutes": 15,
           "objectives": [
             "Sử dụng được cin và toán tử >> (extraction operator) để đọc dữ liệu từ bàn phím vào biến.",
@@ -2532,7 +2541,8 @@
         {
           "slug": "format-output-dep-mat",
           "order": 3,
-          "title": "Bài 3: Format Output Đẹp Mắt",
+          "title": "Định dạng kết quả với iomanip",
+          "legacyTitle": "Bài 3: Format Output Đẹp Mắt",
           "estimatedMinutes": 15,
           "objectives": [
             "Nạp được thư viện <iomanip> để sử dụng các bộ định dạng đầu ra.",
@@ -2797,7 +2807,8 @@
         {
           "slug": "xu-ly-loi-nhap-lieu",
           "order": 4,
-          "title": "Bài 4: Xử Lý Lỗi Nhập Liệu",
+          "title": "Xử lý lỗi khi nhập dữ liệu",
+          "legacyTitle": "Bài 4: Xử Lý Lỗi Nhập Liệu",
           "estimatedMinutes": 15,
           "objectives": [
             "Hiểu điều gì xảy ra với luồng cin khi người dùng nhập sai kiểu dữ liệu (vd: nhập chữ vào biến int).",
@@ -3084,7 +3095,8 @@
         {
           "slug": "toan-tu-so-hoc",
           "order": 1,
-          "title": "Bài 1: Toán Tử Số Học (+, -, *, /, %)",
+          "title": "Các phép toán số học",
+          "legacyTitle": "Bài 1: Toán Tử Số Học (+, -, *, /, %)",
           "estimatedMinutes": 15,
           "objectives": [
             "Sử dụng thành thạo 5 toán tử số học cơ bản (+, -, *, /, %) trong C++17.",
@@ -3379,7 +3391,8 @@
         {
           "slug": "toan-tu-gan",
           "order": 2,
-          "title": "Bài 2: Toán Tử Gán (=, +=, -=, *=, /=)",
+          "title": "Gán và cập nhật giá trị của biến",
+          "legacyTitle": "Bài 2: Toán Tử Gán (=, +=, -=, *=, /=)",
           "estimatedMinutes": 12,
           "objectives": [
             "Phân biệt phép gán đơn (=) với các toán tử gán kết hợp (+=, -=, *=, /=, %=).",
@@ -3668,7 +3681,8 @@
         {
           "slug": "toan-tu-so-sanh",
           "order": 3,
-          "title": "Bài 3: Toán Tử So Sánh (==, !=, <, >, <=, >=)",
+          "title": "So sánh hai giá trị",
+          "legacyTitle": "Bài 3: Toán Tử So Sánh (==, !=, <, >, <=, >=)",
           "estimatedMinutes": 12,
           "objectives": [
             "Sử dụng đúng 6 toán tử so sánh (==, !=, <, >, <=, >=) để tạo biểu thức đúng/sai.",
@@ -3941,7 +3955,8 @@
         {
           "slug": "toan-tu-logic",
           "order": 4,
-          "title": "Bài 4: Toán Tử Logic (&&, ||, !)",
+          "title": "Kết hợp điều kiện bằng toán tử logic",
+          "legacyTitle": "Bài 4: Toán Tử Logic (&&, ||, !)",
           "estimatedMinutes": 15,
           "objectives": [
             "Kết hợp nhiều điều kiện bằng 3 toán tử logic && (VÀ), || (HOẶC) và ! (PHỦ ĐỊNH).",
@@ -4233,7 +4248,8 @@
         {
           "slug": "thu-tuu-uu-tien",
           "order": 5,
-          "title": "Bài 5: Thứ Tự Ưu Tiên Toán Tử",
+          "title": "Thứ tự ưu tiên của các toán tử",
+          "legacyTitle": "Bài 5: Thứ Tự Ưu Tiên Toán Tử",
           "estimatedMinutes": 12,
           "objectives": [
             "Ghi nhớ thứ tự ưu tiên từ cao xuống thấp: ngoặc () → *, /, % → +, - → so sánh → && → || → =.",
@@ -4522,7 +4538,8 @@
         {
           "slug": "cau-lenh-if",
           "order": 1,
-          "title": "Bài 1: Câu Lệnh IF",
+          "title": "Kiểm tra điều kiện với if",
+          "legacyTitle": "Bài 1: Câu Lệnh IF",
           "estimatedMinutes": 20,
           "objectives": [
             "Đọc và giải thích được đường đi true/false của một câu lệnh if.",
@@ -4806,7 +4823,8 @@
         {
           "slug": "if-else",
           "order": 2,
-          "title": "Bài 2: IF-ELSE",
+          "title": "Chọn một trong hai nhánh với if và else",
+          "legacyTitle": "Bài 2: IF-ELSE",
           "estimatedMinutes": 20,
           "objectives": [
             "Phân biệt if đơn với if-else qua số nhánh được thực thi.",
@@ -5081,7 +5099,8 @@
         {
           "slug": "else-if",
           "order": 3,
-          "title": "Bài 3: ELSE-IF",
+          "title": "Xét nhiều trường hợp với else if",
+          "legacyTitle": "Bài 3: ELSE-IF",
           "estimatedMinutes": 22,
           "objectives": [
             "Giải thích được vì sao chuỗi if - else if - else chỉ thực thi nhánh đúng đầu tiên.",
@@ -5360,7 +5379,8 @@
         {
           "slug": "nested-if",
           "order": 4,
-          "title": "Bài 4: IF Lồng Nhau",
+          "title": "Lồng các câu lệnh if",
+          "legacyTitle": "Bài 4: IF Lồng Nhau",
           "estimatedMinutes": 22,
           "objectives": [
             "Trace được điều kiện ngoài và điều kiện trong của cấu trúc if lồng nhau.",
@@ -5662,7 +5682,8 @@
         {
           "slug": "switch-case",
           "order": 1,
-          "title": "Bài 1: Switch-Case",
+          "title": "Rẽ nhánh với switch và case",
+          "legacyTitle": "Bài 1: Switch-Case",
           "estimatedMinutes": 12,
           "objectives": [
             "Hiểu cơ chế bảng chuyển hướng của switch-case khi so sánh bằng với các giá trị rời rạc.",
@@ -5943,7 +5964,8 @@
         {
           "slug": "switch-vs-if",
           "order": 2,
-          "title": "Bài 2: Switch vs IF",
+          "title": "Khi nào nên dùng switch thay cho if?",
+          "legacyTitle": "Bài 2: Switch vs IF",
           "estimatedMinutes": 12,
           "objectives": [
             "Nắm vững tiêu chí lựa chọn giữa switch-case và if-else dựa trên kiểu dữ liệu và dạng điều kiện.",
@@ -6241,7 +6263,8 @@
         {
           "slug": "fall-through",
           "order": 3,
-          "title": "Bài 3: Fall-Through",
+          "title": "Điều gì xảy ra khi bỏ break trong switch?",
+          "legacyTitle": "Bài 3: Fall-Through",
           "estimatedMinutes": 10,
           "objectives": [
             "Hiểu cơ chế fall-through: vì sao thiếu break khiến switch chạy tràn xuống các case bên dưới.",
@@ -6542,7 +6565,8 @@
         {
           "slug": "while-loop",
           "order": 1,
-          "title": "Bài 1: Vòng Lặp While",
+          "title": "Vòng lặp while",
+          "legacyTitle": "Bài 1: Vòng Lặp While",
           "estimatedMinutes": 15,
           "objectives": [
             "Hiểu cấu trúc và luồng chạy 'kiểm tra trước, lặp sau' của vòng lặp while",
@@ -6816,7 +6840,8 @@
         {
           "slug": "do-while",
           "order": 2,
-          "title": "Bài 2: Do-While",
+          "title": "Vòng lặp do…while",
+          "legacyTitle": "Bài 2: Do-While",
           "estimatedMinutes": 12,
           "objectives": [
             "Hiểu cơ chế 'chạy trước, kiểm tra sau' của vòng lặp do-while",
@@ -7093,7 +7118,8 @@
         {
           "slug": "break-continue",
           "order": 3,
-          "title": "Bài 3: Break và Continue",
+          "title": "Điều khiển vòng lặp với break và continue",
+          "legacyTitle": "Bài 3: Break và Continue",
           "estimatedMinutes": 12,
           "objectives": [
             "Dùng break để thoát ngay khỏi vòng lặp khi đã đạt mục tiêu",
@@ -7400,7 +7426,8 @@
         {
           "slug": "for-loop",
           "order": 1,
-          "title": "Bài 1: Vòng Lặp For",
+          "title": "Vòng lặp for",
+          "legacyTitle": "Bài 1: Vòng Lặp For",
           "estimatedMinutes": 15,
           "objectives": [
             "Hiểu rõ 3 phần (khởi tạo; điều kiện; cập nhật) của vòng lặp for",
@@ -7676,7 +7703,8 @@
         {
           "slug": "for-vs-while",
           "order": 2,
-          "title": "Bài 2: For vs While",
+          "title": "Khi nào dùng for, khi nào dùng while?",
+          "legacyTitle": "Bài 2: For vs While",
           "estimatedMinutes": 12,
           "objectives": [
             "Phân biệt rạch ròi bài toán nên dùng for (biết trước số lần lặp) và while (phụ thuộc điều kiện/input)",
@@ -7974,7 +8002,8 @@
         {
           "slug": "nested-for",
           "order": 3,
-          "title": "Bài 3: For Lồng Nhau",
+          "title": "Vòng lặp for lồng nhau",
+          "legacyTitle": "Bài 3: For Lồng Nhau",
           "estimatedMinutes": 15,
           "objectives": [
             "Hiểu cơ chế vòng lặp lồng nhau: vòng ngoài chạy 1 lượt thì vòng trong chạy hết toàn bộ",
@@ -8257,7 +8286,8 @@
         {
           "slug": "range-based-for",
           "order": 4,
-          "title": "Bài 4: Range-Based For",
+          "title": "Duyệt từng phần tử với for theo phạm vi",
+          "legacyTitle": "Bài 4: Range-Based For",
           "estimatedMinutes": 12,
           "objectives": [
             "Hiểu cú pháp `for (int x : a)` để duyệt mảng gọn gàng.",
@@ -8571,7 +8601,8 @@
         {
           "slug": "array-basics",
           "order": 1,
-          "title": "Bài 1: Mảng Cơ Bản",
+          "title": "Khai báo và truy cập phần tử mảng",
+          "legacyTitle": "Bài 1: Mảng Cơ Bản",
           "estimatedMinutes": 15,
           "objectives": [
             "Hiểu mảng là dãy ô nhớ liên tiếp lưu nhiều giá trị cùng kiểu",
@@ -8851,7 +8882,8 @@
         {
           "slug": "traverse-array",
           "order": 2,
-          "title": "Bài 2: Duyệt Mảng",
+          "title": "Duyệt mảng bằng vòng lặp",
+          "legacyTitle": "Bài 2: Duyệt Mảng",
           "estimatedMinutes": 12,
           "objectives": [
             "Duyệt mảng thành thạo bằng cả vòng lặp for theo chỉ số (0..n-1) lẫn range-based for",
@@ -9144,7 +9176,8 @@
         {
           "slug": "search-array",
           "order": 3,
-          "title": "Bài 3: Tìm Kiếm",
+          "title": "Tìm phần tử trong mảng",
+          "legacyTitle": "Bài 3: Tìm Kiếm",
           "estimatedMinutes": 12,
           "objectives": [
             "Hiểu và cài đặt thuật toán tìm kiếm tuyến tính (Linear Search) trong O(n)",
@@ -9428,7 +9461,8 @@
         {
           "slug": "sort-array",
           "order": 4,
-          "title": "Bài 4: Sắp Xếp",
+          "title": "Sắp xếp mảng",
+          "legacyTitle": "Bài 4: Sắp Xếp",
           "estimatedMinutes": 15,
           "objectives": [
             "Hiểu nguyên lý 'nổi bọt' từng cặp kề nhau của thuật toán Bubble Sort",
@@ -9708,7 +9742,8 @@
         {
           "slug": "2d-array",
           "order": 5,
-          "title": "Bài 5: Mảng 2 Chiều",
+          "title": "Làm việc với mảng hai chiều",
+          "legacyTitle": "Bài 5: Mảng 2 Chiều",
           "estimatedMinutes": 15,
           "objectives": [
             "Khai báo, khởi tạo và truy cập được phần tử mảng 2 chiều theo quy ước m[hàng][cột]",
@@ -10025,7 +10060,8 @@
         {
           "slug": "function-basics",
           "order": 1,
-          "title": "Bài 1: Hàm Cơ Bản",
+          "title": "Định nghĩa và gọi hàm",
+          "legacyTitle": "Bài 1: Hàm Cơ Bản",
           "estimatedMinutes": 15,
           "objectives": [
             "Hiểu ý nghĩa của hàm trong việc tái sử dụng mã nguồn và chia nhỏ bài toán",
@@ -10310,7 +10346,8 @@
         {
           "slug": "params-return",
           "order": 2,
-          "title": "Bài 2: Tham Số và Return",
+          "title": "Tham số và giá trị trả về",
+          "legacyTitle": "Bài 2: Tham Số và Return",
           "estimatedMinutes": 12,
           "objectives": [
             "Phân biệt rõ tham số (parameter) lúc khai báo và đối số (argument) lúc gọi hàm",
@@ -10610,7 +10647,8 @@
         {
           "slug": "pass-by-reference",
           "order": 3,
-          "title": "Bài 3: Pass By Reference",
+          "title": "Truyền tham số bằng tham chiếu",
+          "legacyTitle": "Bài 3: Pass By Reference",
           "estimatedMinutes": 15,
           "objectives": [
             "Phân biệt truyền tham trị (pass by value) và truyền tham chiếu (pass by reference)",
@@ -10911,7 +10949,8 @@
         {
           "slug": "scope",
           "order": 4,
-          "title": "Bài 4: Phạm Vi Biến",
+          "title": "Phạm vi của biến",
+          "legacyTitle": "Bài 4: Phạm Vi Biến",
           "estimatedMinutes": 12,
           "objectives": [
             "Phân biệt biến cục bộ (local scope) và biến toàn cục (global scope)",
@@ -11204,7 +11243,8 @@
         {
           "slug": "overloading",
           "order": 5,
-          "title": "Bài 5: Function Overloading",
+          "title": "Nạp chồng hàm trong C++",
+          "legacyTitle": "Bài 5: Function Overloading",
           "estimatedMinutes": 12,
           "objectives": [
             "Hiểu khái niệm nạp chồng hàm (function overloading) trong C++",
@@ -11501,7 +11541,8 @@
         {
           "slug": "string-basics",
           "order": 1,
-          "title": "Bài 1: String Cơ Bản",
+          "title": "Làm quen với kiểu string",
+          "legacyTitle": "Bài 1: String Cơ Bản",
           "estimatedMinutes": 12,
           "objectives": [
             "Khai báo và gán giá trị cho kiểu chuỗi `std::string` với thư viện `<string>`",
@@ -11777,7 +11818,8 @@
         {
           "slug": "string-methods",
           "order": 2,
-          "title": "Bài 2: String Methods",
+          "title": "Các thao tác thường dùng với string",
+          "legacyTitle": "Bài 2: String Methods",
           "estimatedMinutes": 15,
           "objectives": [
             "Truy cập và chỉnh sửa từng ký tự trong chuỗi bằng chỉ số `s[i]` (từ 0)",
@@ -12075,7 +12117,8 @@
         {
           "slug": "string-compare",
           "order": 3,
-          "title": "Bài 3: So Sánh String",
+          "title": "So sánh hai chuỗi",
+          "legacyTitle": "Bài 3: So Sánh String",
           "estimatedMinutes": 10,
           "objectives": [
             "So sánh bằng/khác giữa hai `std::string` bằng `==` và `!=`",
@@ -12376,7 +12419,8 @@
         {
           "slug": "string-input",
           "order": 4,
-          "title": "Bài 4: Nhập String",
+          "title": "Nhập chuỗi có khoảng trắng",
+          "legacyTitle": "Bài 4: Nhập String",
           "estimatedMinutes": 12,
           "objectives": [
             "Phân biệt hành vi đọc 1 từ của `cin >>` và đọc cả dòng của `getline(cin, s)`",

@@ -1057,7 +1057,7 @@ button:not([data-no-press]):active:not(:disabled),
 }
 
 .course-reader .lesson-content :is(p, ul, ol, blockquote) {
-  max-width: 72ch;
+  max-width: none;
 }
 
 .course-reader .lesson-content h2 {
@@ -1200,6 +1200,26 @@ button:not([data-no-press]):active:not(:disabled),
   color: #f3ede2;
 }
 .lesson-content pre code { background: transparent; color: inherit; padding: 0; border: none; font-weight: 400; }
+.course-reader .lesson-content .lesson-code-card-body pre,
+.lesson-content .lesson-code-card-body pre {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.course-reader .lesson-content .lesson-code-card .lesson-code-io-pre,
+.lesson-content .lesson-code-card .lesson-code-io-pre {
+  margin: 0;
+  padding: 0.375rem 0.625rem;
+  border-radius: 0.375rem;
+  background: #090c11;
+}
+.course-reader .lesson-content .lesson-code-card p,
+.lesson-content .lesson-code-card p {
+  margin-bottom: 0;
+  max-width: none;
+}
 /* Tables */
 .lesson-content table {
   width: 100%; border-collapse: collapse; margin: 1.25rem 0; font-size: 0.875rem;
