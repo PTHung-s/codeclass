@@ -13,7 +13,6 @@ import { gameRoomOrder, readGameRooms } from "../../lib/gameRooms";
 import {
   ArrowRight,
   Bot,
-  CheckCircle2,
   Clock,
   Gamepad2,
   Play,
@@ -43,6 +42,13 @@ interface DuelRow {
   createdAt: string;
   players?: { userId: string }[];
 }
+
+const GAME_COVERS: Record<string, string> = {
+  "Đấu trường robot": "/games/robot-arena.webp",
+  "Debug Arena": "/games/debug-arena.webp",
+  "Quiz Arena": "/games/quiz-arena.webp",
+  "Code Duel": "/games/code-duel.webp",
+};
 
 export default function GameHub() {
   const navigate = useNavigate();
@@ -163,32 +169,52 @@ export default function GameHub() {
   const modes = [
     {
       name: "Đấu trường robot",
+      category: "Lập trình Robot",
+      modeTag: "Block & C++",
+      subtitle: "Lập trình điều khiển robot chiến đấu, vượt chướng ngại và hạ đối thủ.",
+      cover: "/games/robot-arena.webp",
       icon: Bot,
-      tone: "bg-teal-500/10 text-teal-700 dark:text-teal-400",
+      iconBadge: "bg-teal-500/90 text-white shadow-[0_4px_14px_rgba(20,184,166,0.45)]",
+      accentRing: "hover:border-teal-500/50",
       listPath: "/robot-arena",
       createPath: "/robot-arena",
       openCount: (robotQ.data?.rooms ?? []).filter(({ status }) => status !== "finished").length,
     },
     {
       name: "Debug Arena",
+      category: "Săn Bug tốc độ",
+      modeTag: "Tốc độ",
+      subtitle: "Phát hiện lỗi ẩn và sửa code thần tốc để leo bảng điểm trực tiếp.",
+      cover: "/games/debug-arena.webp",
       icon: Gamepad2,
-      tone: "bg-sky-500/10 text-sky-600 dark:text-sky-400",
+      iconBadge: "bg-sky-500/90 text-white shadow-[0_4px_14px_rgba(14,165,233,0.45)]",
+      accentRing: "hover:border-sky-500/50",
       listPath: "/arena",
       createPath: "/arena/new",
       openCount: (debugQ.data || []).filter((a) => a.mode !== "practice" && a.status !== "finished").length,
     },
     {
       name: "Quiz Arena",
+      category: "Đấu trắc nghiệm",
+      modeTag: "Nhiều người",
+      subtitle: "Bấm chuông tranh tốc độ, trả lời chuẩn xác cùng cả lớp theo thời gian thực.",
+      cover: "/games/quiz-arena.webp",
       icon: Sparkles,
-      tone: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400",
+      iconBadge: "bg-indigo-500/90 text-white shadow-[0_4px_14px_rgba(99,102,241,0.45)]",
+      accentRing: "hover:border-indigo-500/50",
       listPath: "/quiz-arena",
       createPath: "/quiz-arena/new",
       openCount: (quizQ.data || []).filter((a) => a.mode !== "practice" && a.status !== "finished").length,
     },
     {
       name: "Code Duel",
+      category: "Đối kháng 1v1",
+      modeTag: "1v1 · Xếp hạng",
+      subtitle: "So tài giải thuật trực tiếp với bạn bè — nộp đúng nhanh nhất để chiến thắng.",
+      cover: "/games/code-duel.webp",
       icon: Swords,
-      tone: "bg-rose-500/10 text-rose-600 dark:text-rose-400",
+      iconBadge: "bg-rose-500/90 text-white shadow-[0_4px_14px_rgba(244,63,94,0.45)]",
+      accentRing: "hover:border-rose-500/50",
       listPath: "/code-duel",
       createPath: "/code-duel/new",
       openCount: (duelQ.data || []).filter((d) => !["finished", "podium", "draft"].includes(d.status)).length,
@@ -197,92 +223,165 @@ export default function GameHub() {
 
   return (
     <ErrorBoundary>
-      <div className="mx-auto max-w-6xl space-y-5">
-        <PageHeader
-          title="Sảnh trò chơi"
-        />
+      <div className="stagger-in mx-auto max-w-[1040px] space-y-4 pb-24">
+        <PageHeader title="Sảnh trò chơi" />
 
-        <Card>
-          <CardContent className="p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="flex items-center gap-2 text-sm font-semibold">
-                <Clock className="size-4 text-primary" />
-                Phòng đang mở
-              </h2>
-            </div>
-
+        {/* Compact Open Rooms Strip */}
+        <Card className="overflow-hidden">
+          <CardContent className="p-3.5 sm:px-4">
             {failedQueries.length > 0 && (
-              <div role="status" className="flex items-center justify-between gap-2 text-sm">
+              <div role="status" className="mb-2 flex items-center justify-between gap-2 text-xs text-amber-600 dark:text-amber-400">
                 <span>Không tải được một số phòng.</span>
-                <Button variant="outline" size="sm" onClick={() => failedQueries.forEach((query) => void query.refetch())}>Thử lại</Button>
+                <Button variant="outline" size="xs" onClick={() => failedQueries.forEach((query) => void query.refetch())}>
+                  Thử lại
+                </Button>
               </div>
             )}
-            {!activeRooms.length && !failedQueries.length && (
-              <p className="py-3 text-center text-sm text-muted-foreground">
-                {roomQueries.some((query) => query.isPending) ? "Đang tải phòng…" : "Chưa có phòng đang mở."}
-              </p>
-            )}
-            {activeRooms.length > 0 && (
-              <div className="divide-y divide-border rounded-lg border">
-                {activeRooms.map((r) => (
-                  <Link
-                    key={r.key}
-                    to={r.to}
-                    onClick={(event) => {
-                      if (!r.joinArenaId || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-                      event.preventDefault();
-                      if (!joinArena.isPending) joinArena.mutate({ id: r.joinArenaId, to: r.to });
-                    }}
-                    className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5 text-xs transition-colors hover:bg-muted/40"
-                  >
-                    <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                      <span className={`shrink-0 rounded-md px-2 py-0.5 text-[11px] font-semibold ${r.tone}`}>
-                        {r.game}
-                      </span>
-                      <span className="truncate font-semibold text-foreground">{r.title}</span>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <span className="inline-flex items-center gap-1 text-muted-foreground tabular-nums">
-                        <Users className="size-3.5" /> {r.players}
-                      </span>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
-                        <CheckCircle2 className="size-3" /> {r.statusLabel}
-                      </span>
-                      <span className="inline-flex items-center gap-1 font-semibold text-primary">
+
+            {activeRooms.length === 0 && !failedQueries.length ? (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+                    <Clock className="size-3.5" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-foreground">Phòng đang mở</p>
+                    <p className="truncate text-[11px] text-muted-foreground">
+                      {roomQueries.some((query) => query.isPending)
+                        ? "Đang kiểm tra các đấu trường…"
+                        : "Chưa có phòng đang mở — chọn một đấu trường bên dưới để bắt đầu."}
+                    </p>
+                  </div>
+                </div>
+                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-muted/40 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+                  <span className="size-1.5 rounded-full bg-muted-foreground/50" />0 phòng live
+                </span>
+              </div>
+            ) : activeRooms.length > 0 ? (
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <h2 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-foreground">
+                    <span className="size-2 animate-pulse rounded-full bg-emerald-500" />
+                    Phòng đang mở ({activeRooms.length})
+                  </h2>
+                </div>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {activeRooms.map((r) => (
+                    <Link
+                      key={r.key}
+                      to={r.to}
+                      onClick={(event) => {
+                        if (!r.joinArenaId || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                        event.preventDefault();
+                        if (!joinArena.isPending) joinArena.mutate({ id: r.joinArenaId, to: r.to });
+                      }}
+                      className="group flex items-center gap-3 rounded-xl border border-border bg-background/60 p-2 pr-3 text-xs transition-[border-color,background-color,transform] duration-150 hover:border-primary/40 hover:bg-muted/50 active:scale-[0.985]"
+                    >
+                      <img
+                        src={GAME_COVERS[r.game]}
+                        alt=""
+                        className="h-11 w-16 shrink-0 rounded-lg object-cover ring-1 ring-border"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5">
+                          <span className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold ${r.tone}`}>
+                            {r.game}
+                          </span>
+                          <span className="inline-flex shrink-0 items-center gap-0.5 text-[10px] text-muted-foreground tabular-nums">
+                            <Users className="size-3" /> {r.players}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 truncate font-semibold text-foreground">{r.title}</p>
+                      </div>
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/12 px-2.5 py-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
                         <Play className="size-3" /> {r.action}
                       </span>
-                    </div>
-                  </Link>
-                ))}
+                    </Link>
+                  ))}
+                </div>
               </div>
-            )}
+            ) : null}
           </CardContent>
         </Card>
 
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        {/* 2x2 Illustrated Arena Showcase */}
+        <div className="grid gap-5 md:grid-cols-2">
           {modes.map((m) => (
-            <Card key={m.name} className="surface-interactive flex flex-col justify-between">
-              <CardContent className="flex flex-1 flex-col justify-between gap-2 p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <div className={`grid size-8 shrink-0 place-items-center rounded-lg ${m.tone}`}>
-                      <m.icon className="size-4.5" />
-                    </div>
-                    <h2 className="truncate text-sm font-semibold text-foreground">{m.name}</h2>
-                  </div>
-                  {m.openCount > 0 && <span className="shrink-0 text-xs text-muted-foreground">{m.openCount} phòng</span>}
-                </div>
+            <Card
+              key={m.name}
+              interactive
+              className={`group/arena flex flex-col overflow-hidden ${m.accentRing}`}
+            >
+              {/* 16:9 Hand-Painted Cover Banner */}
+              <Link
+                to={m.listPath}
+                className="relative block aspect-[16/8.5] w-full overflow-hidden bg-slate-900 focus-visible:outline-none"
+              >
+                <img
+                  src={m.cover}
+                  alt={m.name}
+                  loading="eager"
+                  decoding="async"
+                  className="h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/arena:scale-[1.04]"
+                />
+                {/* Readability scrim */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-black/15"
+                />
 
-                <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <Button size="sm" variant="default" className="flex-1" onClick={() => navigate(m.listPath)}>
-                    Vào sảnh <ArrowRight className="ml-1 size-3.5" />
-                  </Button>
-                  {staff && (
-                    <Button size="sm" variant="outline" onClick={() => navigate(m.createPath)}>
-                      <Plus className="mr-1 size-3.5" /> Tạo phòng
-                    </Button>
+                {/* Top badges */}
+                <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2">
+                  <span className="rounded-full border border-white/20 bg-black/45 px-2.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur-md">
+                    {m.category}
+                  </span>
+                  {m.openCount > 0 ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-950/75 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300 backdrop-blur-md">
+                      <span className="size-1.5 animate-pulse rounded-full bg-emerald-400" />
+                      {m.openCount} phòng live
+                    </span>
+                  ) : (
+                    <span className="rounded-full border border-white/20 bg-black/45 px-2.5 py-0.5 text-[11px] font-medium text-white/90 backdrop-blur-md">
+                      {m.modeTag}
+                    </span>
                   )}
                 </div>
+
+                {/* Bottom title overlay */}
+                <div className="absolute inset-x-3.5 bottom-3 flex items-end gap-3">
+                  <span className={`grid size-10 shrink-0 place-items-center rounded-xl ring-1 ring-white/25 backdrop-blur-sm ${m.iconBadge}`}>
+                    <m.icon className="size-5" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <h2 className="truncate text-lg font-bold leading-tight tracking-tight text-white drop-shadow-sm">
+                      {m.name}
+                    </h2>
+                    <p className="mt-0.5 line-clamp-1 text-xs text-white/85 drop-shadow-sm">
+                      {m.subtitle}
+                    </p>
+                  </div>
+                </div>
+              </Link>
+
+              {/* Crisp Action Footer */}
+              <CardContent className="flex items-center gap-2.5 p-3.5">
+                <Button
+                  size="sm"
+                  variant="default"
+                  className="flex-1"
+                  onClick={() => navigate(m.listPath)}
+                >
+                  Vào sảnh <ArrowRight className="icon-nudge-right ml-1 size-3.5" />
+                </Button>
+                {staff && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => navigate(m.createPath)}
+                  >
+                    <Plus className="mr-1 size-3.5" /> Tạo phòng
+                  </Button>
+                )}
               </CardContent>
             </Card>
           ))}
